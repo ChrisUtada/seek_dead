@@ -1094,9 +1094,13 @@ static func weapon_syms(wd: WeaponData, weight_bonus: Dictionary) -> Array:
 
 
 # 技能段：元素取符号自身（none 保持 none，不继承武器元素）；名称带图标。
+# T3 阶段 2 Q5 方案 A：符号元组与武器段同形，第 4 位为来源 id "skill:<技能资源名>"，
+# 第 5 位为技能 base_power。来源 id 随格进入 grid_src，牌谱才能按 source 精确锁定技能。
 static func skill_pool_item(sd: SkillData) -> Dictionary:
 	var elem: String = sd.symbol.element if sd.symbol.element != "none" else "none"
-	return make_pool_item("技能" + sd.icon, sd.hit_rate, [[sd.symbol, float(sd.weight), elem]], sd.get("rarity"))
+	var sid: String = "skill:" + str(sd.resource_path).get_file().get_basename()
+	return make_pool_item("技能" + sd.icon, sd.hit_rate,
+		[[sd.symbol, float(sd.weight), elem, sid, float(sd.base_power)]], sd.get("rarity"))
 
 
 static func essence_pool_item(e: String, sym: SymbolData, weight: float) -> Dictionary:
@@ -1108,8 +1112,8 @@ static func flatten_pool(items: Array, gold_sym: SymbolData, gold_weight: float)
 	var flat: Array = []
 	for it in items:
 		for s in it["syms"]:
-			# 后两项（武器 id / base_power）只有武器段有：技能段与精华段留空，
-			# 它们不参与「斩击图标跟随武器」。
+			# 后两项（来源 id / base_power）武器段与技能段都有；精华段留空，
+			# 它不参与「斩击图标跟随来源」。
 			flat.append([s[0], s[1], s[2],
 				String(s[3]) if s.size() > 3 else "",
 				float(s[4]) if s.size() > 4 else 0.0])

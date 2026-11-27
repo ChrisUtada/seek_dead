@@ -241,7 +241,8 @@ static func _venom_burst(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 
 
 # T01 增伤术式：本轮**武器**伤害 +15%；不强化技能伤害，不复制武器牌谱。
-# 技能伤害从 source_dmg 里按「符号是否属于技能」筛出来扣掉，只对武器部分加成。
+# 技能伤害的 source_dmg 键自 T3 阶段 2 Q5 起为 "skill:<技能名>"，按前缀筛出扣掉；
+# 旧的无来源符号路径键仍按 _skill_sym_kind 兜底识别。
 static func _power_support(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 	var ctrl = ctx.get("ctrl")
 	if ctrl == null:
@@ -251,7 +252,11 @@ static func _power_support(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 		total += float(acc["dmg_by_elem"][e])
 	var skill_sum := 0.0
 	for k in (acc["source_dmg"] as Dictionary):
-		if ctrl._skill_sym_kind != null and ctrl._skill_sym_kind.has(String(k)):
+		var key := String(k)
+		var is_skill := key.begins_with("skill:")
+		if not is_skill and ctrl._skill_sym_kind != null and ctrl._skill_sym_kind.has(key):
+			is_skill = true
+		if is_skill:
 			skill_sum += float(acc["source_dmg"][k])
 	var weapon_dmg := maxf(0.0, total - skill_sum)
 	var mult := float(pattern.effect_params.get("weapon_damage_mult", 1.15))

@@ -180,8 +180,10 @@ func _setup_case(weapons: Array, skills: Array, base: Array, src: String) -> voi
 
 
 # C1：火焰武器配装——候选火斩应按真实来源（fire_sword/fire）命中 W01，而非误报 W06。
+# W01 自 1341cd9 起为「双火伤 + 任意武器」，因此基底必须已有一张火系伤害牌。
 func _test_fire_loadout() -> void:
-	_setup_case([FIRE_SWORD, IRON_SWORD], [], [SY_BLADE, SY_BURN, SY_BLADE], "iron_sword")
+	_setup_case([FIRE_SWORD, IRON_SWORD], [], [SY_FIRE, SY_BLADE, SY_BLADE], "fire_sword")
+	_duel.grid_elem[0][0] = "fire"
 	var rows: Array[Dictionary] = _duel._combo_preview_rows()
 	var row: Dictionary = _find_candidate(rows, SY_FIRE)
 	var ids := _matched_ids(row)

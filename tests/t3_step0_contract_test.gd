@@ -31,6 +31,13 @@ const SY_HOLY_VERDICT := "res://resources/symbols/holy_verdict.tres"
 const SY_GUARD := "res://resources/symbols/guard.tres"
 const SY_BURN := "res://resources/symbols/burn.tres"
 const SY_FIRE_SLASH := "res://resources/symbols/fire_slash.tres"
+const SY_HOLY_BURN := "res://resources/symbols/holy_burn.tres"
+const SY_RADIANT_LANCE := "res://resources/symbols/radiant_lance.tres"
+const SY_SHADOW_BLIGHT := "res://resources/symbols/shadow_blight.tres"
+const SY_SHADOW_BOLT := "res://resources/symbols/shadow_bolt.tres"
+const SY_HOLY_SLASH := "res://resources/symbols/holy_slash.tres"
+const SY_SHADOW_SLASH := "res://resources/symbols/shadow_slash.tres"
+const NIGHT_SCYTHE := "res://resources/weapon_templates/night_scythe.tres"
 const SY_GOLD := "res://resources/symbols/gold.tres"
 const SY_MISS := "res://resources/symbols/miss.tres"
 const SY_TRASH := "res://resources/symbols/trash.tres"
@@ -59,6 +66,9 @@ func _ready() -> void:
 	_test_0a_w09()
 	_test_0a_holy_verdict()
 	_test_0a_normal()
+	_test_0a_skill_source_exact()
+	_test_0a_specific_skill_no_spoof()
+	_test_0a_skill_dmg_key_skip()
 	_test_0b_source_path()
 	_test_0f_archived()
 	_test_0c_weapon_power()
@@ -110,12 +120,15 @@ func _desc(card: Dictionary) -> String:
 func _test_0a_iron_wall() -> void:
 	_setup([MACE], [IRON_WALL_SKILL])
 	var w := _meta(SY_IRON_WALL, "none", "mace")
-	_check(String(w.get("source", "")) == "mace" and String(w.get("source_kind", "")) == "weapon",
+	_check(String(w.get("source", "")) == "mace" and String(w.get("source_kind", "")) == "weapon" \
+			and String(w.get("source_path", "")) == MACE,
 		"0A-1 铁誓：mace 产出的牌判 weapon（%s）" % _desc(w))
-	var s := _meta(SY_IRON_WALL, "none", "")
-	_check(String(s.get("source", "")) == "" and String(s.get("source_kind", "")) == "skill" \
+	var s := _meta(SY_IRON_WALL, "none", "skill:iron_wall")
+	_check(String(s.get("source", "")) == "skill:iron_wall" \
+			and String(s.get("source_kind", "")) == "skill" \
+			and String(s.get("source_path", "")) == "" \
 			and String(s.get("skill_role", "")) == "shield",
-		"0A-1 铁誓：技能位牌判 skill/shield（%s）" % _desc(s))
+		"0A-1 铁誓：技能位牌判 skill/shield 且 source=skill:iron_wall（%s）" % _desc(s))
 
 
 # 0A-2：T04 = 铁誓技能牌 + 任意武器攻击牌 + 任意武器牌（此处按设计行本地构造规则）。
@@ -124,7 +137,7 @@ func _test_0a_iron_wall() -> void:
 func _test_0a_t04() -> void:
 	_setup([MACE], [IRON_WALL_SKILL])
 	var rule := {"all": [
-		{"sym": SY_IRON_WALL, "source_kind": "skill"},
+		{"source": "skill:iron_wall"},
 		{"kind": "damage", "source_kind": "weapon"},
 		{"source_kind": "weapon"},
 	]}
@@ -138,7 +151,7 @@ func _test_0a_t04() -> void:
 
 	_setup([MACE, IRON_SWORD], [IRON_WALL_SKILL])
 	var cards := [
-		_meta(SY_IRON_WALL, "none", ""),
+		_meta(SY_IRON_WALL, "none", "skill:iron_wall"),
 		_meta(SY_IRON_SLASH, "none", "mace"),
 		_meta(SY_IRON_SLASH, "none", "iron_sword"),
 	]
@@ -170,7 +183,7 @@ func _test_0a_w09() -> void:
 func _test_0a_holy_verdict() -> void:
 	_setup([HOLY_SWORD], [HOLY_VERDICT_SKILL])
 	var hw := _meta(SY_HOLY_VERDICT, "light", "holy_sword")
-	var hs := _meta(SY_HOLY_VERDICT, "light", "")
+	var hs := _meta(SY_HOLY_VERDICT, "light", "skill:holy_verdict")
 	_check(String(hw.get("source_kind", "")) == "weapon" \
 			and String(hw.get("source_element", "")) == "light",
 		"0A-4 圣裁：holy_sword 产出的牌判 weapon/light（%s）" % _desc(hw))
@@ -189,7 +202,7 @@ func _test_0a_holy_verdict() -> void:
 func _test_0a_normal() -> void:
 	_setup([IRON_SWORD], [GUARD_SKILL])
 	var nw := _meta(SY_IRON_SLASH, "none", "iron_sword")
-	var ns := _meta(SY_GUARD, "none", "")
+	var ns := _meta(SY_GUARD, "none", "skill:guard")
 	_check(String(nw.get("source_kind", "")) == "weapon" \
 			and String(nw.get("source_element", "")) == "none",
 		"0A-5 铁斩：武器牌判定不变（%s）" % _desc(nw))
@@ -198,13 +211,89 @@ func _test_0a_normal() -> void:
 		"0A-5 守备：技能牌判定不变（%s）" % _desc(ns))
 
 
+# 0A-6：同一符号上的两张技能牌，必须能用 source 精确区分。
+func _test_0a_skill_source_exact() -> void:
+	_setup([IRON_SWORD], [IRON_WALL_SKILL, HOLY_VERDICT_SKILL])
+	var a := _meta(SY_IRON_WALL, "none", "skill:iron_wall")
+	var b := _meta(SY_IRON_WALL, "none", "skill:holy_verdict")
+	var only_a := {"all": [{"source": "skill:iron_wall"}]}
+	var only_b := {"all": [{"source": "skill:holy_verdict"}]}
+	_check(MATCHER.solve_rule([a], only_a) and not MATCHER.solve_rule([b], only_a),
+		"0A-6 同符号技能牌：source=skill:iron_wall 只中 iron_wall")
+	_check(MATCHER.solve_rule([b], only_b) and not MATCHER.solve_rule([a], only_b),
+		"0A-6 同符号技能牌：source=skill:holy_verdict 只中 holy_verdict")
+	_check(String(a.get("source_kind", "")) == "skill" and String(b.get("source_kind", "")) == "skill",
+		"0A-6 同符号两张技能牌都判 skill（%s / %s）" % [_desc(a), _desc(b)])
+
+
+# 0A-7：T08/T09 的「具体技能」必须用 source 精确锁定；
+# 若写成 source_kind=skill + source_element，会被同元素的其它技能冒充。
+func _test_0a_specific_skill_no_spoof() -> void:
+	_setup([HOLY_SWORD], [])
+	var lance := _meta(SY_RADIANT_LANCE, "light", "skill:radiant_lance")
+	var sear := _meta(SY_HOLY_BURN, "light", "skill:holy_sear")
+	var light_dmg := _meta(SY_HOLY_SLASH, "light", "holy_sword")
+	var any_weapon := _meta(SY_IRON_SLASH, "none", "holy_sword")
+	var t08 := {"all": [
+		{"source": "skill:radiant_lance"},
+		{"kind": "damage", "source_kind": "weapon", "source_element": "light"},
+		{"source_kind": "weapon"},
+	]}
+	var loose08 := {"all": [
+		{"source_kind": "skill", "source_element": "light"},
+		{"kind": "damage", "source_kind": "weapon", "source_element": "light"},
+		{"source_kind": "weapon"},
+	]}
+	_check(MATCHER.solve_rule([lance, light_dmg, any_weapon], t08),
+		"0A-7 T08：radiant_lance 技能牌 + 光系武器攻击成立")
+	_check(not MATCHER.solve_rule([sear, light_dmg, any_weapon], t08),
+		"0A-7 T08：holy_sear 不能冒充 radiant_lance")
+	_check(MATCHER.solve_rule([sear, light_dmg, any_weapon], loose08),
+		"0A-7 T08 反证：宽泛「光系技能」条件会被 holy_sear 满足")
+
+	_setup([NIGHT_SCYTHE], [])
+	var bolt := _meta(SY_SHADOW_BOLT, "dark", "skill:shadow_bolt")
+	var curse := _meta(SY_SHADOW_BLIGHT, "dark", "skill:shadow_curse")
+	var dark_dmg := _meta(SY_SHADOW_SLASH, "dark", "night_scythe")
+	var any_dark_weapon := _meta(SY_IRON_SLASH, "none", "night_scythe")
+	var t09 := {"all": [
+		{"source": "skill:shadow_bolt"},
+		{"kind": "damage", "source_kind": "weapon", "source_element": "dark"},
+		{"source_kind": "weapon"},
+	]}
+	var loose09 := {"all": [
+		{"source_kind": "skill", "source_element": "dark"},
+		{"kind": "damage", "source_kind": "weapon", "source_element": "dark"},
+		{"source_kind": "weapon"},
+	]}
+	_check(MATCHER.solve_rule([bolt, dark_dmg, any_dark_weapon], t09),
+		"0A-7 T09：shadow_bolt 技能牌 + 暗系武器攻击成立")
+	_check(not MATCHER.solve_rule([curse, dark_dmg, any_dark_weapon], t09),
+		"0A-7 T09：shadow_curse 不能冒充 shadow_bolt")
+	_check(MATCHER.solve_rule([curse, dark_dmg, any_dark_weapon], loose09),
+		"0A-7 T09 反证：宽泛「暗系技能」条件会被 shadow_curse 满足")
+
+
+# 0A-8：技能键进入 source_dmg 后，状态迁移按武器 id 查不到时必须安全跳过。
+func _test_0a_skill_dmg_key_skip() -> void:
+	_setup([MACE], [IRON_WALL_SKILL])
+	var acc: Dictionary = _duel.combat._new_acc()
+	acc["source_dmg"] = {"skill:iron_wall": 12.0, "mace": 3.0}
+	_duel.enemy_status.clear()
+	_duel.combat._migrated_status_done.clear()
+	_duel.combat._phase_migrated_status(acc)
+	_duel.combat._phase_migrated_status(acc)
+	_check(_duel.enemy_status.is_empty(),
+		"0A-8 技能键 source_dmg 被状态迁移安全跳过（enemy_status=%s）" % str(_duel.enemy_status))
+
+
 # 0B：牌卡来源路径（T3-0A Q1）。
 func _test_0b_source_path() -> void:
 	_setup_pool([IRON_SWORD], [GUARD_SKILL])
 	_duel.frozen_cols.clear()
 	# 三格：铁斩（铁剑）/ 守备（技能位）/ 铁斩（铁剑第二格）
 	var syms := [SY_IRON_SLASH, SY_GUARD, SY_IRON_SLASH]
-	var srcs := ["iron_sword", "", "iron_sword"]
+	var srcs := ["iron_sword", "skill:guard", "iron_sword"]
 	for c in 3:
 		_duel.grid[c][0] = load(String(syms[c]))
 		_duel.grid_elem[c][0] = "none"
@@ -222,9 +311,25 @@ func _test_0b_source_path() -> void:
 	_check(String(c0.get("source_path", "")) == String(c2.get("source_path", "")),
 		"0B 同一武器两格 → 同一 source_path（%s / %s）" % [
 			String(c0.get("source_path", "")), String(c2.get("source_path", ""))])
-	_check(String(c1.get("source_kind", "")) == "skill" \
+	_check(String(c1.get("source", "")) == "skill:guard" \
+			and String(c1.get("source_kind", "")) == "skill" \
 			and String(c1.get("source_path", "")) == "",
-		"0B 技能牌 source_path 为空串（%s）" % _spath(c1))
+		"0B 技能牌 source=skill:guard / source_path 为空串（%s）" % _spath(c1))
+
+	# 建池元组：技能段与武器段同形（第 4 位来源 id，第 5 位 base_power）。
+	var skill_item: Dictionary = {}
+	for it in _duel.pool_items:
+		if String((it as Dictionary).get("name", "")).begins_with("技能"):
+			skill_item = it
+			break
+	if not skill_item.is_empty():
+		var s0: Array = (skill_item["syms"] as Array)[0]
+		var sd: SkillData = load(GUARD_SKILL)
+		_check(s0.size() == 5 and String(s0[3]) == "skill:guard" \
+				and is_equal_approx(float(s0[4]), float(sd.base_power)),
+			"0B 技能池元组 = [symbol, weight, elem, skill:guard, base_power]（实测 %s）" % str(s0))
+	else:
+		_check(false, "0B 建池后找到技能段（未找到）")
 
 	var all_weapon_ok := true
 	var all_skill_ok := true

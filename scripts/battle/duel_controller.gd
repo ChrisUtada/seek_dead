@@ -583,7 +583,7 @@ func _apply_reward_weapon_replace(p: String, old_path: String) -> void:
 
 # 新武器摘要（商店替换 / 奖励替换 / BOSS 战利品共用）
 # G0-02：攻击显示锋铸后的真实值；G6-05：再叠加铸式修正。R 等级 / 熟练 / 铭印与转轮带使用同一份运行时状态。
-# 牌谱判定用的来源元数据：武器 id → 元素；技能符号 → 类别。
+# 牌谱判定用的来源元数据：武器 id → 元素；技能符号 → 元素（仅元数据，kind 由 "skill:" 前缀判定）。
 # 只在池重建时刷新，结算路径不读它，所以不会改变既有伤害语义。
 func _sync_pattern_source_meta() -> void:
 	_source_element_map.clear()
@@ -1150,9 +1150,10 @@ func _combo_preview_rows() -> Array[Dictionary]:
 		base, _preview_candidate_cards(), _pattern_system, Callable(self, "_pattern_tag_of"))
 
 
-# 当前武器池里的候选符号（按 path 去重；不含 MISS / 金币，它们不来自 pool_items）。
-# 每项 {"path","element","source"}：元素取池段 s[2]（武器继承后），来源取 s[3]（武器 id；
-# 技能/精华段没有来源 id，留空串）。供 PatternMatcher.card_meta 重建与实盘同源的候选卡。
+# 当前武器池里的候选符号（武器按 path 去重；技能按 path+来源去重；不含 MISS / 金币）。
+# 每项 {"path","element","source"}：元素取池段 s[2]（武器继承后），来源取 s[3]
+# （武器 id / "skill:<技能名>"；精华段无来源 id，留空串）。
+# 技能必须按来源保留多行：同一符号可能同时由武器与技能产出，牌谱条件可精确到 source。
 func _pool_symbol_candidates() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var seen := {}
@@ -1164,13 +1165,18 @@ func _pool_symbol_candidates() -> Array[Dictionary]:
 			if not (sym is Resource):
 				continue
 			var path := String((sym as Resource).resource_path)
-			if path == "" or seen.has(path):
+			if path == "":
 				continue
-			seen[path] = true
+			var src := String(s[3]) if s.size() > 3 else ""
+			# 武器/精华沿用 path 去重（C5 契约）；技能各自保留一行。
+			var key := path if not src.begins_with("skill:") else path + "|" + src
+			if seen.has(key):
+				continue
+			seen[key] = true
 			out.append({
 				"path": path,
 				"element": String(s[2]) if s.size() > 2 else "none",
-				"source": String(s[3]) if s.size() > 3 else "",
+				"source": src,
 			})
 	return out
 

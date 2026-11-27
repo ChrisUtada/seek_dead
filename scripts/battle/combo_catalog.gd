@@ -215,8 +215,8 @@ const STATUS_LABELS := {
 
 # T3-3 C 轮第 3 步（2026-11-26）：本轮来源分解（只读）。
 # 消费 evaluate() 的只读快照 last_acc，不改任何字段。
-# 键形态实测：source_dmg / source_heal / source_shield 的 key = 武器或符号的 source_id
-# （如 "iron_sword"，无 source_id 时为符号资源路径）；value 为 float。
+# 键形态实测：source_dmg / source_heal / source_shield 的 key = 武器 id / "skill:<技能名>"
+# / 无来源时的符号资源路径；value 为 float。
 static func build_sources(last_acc: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if last_acc.is_empty():
@@ -273,8 +273,10 @@ static func _append_source_rows(out: Array[Dictionary], by_source, kind: String,
 		})
 
 
-# source_id 原文（"iron_sword"）或资源路径 → 短标签。
+# source_id 原文（"iron_sword" / "skill:iron_wall"）或资源路径 → 短标签。
 static func _source_label(key: String) -> String:
+	if key.begins_with("skill:"):
+		return key.substr("skill:".length())
 	var base := key.get_file().get_basename()
 	return base if base != "" else key
 

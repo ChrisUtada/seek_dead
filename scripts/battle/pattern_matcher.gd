@@ -238,8 +238,8 @@ static func match_rules(cards: Array, patterns: Array) -> Array:
 
 
 # 单格 → 牌卡元数据（T3-3 C 轮修正：预览与实盘共用同一构造口径）。
-# sym 为符号资源，elem 为该格有效元素，src 为来源 id（武器 id / 空串）。
-# source_kind/source_element/skill_role 由 ctrl 的来源元数据解析；valid 恒为 true，
+# sym 为符号资源，elem 为该格有效元素，src 为来源 id（武器 id / "skill:<技能名>" / 空串）。
+# source_kind/source_element/skill_role 由来源前缀与 ctrl 的来源元数据解析；valid 恒为 true，
 # 冻结列由 cards_from_grid 按列覆盖（预览候选格不冻结）。
 # source_path 仅武器牌填完整 res:// 路径（T3-0A Q1），其余来源一律空串。
 static func card_meta(ctrl, sym, elem: String, src: String) -> Dictionary:
@@ -254,13 +254,15 @@ static func card_meta(ctrl, sym, elem: String, src: String) -> Dictionary:
 		"valid": true,
 	}
 	if sym != null:
-		var sp := String(sym.resource_path)
-		# T3-0A Q5：source 非空一律判 weapon，即使该符号也属于某个技能；
-		# 仅 source 为空（技能位 / 精华位）才判 skill。
-		if String(entry["source"]) == "" and ctrl != null and ctrl._skill_sym_kind != null \
-				and ctrl._skill_sym_kind.has(sp):
+		var src_id := String(entry["source"])
+		# T3 阶段 2 Q5 方案 A：只按来源前缀判定。
+		#   1) "skill:<技能资源名>" → 技能牌，source_element 取符号自身元素；
+		#   2) 非空且装备来源表命中 → 武器牌，source_path 填武器资源路径；
+		#   3) 其余 → resource（金币 / MISS / 废铁 / 精华 / 未装备来源）。
+		# _skill_sym_kind 仅作元数据，不再参与 kind 判定。
+		if src_id.begins_with("skill:"):
 			entry["source_kind"] = "skill"
-			entry["source_element"] = String(ctrl._skill_sym_kind[sp])
+			entry["source_element"] = String(sym.element)
 			# 技能能力角色：三个术式各认一种，避免用「两张增益」这类凑不出的条件
 			var b := String(sym.buff_effect)
 			var k := String(sym.kind)
@@ -270,13 +272,13 @@ static func card_meta(ctrl, sym, elem: String, src: String) -> Dictionary:
 				entry["skill_role"] = "shield"
 			elif k == "heal" or b == "regen":
 				entry["skill_role"] = "heal"
-		elif String(entry["source"]) != "" and ctrl != null and ctrl._source_element_map != null \
-				and ctrl._source_element_map.has(String(entry["source"])):
+		elif src_id != "" and ctrl != null and ctrl._source_element_map != null \
+				and ctrl._source_element_map.has(src_id):
 			entry["source_kind"] = "weapon"
-			entry["source_element"] = String(ctrl._source_element_map[String(entry["source"])])
+			entry["source_element"] = String(ctrl._source_element_map[src_id])
 			# T3-0A Q1：武器牌同时记录完整资源路径（"基础攻击和"按此去重并读 weapon_power）。
-			if ctrl._weapon_data_by_id != null and ctrl._weapon_data_by_id.has(String(entry["source"])):
-				entry["source_path"] = String(ctrl._weapon_data_by_id[String(entry["source"])].resource_path)
+			if ctrl._weapon_data_by_id != null and ctrl._weapon_data_by_id.has(src_id):
+				entry["source_path"] = String(ctrl._weapon_data_by_id[src_id].resource_path)
 	return entry
 
 

@@ -770,7 +770,8 @@ func _phase_counter(counts: Dictionary, acc: Dictionary) -> void:
 # —— 阶段 5：已迁移武器的状态触发（T3-1）——
 # 设计：武器状态从「轮上符号按格数结算」改为「实际攻击造成伤害后按概率触发，每把武器每次 SPIN 至多一次」。
 # 只处理 status_migrated=true 的武器；其余武器走不到 randf()，行为与改前逐行一致。
-# acc["source_dmg"] 的键 = 武器 id（source_id 非空）或符号路径（技能），后者查不到 WeaponData 直接跳过。
+# acc["source_dmg"] 的键 = 武器 id（source_id 非空）/"skill:<技能名>"（技能）/符号路径（无来源兜底）；
+# 后两者查不到 WeaponData，直接跳过。
 func _phase_migrated_status(acc: Dictionary) -> void:
 	if _ctrl == null:
 		return

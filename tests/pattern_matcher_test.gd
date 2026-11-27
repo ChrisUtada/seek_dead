@@ -797,7 +797,7 @@ func _test_t01_t03() -> void:
 	_duel.enemy_hp = 1000
 	_duel.enemy_hp_max = 1000
 	var a1: Dictionary = _settle_cards([power_sym, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["none", "none", "none"], ["", "fire_sword", "flame_staff"])
+		["none", "none", "none"], ["skill:focus", "fire_sword", "flame_staff"])
 	var dmg_before1: float = float(a1["dmg"]) + float(a1["special"])
 	var total1 := 0.0
 	for e in (a1["dmg_by_elem"] as Dictionary):
@@ -814,7 +814,7 @@ func _test_t01_t03() -> void:
 	_duel.player_hp_max = 100
 	_duel.player_hp = 50
 	var a3: Dictionary = _settle_cards([heal_sym, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["none", "none", "none"], ["", "dagger", "fire_sword"])
+		["none", "none", "none"], ["skill:herbal_tonic", "dagger", "fire_sword"])
 	var heal_before: float = float(a3["heal"])
 	_duel.combat._apply_patterns(a3)
 	_check(String(a3.get("pattern_skill", "")) == "T03",
@@ -832,7 +832,7 @@ func _test_t01_t03() -> void:
 	_duel.player_hp_max = 100
 	_duel.player_hp = 40
 	var a3p: Dictionary = _settle_cards([heal_sym, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["none", "none", "none"], ["", "dagger", "fire_sword"])
+		["none", "none", "none"], ["skill:herbal_tonic", "dagger", "fire_sword"])
 	_duel.combat._apply_patterns(a3p)
 	_check(String(a3p.get("pattern_skill", "")) == "T03", "低血线触发 T03")
 	_check(not _duel.debuffs.has("blind"), "T03 净化掉干扰类减益（优先）")
@@ -843,7 +843,7 @@ func _test_t01_t03() -> void:
 	# —— T03 满血不激活 ——
 	_duel.player_hp = 100
 	var a3b: Dictionary = _settle_cards([heal_sym, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["none", "none", "none"], ["", "dagger", "fire_sword"])
+		["none", "none", "none"], ["skill:herbal_tonic", "dagger", "fire_sword"])
 	_duel.combat._apply_patterns(a3b)
 	_check(String(a3b.get("pattern_skill", "")) == "",
 		"满血时 T03 不激活（实际 %s）" % String(a3b.get("pattern_skill", "")))
@@ -949,7 +949,7 @@ func _test_tracks() -> void:
 	# ① 2 张武器牌 + 1 张技能牌 → W01 不能触发（「任意武器牌」不接受技能牌）
 	_equip([FIRE_SWORD, FLAME_STAFF], [SKILL_AEGIS])
 	var acc: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_BURN, aegis_sym],
-		["none", "fire", "none"], ["fire_sword", "fire_sword", ""])
+		["none", "fire", "none"], ["fire_sword", "fire_sword", "skill:aegis"])
 	_duel.combat._apply_patterns(acc)
 	_check(String(acc.get("pattern_equipment", "")) == "",
 		"技能牌不能充当武器牌谱的组件（实际 %s）" % String(acc.get("pattern_equipment", "")))
@@ -961,7 +961,7 @@ func _test_tracks() -> void:
 
 	# ② 1 技能 + 2 武器触发真实 T02（aegis 是 shield 技能）
 	var acc2: Dictionary = _settle_cards([aegis_sym, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["none", "none", "none"], ["", "fire_sword", "fire_sword"])
+		["none", "none", "none"], ["skill:aegis", "fire_sword", "fire_sword"])
 	var shield_before2: float = float(acc2["shield"])
 	_duel.combat._apply_patterns(acc2)
 	_check(String(acc2.get("pattern_skill", "")) == "T02",
@@ -971,14 +971,14 @@ func _test_tracks() -> void:
 
 	# ③ 2 张技能牌不触发术式（基础设计只要求 1 个技能槽）
 	var acc3: Dictionary = _settle_cards([aegis_sym, aegis_sym, SYM_FIRE_SLASH],
-		["none", "none", "none"], ["", "", "fire_sword"])
+		["none", "none", "none"], ["skill:aegis", "skill:aegis", "fire_sword"])
 	_duel.combat._apply_patterns(acc3)
 	_check(String(acc3.get("pattern_skill", "")) == "",
 		"两张技能牌不触发术式（实际 %s）" % String(acc3.get("pattern_skill", "")))
 
 	# ④ 同一回合 W 与 T 可以各触发一条（不同轨互不挤占）
 	var acc4: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_BURN, aegis_sym],
-		["none", "fire", "none"], ["fire_sword", "fire_sword", ""])
+		["none", "fire", "none"], ["fire_sword", "fire_sword", "skill:aegis"])
 	_equip([FIRE_SWORD, FLAME_STAFF], [SKILL_AEGIS])
 	_duel.combat._apply_patterns(acc4)
 	# 这里只有 2 张武器牌，W01 不触发；但 T 需要 shield 技能，aegis 是 shield → 可触发
