@@ -8,7 +8,7 @@ extends Node
 # ① 格数只由聚合权重决定：<2 → 2 格，[2,4) → 3 格，≥4 → 4 格；
 # ② 同一 Build 仅替换物品 rarity（common/uncommon/rare/epic），带子逐格完全相同；
 # ③ 旧「rare/epic 非伤害符号封顶 2 格」已移除：火焰剑的「燃」(权重5) = 4 格，
-#    寒冰刃的「霜」(权重3) = 3 格——与同权重 common 物品占格一致；
+#    霜匕的「霜」(权重2) = 2 格——与同权重 common 物品占格一致；
 # ④ 符号灌注预览（_symbol_cells / symbol_infusions）不读 rarity，+1 权重仍按档位增格；
 # ⑤ 主动减带仍按原规则 -1 格（保底 1 格），预览与实际带子一致；
 # ⑥ 熟练/铭印只改攻击、命中、权重，不写物品 rarity；调律增重后格数按同一规则上涨。
@@ -16,7 +16,7 @@ extends Node
 # ============================================================================
 
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
-const FROST_BLADE := "res://resources/weapon_templates/frost_blade.tres"
+const FROST_DAGGER := "res://resources/weapon_templates/frost_dagger.tres"
 const FIRE_SLASH := "res://resources/symbols/fire_slash.tres"
 const BURN := "res://resources/symbols/burn.tres"
 const FROST := "res://resources/symbols/frost.tres"
@@ -52,7 +52,7 @@ func _boot() -> DuelController:
 	add_child(duel)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	duel.selected_loadout.assign([FIRE_SWORD, FROST_BLADE])
+	duel.selected_loadout.assign([FIRE_SWORD, FROST_DAGGER])
 	duel.selected_consumables.clear()
 	duel.selected_charms.clear()
 	duel.selected_skills.clear()
@@ -109,11 +109,11 @@ func _test_old_cap_removed(duel: DuelController) -> void:
 	var rows := _compose_rows(duel)
 	_check(int(rows.get(BURN, -1)) == 5, "火焰剑「燃」权重5 = 5 格（G3-2 真实格数）")
 	_check(int(rows.get(FIRE_SLASH, -1)) == 3, "火焰剑「火斩」权重3 = 3 格")
-	# 单武器：寒冰刃（rare，霜 权重3）
-	duel.selected_loadout.assign([FROST_BLADE])
+	# 单武器：霜匕（common，霜 权重2）
+	duel.selected_loadout.assign([FROST_DAGGER])
 	duel._build_pool(duel.selected_loadout)
 	rows = _compose_rows(duel)
-	_check(int(rows.get(FROST, -1)) == 3, "寒冰刃「霜」权重3 = 3 格")
+	_check(int(rows.get(FROST, -1)) == 2, "霜匕「霜」权重2 = 2 格")
 	# 同权重 common 物品不应更少格：同种子比较 rare / common 的实际带子
 	duel.selected_loadout.assign([FIRE_SWORD])
 	duel._build_pool(duel.selected_loadout)
@@ -154,25 +154,25 @@ func _test_infusion_preview(duel: DuelController) -> void:
 
 # ⑥ 熟练/铭印不写 rarity；调律按权重规则增格
 func _test_mastery_keeps_rarity(duel: DuelController) -> void:
-	duel.selected_loadout.assign([FROST_BLADE])
+	duel.selected_loadout.assign([FROST_DAGGER])
 	duel._build_pool(duel.selected_loadout)
 	duel.mastery.reset_run()
-	var rarity_before := String((load(FROST_BLADE) as WeaponData).rarity)
+	var rarity_before := String((load(FROST_DAGGER) as WeaponData).rarity)
 	var frost_before: int = int(_compose_rows(duel).get(FROST, -1))
-	_check(frost_before == 3, "调律前「霜」= 3 格")
-	_check(duel.mastery.choose(FROST_BLADE, "tune", FROST), "调律选择成功")
+	_check(frost_before == 2, "调律前「霜」= 2 格")
+	_check(duel.mastery.choose(FROST_DAGGER, "tune", FROST), "调律选择成功")
 	duel._build_pool(duel.selected_loadout)
-	_check(int(_compose_rows(duel, {}, duel.mastery.tune_map()).get(FROST, -1)) == 4, "调律 +1 权重后「霜」= 4 格（同一格数规则）")
-	_check(duel.mastery.choose(FROST_BLADE, "forge"), "锋铸选择成功")
+	_check(int(_compose_rows(duel, {}, duel.mastery.tune_map()).get(FROST, -1)) == 3, "调律 +1 权重后「霜」= 3 格（同一格数规则）")
+	_check(duel.mastery.choose(FROST_DAGGER, "forge"), "锋铸选择成功")
 	duel._build_pool(duel.selected_loadout)
-	_check(String((load(FROST_BLADE) as WeaponData).rarity) == rarity_before,
+	_check(String((load(FROST_DAGGER) as WeaponData).rarity) == rarity_before,
 		"熟练/铭印不修改物品原始品质（仍为 %s）" % rarity_before)
 	duel.mastery.reset_run()
 
 
 # ⑤ 减带仍 -1 格，且预览与实际一致
 func _test_trim_still_works(duel: DuelController) -> void:
-	duel.selected_loadout.assign([FIRE_SWORD, FROST_BLADE])
+	duel.selected_loadout.assign([FIRE_SWORD, FROST_DAGGER])
 	duel._build_pool(duel.selected_loadout)
 	duel._trim.reset_run()
 	duel._trim.grant(1)   # 精简次数由道具授予（reset 会清零），测功能须先授予

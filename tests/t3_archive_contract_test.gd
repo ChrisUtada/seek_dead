@@ -16,6 +16,8 @@ extends Node
 #   A-9 携带六个状态技能时符号池/转轮带均不含其状态符号（归档状态已撤销）
 #   A-10 归档武器图鉴标注「已归档」；六个改造技能不标注归档、详情不隐藏
 #   A-11 归档武器不新增熟练成长（已有熟练仍可展示）
+#   A-12 阶段 3：33 把归档状态武器完成迁移（字段合法、无 status 符号）
+#   A-13 PatternData.same_symbol_min 与 match_rule["same_symbol_min"] 双写一致
 # ============================================================================
 
 const EMBER_SWORD := "res://resources/weapon_templates/ember_sword.tres"
@@ -31,6 +33,18 @@ const STATUS_SKILLS := [
 	"res://resources/skills/ignite.tres", "res://resources/skills/shadow_curse.tres",
 ]
 const STARTER := [BATTLE_AXE, IRON_SWORD, FIRE_SWORD, ICE_STAFF]
+# 阶段 3 冻结名单：33 把归档且原带状态符号的武器（按 basename 字典序）。
+# 迁移后必须 status_migrated=true、family 非空、chance 三档、stacks=1、无 status 符号。
+const ARCHIVED_STATUS_WEAPONS := [
+	"acid_flask", "blight_spear", "blizzard_staff", "cinder_cleaver", "cinder_hatchet",
+	"corrosive_bow", "ember_dagger", "ember_staff", "fire_wand", "flame_scimitar",
+	"flare_dagger", "forge_greatsword", "frost_blade", "frost_lance", "frost_wand",
+	"frozen_spear", "glacier_maul", "holy_lance", "ice_cleaver", "icicle_dart",
+	"magma_maul", "plague_hatchet", "pyre_staff", "radiant_saber", "rime_saber",
+	"rusty_cleaver", "shade_dagger", "snow_hatchet", "spore_wand", "toxic_dart",
+	"toxin_greatsword", "venom_dagger", "viper_whip",
+]
+const CHANCE_TIERS := [0.25, 0.35, 0.50]
 # C1 冻结表「保留」列（30 把，按 ID 字典序无关；此处按文件 basename 比较）。
 const KEEP := [
 	"absolute_zero", "abyss_staff", "acolyte_blade", "armor_pierce_crossbow", "battle_axe",
@@ -68,6 +82,8 @@ func _ready() -> void:
 	_test_a9_archived_skill_pool()
 	_test_a10_codex_label()
 	_test_a11_mastery()
+	_test_a12_archived_weapon_migration()
+	_test_a13_same_symbol_min()
 
 	print("T3ARCHIVE|RESULT %s (checks=%d fails=%d)" % [
 		"PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -342,3 +358,83 @@ func _test_a11_mastery() -> void:
 	_check(int(_duel.mastery.mastery.get(EMBER_SWORD, 0)) == 7,
 		"A-11 已有熟练仍可展示（=7）")
 	_duel.mastery.mastery.erase(EMBER_SWORD)
+
+
+# 阶段 3：33 把归档状态武器迁移字段与符号离池。
+func _test_a12_archived_weapon_migration() -> void:
+	var missing_arch: Array[String] = []
+	var not_migrated: Array[String] = []
+	var bad_family: Array[String] = []
+	var bad_chance: Array[String] = []
+	var bad_stacks: Array[String] = []
+	var leaked_status: Array[String] = []
+	var archived_status_total := 0
+	for p in _scan_weapons():
+		var w = load(p)
+		if w == null or not _archived(w):
+			continue
+		for entry in w.symbols:
+			if entry != null and entry.symbol != null \
+					and String(entry.symbol.kind) == "status":
+				archived_status_total += 1
+	for id in ARCHIVED_STATUS_WEAPONS:
+		var path := "res://resources/weapon_templates/%s.tres" % id
+		var w = load(path)
+		if w == null or not _archived(w):
+			missing_arch.append(id)
+			continue
+		if not bool(w.get("status_migrated")):
+			not_migrated.append(id)
+		if String(w.get("status_family")) == "":
+			bad_family.append(id)
+		var chance := float(w.get("status_chance"))
+		var tier_ok := false
+		for t in CHANCE_TIERS:
+			if is_equal_approx(chance, float(t)):
+				tier_ok = true
+		if not tier_ok:
+			bad_chance.append("%s=%.2f" % [id, chance])
+		if int(w.get("status_stacks")) != 1:
+			bad_stacks.append("%s=%d" % [id, int(w.get("status_stacks"))])
+		for entry in w.symbols:
+			if entry != null and entry.symbol != null \
+					and String(entry.symbol.kind) == "status":
+				leaked_status.append(id)
+				break
+	_check(missing_arch.is_empty(),
+		"A-12 33 把归档状态武器仍 archived==true（异常 %s）" % str(missing_arch))
+	_check(not_migrated.is_empty(),
+		"A-12 33 把全部 status_migrated==true（未迁移 %s）" % str(not_migrated))
+	_check(bad_family.is_empty(),
+		"A-12 33 把 status_family 非空（异常 %s）" % str(bad_family))
+	_check(bad_chance.is_empty(),
+		"A-12 33 把 status_chance ∈ {0.25,0.35,0.50}（异常 %s）" % str(bad_chance))
+	_check(bad_stacks.is_empty(),
+		"A-12 33 把 status_stacks==1（异常 %s）" % str(bad_stacks))
+	_check(leaked_status.is_empty(),
+		"A-12 33 把 symbols 无 kind==status（漏留 %s）" % str(leaked_status))
+	_check(archived_status_total == 0,
+		"A-12 全部归档武器 status 符号数量 == 0（实测 %d）" % archived_status_total)
+
+
+# A3：字段与 match_rule 双写一致；不一致即 FAIL。
+func _test_a13_same_symbol_min() -> void:
+	var bad: Array[String] = []
+	var count := 0
+	var dir := DirAccess.open("res://resources/patterns")
+	if dir != null:
+		for f in dir.get_files():
+			if not String(f).ends_with(".tres"):
+				continue
+			var p = load("res://resources/patterns/%s" % f)
+			if p == null or not (p is PatternData):
+				continue
+			count += 1
+			var field := int(p.get("same_symbol_min"))
+			var rule := int((p.match_rule as Dictionary).get("same_symbol_min", 0))
+			if field != rule:
+				bad.append("%s field=%d rule=%d" % [String(f), field, rule])
+	_check(dir != null and count > 0,
+		"A-13 扫描到 PatternData 资源（%d）" % count)
+	_check(bad.is_empty(),
+		"A-13 same_symbol_min 字段与 match_rule 一致（异常 %s）" % str(bad))

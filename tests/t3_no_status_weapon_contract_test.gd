@@ -12,6 +12,9 @@ extends Node
 #   2) status_migrated != true（还没走迁移管道）
 #   3) symbols 里引用了 kind == "status" 的符号（仍带状态符号位）
 #
+# 阶段 3（2026-11-27）：归档武器同样必须状态离池。判定「归档未迁移」：
+#   archived == true 且 symbols 里仍引用 kind == "status" 的符号；期望数量为 0。
+#
 # 白名单是硬编码的人工期望，不得用实际结果反推：每迁完一把必须显式删除对应 id，
 # 否则测试保持红。多一条、少一条都算不符。清零 = 「状态符号全量离池」完成。
 # ============================================================================
@@ -54,6 +57,17 @@ func _run() -> void:
 		if _is_unmigrated_with_status(w):
 			actual.append(_weapon_id(w))
 	actual.sort()
+
+	# 阶段 3：归档武器也必须状态符号离池。改前会打印 33 把清单作为红证据。
+	var archived_with_status: Array[String] = []
+	for w in weapons:
+		if bool(w.get("archived")) and _has_status_symbol(w):
+			archived_with_status.append(_weapon_id(w))
+	archived_with_status.sort()
+	print("  归档且仍带状态符号（%d）：%s" % [
+		archived_with_status.size(), str(archived_with_status)])
+	_check(archived_with_status.is_empty(),
+		"归档武器仍带状态符号 == 0（实测 %d）" % archived_with_status.size())
 
 	var want: Array[String] = []
 	for id in PENDING_MIGRATED_WEAPONS:
@@ -102,6 +116,10 @@ func _is_unmigrated_with_status(w) -> bool:
 		return false
 	if bool(w.get("status_migrated")):
 		return false
+	return _has_status_symbol(w)
+
+
+func _has_status_symbol(w) -> bool:
 	for entry in w.symbols:
 		if entry == null:
 			continue
