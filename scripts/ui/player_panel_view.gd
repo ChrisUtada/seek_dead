@@ -237,8 +237,8 @@ func refresh_gear_icons() -> void:
 			var s_name: String = String(sd.get("buff_name")) if sd != null and sd.get("buff_name") != null else sp.get_file().get_basename()
 			var s_desc: String = String(sd.get("description")) if sd != null and sd.get("description") != null else ""
 			var s_tip: String = s_name + (" · " + s_desc if s_desc != "" else "")
-			# T3 阶段 1（0E）：状态技能在归档后也不进池（「产状态」功能由阶段 2 取消），
-			# 与武器的归档待遇有意不同（武器已装备仍参与战斗）。保留装备位，只标注「已停用」。
+			# T3 阶段 2（结构批）：六个状态技能撤销归档（改造不归档），但仍因 kind=status
+			# 不进轮池；保留装备位，只标注当前不产牌，内容批落地后自动恢复。
 			if sd != null and (sd.get("archived") == true \
 					or (sd.get("symbol") != null and String(sd.get("symbol").kind) == "status")):
 				s_tip += "\n该技能已停用：状态符号已离池，不参与当前转轮"

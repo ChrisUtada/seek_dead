@@ -5,7 +5,7 @@ extends Node
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/t3_archive_contract_test.tscn
 # 覆盖：
 #   A-1 90 把武器扫描：archived==false 恰好 30 把、==true 恰好 60 把，且 30 把 ID 与 C1 一致
-#   A-2 六个状态技能 archived==true（blight/chill/ember/holy_sear/ignite/shadow_curse）
+#   A-2 六个状态技能 archived==false（改造不归档；仍因 kind=status 不进轮池）
 #   A-3 starter 集合 == battle_axe / iron_sword / fire_sword / ice_staff；
 #       iron_sword 带 start 标签、dagger 不带
 #   A-4 demo 白名单 10 条 ⊆ 正式 30 把，且 starter 在池内
@@ -13,8 +13,8 @@ extends Node
 #   A-6 商店阶梯采样 100 次不含归档武器
 #   A-7 新获取/换装候选跳过归档武器（meta / 本局仓库注入归档样本）
 #   A-8 战斗建池不过滤归档：已装备归档武器仍产出其符号（老档兼容）
-#   A-9 携带归档技能时符号池不含其状态符号
-#   A-10 图鉴详情标注「已归档」，不隐藏
+#   A-9 携带六个状态技能时符号池/转轮带均不含其状态符号（归档状态已撤销）
+#   A-10 归档武器图鉴标注「已归档」；六个改造技能不标注归档、详情不隐藏
 #   A-11 归档武器不新增熟练成长（已有熟练仍可展示）
 # ============================================================================
 
@@ -25,7 +25,6 @@ const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const BATTLE_AXE := "res://resources/weapon_templates/battle_axe.tres"
 const ICE_STAFF := "res://resources/weapon_templates/ice_staff.tres"
 const EMBER_SKILL := "res://resources/skills/ember.tres"
-const EMBER_SYM := "res://resources/symbols/ember.tres"
 const STATUS_SKILLS := [
 	"res://resources/skills/blight.tres", "res://resources/skills/chill.tres",
 	"res://resources/skills/ember.tres", "res://resources/skills/holy_sear.tres",
@@ -144,9 +143,17 @@ func _test_a2_status_skills() -> void:
 	var bad: Array[String] = []
 	for p in STATUS_SKILLS:
 		var sd = load(String(p))
-		if sd == null or not _archived(sd):
+		if sd == null or _archived(sd):
 			bad.append(String(p).get_file())
-	_check(bad.is_empty(), "A-2 六个状态技能 archived=true（未归档 %s）" % str(bad))
+	_check(bad.is_empty(), "A-2 六个状态技能 archived=false / 改造不归档（仍归档 %s）" % str(bad))
+	# 中间态说明：不归档不等于已产牌；kind=status 仍让它们整体离池（A-9 验证）。
+	var still_status: Array[String] = []
+	for p in STATUS_SKILLS:
+		var sd = load(String(p))
+		if sd == null or sd.symbol == null or String(sd.symbol.kind) != "status":
+			still_status.append(String(p).get_file())
+	_check(still_status.is_empty(),
+		"A-2 六个技能符号仍为 status（离池由 kind 过滤，非归档；异常 %s）" % str(still_status))
 
 
 func _test_a3_starter() -> void:
@@ -268,27 +275,44 @@ func _test_a8_battle_pool_compat() -> void:
 	_duel._build_pool(_duel.selected_loadout)
 
 
-# 归档技能：符号池不得含其状态符号。
+# 六个状态技能改造不归档；老档仍可装备，但 kind=status 使其符号不进入轮池/带子。
 func _test_a9_archived_skill_pool() -> void:
 	var old_loadout: Array = _duel.selected_loadout.duplicate()
 	var old_skills: Array = _duel.selected_skills.duplicate()
+	var leaked_pool: Array[String] = []
+	var leaked_strip: Array[String] = []
+	for p in STATUS_SKILLS:
+		var sd = load(String(p))
+		if sd == null or sd.symbol == null:
+			continue
+		var sym_path := String(sd.symbol.resource_path)
+		_duel.selected_skills.assign([p])
+		_duel._build_pool(_duel.selected_loadout)
+		var found := false
+		for it in _duel.pool_items:
+			for s in (it as Dictionary)["syms"]:
+				var sym = s[0]
+				if sym != null and String(sym.resource_path) == sym_path:
+					found = true
+		if found:
+			leaked_pool.append(String(p).get_file())
+		_duel.reel_system.build_strips()
+		var strip_has := false
+		for row in _duel.reel_system.reel_strips:
+			for c in (row as Array):
+				var sym = (c as Array)[0] if c is Array and (c as Array).size() > 0 else null
+				if sym != null and String(sym.resource_path) == sym_path:
+					strip_has = true
+		if strip_has:
+			leaked_strip.append(String(p).get_file())
+	_check(leaked_pool.is_empty(),
+		"A-9 六个状态技能均不入池（漏入 %s）" % str(leaked_pool))
+	_check(leaked_strip.is_empty(),
+		"A-9 六个状态技能符号均不进入转轮带（漏入 %s）" % str(leaked_strip))
+	# 老档保留装备位，不隐藏、不清空。
 	_duel.selected_skills.assign([EMBER_SKILL])
-	_duel._build_pool(_duel.selected_loadout)
-	var found := false
-	for it in _duel.pool_items:
-		for s in (it as Dictionary)["syms"]:
-			var sym = s[0]
-			if sym != null and String(sym.resource_path) == EMBER_SYM:
-				found = true
-	_check(not found, "A-9 携带归档技能时符号池不含该技能符号（ember）")
-	_duel.reel_system.build_strips()
-	var strip_has := false
-	for row in _duel.reel_system.reel_strips:
-		for c in (row as Array):
-			var sym = (c as Array)[0] if c is Array and (c as Array).size() > 0 else null
-			if sym != null and String(sym.resource_path) == EMBER_SYM:
-				strip_has = true
-	_check(not strip_has, "A-9 归档技能符号不进入转轮带")
+	_check(_duel.selected_skills.has(EMBER_SKILL),
+		"A-9 老档技能装备位保留（%s）" % str(_duel.selected_skills.size()))
 	_duel.selected_loadout.assign(old_loadout)
 	_duel.selected_skills.assign(old_skills)
 	_duel._build_pool(_duel.selected_loadout)
@@ -302,8 +326,9 @@ func _test_a10_codex_label() -> void:
 	_check(not weapon_lines.is_empty(), "A-10 归档武器图鉴不隐藏详情（%d 行）" % weapon_lines.size())
 	var skill_lines: Array[String] = _duel._codex.detail_lines(EMBER_SKILL)
 	var skill_joined := "\n".join(skill_lines)
-	_check(skill_joined.contains("已归档"), "A-10 归档技能图鉴标注「已归档」（%s）" % skill_joined.replace("\n", " / "))
-	_check(not skill_lines.is_empty(), "A-10 归档技能图鉴不隐藏详情（%d 行）" % skill_lines.size())
+	_check(not skill_joined.contains("已归档"),
+		"A-10 六个改造技能不标注「已归档」（%s）" % skill_joined.replace("\n", " / "))
+	_check(not skill_lines.is_empty(), "A-10 改造技能图鉴不隐藏详情（%d 行）" % skill_lines.size())
 
 
 # 归档武器不再增长熟练；已有熟练仍可读。
