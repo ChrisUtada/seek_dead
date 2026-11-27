@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://rshxw30hg44e" path="res://scripts/equipment/weapon_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://b7ejpof4wrtqt" path="res://scripts/battle/symbol_weight.gd" id="sw"]
 [ext_resource type="Resource" path="res://resources/symbols/venom_bite.tres" id="s0"]
-[ext_resource type="Resource" path="res://resources/symbols/poison.tres" id="s1"]
+[ext_resource type="Resource" path="res://resources/symbols/viper_lash.tres" id="s1"]
 
 [sub_resource type="Resource" id="sw0"]
 script = ExtResource("sw")
@@ -32,7 +32,11 @@ reel_element = "poison"
 element = "poison"
 family_tags = Array[String](["poison", "combo"])
 role = "damage"
-mechanism_summary = "毒系轻型近战：毒牙（4权重，毒伤害） + 毒（2权重，挂中毒）；非三连暴击+10%；同源三连追加50%伤害；命中率89%，基础伤害8。符号需落线触发，未命中为废铁格。"
+mechanism_summary = "毒系轻型近战：毒牙（4权重，毒伤害） + 蛇鞭（2权重，毒伤害）；中毒改为命中后 35% 触发（每把武器每 SPIN 至多一次）。非三连暴击+10%；同源三连追加50%伤害；命中率89%，基础伤害8。"
+status_migrated = true
+status_family = "poison"
+status_chance = 0.35
+status_stacks = 1
 act_min = 1
 act_max = 3
 source_tags = Array[String](["normal", "elite", "shop", "chest"])

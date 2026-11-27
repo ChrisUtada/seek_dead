@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://rshxw30hg44e" path="res://scripts/equipment/weapon_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://b7ejpof4wrtqt" path="res://scripts/battle/symbol_weight.gd" id="sw"]
-[ext_resource type="Resource" path="res://resources/symbols/poison.tres" id="s0"]
+[ext_resource type="Resource" path="res://resources/symbols/venom_bolt.tres" id="s0"]
 [ext_resource type="Resource" path="res://resources/symbols/corrosive_spray.tres" id="s1"]
 
 [sub_resource type="Resource" id="sw0"]
@@ -32,7 +32,11 @@ reel_element = "poison"
 element = "poison"
 family_tags = Array[String](["poison", "combo"])
 role = "damage"
-mechanism_summary = "毒系施法远程：毒（1权重，挂中毒） + 蚀液（5权重，毒伤害）；三连×2.5，非三连暴击+12%；同源三连充能+1、状态+1；同源三连35%穿透；命中率91%，基础伤害15。符号需落线触发，未命中为废铁格。"
+mechanism_summary = "毒系施法远程：毒液侵蚀（1权重，毒伤害） + 蚀液（5权重，毒伤害）；中毒改为命中后 25% 触发（每把武器每 SPIN 至多一次）。三连×2.5，非三连暴击+12%；同源三连充能+1、状态+1；同源三连35%穿透；命中率91%，基础伤害15。"
+status_migrated = true
+status_family = "poison"
+status_chance = 0.25
+status_stacks = 1
 act_min = 2
 act_max = 3
 source_tags = Array[String](["normal", "elite", "shop", "chest", "boss"])
