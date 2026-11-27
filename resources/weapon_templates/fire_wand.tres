@@ -1,14 +1,8 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
 
 [ext_resource type="Script" uid="uid://rshxw30hg44e" path="res://scripts/equipment/weapon_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://b7ejpof4wrtqt" path="res://scripts/battle/symbol_weight.gd" id="sw"]
-[ext_resource type="Resource" path="res://resources/symbols/burn.tres" id="s0"]
 [ext_resource type="Resource" path="res://resources/symbols/fire_slash.tres" id="s1"]
-
-[sub_resource type="Resource" id="sw0"]
-script = ExtResource("sw")
-symbol = ExtResource("s0")
-weight = 4.0
 
 [sub_resource type="Resource" id="sw1"]
 script = ExtResource("sw")
@@ -27,12 +21,16 @@ base_power = 9
 hit_rate = 0.89
 archetype = 3
 weapon_type = 1
-symbols = Array[ExtResource("sw")]([SubResource("sw0"), SubResource("sw1")])
+symbols = Array[ExtResource("sw")]([SubResource("sw1")])
 reel_element = "fire"
 element = "fire"
 family_tags = Array[String](["fire", "combo"])
 role = "damage"
-mechanism_summary = "火系施法远程：燃（4权重，挂灼烧） + 火斩（2权重，无属性伤害）；非三连暴击+8%；同源三连充能+1、状态+1；同源三连35%穿透；命中率89%，基础伤害9。符号需落线触发，未命中为废铁格。"
+mechanism_summary = "火系施法远程：火斩（2权重，无属性伤害）；燃烧改为命中后 50% 触发（每把武器每 SPIN 至多一次）；非三连暴击+8%；同源三连充能+1、状态+1；同源三连35%穿透；命中率89%，基础伤害9。符号需落线触发，未命中为废铁格。"
+status_migrated = true
+status_family = "burn"
+status_chance = 0.50
+status_stacks = 1
 act_min = 1
 act_max = 3
 source_tags = Array[String](["normal", "elite", "shop", "chest"])

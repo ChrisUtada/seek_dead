@@ -1,20 +1,14 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=6 format=3]
 
 [ext_resource type="Script" uid="uid://rshxw30hg44e" path="res://scripts/equipment/weapon_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://b7ejpof4wrtqt" path="res://scripts/battle/symbol_weight.gd" id="sw"]
 [ext_resource type="Resource" path="res://resources/symbols/holy_slash.tres" id="s0"]
-[ext_resource type="Resource" path="res://resources/symbols/holy_burn.tres" id="sdot"]
 
 [sub_resource type="Resource" id="sw0"]
 script = ExtResource("sw")
 symbol = ExtResource("s0")
 weight = 5.0
 
-
-[sub_resource type="Resource" id="swdot"]
-script = ExtResource("sw")
-symbol = ExtResource("sdot")
-weight = 3.5
 
 [resource]
 script = ExtResource("1")
@@ -28,12 +22,16 @@ hit_rate = 0.92
 archetype = 0
 weapon_type = 0
 
-symbols = Array[ExtResource("sw")]([SubResource("sw0"), SubResource("swdot")])
+symbols = Array[ExtResource("sw")]([SubResource("sw0")])
 reel_element = "light"
 element = "light"
 family_tags = Array[String](["light", "combo"])
 role = "damage"
-mechanism_summary = "光系轻型近战：圣辉斩（5权重，光伤害）；非三连暴击+12%；同源三连追加50%伤害；命中率92%，基础伤害10。符号需落线触发，未命中为废铁格。"
+mechanism_summary = "光系轻型近战：圣辉斩（5权重，光伤害）；圣灼改为命中后 50% 触发（每把武器每 SPIN 至多一次）；非三连暴击+12%；同源三连追加50%伤害；命中率92%，基础伤害10。符号需落线触发，未命中为废铁格。"
+status_migrated = true
+status_family = "holy_burn"
+status_chance = 0.50
+status_stacks = 1
 act_min = 1
 act_max = 3
 source_tags = Array[String](["normal", "elite", "shop", "chest", "boss"])
