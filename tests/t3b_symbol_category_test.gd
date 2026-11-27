@@ -176,6 +176,14 @@ func _test_pattern_compat() -> void:
 		var rotations: Dictionary = {}
 		for cond in conds:
 			cards.append(_card_from_cond(cond, rotations))
+		# 规则级同符号约束：合成牌需要显式构造「至少 N 张同符号」；
+		# 跨来源约束再给这些牌轮换来源，避免通用兼容性测试误判。
+		var need := int(p.match_rule.get("same_symbol_min", 0))
+		if need > 0 and cards.size() >= need:
+			for k in range(need):
+				cards[k]["sym"] = cards[0]["sym"]
+				if bool(p.match_rule.get("same_symbol_cross_source", false)):
+					cards[k]["source"] = "compat_src_%d" % k
 		if PatternMatcher.solve_rule(cards, p.match_rule):
 			solved += 1
 		else:

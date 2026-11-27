@@ -26,9 +26,14 @@ const DAWN_BOW := "res://resources/weapon_templates/dawn_bow.tres"
 # 原 W03 构筑 blight_spear + corrosive_bow 已软封存，改用正式池毒系：
 # plague_reaper（毒牙 5 / 疫弹 1）+ poison_dagger（毒牙 5，状态已迁移、纯伤害）。
 # 实测 23.6%（4.2 回合/次，5 种子，全局种子固定后可复现）。毒系批把 plague_reaper 的中毒
-# 换成疫弹后 W03 升到 34.7%，故按其身份符号加三条 venom_bite 约束（见 w03_venom_burst.tres）。
+# 换成疫弹后 W03 升到 34.7%，结构批改为「三张毒系武器攻击 + 至少两张同符号」
+# （same_symbol_min=2，见 w03_venom_burst.tres），并新增毒后+瘴气第二构筑复验。
 const PLAGUE_REAPER := "res://resources/weapon_templates/plague_reaper.tres"
 const POISON_DAGGER := "res://resources/weapon_templates/poison_dagger.tres"
+# W03 第二条门禁构筑：毒后之刺（毒液侵蚀 1）+ 瘴气法杖（疫病瘴 4），验证同符号约束
+# 不依赖单一武器组合。
+const VENOM_QUEEN := "res://resources/weapon_templates/venom_queen.tres"
+const MIASMA_STAFF := "res://resources/weapon_templates/miasma_staff.tres"
 const DAGGER := "res://resources/weapon_templates/dagger.tres"
 
 const CHARM_BULWARK := "res://resources/charms/bulwark_charm.tres"
@@ -57,6 +62,7 @@ const BUILDS := [
 	{"name": "霜封连携", "expect": "W02", "weapons": [ICE_STAFF, GLACIER_GREATSWORD], "charms": []},
 	{"name": "黎明圣辉", "expect": "W04", "weapons": [HOLY_SWORD, DAWN_BOW], "charms": []},
 	{"name": "毒爆连携", "expect": "W03", "weapons": [PLAGUE_REAPER, POISON_DAGGER], "charms": []},
+	{"name": "毒爆连携（毒后）", "expect": "W03", "weapons": [VENOM_QUEEN, MIASMA_STAFF], "charms": []},
 ]
 
 # 仅报告、不设门禁：这两条冰系构筑在本批迁移前就超过 33%（34.9% / 42.4%），

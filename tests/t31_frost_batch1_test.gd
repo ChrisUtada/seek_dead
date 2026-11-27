@@ -198,10 +198,11 @@ func _test_w03_untouched() -> void:
 	var rule: Dictionary = (load(W03) as PatternData).match_rule
 	var cards := [
 		_card(VENOM_BITE, "poison_dagger", "poison"),
-		_card(VENOM_BITE, "poison_dagger", "poison"),
+		_card(VENOM_BITE, "venom_sickle", "poison"),
 		_card(VENOM_BITE, "poison_dagger", "poison"),
 	]
-	_check(MATCHER.solve_rule(cards, rule), "8 W03 不受影响：三张毒伤仍成立")
+	_check(MATCHER.solve_rule(cards, rule),
+		"8 W03 不受影响：三张毒伤且同符号跨武器仍成立")
 
 
 func _settle_three_slash() -> Dictionary:

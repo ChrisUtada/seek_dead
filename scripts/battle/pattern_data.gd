@@ -37,6 +37,10 @@ class_name PatternData
 @export var unlock_count: int = 0
 # 判定条件（结构化，由匹配器解释）：{"all": [...], "any": [...]} 形式
 @export var match_rule: Dictionary = {}
+# 同符号约束（T3 阶段 2 结构批）：分配完成后，至少 N 张参与牌必须共享同一符号；
+# 0 = 不约束。运行时由 PatternMatcher.solve_rule 读取 match_rule 的同名键；
+# 本字段与 match_rule["same_symbol_min"] 保持同值，供资源检视与静态校验。
+@export var same_symbol_min: int = 0
 # 效果标识与参数：结算层按 effect_id 找实现，本资源不写数值逻辑
 @export var effect_id: String = ""
 @export var effect_params: Dictionary = {}

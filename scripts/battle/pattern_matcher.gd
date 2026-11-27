@@ -110,11 +110,35 @@ static func solve_rule(cards: Array, rule: Dictionary) -> bool:
 		valid.append(c)
 	if valid.size() < conds.size():
 		return false
-	return _solve(valid, conds, 0, {})
+	return _solve(valid, conds, 0, {}, int(rule.get("same_symbol_min", 0)),
+		bool(rule.get("same_symbol_cross_source", false)))
 
 
-static func _solve(valid: Array, conds: Array, idx: int, used: Dictionary) -> bool:
+# 回溯分配；分配完成后若 same_min > 0，再校验「至少 N 张牌共享同一符号」。
+# cross_source=true 时，这 N 张同符号牌还必须来自至少 N 个不同来源（W03 用：
+# 同符号对子要由两把毒武器共同凑出，而不是同一把武器重复出格）。
+# 不满足时继续回溯（不能因为当前分配同符号数不足就提前剪枝，否则会漏解）。
+static func _solve(valid: Array, conds: Array, idx: int, used: Dictionary,
+		same_min: int = 0, cross_source: bool = false) -> bool:
 	if idx >= conds.size():
+		if same_min > 0:
+			var counts := {}
+			var sym_srcs := {}
+			var best := 0
+			var best_srcs := 0
+			for i in used:
+				var card: Dictionary = valid[int(i)]
+				var path := String(card["sym"].resource_path)
+				counts[path] = int(counts.get(path, 0)) + 1
+				best = maxi(best, int(counts[path]))
+				if not sym_srcs.has(path):
+					sym_srcs[path] = {}
+				(sym_srcs[path] as Dictionary)[String(card.get("source", ""))] = true
+				best_srcs = maxi(best_srcs, (sym_srcs[path] as Dictionary).size())
+			if best < same_min:
+				return false
+			if cross_source and best_srcs < same_min:
+				return false
 		return true
 	var cond: Dictionary = conds[idx]
 	for i in range(valid.size()):
@@ -123,7 +147,7 @@ static func _solve(valid: Array, conds: Array, idx: int, used: Dictionary) -> bo
 		if not _card_satisfies(valid[i], cond):
 			continue
 		used[i] = true
-		if _solve(valid, conds, idx + 1, used):
+		if _solve(valid, conds, idx + 1, used, same_min, cross_source):
 			return true
 		used.erase(i)
 	return false

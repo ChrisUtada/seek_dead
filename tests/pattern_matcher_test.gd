@@ -91,6 +91,9 @@ func _run() -> void:
 	print("=== I 三轨隔离 ===")
 	_test_tracks()
 
+	print("=== N W03 同符号约束 ===")
+	_test_w03_same_symbol()
+
 	print("=== H 牌谱效果真实生效 ===")
 	_test_pattern_effects()
 	_test_s04_venom()
@@ -595,7 +598,7 @@ func _test_s04_venom() -> void:
 	_duel.enemy_status.clear()
 	_duel.enemy_status["poison"] = 4          # 先有 4 层
 	var acc: Dictionary = _settle_cards([sym_venom, sym_venom, sym_venom],
-		["poison", "poison", "poison"], ["blight_spear", "blight_spear", "blight_spear"])
+		["poison", "poison", "poison"], ["blight_spear", "corrosive_bow", "blight_spear"])
 	_duel.combat._apply_patterns(acc)
 	_check(String(acc.get("pattern_equipment", "")) == "W03",
 		"S04 被判定为生效牌谱（%s）" % String(acc.get("pattern_equipment", "")))
@@ -984,6 +987,44 @@ func _test_tracks() -> void:
 	# 这里只有 2 张武器牌，W01 不触发；但 T 需要 shield 技能，aegis 是 shield → 可触发
 	_check(String(acc4.get("pattern_skill", "")) == "T02",
 		"W 不成立时技能轨仍独立触发（实际 %s）" % String(acc4.get("pattern_skill", "")))
+
+
+# N：W03 同符号约束——三张毒系武器伤害牌，至少两张同符号。
+# 同符号约束只在分配完成后校验，不放松条件匹配；不同符号/技能毒伤都不能顶替。
+func _test_w03_same_symbol() -> void:
+	var pd: PatternData = load("res://resources/patterns/w03_venom_burst.tres")
+	var rule: Dictionary = pd.match_rule
+	var vb := _raw_card("res://resources/symbols/venom_bite.tres", "poison_dagger")
+	var vb2 := _raw_card("res://resources/symbols/venom_bite.tres", "venom_sickle")
+	var viper := _raw_card("res://resources/symbols/viper_lash.tres", "venom_sickle")
+	var bolt := _raw_card("res://resources/symbols/plague_bolt.tres", "plague_reaper")
+	var orb := _raw_card("res://resources/symbols/plague_orb.tres", "miasma_staff")
+	var skill_poison := _raw_card("res://resources/symbols/plague_bolt.tres",
+		"skill:venom_bolt", "skill")
+	_check(int(pd.same_symbol_min) == 2 and int(rule.get("same_symbol_min", 0)) == 2,
+		"N W03 same_symbol_min 字段与规则一致（字段 %d / 规则 %d）" % [
+			int(pd.same_symbol_min), int(rule.get("same_symbol_min", 0))])
+	_check(MATCHER.solve_rule([vb, vb2, orb], rule),
+		"N W03 两把武器各出一张同符号 + 一张异符号 → 命中")
+	_check(MATCHER.solve_rule([vb, vb2, _raw_card("res://resources/symbols/venom_bite.tres", "poison_dagger")], rule),
+		"N W03 三张同符号但来自两把武器 → 命中")
+	_check(not MATCHER.solve_rule([vb, viper, bolt], rule),
+		"N W03 三张异符号毒伤武器 → 不命中（same_symbol_min=2）")
+	_check(not MATCHER.solve_rule([vb, vb, viper], rule),
+		"N W03 同符号对子来自同一把武器 → 不命中（必须两把武器共同凑）")
+	_check(not MATCHER.solve_rule([vb, vb2, skill_poison], rule),
+		"N W03 第三张为技能毒伤 → 不命中（来源必须是武器）")
+	_check(MATCHER.solve_rule([vb, viper, orb], {"all": [
+		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
+		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
+		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
+	]}), "N 未写 same_symbol_min 的同条件规则仍按原语义命中（默认不约束）")
+
+
+func _raw_card(path: String, src: String, kind: String = "weapon") -> Dictionary:
+	var s = load(path)
+	return {"sym": s, "element": "poison", "source": src,
+		"source_kind": kind, "source_element": "poison", "valid": true}
 
 
 func _finish() -> void:

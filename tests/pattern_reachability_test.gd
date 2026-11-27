@@ -103,6 +103,9 @@ func _run() -> void:
 	print("=== E 扩槽不是必要条件 ===")
 	_test_no_extra_slots()
 
+	print("=== G 毒系五武器双装可达性（same_symbol_min=2）===")
+	_test_poison_pairs()
+
 	print("=== F 语义审计（可达 ≠ 语义正确）===")
 	_audit_semantics()
 
@@ -266,6 +269,77 @@ func _spec_rule(wid: String) -> Dictionary:
 		"W06":
 			return {"all": [{"kind": "damage"}, {"kind": "damage"}, {}]}
 	return {}
+
+
+# G：毒系五把正式武器（poison_dagger/venom_sickle/plague_reaper/venom_queen/miasma_staff）
+# 两两双装时，能否仅用两把武器真实提供的符号满足 W03（三条毒系武器伤害 + 至少两张同符号）。
+# 同时报告每一对的「符号三格组合占比」——这是等权枚举的可达面上限，不是转轮频率；
+# 转轮实测频率由第 62 套 pattern_sample 的门禁构筑负责。
+const POISON_FIVE := [
+	"res://resources/weapon_templates/poison_dagger.tres",
+	"res://resources/weapon_templates/venom_sickle.tres",
+	"res://resources/weapon_templates/plague_reaper.tres",
+	"res://resources/weapon_templates/venom_queen.tres",
+	"res://resources/weapon_templates/miasma_staff.tres",
+]
+
+
+func _test_poison_pairs() -> void:
+	var rule: Dictionary = _rule_of("w03_venom_burst")
+	_check(int(rule.get("same_symbol_min", 0)) == 2,
+		"G W03 规则带 same_symbol_min=2（实测 %s）" % str(rule.get("same_symbol_min", 0)))
+	var by_path := {}
+	for w in _weapons:
+		by_path[String(w["path"])] = w
+	var missing: Array[String] = []
+	for p in POISON_FIVE:
+		if not by_path.has(String(p)):
+			missing.append(String(p).get_file())
+	_check(missing.is_empty(), "G 毒系五把正式武器全部加载（缺 %s）" % str(missing))
+	if not missing.is_empty():
+		return
+	var ok := 0
+	var total_pairs := 0
+	for i in range(POISON_FIVE.size()):
+		for j in range(i + 1, POISON_FIVE.size()):
+			total_pairs += 1
+			var a: Dictionary = by_path[String(POISON_FIVE[i])]
+			var b: Dictionary = by_path[String(POISON_FIVE[j])]
+			var can := _combo_can_both(a, b, rule)
+			if can:
+				ok += 1
+			var hands := _all_hands(a, b)
+			var hits := 0
+			for h in hands:
+				if _hand_uses_both(h, a, b) and MATCHER.solve_rule(h, rule):
+					hits += 1
+			var share := 100.0 * float(hits) / maxf(1.0, float(hands.size()))
+			_report.append("毒系对子 %s + %s：可达=%s，符号三格组合占比 %.2f%%（等权枚举，仅参考）" % [
+				String(a["name"]), String(b["name"]), str(can), share])
+			_check(can, "G %s + %s 可用真实符号凑出 W03（两张同符号）" % [
+				String(a["name"]), String(b["name"])])
+	_check(ok == total_pairs, "G 毒系五武器全部 %d 对双装可达 W03（%d）" % [total_pairs, ok])
+
+
+func _combo_can_both(a: Dictionary, b: Dictionary, rule: Dictionary) -> bool:
+	for h in _all_hands(a, b):
+		if _hand_uses_both(h, a, b) and MATCHER.solve_rule(h, rule):
+			return true
+	return false
+
+
+func _hand_uses_both(hand: Array, a: Dictionary, b: Dictionary) -> bool:
+	var pa := String(a["path"])
+	var pb := String(b["path"])
+	var has_a := false
+	var has_b := false
+	for c in hand:
+		var src := String((c as Dictionary).get("source", ""))
+		if src == pa:
+			has_a = true
+		elif src == pb:
+			has_b = true
+	return has_a and has_b
 
 
 # C：T01–T03 —— 一张技能牌 + 两张武器牌
