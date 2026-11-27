@@ -18,7 +18,7 @@ extends Node
 
 const WEAPON_DIR := "res://resources/weapon_templates"
 
-# 当前仍未迁移的正式池武器（15 把，与对照表一致）。每批迁移完成后显式删除对应 id。
+# 当前仍未迁移的正式池武器（11 把，与对照表一致）。每批迁移完成后显式删除对应 id。
 const PENDING_MIGRATED_WEAPONS := [
 	"acolyte_blade",
 	"cinder_saber",
@@ -29,12 +29,8 @@ const PENDING_MIGRATED_WEAPONS := [
 	"gloom_saber",
 	"holy_sword",
 	"inferno_axe",
-	"miasma_staff",
 	"night_scythe",
-	"plague_reaper",
 	"shadow_dagger",
-	"venom_queen",
-	"venom_sickle",
 ]
 
 var _checks := 0
