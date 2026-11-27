@@ -105,7 +105,7 @@ func _run() -> void:
 	print("=== B 空转率（整回合没有任何牌型）===")
 	_test_empty_turn_rate()
 
-	print("=== D 设计频率验收：多种子组成率 / 每几回合一次（W04 组合高潮 15–20%，其余 3–5.5 回合）===")
+	print("=== D 设计频率验收：多种子组成率 / 每几回合一次（W04 组合高潮 15–20%，其余 18%–33% / 3.0–5.5 回合）===")
 	_test_composition_stats()
 	_test_composition_stats_b()
 
@@ -256,16 +256,20 @@ func _test_empty_turn_rate() -> void:
 # 2026-11-26 由 3 个扩到 5 个：3 种子的中位数方差过大，单种子值可低至 13.9%，会随机打红门禁。
 const FREQ_SEEDS := [20261115, 20261116, 20261117, 20261118, 20261119]
 # 第二组固定种子（2026-11-27 W03 定稿）：只复验 W03 / W03b 两条毒系构筑。
-# 不替换第一组；两组都按 20%–33% / 3–5.5 回合验收，越界如实记 FAIL，不换种子。
+# 不替换第一组；两组都按 18%–33% / 3.0–5.5 回合验收，越界如实记 FAIL，不换种子。
 const FREQ_SEEDS_B := [20261215, 20261216, 20261217, 20261218, 20261219]
 
 # W04「黎明圣辉」是圣辉长剑+破晓之弓的指定组合赔付，不是六条主路线的基础引擎。
 # 它要求两件指定武器 + holy_slash/dawn_bolt/光元素牌，组成率天然低于普通牌谱——
 # 这是保留组合身份的合理代价（放宽 match_rule 会削弱这对武器的身份）。
 # 因此 W04 单独按「组合高潮」区间验收：15%–20%（约 5–7 回合一次；7 回合一次 ≈ 14.3% 仅作量级参考，规格仍以 15% 为准）；
-# 其余基础 W 仍按「中频高潮」3–5.5 回合一次（20%–33%）验收。
+# 其余基础 W 仍按「中频高潮」3.0–5.5 回合一次（18%–33%）验收。
 const FREQ_COMBO_MIN := 15.0   # W04 组合高潮下界：设计定稿 15%–20%（G0_任务追踪:398）
 const FREQ_COMBO_MAX := 20.0   # W04 组合高潮上界（组成率 %）
+# 基础 W 频率判据：回合是设计主口径（3.0–5.5），组成率是换算指标。
+# 1/5.5 ≈ 18.2%，故下沿取 18%；20% ≈ 5.0 回合，旧下沿 20% 与 5.5 回合上界自相矛盾。
+const FREQ_BASE_MIN_RATE := 18.0
+const FREQ_BASE_MAX_RATE := 33.0
 const FREQ_BASE_MIN_EVERY := 3.0
 const FREQ_BASE_MAX_EVERY := 5.5
 
@@ -362,16 +366,19 @@ func _test_composition_stats() -> void:
 				"%s：统计样本数与种子数一致（%d/%d）" % [
 					String(b["name"]), rates.size(), FREQ_SEEDS.size()])
 		else:
-			# 基础 W 中频高潮：3–5.5 回合一次（20%–33%）。
+			# 基础 W 中频高潮：3.0–5.5 回合一次（18%–33%）。回合是主口径，组成率同尺换算。
+			_check(med_rate >= FREQ_BASE_MIN_RATE and med_rate <= FREQ_BASE_MAX_RATE,
+				"%s：组成率中位 %.1f%% 落在 18%%–33%%（回合口径 3.0–5.5）" % [
+					String(b["name"]), med_rate])
 			_check(med_every >= FREQ_BASE_MIN_EVERY and med_every <= FREQ_BASE_MAX_EVERY,
-				"%s：中频高潮每 %.1f 回合一次（区间 3–5.5；波动 %.1f–%.1f）" % [
+				"%s：中频高潮每 %.1f 回合一次（区间 3.0–5.5；波动 %.1f–%.1f）" % [
 					String(b["name"]), med_every, min_every, max_every])
 
 
 # A4：第二组固定种子，只复验 W03 / W03b 两条毒系构筑。
 # 输出独立 PATTERNSAMPLE_B|RESULT；越界照实 FAIL，不换种子、不调权重/区间。
 func _test_composition_stats_b() -> void:
-	print("=== B2 第二组种子：仅 W03 / W03b（20%–33% / 3–5.5 回合）===")
+	print("=== B2 第二组种子：仅 W03 / W03b（18%–33% / 3.0–5.5 回合）===")
 	for b in BUILDS:
 		if String(b["expect"]) != "W03":
 			continue
@@ -409,11 +416,11 @@ func _test_composition_stats_b() -> void:
 		_report.append("[种子组B] %s[中频高潮]：组成率中位 %.1f%%（%s）｜每 %.1f 回合一次｜%d 种子×%d 轮" % [
 			String(b["name"]), med_rate, _join_floats(rates), med_every,
 			FREQ_SEEDS_B.size(), STATS_ROUNDS])
-		_check_b(med_rate >= 20.0 and med_rate <= 33.0,
-			"种子组B %s：组成率中位 %.1f%% 落在 20%%–33%%（%s）" % [
+		_check_b(med_rate >= FREQ_BASE_MIN_RATE and med_rate <= FREQ_BASE_MAX_RATE,
+			"种子组B %s：组成率中位 %.1f%% 落在 18%%–33%%（%s）" % [
 				String(b["name"]), med_rate, _join_floats(rates)])
 		_check_b(med_every >= FREQ_BASE_MIN_EVERY and med_every <= FREQ_BASE_MAX_EVERY,
-			"种子组B %s：每 %.1f 回合一次落在 3–5.5（波动 %.1f–%.1f）" % [
+			"种子组B %s：每 %.1f 回合一次落在 3.0–5.5（波动 %.1f–%.1f）" % [
 				String(b["name"]), med_every, _minf(evens), _maxf(evens)])
 		_check_b(rates.size() == FREQ_SEEDS_B.size(),
 			"种子组B %s：统计样本数与种子数一致（%d/%d）" % [
