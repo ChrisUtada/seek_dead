@@ -118,7 +118,9 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 		crit_mult_val = 1.5
 	elif randf() < crit_rate:
 		crit_mult_val = _ctrl._item_crit_map.get(sk, _ctrl._item_crit_map.get(sym.resource_path, 1.0)) + _ctrl._synergy_system.crit_bonus(sym)
-	var source_triple: bool = raw >= 3 and source_id != ""
+	# 技能来源 id 形如 "skill:<id>"，不参与武器同源三连/原型/武器类型判定。
+	var weapon_src: bool = source_id != "" and not source_id.begins_with("skill:")
+	var source_triple: bool = raw >= 3 and weapon_src
 	var archetype: int = int(_ctrl._source_archetype_map.get(source_id, WeaponData.Archetype.MEDIUM))
 	var weapon_type: int = int(_ctrl._source_weapon_type_map.get(source_id, WeaponData.WeaponType.MELEE))
 	var magic_triple: bool = source_triple and archetype == WeaponData.Archetype.MAGIC
