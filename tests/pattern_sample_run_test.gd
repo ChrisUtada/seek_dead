@@ -74,6 +74,8 @@ const OVER_LINES := [
 
 var _checks := 0
 var _fails := 0
+var _b_checks := 0
+var _b_fails := 0
 var _duel
 var _rng := RandomNumberGenerator.new()
 var _report: Array = []
@@ -105,6 +107,7 @@ func _run() -> void:
 
 	print("=== D 设计频率验收：多种子组成率 / 每几回合一次（W04 组合高潮 15–20%，其余 3–5.5 回合）===")
 	_test_composition_stats()
+	_test_composition_stats_b()
 
 	print("=== C 探针正确性：三档敌人真实 SPIN 流程（async 调用/结算链路）===")
 	await _test_three_enemies()
@@ -252,6 +255,9 @@ func _test_empty_turn_rate() -> void:
 # 采样种子列表：主种子 + 四个固定偏移，消除单一种子的偶然性。
 # 2026-11-26 由 3 个扩到 5 个：3 种子的中位数方差过大，单种子值可低至 13.9%，会随机打红门禁。
 const FREQ_SEEDS := [20261115, 20261116, 20261117, 20261118, 20261119]
+# 第二组固定种子（2026-11-27 W03 定稿）：只复验 W03 / W03b 两条毒系构筑。
+# 不替换第一组；两组都按 20%–33% / 3–5.5 回合验收，越界如实记 FAIL，不换种子。
+const FREQ_SEEDS_B := [20261215, 20261216, 20261217, 20261218, 20261219]
 
 # W04「黎明圣辉」是圣辉长剑+破晓之弓的指定组合赔付，不是六条主路线的基础引擎。
 # 它要求两件指定武器 + holy_slash/dawn_bolt/光元素牌，组成率天然低于普通牌谱——
@@ -362,6 +368,83 @@ func _test_composition_stats() -> void:
 					String(b["name"]), med_every, min_every, max_every])
 
 
+# A4：第二组固定种子，只复验 W03 / W03b 两条毒系构筑。
+# 输出独立 PATTERNSAMPLE_B|RESULT；越界照实 FAIL，不换种子、不调权重/区间。
+func _test_composition_stats_b() -> void:
+	print("=== B2 第二组种子：仅 W03 / W03b（20%–33% / 3–5.5 回合）===")
+	for b in BUILDS:
+		if String(b["expect"]) != "W03":
+			continue
+		_equip(b["weapons"], b["charms"], b.get("skills", []))
+		var loadout: Array = _duel.selected_loadout.duplicate()
+		loadout.append_array(_duel.selected_charms)
+		var unlocked: Array = _duel._pattern_system.unlocked_patterns(loadout, _duel._pattern_tag_of)
+		var w_pool: Array = []
+		for p in unlocked:
+			if String(p.track) == "weapon_attack":
+				w_pool.append(p)
+		var rates: Array = []
+		var evens: Array = []
+		for seed in FREQ_SEEDS_B:
+			_rng.seed = int(seed)
+			var composed := 0
+			for i in range(STATS_ROUNDS):
+				_draw_from_strips()
+				_duel.enemy_element = "none"
+				_duel.enemy_armor = 0
+				var acc: Dictionary = _duel.combat._new_acc()
+				_duel.combat._reset_turn_state()
+				acc["counts"] = _duel.combat._phase_symbols(acc)
+				_duel.combat._apply_patterns(acc)
+				var weapon_cards: Array = []
+				for c in MATCHER.cards_from_grid(_duel):
+					if String(c.get("source_kind", "")) == "weapon":
+						weapon_cards.append(c)
+				if MATCHER.match_rules(weapon_cards, w_pool).size() >= 1:
+					composed += 1
+			rates.append(100.0 * float(composed) / float(STATS_ROUNDS))
+			evens.append(float(STATS_ROUNDS) / maxf(1.0, float(composed)))
+		var med_rate: float = _median(rates)
+		var med_every: float = _median(evens)
+		_report.append("[种子组B] %s[中频高潮]：组成率中位 %.1f%%（%s）｜每 %.1f 回合一次｜%d 种子×%d 轮" % [
+			String(b["name"]), med_rate, _join_floats(rates), med_every,
+			FREQ_SEEDS_B.size(), STATS_ROUNDS])
+		_check_b(med_rate >= 20.0 and med_rate <= 33.0,
+			"种子组B %s：组成率中位 %.1f%% 落在 20%%–33%%（%s）" % [
+				String(b["name"]), med_rate, _join_floats(rates)])
+		_check_b(med_every >= FREQ_BASE_MIN_EVERY and med_every <= FREQ_BASE_MAX_EVERY,
+			"种子组B %s：每 %.1f 回合一次落在 3–5.5（波动 %.1f–%.1f）" % [
+				String(b["name"]), med_every, _minf(evens), _maxf(evens)])
+		_check_b(rates.size() == FREQ_SEEDS_B.size(),
+			"种子组B %s：统计样本数与种子数一致（%d/%d）" % [
+				String(b["name"]), rates.size(), FREQ_SEEDS_B.size()])
+
+
+func _minf(values: Array) -> float:
+	var m := 1e9
+	for v in values:
+		m = minf(m, float(v))
+	return m
+
+
+func _maxf(values: Array) -> float:
+	var m := 0.0
+	for v in values:
+		m = maxf(m, float(v))
+	return m
+
+
+# 第二组种子是独立验收组：只计入 PATTERNSAMPLE_B 的 checks/fails，
+# 不把第一组（seed-1 基线）拉红，避免两组结果互相污染。
+func _check_b(ok: bool, what: String) -> void:
+	_b_checks += 1
+	if ok:
+		print("PASS  " + what)
+	else:
+		_b_fails += 1
+		print("PATTERNSAMPLE_B|FAIL|" + what)
+
+
 # A3：仅报告、不设门禁的已知超额线（迁移前即超，待平衡）。
 func _report_known_over_lines() -> void:
 	var w02: PatternData = load("res://resources/patterns/w02_frost_seal.tres")
@@ -458,6 +541,8 @@ func _finish() -> void:
 	print("---")
 	print("PATTERNSAMPLE|RESULT %s (checks=%d fails=%d)" % [
 		"PASS" if _fails == 0 else "FAIL", _checks, _fails])
+	print("PATTERNSAMPLE_B|RESULT %s (checks=%d fails=%d)" % [
+		"PASS" if _b_fails == 0 else "FAIL", _b_checks, _b_fails])
 	get_tree().quit(0 if _fails == 0 else 1)
 
 

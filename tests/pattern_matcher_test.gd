@@ -93,6 +93,7 @@ func _run() -> void:
 
 	print("=== N W03 同符号约束 ===")
 	_test_w03_same_symbol()
+	_test_w03_pair_matrix()
 
 	print("=== H 牌谱效果真实生效 ===")
 	_test_pattern_effects()
@@ -1012,6 +1013,12 @@ func _test_w03_same_symbol() -> void:
 		"N W03 三张异符号毒伤武器 → 不命中（same_symbol_min=2）")
 	_check(not MATCHER.solve_rule([vb, vb, viper], rule),
 		"N W03 同符号对子来自同一把武器 → 不命中（必须两把武器共同凑）")
+	_check(not MATCHER.solve_rule([vb, vb, vb], rule),
+		"N W03 单武器贡献两张同符号 + 第三张同源 → 不命中")
+	var loose: Dictionary = rule.duplicate(true)
+	loose["same_symbol_cross_source"] = false
+	_check(MATCHER.solve_rule([vb, vb, vb], loose),
+		"N W03 仅关掉 cross_source 时同源三张同符号会命中（判别力证明）")
 	_check(not MATCHER.solve_rule([vb, vb2, skill_poison], rule),
 		"N W03 第三张为技能毒伤 → 不命中（来源必须是武器）")
 	_check(MATCHER.solve_rule([vb, viper, orb], {"all": [
@@ -1025,6 +1032,77 @@ func _raw_card(path: String, src: String, kind: String = "weapon") -> Dictionary
 	var s = load(path)
 	return {"sym": s, "element": "poison", "source": src,
 		"source_kind": kind, "source_element": "poison", "valid": true}
+
+
+# A1：W03 十对矩阵——同线 4 对命中，跨线 6 对不命中，且三张毒伤都满足基础三条件。
+# 每条都打印逐对结果，失败时带同符号数/来源数与三张牌，便于定位。
+func _test_w03_pair_matrix() -> void:
+	var pd: PatternData = load("res://resources/patterns/w03_venom_burst.tres")
+	var rule: Dictionary = pd.match_rule
+	var control: Dictionary = {"all": [
+		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
+		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
+		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
+	]}
+	var vb := "res://resources/symbols/venom_bite.tres"
+	var viper := "res://resources/symbols/viper_lash.tres"
+	var bolt := "res://resources/symbols/plague_bolt.tres"
+	var vbolt := "res://resources/symbols/venom_bolt.tres"
+	var spray := "res://resources/symbols/corrosive_spray.tres"
+	var orb := "res://resources/symbols/plague_orb.tres"
+	var pairs := [
+		# 同线：毒咬线 3 对 + 腐蚀线 1 对 → 命中
+		{"name": "毒咬 dagger+sickle", "cards": [vb, "poison_dagger", vb, "venom_sickle", vb, "poison_dagger"], "hit": true},
+		{"name": "毒咬 dagger+reaper", "cards": [vb, "poison_dagger", vb, "plague_reaper", vb, "poison_dagger"], "hit": true},
+		{"name": "毒咬 sickle+reaper", "cards": [vb, "venom_sickle", vb, "plague_reaper", viper, "venom_sickle"], "hit": true},
+		{"name": "腐蚀 queen+miasma", "cards": [spray, "venom_queen", spray, "miasma_staff", orb, "miasma_staff"], "hit": true},
+		# 跨线：6 对 → 不命中；三张符号互不相同，避免用同源对子假证
+		{"name": "跨线 dagger+queen", "cards": [vb, "poison_dagger", vbolt, "venom_queen", spray, "venom_queen"], "hit": false},
+		{"name": "跨线 dagger+miasma", "cards": [vb, "poison_dagger", orb, "miasma_staff", spray, "miasma_staff"], "hit": false},
+		{"name": "跨线 sickle+queen", "cards": [viper, "venom_sickle", vbolt, "venom_queen", spray, "venom_queen"], "hit": false},
+		{"name": "跨线 sickle+miasma", "cards": [viper, "venom_sickle", orb, "miasma_staff", spray, "miasma_staff"], "hit": false},
+		{"name": "跨线 reaper+queen", "cards": [bolt, "plague_reaper", vbolt, "venom_queen", spray, "venom_queen"], "hit": false},
+		{"name": "跨线 reaper+miasma", "cards": [bolt, "plague_reaper", orb, "miasma_staff", spray, "miasma_staff"], "hit": false},
+	]
+	for pair in pairs:
+		var raw: Array = pair["cards"]
+		var cards: Array = [
+			_raw_card(String(raw[0]), String(raw[1])),
+			_raw_card(String(raw[2]), String(raw[3])),
+			_raw_card(String(raw[4]), String(raw[5])),
+		]
+		var hit: bool = MATCHER.solve_rule(cards, rule)
+		var settled: bool = MATCHER.solve_rule(cards, control)
+		var stats := _same_symbol_stats(cards)
+		var desc := "%s:%s / %s:%s / %s:%s" % [
+			String(raw[1]), String(raw[0]).get_file().get_basename(),
+			String(raw[3]), String(raw[2]).get_file().get_basename(),
+			String(raw[5]), String(raw[4]).get_file().get_basename()]
+		print("  W03MATRIX %-20s hit=%s control=%s same=%d/%d srcs=%d cards=%s" % [
+			String(pair["name"]), str(hit), str(settled), stats[0], stats[1], stats[2], desc])
+		_check(hit == bool(pair["hit"]),
+			"A1 W03 矩阵 %s：期望 %s 实际 %s（同符号 %d/%d，来源 %d；%s）" % [
+				String(pair["name"]), "命中" if bool(pair["hit"]) else "不命中",
+				"命中" if hit else "不命中", stats[0], stats[1], stats[2], desc])
+		_check(settled,
+			"A1 W03 矩阵 %s：三张毒伤正常结算（不是空转）" % String(pair["name"]))
+
+
+func _same_symbol_stats(cards: Array) -> Array:
+	var counts := {}
+	var srcs := {}
+	for c in cards:
+		var path := String((c["sym"] as SymbolData).resource_path)
+		counts[path] = int(counts.get(path, 0)) + 1
+		if not srcs.has(path):
+			srcs[path] = {}
+		(srcs[path] as Dictionary)[String(c.get("source", ""))] = true
+	var best := 0
+	var best_srcs := 0
+	for path in counts:
+		best = maxi(best, int(counts[path]))
+		best_srcs = maxi(best_srcs, (srcs[path] as Dictionary).size())
+	return [best, int(cards.size()), best_srcs]
 
 
 func _finish() -> void:
