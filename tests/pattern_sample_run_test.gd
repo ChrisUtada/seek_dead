@@ -25,7 +25,7 @@ const DAWN_BOW := "res://resources/weapon_templates/dawn_bow.tres"
 # T3 阶段 2 门禁口径（2026-11-27）：频率门禁的构筑必须全部取自正式 30 把。
 # 原 W03 构筑 blight_spear + corrosive_bow 已软封存，改用正式池毒系：
 # plague_reaper（毒牙 5 / 中毒 1）+ poison_dagger（毒牙 5，状态已迁移、纯伤害）。
-# 实测 23.5%（4.3 回合/次，5 种子）；对照：venom_sickle+plague_reaper 仅 14.1%（毒牙跨武器
+# 实测 24.0%（4.2 回合/次，5 种子，全局种子固定后可复现）；对照：venom_sickle+plague_reaper 仅 14.1%（毒牙跨武器
 # 合并至 8 格上限 + 收割者命中 0.75 的 MISS 稀释），venom_queen+plague_reaper 25.3%。
 const PLAGUE_REAPER := "res://resources/weapon_templates/plague_reaper.tres"
 const POISON_DAGGER := "res://resources/weapon_templates/poison_dagger.tres"
@@ -74,6 +74,11 @@ var _report: Array = []
 
 
 func _ready() -> void:
+	# 门禁可复现（2026-11-27）：_rng 只给自己「从带子取格」的采样设种，战斗结算仍走
+	# 全局随机流（combat_system 的暴击/穿透/迁移状态、reel_system 的落点），同一 HEAD
+	# 两次跑会得到 22.4% / 23.4% 这种漂移。这里在一切采样前固定全局种子（只影响本进程；
+	# 每个测试是独立进程）。不要调用 randomize()。
+	seed(20261115)
 	await _run()
 
 

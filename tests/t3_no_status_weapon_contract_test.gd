@@ -52,8 +52,6 @@ func _ready() -> void:
 func _run() -> void:
 	var weapons := _load_weapons()
 	_check(weapons.size() > 0, "扫描到武器资源（%d）" % weapons.size())
-	_check(not PENDING_MIGRATED_WEAPONS.is_empty(),
-		"白名单非空（%d 条）" % PENDING_MIGRATED_WEAPONS.size())
 
 	var actual: Array[String] = []
 	for w in weapons:
@@ -66,17 +64,23 @@ func _run() -> void:
 		want.append(String(id))
 	want.sort()
 
-	var extra: Array[String] = []
-	for id in actual:
-		if not want.has(id):
-			extra.append(id)
-	var stale: Array[String] = []
-	for id in want:
-		if not actual.has(id):
-			stale.append(id)
-	_check(actual == want,
-		"未迁移且带状态符号的武器集合 == 白名单（多出 %s / 缺 %s / 实测 %s）" % [
-			str(extra), str(stale), str(actual)])
+	# 白名单清零 = 阶段 2「状态符号全量离池」完成条件，此时期望集合必然为空。
+	# 不能再用「白名单非空」当断言（那会在完成当天反噬成 FAIL），改为断言实测也为空。
+	if PENDING_MIGRATED_WEAPONS.is_empty():
+		_check(actual.is_empty(),
+			"白名单已清零：全部正式武器状态符号离池（实测 %s）" % str(actual))
+	else:
+		var extra: Array[String] = []
+		for id in actual:
+			if not want.has(id):
+				extra.append(id)
+		var stale: Array[String] = []
+		for id in want:
+			if not actual.has(id):
+				stale.append(id)
+		_check(actual == want,
+			"未迁移且带状态符号的武器集合 == 白名单（多出 %s / 缺 %s / 实测 %s）" % [
+				str(extra), str(stale), str(actual)])
 
 
 func _load_weapons() -> Array:

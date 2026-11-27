@@ -7,13 +7,15 @@ extends Node
 # 覆盖 7 条：
 #   1. ember_sword 池过滤：burn 离池、火斩在池
 #   2. W01 条件不含任何状态符号引用
-#   3. W01 1C 语义：flame damage + flame status + 任意武器牌（三张不同牌）
-#   4. SIG_W01_EMBER 同上（签名条件同步改写）
+#   3. W01 现行语义：双火伤（至少一张来自火系武器）+ 任意武器牌
+#   4. SIG_W01_EMBER 仍为 1C（归档牌谱，flame damage + flame status + 武器）
 #   5. 反向守护：fire_sword 未迁移，burn 仍在池
 #   6. 每 SPIN 至多一次：三列火斩 chance=1.0 → +1；再次调用仍 +1；chance=0.0 → 0
 #   7. 不外溢：ember_sword + fire_sword 同装，fire_sword 的 burn 仍在池
 # 注：1A = 第二格允许 status/special；1B = 第二格要求 kind=status；
-#     1C = 1B + 第三条件「任意武器牌」（最终采用，见文档 §11）。
+#     1C = 1B + 第三条件「任意武器牌」。
+# 2026-11-27：焚世法杖试点后 W01 已回到「双火伤」条件（commit 1341cd9），
+# 本套第 3 条随之改为断言现行条件；签名 SIG_W01_EMBER 仍保留 1C。
 # ============================================================================
 
 const EMBER_SWORD := "res://resources/weapon_templates/ember_sword.tres"
@@ -106,9 +108,9 @@ func _test_rule_has_no_status_sym() -> void:
 			str(has_sym), str(JSON.stringify(rule).contains("burn.tres"))])
 
 
-# 3：W01 1C 语义——三张不同牌：flame damage + flame status + 任意武器牌。
-#    正例：火斩 + burn + 炎爆（第三张任意武器牌）；火斩 + burn + 火斩。
-#    反例：火斩 + burn + 技能（第三张非武器）、双火伤无 status、单火伤、双非伤害。
+# 3：W01 现行语义——三张不同牌：双火伤（至少一张来自火系武器）+ 任意武器牌。
+#    正例：火斩 + 火斩 + 炎爆；火斩 + 火斩 + burn（burn 作任意武器牌）。
+#    反例：火斩 + burn + 炎爆（只有一张火伤）、双非伤害、单火伤。
 func _test_w01_new_semantics() -> void:
 	var rule: Dictionary = (load(W01) as PatternData).match_rule
 	var c1 := _card(FIRE_SLASH, "ember_sword")
@@ -116,14 +118,14 @@ func _test_w01_new_semantics() -> void:
 	var c_burn := _card(BURN, "fire_sword")
 	var c_special := _card(FLAME_SPECIAL, "flame_staff")
 	var c_skill := _card(AEGIS_SYM, "aegis", "none", "skill")
-	var pos_special: bool = MATCHER.solve_rule([c1, c_burn, c_special], rule)
+	var pos_special: bool = MATCHER.solve_rule([c1, c2, c_special], rule)
 	var pos_second_slash: bool = MATCHER.solve_rule([c1, c_burn, c2], rule)
 	var neg_skill: bool = MATCHER.solve_rule([c1, c_burn, c_skill], rule)
-	var neg_dd: bool = MATCHER.solve_rule([c1, c2, c_special], rule)
+	var neg_dd: bool = MATCHER.solve_rule([c1, c_burn, c_special], rule)
 	var neg_two_non: bool = MATCHER.solve_rule([c_burn, c_special, c_burn], rule)
 	var neg_single: bool = MATCHER.solve_rule([c1], rule)
 	_check(pos_special and pos_second_slash and not neg_skill and not neg_dd and not neg_two_non and not neg_single,
-		"3 W01 1C 语义：火伤+burn+任意武器=%s/%s，+技能=%s，双火伤=%s，双非伤害=%s，单火伤=%s" % [
+		"3 W01 双火伤+任意武器=%s/%s，+技能=%s，单火伤+status=%s，双非伤害=%s，单火伤=%s" % [
 			str(pos_special), str(pos_second_slash), str(neg_skill), str(neg_dd),
 			str(neg_two_non), str(neg_single)])
 
