@@ -85,7 +85,7 @@ static func _condition_text(pattern) -> String:
 			has_dup = true
 			break
 	if not has_dup:
-		return " + ".join(parts)
+		return _with_same_symbol_suffix(" + ".join(parts), rule)
 	var folded: Array[String] = []
 	for text in parts:
 		if not folded.is_empty() and folded[folded.size() - 1].begins_with(text + "×"):
@@ -94,7 +94,24 @@ static func _condition_text(pattern) -> String:
 			folded[folded.size() - 1] = "%s×%d" % [text, n + 1]
 		else:
 			folded.append(text + "×1")
-	return " + ".join(folded)
+	return _with_same_symbol_suffix(" + ".join(folded), rule)
+
+
+# 规则级同符号约束的目录文案：W03 显示为
+# 「毒伤×3（至少两张同符号，且来自两把不同武器）」。
+# 只在 match_rule 显式声明 same_symbol_min 时追加；G01/G02 等不声明，不受影响。
+static func _with_same_symbol_suffix(text: String, rule: Dictionary) -> String:
+	var need := int(rule.get("same_symbol_min", 0))
+	if need <= 0:
+		return text
+	# 同符号牌谱都是伤害牌，压缩「X系伤害」为「X伤」，避免文案过长。
+	var base: String = text.replace("系伤害", "伤")
+	var n := "两张" if need == 2 else "%d张" % need
+	var suffix := "（至少%s同符号" % n
+	if bool(rule.get("same_symbol_cross_source", false)):
+		suffix += "，且来自两把不同武器"
+	suffix += "）"
+	return base + suffix
 
 
 # contribution_text：只从 acc["lines"] 里按牌谱名匹配，取不到留空。

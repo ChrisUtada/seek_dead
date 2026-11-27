@@ -84,6 +84,10 @@ func _run() -> void:
 	_check(String(_row(rows_m, "W07").get("condition_text", "")) != "", "W07 condition_text 非空")
 	_check(String(_row(rows_m, "W07").get("condition_text", "")) == "blade×1 + flame×2",
 		"W07 condition_text 折叠为 blade×1 + flame×2（实测 %s）" % String(_row(rows_m, "W07").get("condition_text", "")))
+	# W03 同符号/跨来源约束必须进目录文案，不能只显示「毒伤×3」。
+	_check(String(_row(rows, "W03").get("condition_text", "")) \
+		== "毒伤×3（至少两张同符号，且来自两把不同武器）",
+		"W03 condition_text 含同符号与跨来源（实测 %s）" % String(_row(rows, "W03").get("condition_text", "")))
 	_check(String(_row(rows_m, "W07").get("contribution_text", "")).contains("强化燃刃"),
 		"W07 contribution_text 含名称（实测 %s）" % String(_row(rows_m, "W07").get("contribution_text", "")))
 
