@@ -118,16 +118,20 @@ func _test_w01_new_semantics() -> void:
 	var c_burn := _card(BURN, "fire_sword")
 	var c_special := _card(FLAME_SPECIAL, "flame_staff")
 	var c_skill := _card(AEGIS_SYM, "aegis", "none", "skill")
+	# C 组反例：技能火伤牌不能补足 W01 的第二张火伤（来源必须是武器）。
+	var c_skill_fire := _card(FIRE_SLASH, "flame_mark", "fire", "skill")
 	var pos_special: bool = MATCHER.solve_rule([c1, c2, c_special], rule)
 	var pos_second_slash: bool = MATCHER.solve_rule([c1, c_burn, c2], rule)
 	var neg_skill: bool = MATCHER.solve_rule([c1, c_burn, c_skill], rule)
+	var neg_skill_fire: bool = MATCHER.solve_rule([c2, c_skill_fire, c_special], rule)
 	var neg_dd: bool = MATCHER.solve_rule([c1, c_burn, c_special], rule)
 	var neg_two_non: bool = MATCHER.solve_rule([c_burn, c_special, c_burn], rule)
 	var neg_single: bool = MATCHER.solve_rule([c1], rule)
-	_check(pos_special and pos_second_slash and not neg_skill and not neg_dd and not neg_two_non and not neg_single,
-		"3 W01 双火伤+任意武器=%s/%s，+技能=%s，单火伤+status=%s，双非伤害=%s，单火伤=%s" % [
-			str(pos_special), str(pos_second_slash), str(neg_skill), str(neg_dd),
-			str(neg_two_non), str(neg_single)])
+	_check(pos_special and pos_second_slash and not neg_skill and not neg_skill_fire \
+			and not neg_dd and not neg_two_non and not neg_single,
+		"3 W01 双火伤+任意武器=%s/%s，+技能=%s，技能火伤补位=%s，单火伤+status=%s，双非伤害=%s，单火伤=%s" % [
+			str(pos_special), str(pos_second_slash), str(neg_skill), str(neg_skill_fire),
+			str(neg_dd), str(neg_two_non), str(neg_single)])
 
 
 # 4：SIG_W01_EMBER 与 W01 同条件（1C）。
