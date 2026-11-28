@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://rshxw30hg44e" path="res://scripts/equipment/weapon_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://b7ejpof4wrtqt" path="res://scripts/battle/symbol_weight.gd" id="sw"]
 [ext_resource type="Resource" path="res://resources/symbols/shadow_slash.tres" id="s0"]
-[ext_resource type="Resource" path="res://resources/symbols/shadow_blight.tres" id="sdot"]
+[ext_resource type="Resource" path="res://resources/symbols/umbral_ward.tres" id="sdot"]
 
 [sub_resource type="Resource" id="sw0"]
 script = ExtResource("sw")
@@ -42,7 +42,11 @@ reel_element = "dark"
 element = "dark"
 family_tags = Array[String](["dark", "combo"])
 role = "damage"
-mechanism_summary = "暗系重型近战：暗斩（5权重，暗伤害）；三连清空护甲；命中率75%，基础伤害23。符号需落线触发，未命中为废铁格。"
+mechanism_summary = "暗系重型近战：暗斩（5权重，暗伤害） + 幽影壁垒（3.5权重，护盾）；三连清空护甲；命中后 50% 触发暗蚀（每把武器每 SPIN 至多一次）并生成回响护盾；命中率75%，基础伤害23。符号需落线触发，未命中为废铁格。"
+status_migrated = true
+status_family = "shadow_blight"
+status_chance = 0.50
+status_stacks = 1
 act_min = 1
 act_max = 3
 source_tags = Array[String](["normal", "elite", "boss", "shop", "chest"])

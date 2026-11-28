@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://rshxw30hg44e" path="res://scripts/equipment/weapon_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://b7ejpof4wrtqt" path="res://scripts/battle/symbol_weight.gd" id="sw"]
 [ext_resource type="Resource" path="res://resources/symbols/frost_slash.tres" id="s0"]
-[ext_resource type="Resource" path="res://resources/symbols/frost.tres" id="s1"]
+[ext_resource type="Resource" path="res://resources/symbols/frost_ward.tres" id="s1"]
 
 [sub_resource type="Resource" id="sw0"]
 script = ExtResource("sw")
@@ -32,7 +32,11 @@ reel_element = "ice"
 element = "ice"
 family_tags = Array[String](["ice", "combo"])
 role = "damage"
-mechanism_summary = "冰系轻型近战：冰刃（4权重，冰伤害） + 霜（2权重，挂霜冻）；非三连暴击+10%；同源三连追加50%伤害；命中率90%，基础伤害8。符号需落线触发，未命中为废铁格。"
+mechanism_summary = "冰系轻型近战：冰刃（4权重，冰伤害） + 霜盾（2权重，护盾）；非三连暴击+10%；同源三连追加50%伤害；命中后 35% 触发霜冻（每把武器每 SPIN 至多一次）并生成回响护盾；命中率90%，基础伤害8。符号需落线触发，未命中为废铁格。"
+status_migrated = true
+status_family = "frost"
+status_chance = 0.35
+status_stacks = 1
 act_min = 1
 act_max = 3
 source_tags = Array[String](["normal", "elite", "shop", "chest"])

@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://b7ejpof4wrtqt" path="res://scripts/battle/symbol_weight.gd" id="sw"]
 [ext_resource type="Resource" path="res://resources/symbols/holy_slash.tres" id="s0"]
 [ext_resource type="Resource" path="res://resources/symbols/holy_verdict.tres" id="sv"]
-[ext_resource type="Resource" path="res://resources/symbols/holy_burn.tres" id="sdot"]
+[ext_resource type="Resource" path="res://resources/symbols/radiant_ward.tres" id="sdot"]
 
 [sub_resource type="Resource" id="sw0"]
 script = ExtResource("sw")
@@ -45,7 +45,11 @@ element = "light"
 symbols = Array[ExtResource("sw")]([SubResource("sw0"), SubResource("swv"), SubResource("swdot")])
 family_tags = Array[String](["light", "combo"])
 role = "damage"
-mechanism_summary = "光系中型近战：圣辉斩（5权重，光伤害）；非三连暴击+5%；命中率88%，基础伤害18。符号需落线触发，未命中为废铁格。"
+mechanism_summary = "光系中型近战：圣辉斩（5权重，光伤害） + 辉耀裁决（2.5权重，光伤害） + 辉光壁垒（3.5权重，护盾）；非三连暴击+5%；命中后 50% 触发圣灼（每把武器每 SPIN 至多一次）并生成回响护盾；命中率88%，基础伤害18。符号需落线触发，未命中为废铁格。"
+status_migrated = true
+status_family = "holy_burn"
+status_chance = 0.50
+status_stacks = 1
 act_min = 1
 act_max = 3
 source_tags = Array[String](["normal", "elite", "boss", "shop", "chest"])
