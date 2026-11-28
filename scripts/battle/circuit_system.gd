@@ -232,6 +232,16 @@ func _event_source_reason(event: String) -> String:
 						continue
 					if String(s[0].kind) == "status" and float(s[1]) > 0.0:
 						return ""
+			# 阶段 3：状态符号已全部离池；迁移后的武器（status_migrated）与
+			# 带 on_hit_status 的技能仍会在命中时施加状态，同样构成状态事件源。
+			for wp in _ctrl.selected_loadout:
+				var wd = load(wp)
+				if wd != null and bool(wd.get("status_migrated")) and float(wd.get("status_chance")) > 0.0:
+					return ""
+			for sk in _ctrl.selected_skills:
+				var sd = load(sk)
+				if sd != null and String(sd.get("on_hit_status")) != "" and int(sd.get("on_hit_status_stacks")) > 0:
+					return ""
 			return "event_unreachable:no_status_source"
 		"armor_break":
 			# 破甲机制武器（_item_pierce_map 有 true）或重武器三连（选 >=3 格的重武器符号）

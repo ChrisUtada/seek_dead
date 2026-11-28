@@ -27,9 +27,10 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var c = duel.circuit_system
 
-	# ① 默认配装（2026-11-27 starter：fire_sword + battle_axe；燃=status w5 / 火斩=damage w3 /
-	#    斧斩=damage w5(element none) / 回复=light w1）。铁剑不在默认配装内，但战斧是重武器，
-	#    斧斩 5 格 ≥3 满足破甲兜底，故破甲回路在默认配装下**可达**；异色协奏仍不可达（非 none 元素只有 fire/light 两种）。
+	# ① 默认配装（2026-11-28：fire_sword 状态位已改为 ember_ward；
+	#    状态事件由 status_migrated 武器按命中概率产生，故状态反应仍可达）。
+	#    战斧=重武器，斧斩=damage w5(element none)；斧斩 5 格 ≥3 满足破甲兜底，
+	#    故破甲回路在默认配装下**可达**；异色协奏仍不可达（非 none 元素只有 fire/light 两种）。
 	duel._build_pool(duel.selected_loadout)
 	var r_triple: Dictionary = c.is_reachable("circuit_triple_echo")
 	var r_status: Dictionary = c.is_reachable("circuit_status_react")
