@@ -44,9 +44,10 @@ func _ready() -> void:
 	var hook_off := await _run_case(true, false)  # 钩子关、跳过
 
 	# 1. 钩子开/关：结算结果与 RNG 逐项一致。
-	_compare_outcome(base, hook_off, "钩子开 vs 关（skip 开）")
-	# 钩子开、skip 开 vs skip 关：结算同样一致（skip 只影响等待）。
-	_compare_outcome(base, skip_on, "skip 关 vs 开（钩子开）")
+	# 两次都在 skip 开启下比较：skip 关会真实等待 2 秒级时间，期间敌人身上
+	# 已施加的燃烧等状态会照常 tick，改变 HP；这是实时演出副作用，不是结算差异，
+	# 因此跨 skip 只比较 planned/actual（第 2–4 点），不再比较 HP 等结算字段。
+	_compare_outcome(skip_on, hook_off, "钩子开 vs 关（skip 开）")
 
 	# 2. planned 与 skip 开关无关。
 	var p_off := float(base["snapshot"]["planned_run"])
