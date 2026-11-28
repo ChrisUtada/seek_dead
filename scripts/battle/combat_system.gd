@@ -47,6 +47,10 @@ const CELL_PRESENT_STEP := 0.42      # 逐格播报：每格亮起 + 出数后�
 const HEAL_SFX_HOLD := 1.55           # 治愈音(1.5s)播完所需的停留，避免与下一格重叠
 const ATTACK_FLASH_HOLD := 0.36     # 攻击格齐亮后、总伤害数字出现前的停顿
 const TURN_TAIL_HOLD := 0.85        # 播报结束到敌方回合之间的留白
+# T3-M1（2026-11-28）：≥2 个护盾格合并为「齐亮 + 单次汇总飘字 + 单次等待」。
+# 合并等待仍取逐格间隔 0.42s：2 格时护盾段 0.84→0.42（恰降 50.0%，达标边界），
+# 3 格时 1.26→0.42（降 66.7%）；单盾格回合沿用原逐格路径，时长不变。
+const SHIELD_MERGE_HOLD := 0.42
 # N-04（2026-11-21）：牌谱提示时序——只在牌谱实际触发时增加短停顿，普通 SPIN 零额外等待。
 const PATTERN_BANNER_HOLD := 0.34   # 牌谱名称短提示：先看清牌型，再看到伤害数字
 const PATTERN_CONTRIB_HOLD := 0.30  # 符号/牌谱追加贡献 → 总伤害之间的短停顿
@@ -74,11 +78,23 @@ var presentation_settlement_usec_turn := 0
 var presentation_settlement_usec_room := 0
 var presentation_settlement_usec_run := 0
 
+# ============================================================================
+# T3-M1（2026-11-28）：护盾合并表现的只读观测字段（契约测试用，不参与结算）。
+# 合并只作用于 kind=="shield" 的格子；治疗/伤害/状态/金币播报保持原样。
+# ============================================================================
+var shield_merge_enabled := true          # 测试用开关：关闭即回到逐格护盾表现（仅表现层）
+var shield_present_groups_turn := 0       # 本回合合并组数（≥2 盾格时为 1）
+var shield_present_cells_turn := 0        # 本回合纳入合并组的盾格数
+var shield_present_last_text := ""        # 本回合汇总飘字文本，如「护盾 +N」
+
 
 # 回合边界：只重置回合级读数，不碰 room/run 累计。
 func presentation_begin_turn() -> void:
 	presentation_planned_turn = 0.0
 	presentation_shield_turn = 0.0
+	shield_present_groups_turn = 0
+	shield_present_cells_turn = 0
+	shield_present_last_text = ""
 
 
 # 房间边界：只重置房间级读数，不碰 run 累计。
@@ -1127,6 +1143,55 @@ func _present_banners(tree: SceneTree, banners: Array) -> void:
 			await _present_wait(tree, PATTERN_BANNER_HOLD)
 
 
+# T3-M1：本回合全部护盾格（左 → 右顺序）。
+func _shield_reels() -> Array:
+	var out: Array = []
+	for reel in DuelController.REELS:
+		if _cell_is_player_gain(int(reel)) and _cell_kind(int(reel)) == "shield":
+			out.append(int(reel))
+	return out
+
+
+# T3-M1：护盾格的逐格明细（值 / 符号名 / 来源），只读 acc。
+# 与 _gain_text_of_reel 的护盾分支使用同一分配公式，保证合并后的逐格数值
+# 与合并前逐格飘字完全一致；每格一条，供 Debug.log 追溯与契约测试。
+func _shield_group_rows(reels: Array, acc: Dictionary) -> Array:
+	var rows: Array = []
+	for r in reels:
+		var reel := int(r)
+		var src := _cell_source(reel)
+		var alloc: Dictionary = _alloc_by_reels(float(acc["source_shield"].get(src, 0.0)), _reels_of_source(src))
+		var v: int = int(alloc.get(reel, 0))
+		var sym = _ctrl.grid[reel][0] if reel >= 0 and reel < _ctrl.grid.size() and not _ctrl.grid[reel].is_empty() else null
+		rows.append({
+			"reel": reel,
+			"value": v,
+			"symbol": String(sym.name) if sym != null else "",
+			"source": src,
+		})
+	return rows
+
+
+# T3-M1：≥2 护盾格的合并表现——所有护盾格齐亮、一次汇总飘字、一次等待；
+# 逐格来源与单格数值只写 Debug.log（不新增玩家侧明细 UI）。
+func _present_shield_group(tree: SceneTree, reels: Array, acc: Dictionary) -> void:
+	var rows: Array = _shield_group_rows(reels, acc)
+	var total := 0
+	for row in rows:
+		total += int(row["value"])
+		Debug.log("护盾 +%d｜%s｜来源 %s" % [
+			int(row["value"]), String(row["symbol"]), String(row["source"])])
+	shield_present_groups_turn += 1
+	shield_present_cells_turn += rows.size()
+	shield_present_last_text = "护盾 +%d" % total
+	_ctrl.hud.sweep_light_cells_together(reels)
+	_ctrl.reel_system.play_symbol_sfx("shield")
+	if total > 0:
+		_ctrl.hud._popup(shield_present_last_text, Palette.POP_SHIELD, _ctrl.hud._player_sprite_anchor())
+		_ctrl.hud._refresh_meta()
+	await _present_wait(tree, SHIELD_MERGE_HOLD, true)
+
+
 func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 	var tree: SceneTree = _ctrl.get_tree()
 	presentation_begin_turn()
@@ -1137,6 +1202,11 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 	# ⓪ 牌型横幅结算时已入队；按「合并表现」口径推迟到 ④，与挥砍、伤害数字同帧出现，
 	# 让牌型身份读作「这一次攻击的名号」，而不是先弹横幅、再单独来一次攻击。
 	var banners: Array = acc.get("pending_banners", [])
+
+	# T3-M1：先找出全部护盾格；≥2 格时合并为一组表现（单盾格仍走原逐格路径）。
+	var shield_reels: Array = _shield_reels()
+	var merge_shields: bool = shield_merge_enabled and shield_reels.size() >= 2
+	var shield_group_done := false
 
 	# ① 护符（玩家侧）先闪 → 报它的分量（守备/回春涓流不由任何格子提供，必须早于读格）
 	if not _pending_defense_charms.is_empty():
@@ -1163,6 +1233,13 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 				trash_reels.append(reel)
 			else:
 				attack_reels.append(reel)
+			continue
+		# T3-M1：合并组只在第一个护盾格处出现一次；后续护盾格不再逐格亮/弹/等。
+		if merge_shields and _cell_kind(reel) == "shield":
+			if shield_group_done:
+				continue
+			shield_group_done = true
+			await _present_shield_group(tree, shield_reels, acc)
 			continue
 		_ctrl.hud.sweep_light_cell(reel)
 		if _cell_is_gold(reel):
