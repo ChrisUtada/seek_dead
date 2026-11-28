@@ -51,6 +51,76 @@ const TURN_TAIL_HOLD := 0.85        # 播报结束到敌方回合之间的留白
 const PATTERN_BANNER_HOLD := 0.34   # 牌谱名称短提示：先看清牌型，再看到伤害数字
 const PATTERN_CONTRIB_HOLD := 0.30  # 符号/牌谱追加贡献 → 总伤害之间的短停顿
 
+# ============================================================================
+# T3-M0（2026-11-28）：表现等待时长只读累计器。
+# 只记账，不改任何 await 时长/顺序/返回，不消耗 RNG，不新增玩家侧 UI。
+# planned 在 presentation_skip 判断**之前**累计，因此 skip 开/关不改变 planned；
+# actual 是真正走 create_timer 的计划秒数，skipped 是被跳过标志压掉的计划秒数，
+# 恒有 actual + skipped == planned（仅统计 _present_wait 这一个统一入口）。
+# 结算耗时单独累计，用于把「结算 / 表现 / 加载与输入」拆开统计（D4）。
+# ============================================================================
+var presentation_timing_enabled := true   # 测试用开关；关闭时只停止记账，行为不变
+var presentation_planned_turn := 0.0
+var presentation_planned_room := 0.0
+var presentation_planned_run := 0.0
+var presentation_actual_waited := 0.0
+var presentation_skipped_seconds := 0.0
+# 护盾格（kind="shield"）的等待秒数单独计入，供「护盾格数 vs 护盾段 planned」对照。
+var presentation_shield_turn := 0.0
+var presentation_shield_room := 0.0
+var presentation_shield_run := 0.0
+# 结算耗时（微秒）与表现分开：evaluate 的纯结算阶段，不含 _present_turn。
+var presentation_settlement_usec_turn := 0
+var presentation_settlement_usec_room := 0
+var presentation_settlement_usec_run := 0
+
+
+# 回合边界：只重置回合级读数，不碰 room/run 累计。
+func presentation_begin_turn() -> void:
+	presentation_planned_turn = 0.0
+	presentation_shield_turn = 0.0
+
+
+# 房间边界：只重置房间级读数，不碰 run 累计。
+func presentation_begin_room() -> void:
+	presentation_planned_room = 0.0
+	presentation_shield_room = 0.0
+	presentation_settlement_usec_room = 0
+
+
+# 新局边界：全部清零（含 actual/skipped 对账项）。
+func presentation_begin_run() -> void:
+	presentation_begin_room()
+	presentation_begin_turn()
+	presentation_planned_run = 0.0
+	presentation_shield_run = 0.0
+	presentation_actual_waited = 0.0
+	presentation_skipped_seconds = 0.0
+	presentation_settlement_usec_run = 0
+
+
+# 测试读取接口（不暴露给玩家）：清空或快照全部只读计数。
+func presentation_reset() -> void:
+	presentation_timing_enabled = true
+	presentation_begin_run()
+
+
+func presentation_snapshot() -> Dictionary:
+	return {
+		"enabled": presentation_timing_enabled,
+		"planned_turn": presentation_planned_turn,
+		"planned_room": presentation_planned_room,
+		"planned_run": presentation_planned_run,
+		"actual_waited": presentation_actual_waited,
+		"skipped_seconds": presentation_skipped_seconds,
+		"shield_turn": presentation_shield_turn,
+		"shield_room": presentation_shield_room,
+		"shield_run": presentation_shield_run,
+		"settlement_ms_turn": float(presentation_settlement_usec_turn) / 1000.0,
+		"settlement_ms_room": float(presentation_settlement_usec_room) / 1000.0,
+		"settlement_ms_run": float(presentation_settlement_usec_run) / 1000.0,
+	}
+
 
 # 收益类飘字：本回合第一条立刻弹，之后每条前插一个短间隔。
 func _popup_gain(text: String, color: Color, anchor: Control) -> void:
@@ -272,6 +342,7 @@ func evaluate() -> void:
 	# 先跑完全部结算（不产生任何飘字/等待），再交给 _present_turn 按「读格 → 攻击齐亮」回放。
 	# 三连/连线倍率依赖整行，必须先算完才知道每格的分量，所以只能「先算后放」。
 	var counts := _phase_symbols(acc)
+	var settle_t0 := Time.get_ticks_usec()
 	_phase_defense(acc)
 	_phase_counter(counts, acc)
 	_apply_patterns(acc)
@@ -279,6 +350,13 @@ func evaluate() -> void:
 	_phase_attack(counts, acc)
 	_phase_migrated_status(acc)   # T3-1：已迁移武器在此（已造成伤害后）按概率挂状态；未迁移武器无操作
 	_phase_skill_status(acc)      # T3-H：技能命中赋状态，每技能每 SPIN 至多一次
+	if presentation_timing_enabled:
+		var settle_usec := Time.get_ticks_usec() - settle_t0
+		presentation_settlement_usec_turn = settle_usec
+		presentation_settlement_usec_room += settle_usec
+		presentation_settlement_usec_run += settle_usec
+	else:
+		presentation_settlement_usec_turn = 0
 	# N-03：玩家结算链全部结束（含 hp_floor 血锁收口）后，写入敌人侧分解账本。
 	_capture_enemy_preview(enemy_hp_before, enemy_armor_before)
 	# N-03：结算值已落地，但命中帧前先压幽灵快照（显示旧 HP/护甲），命中帧才切真实值。
@@ -1001,13 +1079,26 @@ func _gain_text_of_reel(reel: int, acc: Dictionary) -> Dictionary:
 
 # N-04：演出等待统一走这里——快速跳过只把「等待时长」压到 0，不改任何结算/数值/RNG。
 # 跳过标志由 duel_controller.presentation_skip 提供（按键触发，演出中按一次即生效到本回合结束）。
-func _present_wait(tree: SceneTree, seconds: float) -> void:
+# T3-M0：只读累计必须先于跳过判断，保证 planned 与 skip 开关无关；is_shield 仅用于记账分流。
+func _present_wait(tree: SceneTree, seconds: float, is_shield: bool = false) -> void:
 	if seconds <= 0.0:
 		return
+	if presentation_timing_enabled:
+		presentation_planned_turn += seconds
+		presentation_planned_room += seconds
+		presentation_planned_run += seconds
+		if is_shield:
+			presentation_shield_turn += seconds
+			presentation_shield_room += seconds
+			presentation_shield_run += seconds
 	if _ctrl.presentation_skip:
 		# 压到最小一帧，保证 await 链仍推进（不原地卡死），但不产生可感知等待。
+		if presentation_timing_enabled:
+			presentation_skipped_seconds += seconds
 		await tree.process_frame
 		return
+	if presentation_timing_enabled:
+		presentation_actual_waited += seconds
 	await tree.create_timer(seconds).timeout
 
 # N-04：牌谱追加贡献的只读展示文案。数据来自结算时 pattern_effects 写入 acc["lines"] 的行，
@@ -1038,6 +1129,7 @@ func _present_banners(tree: SceneTree, banners: Array) -> void:
 
 func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 	var tree: SceneTree = _ctrl.get_tree()
+	presentation_begin_turn()
 
 	# 2026-11-23：逐格间隔统一 0.42s（用户拍板——多符号回合也回到原始节奏，不再动态拉长）。
 	const PRESENT_STEP := CELL_PRESENT_STEP
@@ -1085,12 +1177,13 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 		# 2026-11-23：heal 格演出时总是播治愈音——满血摇到治疗格也要有反馈，
 		# 否则"像没发生作用"。血条释放仍只在真涨时(内部无锁会跳过)，音画各自正确。
 		var is_heal: bool = _cell_kind(reel) == "heal"
+		var is_shield: bool = _cell_kind(reel) == "shield"
 		if is_heal:
 			_ctrl.hud.release_heal_display()   # 血条真涨才有效，满血无锁直接跳过
 			_ctrl.reel_system.play_heal_sfx()
 		# 治愈音(1.0s)比逐格间隔长，播完再进下一格，避免与上一段治愈音重叠。
 		var step: float = maxf(PRESENT_STEP, HEAL_SFX_HOLD) if is_heal else PRESENT_STEP
-		await _present_wait(tree, step)
+		await _present_wait(tree, step, is_shield)
 
 	# ②b 无格子归属的玩家侧飘字（增益授予）——放在读格之后，避免抢在转轮前面
 	for pp in acc["pending_player_pops"]:

@@ -1283,6 +1283,8 @@ func _full_reset() -> void:
 # 新一局公共状态重置（不含开战）：已迁至 LoadoutSystem.reset_run_state（P2 架构还债，2026-08-24）——单行转发。
 func _reset_run_state() -> void:
 	_loadout_system.reset_run_state()
+	if combat != null:
+		combat.presentation_begin_run()   # T3-M0：新局清零只读表现计时（不改行为）
 	last_settlement_acc = {}   # T3-3 C 轮：新局清空上一 SPIN 的只读结算快照
 	damage_ledger.begin(0, 0)   # T4：新局清空伤害事件账本
 	_linear_camp_op_granted = false   # T0-1：跨局防御，避免上局中途退出的营地挂起标记污染新局
@@ -1361,6 +1363,8 @@ func _start_room(idx: int) -> void:
 func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bool = false) -> void:
 	if r == null:
 		return
+	if combat != null:
+		combat.presentation_begin_room()   # T3-M0：每房清零只读表现计时（不改行为）
 	# M-02a（§10.2）：营地是非战斗节点——前置分流到线性营地流程，绝不进入下方建池/敌人/gimmick 逻辑，
 	# 因此不触发清房金币、熟练、掉落、战后三选一、战斗回合与 DoT 结算。
 	if r.kind == "camp":
