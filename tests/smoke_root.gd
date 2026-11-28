@@ -333,6 +333,10 @@ func _spam_consumables_for_peace(duel: DuelController) -> void:
 			if duel.game_state != DuelController.FlowState.PLAYING:
 				return
 			duel.consumable_system.use(it["uid"])
+			# T3-J4：治疗消耗品每房一次；同一房内后续治疗会被拒绝且不移除槽位，
+			# 不能再用 while 等它消失（否则 guard 必然超限）。用完本房唯一一次即停。
+			if String(res.effect) == "heal" and bool(duel.heal_consumable_used_this_room):
+				break
 			guard += 1
 			if guard > 64:   # 兜底：测试绝不允许挂死
 				_fail("消耗品刷取未收敛（uid=%s，仍未被移除）" % str(it.get("uid", "?")))
