@@ -45,7 +45,9 @@ const W04_MAX := 20.0
 const W04_EVERY_MIN := 5.0
 const W04_EVERY_MAX := 7.0
 
-# A 侧（迁移前，HEAD 896fb6a）固定种子实测，由基线跑出后固化。
+# A 侧（迁移前）固定种子实测：提交 896fb6a，2026-11-28 在独立 worktree
+# （%TEMP%\sd_pre_896fb6a）跑本套件，原始输出见 docs/_evidence/pre_896fb6a_freq.log。
+# 实测值与下方常量逐项一致（容差 0.5pp / 0.1 回合），故常量保留。
 # 结构：id → {"rate": %, "every": 回合, "shield_turn": 护盾/回合,
 #             "taken_turn": 承伤/回合, "kill_turn": 击杀回合,
 #             "status": 状态事件/场, "wins": 胜场/5}
