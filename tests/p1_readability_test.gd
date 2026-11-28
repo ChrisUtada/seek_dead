@@ -105,6 +105,10 @@ func _run() -> void:
 	_check(rd.preset == "control", "F8 循环 readable→control")
 
 	# 2. 默认目标
+	# 2026-11-28：起始房可能带重击意图，且 fire_sword 现带 ember_ward（kind=shield）；
+	# 先清掉意图，单独验证「无局势时取主武器最高权重伤害符号」。
+	duel.enemy_intent = {}
+	rd.update_turn_target()
 	_check(rd.target_symbol_path == TARGET_PATH, "默认目标为 fire_slash（实际 %s）" % rd.target_symbol_path)
 	_check(rd.target_label() == "火斩", "目标显示名（实际 %s）" % rd.target_label())
 
@@ -112,7 +116,10 @@ func _run() -> void:
 	rs.reel_strips[0].append([load("res://resources/symbols/block.tres"), "none"])
 	duel.enemy_intent = {"data": null, "type": "heavy", "value": 46}
 	rd.update_turn_target()
-	_check(rd.target_symbol_path == "res://resources/symbols/block.tres", "重击回合优先推荐护盾")
+	# 阶段 3 后带内已有 ember_ward；重击时仍应优先推荐任意护盾符号。
+	var heavy_target: SymbolData = load(rd.target_symbol_path)
+	_check(heavy_target != null and String(heavy_target.kind) == "shield",
+		"重击回合优先推荐护盾（实际 %s）" % rd.target_symbol_path.get_file())
 	_check(hud.p1_target_label.text.contains("重击 46"), "目标行显示重击局势")
 	_check(hud.p1_target_label.text.contains("护盾"), "目标行列出护盾对策")
 	_check(hud.p1_target_label.tooltip_text.contains("46"), "悬浮说明包含真实重击数值")

@@ -66,6 +66,7 @@ func _load_weapons() -> void:
 			"role": String(wd.get("role")),
 			"family_tags": fams,
 			"symbols": syms,
+			"migrated": bool(wd.get("status_migrated")),
 		})
 	_weapons.sort_custom(func(a, b): return String(a["name"]) < String(b["name"]))
 
@@ -378,30 +379,44 @@ func _test_skill_patterns() -> void:
 func _test_negatives() -> void:
 	var dagger: Dictionary = _find_weapon("匕首")
 	var guard_rule := {"all": [{"kind": "shield"}, {"kind": "shield"}, {}]}
-	# 2026-11-20 测试契约更新（S2-2 防御武器试点）：
-	# 旧断言「任何武器都不带 shield/heal」已被正式防御武器设计推翻，改为验证新不变量：
-	# ① 普通 damage 角色武器不得携带 shield/heal 符号；
-	# ② 携带 shield/heal 的武器必须有 defense/recovery 等相符角色；
-	# ③ 坚壁钉锤（防御原型）真实含铁誓护盾且 role=defense；
-	# ④ 牌谱可达性反例继续用明确的无护盾配装夹具，不依赖"全项目永远没有防御武器"。
+	# 2026-11-28 测试契约更新（阶段 3 修正版 A）：
+	# 11 把正式 damage 武器按设计把状态位换成同权重元素护盾 ward；
+	# 旧「damage 武器永不带 shield」已不成立，改为更窄的新不变量：
+	# ① 除这 11 把迁移武器外，damage 角色武器不得携带 shield/heal；
+	# ② 这 11 把只允许携带 ember/frost/radiant/umbral 四个 ward，不得夹带其它护盾；
+	# ③ 未迁移的带盾武器仍必须是 defense/recovery 角色。
+	var ward_paths := [
+		"res://resources/symbols/ember_ward.tres",
+		"res://resources/symbols/frost_ward.tres",
+		"res://resources/symbols/radiant_ward.tres",
+		"res://resources/symbols/umbral_ward.tres",
+	]
 	var plain_with_guard := 0
 	var guard_without_role := 0
+	var migrated_guard := 0
 	for w in _weapons:
 		var has_guard := false
+		var only_wards := true
 		for s in (w["symbols"] as Array):
 			var k := String(s["kind"])
 			if k == "shield" or k == "heal":
 				has_guard = true
-				break
+				if not ward_paths.has(String(s["sym"])):
+					only_wards = false
 		if not has_guard:
 			continue
 		var role := String(w.get("role", ""))
-		if role == "damage" or role == "":
+		var migrated := bool(w.get("migrated", false))
+		var allowed := migrated and only_wards
+		if migrated and only_wards:
+			migrated_guard += 1
+		if (role == "damage" or role == "") and not allowed:
 			plain_with_guard += 1
-		if role != "defense" and role != "recovery":
+		if role != "defense" and role != "recovery" and not allowed:
 			guard_without_role += 1
-	_check(plain_with_guard == 0, "普通 damage 武器不带护盾/治疗符号（违规 %d）" % plain_with_guard)
+	_check(plain_with_guard == 0, "普通 damage 武器不带护盾/治疗符号（除 11 把迁移武器；违规 %d）" % plain_with_guard)
 	_check(guard_without_role == 0, "携带护盾/治疗的武器角色相符（违规 %d）" % guard_without_role)
+	_check(migrated_guard == 11, "11 把迁移 damage 武器只带四个 ward（实测 %d）" % migrated_guard)
 	var mace: Dictionary = _find_weapon("坚壁钉锤")
 	var mace_guard := false
 	for s in (mace.get("symbols", []) as Array):

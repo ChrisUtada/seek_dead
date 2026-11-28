@@ -20,7 +20,6 @@ const FIRE := "res://resources/weapon_templates/fire_sword.tres"
 const DAGGER := "res://resources/weapon_templates/dagger.tres"
 const HEAVY_AXE := "res://resources/weapon_templates/battle_axe.tres"
 const AXE_SLASH := "res://resources/symbols/axe_slash.tres"
-const BURN := "res://resources/symbols/burn.tres"
 const DAGGER_SLASH := "res://resources/symbols/dagger_slash.tres"
 const FIRE_SLASH := "res://resources/symbols/fire_slash.tres"
 
@@ -100,7 +99,8 @@ func _equip(duel: DuelController) -> void:
 
 # 本房「火焰剑的符号」结算一次（模拟 combat evaluate 的有效结算点）
 func _settle_fire(duel: DuelController) -> void:
-	duel.mastery.note_settle(BURN)
+	# 阶段 3 后火焰剑已无 burn；用同属火焰剑的 fire_slash 作为有效结算符号。
+	duel.mastery.note_settle(FIRE_SLASH)
 
 
 func _test_mastery_gain(duel: DuelController) -> void:
@@ -368,7 +368,7 @@ func _test_forge_applies(duel: DuelController) -> void:
 	_check(m.forge_bonus(FIRE) == 2, "锋铸：基础攻击加成 +2")
 	_check(m.owed.count(FIRE) == 0, "选定后消耗一次欠选")
 	duel.reel_system.build_pool(duel.selected_loadout)
-	_check(int(duel._weapon_power_map.get(BURN, 0)) == 20, "锋铸写入攻击力映射：18 → 20")
+	_check(int(duel._weapon_power_map.get(FIRE_SLASH, 0)) == 20, "锋铸写入攻击力映射：18 → 20")
 	var fire_res: WeaponData = load(FIRE)
 	_check(fire_res.base_power == 18, "共享 .tres 的 base_power 未被修改")
 	m.imprints.clear()

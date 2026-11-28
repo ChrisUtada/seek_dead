@@ -21,20 +21,9 @@ extends Node
 
 const WEAPON_DIR := "res://resources/weapon_templates"
 
-# 当前仍未迁移的正式池武器（11 把，与对照表一致）。每批迁移完成后显式删除对应 id。
-const PENDING_MIGRATED_WEAPONS := [
-	"acolyte_blade",
-	"cinder_saber",
-	"dawn_bow",
-	"eclipse_blade",
-	"fire_sword",
-	"frost_dagger",
-	"gloom_saber",
-	"holy_sword",
-	"inferno_axe",
-	"night_scythe",
-	"shadow_dagger",
-]
+# 阶段 3 完成（2026-11-28）：11 把正式武器状态位已全部替换为同权重元素护盾。
+# 白名单清零 = 正式 30 把不再持有任何 kind=="status" 符号；不得再从实测结果反推。
+const PENDING_MIGRATED_WEAPONS := []
 
 var _checks := 0
 var _fails := 0

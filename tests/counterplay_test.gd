@@ -492,6 +492,7 @@ func _p3_pick_target():
 		return null
 	var strip: Array = rs.reel_strips[0]
 	var tally := {}
+	var dmg_tally := {}
 	for cell in strip:
 		var sym = cell[0] if cell is Array else cell
 		# P3 和解条件 a 已收口：gimmick.on_turn_resolved 直接读 grid 三列同符号，
@@ -501,12 +502,17 @@ func _p3_pick_target():
 			continue
 		var key := String(sym.resource_path) + "|" + String(cell[1]) if cell is Array else String(sym.resource_path)
 		tally[key] = int(tally.get(key, 0)) + 1
+		if String(sym.kind) == "damage":
+			dmg_tally[key] = int(dmg_tally.get(key, 0)) + 1
+	# 阶段 3：护盾符号可能与伤害符号同权重甚至更高频。锁列三连优先选伤害符号，
+	# 否则三列护盾只加盾不输出，会把「深渊监视者」等相位 3 拖成软锁。
+	var source: Dictionary = dmg_tally if not dmg_tally.is_empty() else tally
 	var best_key := ""
 	var best_n := 0
-	for k in tally:
-		if int(tally[k]) > best_n:
+	for k in source:
+		if int(source[k]) > best_n:
 			best_key = k
-			best_n = int(tally[k])
+			best_n = int(source[k])
 	if best_key == "":
 		return null
 	for cell in strip:

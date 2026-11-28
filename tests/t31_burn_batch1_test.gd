@@ -9,9 +9,9 @@ extends Node
 #   2. W01 条件不含任何状态符号引用
 #   3. W01 现行语义：双火伤（至少一张来自火系武器）+ 任意武器牌
 #   4. SIG_W01_EMBER 仍为 1C（归档牌谱，flame damage + flame status + 武器）
-#   5. 反向守护：fire_sword 未迁移，burn 仍在池
+#   5. 反向守护：fire_sword 已迁移，burn 离池、ember_ward 在池
 #   6. 每 SPIN 至多一次：三列火斩 chance=1.0 → +1；再次调用仍 +1；chance=0.0 → 0
-#   7. 不外溢：ember_sword + fire_sword 同装，fire_sword 的 burn 仍在池
+#   7. 不外溢：ember_sword + fire_sword 同装，两把的 burn 都离池，ward 在池
 # 注：1A = 第二格允许 status/special；1B = 第二格要求 kind=status；
 #     1C = 1B + 第三条件「任意武器牌」。
 # 2026-11-27：焚世法杖试点后 W01 已回到「双火伤」条件（commit 1341cd9），
@@ -22,6 +22,7 @@ const EMBER_SWORD := "res://resources/weapon_templates/ember_sword.tres"
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const FIRE_SLASH := "res://resources/symbols/fire_slash.tres"
 const BURN := "res://resources/symbols/burn.tres"
+const EMBER_WARD := "res://resources/symbols/ember_ward.tres"
 const FLAME_SPECIAL := "res://resources/symbols/flame_special.tres"
 const AEGIS_SYM := "res://resources/symbols/aegis.tres"
 const W01 := "res://resources/patterns/w01_flame_resonance.tres"
@@ -48,7 +49,7 @@ func _ready() -> void:
 	_test_rule_has_no_status_sym()
 	_test_w01_new_semantics()
 	_test_sig_new_semantics()
-	_test_fire_sword_untouched()
+	_test_fire_sword_migrated()
 	_test_once_per_spin()
 	_test_no_overflow()
 
@@ -154,14 +155,16 @@ func _test_sig_new_semantics() -> void:
 			str(neg_two_non), str(not no_status_ref)])
 
 
-# 5：fire_sword 本批不迁移，burn 仍在池（反向守护，防顺手全量迁移）。
-func _test_fire_sword_untouched() -> void:
+# 5：阶段 3 后 fire_sword 已迁移，burn 离池，同权重 ember_ward 在池。
+func _test_fire_sword_migrated() -> void:
 	var wd: WeaponData = load(FIRE_SWORD)
 	_equip([FIRE_SWORD])
 	var migrated := bool(wd.status_migrated)
 	var has_burn := _pool_has(BURN)
-	_check(not migrated and has_burn,
-		"5 fire_sword 未迁移：status_migrated=%s，burn 在池=%s" % [str(migrated), str(has_burn)])
+	var has_ward := _pool_has(EMBER_WARD)
+	_check(migrated and not has_burn and has_ward,
+		"5 fire_sword 已迁移：status_migrated=%s，burn 在池=%s，ember_ward 在池=%s" % [
+			str(migrated), str(has_burn), str(has_ward)])
 
 
 # 6：每 SPIN 至多一次 + 概率门控。
@@ -186,13 +189,15 @@ func _test_once_per_spin() -> void:
 	wd.status_chance = 0.35
 
 
-# 7：同装另一把未迁移火武器的 burn 仍在池。
+# 7：同装两把已迁移火武器时，burn 都不入池，ward 仍按各自权重入池。
 func _test_no_overflow() -> void:
 	_equip([EMBER_SWORD, FIRE_SWORD])
 	var has_slash := _pool_has(FIRE_SLASH)
 	var has_burn := _pool_has(BURN)
-	_check(has_slash and has_burn,
-		"7 不外溢：fire_slash 在池=%s，fire_sword 的 burn 在池=%s" % [str(has_slash), str(has_burn)])
+	var has_ward := _pool_has(EMBER_WARD)
+	_check(has_slash and not has_burn and has_ward,
+		"7 不外溢：fire_slash 在池=%s，burn 在池=%s，ember_ward 在池=%s" % [
+			str(has_slash), str(has_burn), str(has_ward)])
 
 
 func _settle_three_slash() -> Dictionary:

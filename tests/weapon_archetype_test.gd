@@ -4,8 +4,8 @@ extends Node
 const DAGGER := "res://resources/weapon_templates/dagger.tres"
 const BOW := "res://resources/weapon_templates/hunting_bow.tres"
 const ICE_STAFF := "res://resources/weapon_templates/ice_staff.tres"
-# 法术状态用例：blizzard_staff 已于阶段 3 归档迁移、不再产出 frost 符号；
-# 改用仍带 frost 符号的正式武器 frost_dagger（LIGHT，霜权重2）。
+# 法术护盾用例：阶段 3 后正式武器不再持有 frost 状态符号；
+# 改用 frost_dagger（LIGHT，霜盾权重2）验证轻装同源护盾与元素共鸣。
 const FROST_DAGGER := "res://resources/weapon_templates/frost_dagger.tres"
 const FORGE := "res://resources/weapon_templates/forge_greatsword.tres"
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
@@ -95,13 +95,16 @@ func _run() -> void:
 	_check(duel.charge_points == 2, "法术同源三连与同元素共鸣各充能1点")
 	_check(bool(magic["element_resonance"]), "同元素3格标记元素共鸣而非自动必暴")
 
-	# 轻装状态：3格×暴击2 = 6，元素共鸣+1，最终7层。
+	# 轻装护盾：阶段 3 后 frost_dagger 的状态符号已换成 frost_ward（base=1）。
+	# 同源三连仍按轻型专精 ×2 结算：3 格 × 1 × 2 = 6 护盾；同元素共鸣不再叠状态。
 	_equip(duel, FROST_DAGGER)
 	duel.enemy_status.clear()
-	var frost: Dictionary = _evaluate(duel, "res://resources/symbols/frost.tres", "frost_dagger", "ice")
-	_check(is_equal_approx(float(frost["status_stacks"].get("frost", 0)), 6.0), "轻装同源状态在共鸣前为6层")
-	await duel.combat._phase_defense(frost)
-	_check(int(duel.enemy_status.get("frost", 0)) == 7, "元素共鸣使本回合状态再增加1层")
+	duel.player_shield = 0
+	var ward: Dictionary = _evaluate(duel, "res://resources/symbols/frost_ward.tres", "frost_dagger", "ice")
+	_check(is_equal_approx(float(ward["shield"]), 6.0), "轻装同源护盾三连 = 6")
+	_check(bool(ward["element_resonance"]), "轻装同源护盾三连触发元素共鸣")
+	await duel.combat._phase_defense(ward)
+	_check(int(duel.player_shield) == 6, "轻装护盾落账 6（实测 %d）" % int(duel.player_shield))
 
 	# 重型：同源三连触发原型破甲，不依赖其它武器传递。
 	_equip(duel, FORGE)
