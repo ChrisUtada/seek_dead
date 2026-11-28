@@ -175,6 +175,12 @@ func _run_c_fair_completion(duel: DuelController) -> void:
 		"Run C 公平通关（terminal=%s，已胜%d/25 房）" % [res["terminal"], won])
 
 
+# 测试钩子：默认空。子类可在「奖励结算完、进下一房前」重新钉住随机流，
+# 避免演出/奖励阶段的全局 RNG 消耗差异污染后续房间（只影响测试驱动）。
+func _before_next_room(_duel: DuelController) -> void:
+	pass
+
+
 func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
 	var out := {"terminal": "NONE", "rooms_won": 0, "rooms_total": duel.ROOMS.size()}
 	var budget := TURN_BUDGET_ASSIST if assist else TURN_BUDGET_NORMAL
@@ -223,6 +229,7 @@ func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
 				gold_anchor = g2
 				anvil_anchor = a2
 				just_won = false
+				_before_next_room(duel)   # 测试钩子：默认空；子类可在此钉住进房随机流
 				duel._on_next_room_pressed()
 				await get_tree().process_frame
 				# M-02b：跨幕首房前章节头会拦截进房，bot 需确认继续（真人路径由玩家点击/按键）
