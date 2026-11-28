@@ -2688,7 +2688,8 @@ func request_special_room(kind: String, desc: String, options: Array, action_cb:
 	for c in _special_vbox.get_children():
 		_special_vbox.remove_child(c)
 		c.queue_free()
-	var title_lbl = _label("宝箱" if kind == "chest" else "事件", TypeScale.OVERLAY)
+	var title_text := "宝箱" if kind == "chest" else ("废铁改判" if kind == "trash" else "事件")
+	var title_lbl = _label(title_text, TypeScale.OVERLAY)
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_special_vbox.add_child(title_lbl)
 	var desc_lbl = _label(desc, TypeScale.TINY)
