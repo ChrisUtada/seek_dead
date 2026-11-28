@@ -365,3 +365,69 @@ ALL GREEN。权重已回退到 5:3，**不推广**到其余武器（尤其 6 把
   绝对胜率不代表真实入口与完整构筑，只用于同场景配对比较。
 - 频率数字中官方门禁只认 `pattern_sample_run_test`；`PH3FREQ_AB` 是迁移前后探针，
   其 E4 常量固化于迁移前（896fb6a），与权重试点不是同一口径。
+
+## 8. E4 拆分与火签名 C1 阶梯（2026-11-28 晚）
+
+### 8.1 E4 拆分（两处断言）
+
+`tests/t3_phase3_freq_ab_test.gd`：
+
+- 默认模式 = **内容频率门禁**，对照 `BASELINE_CONTENT`，±3pp；
+  `SD_MIGRATION_GUARD=1` = **迁移守卫**，对照原 `PRE`（896fb6a），±3pp。
+- `BASELINE_CONTENT`（A1 于 HEAD 2306add 实测冻结）：
+  W01 **26.9**（官方门禁值，按裁决固定）、W02 **23.5**、W04 **15.8**、
+  W05 **37.3**、W07 **20.4**。不得为通过试点调整。
+- A1 原始行：
+
+```text
+[样板] 烈焰共鸣[中频高潮]：组成率中位 26.9%（26.4%/27.8%/26.9%/30.4%/25.1%）｜每 3.7 回合
+PATTERNSIG|SIG_W01_FIRESWORD|触发率 27.3%|每 3.66 回合
+PATTERNSIG|SIG_W01_FLAMESTAFF|触发率 8.6%|每 11.65 回合
+PH3FREQ|W01 烈焰共鸣|组成率 26.8%|每 3.73 回合
+PH3FREQ|W02 霜封连携|组成率 23.5%|每 4.26 回合
+PH3FREQ|W04 黎明圣辉|组成率 15.8%|每 6.32 回合
+PH3FREQ|W05 暗影处刑|组成率 37.3%|每 2.68 回合
+PH3FREQ|W07 强化燃刃|组成率 20.4%|每 4.90 回合
+```
+
+- 两处断言均按模式选表：`_run` 内 W01/W02/W04/W05/W07 循环，以及
+  `_report_ab` 内第二处 W01；非目标项保护一项未删。
+- `run_smoke` 不设环境变量，只跑默认内容门禁；迁移守卫需显式运行。
+
+验收（HEAD，5:3）：
+
+```text
+默认：PASS  E4 内容基线 W01/W02/W04/W05/W07 ±3pp（实测 26.8/23.5/15.8/37.3/20.4）
+      PH3FREQ_AB|RESULT PASS (checks=14 fails=0)
+守卫：PASS  E4 迁移守卫 W01/W02/W04/W05/W07 ±3pp（实测均等于迁移前值）
+      PH3FREQ_AB|RESULT PASS (checks=14 fails=0)
+```
+
+### 8.2 火签名 C1（未采用）
+
+唯一改动 `resources/patterns/sig_fire_sword.tres` 的 `match_rule` 第三条件：
+
+```text
+{"source": "res://resources/weapon_templates/fire_sword.tres"}
+```
+
+官方 `pattern_sample_run_test` 原始读数：
+
+```text
+PATTERNSIG|SIG_W01_FIRESWORD|触发率 0.0%|每 1200.00 回合|种子 0.0%/0.0%/0.0%/0.0%/0.0%
+PATTERNSIG|SIG_W01_FLAMESTAFF|触发率 8.6%|每 11.65 回合|种子 8.1%/8.6%/9.8%/9.2%/7.3%
+  [样板] 烈焰共鸣[中频高潮]：组成率中位 26.9%（26.4%/27.8%/26.9%/30.4%/25.1%）
+PATTERNSAMPLE|RESULT PASS (checks=48 fails=0)
+```
+
+C1 触发率 0.0% **< 15%** → 按 B3 停止，不测 C2，资源还原；
+`sig_fire_sword.tres` 与 HEAD 逐字节一致（`git diff` 为空）。
+W01 与另一条火签名在 C1 下均无异常（W01 26.9，STAFF 8.6）。
+
+### 8.3 结论与范围
+
+- 本轮只采用 E4 拆分；**未采用任何签名候选**，签名资源保持 HEAD。
+- 焚世法杖（SIG_W01_FLAMESTAFF 8.6%）仍是**独立欠账**；火焰剑签名阶梯结束
+  不等于两条火签名全部定稿。
+- 全量 smoke（默认内容门禁）：`SMOKE|RESULT PASS (checks=2698 fails=0)`、
+  `LOGCHECK: OK (66 files)`、`DEV: 2`、`[smoke] RESULT: ALL GREEN`（未采用签名，DEV 无变化）。
