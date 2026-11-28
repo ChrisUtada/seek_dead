@@ -66,6 +66,12 @@ static func _matched_ids(last_acc: Dictionary) -> Array[String]:
 # condition_text：复用 PatternMatcher.describe_condition()，多条件用「 + 」拼接。
 # matcher 未覆盖 symbol_category，这里只在目录层补一句可读描述，不改 matcher。
 static func _condition_text(pattern) -> String:
+	# 2026-11-28：卡面短版优先。card_desc 是纯展示字段，不参与 match_rule 判定；
+	# W07 用它把自动生成的英文类别折叠（blade×1 + flame×2）换成玩家可读的中文条件。
+	var raw_card_desc = pattern.get("card_desc")
+	var card_desc: String = "" if raw_card_desc == null else String(raw_card_desc)
+	if card_desc != "":
+		return card_desc
 	var rule: Dictionary = pattern.match_rule
 	var conds: Array = rule.get("all", []) as Array
 	var parts: Array[String] = []

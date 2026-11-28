@@ -82,8 +82,14 @@ func _run() -> void:
 			other_main += 1
 	_check(other_main == 0, "其余 main 行 matched_now=false（实测 %d 条误命中）" % other_main)
 	_check(String(_row(rows_m, "W07").get("condition_text", "")) != "", "W07 condition_text 非空")
-	_check(String(_row(rows_m, "W07").get("condition_text", "")) == "blade×1 + flame×2",
-		"W07 condition_text 折叠为 blade×1 + flame×2（实测 %s）" % String(_row(rows_m, "W07").get("condition_text", "")))
+	# 2026-11-28：W07 使用资源里的卡面短版 card_desc（纯展示），替换自动折叠文案。
+	_check(String(_row(rows_m, "W07").get("condition_text", "")) == "刀刃×1＋火焰牌×2（含余烬壁垒）",
+		"W07 condition_text 为卡面短版（实测 %s）" % String(_row(rows_m, "W07").get("condition_text", "")))
+	var w07_res: PatternData = load("res://resources/patterns/w07_enhanced_ember.tres")
+	_check(String(w07_res.desc) == "需装备铁剑：刀刃牌×1＋火焰牌×2，余烬壁垒也计入火焰牌；燃烧＋1，不增加直接伤害。",
+		"W07 desc 为完整描述（实测 %s）" % String(w07_res.desc))
+	_check(String(w07_res.card_desc) == "刀刃×1＋火焰牌×2（含余烬壁垒）",
+		"W07 card_desc 为卡面短版（实测 %s）" % String(w07_res.card_desc))
 	# W03 同符号/跨来源约束必须进目录文案，不能只显示「毒伤×3」。
 	_check(String(_row(rows, "W03").get("condition_text", "")) \
 		== "毒伤×3（至少两张同符号，且来自两把不同武器）",

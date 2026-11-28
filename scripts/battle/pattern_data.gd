@@ -14,6 +14,9 @@ class_name PatternData
 @export var id: String = ""
 @export var name: String = ""
 @export var desc: String = ""
+# 卡面短版（2026-11-28，W07 起用）：组合面板「条件」行优先显示本字段。
+# 纯展示字段，不参与 match_rule 判定；为空时沿用 ComboCatalog 由 match_rule 生成的文案。
+@export var card_desc: String = ""
 @export var icon: String = ""
 # universal（通用牌型，玩家总有）| equipment（装备牌谱，需要解锁）
 @export var kind: String = "equipment"
