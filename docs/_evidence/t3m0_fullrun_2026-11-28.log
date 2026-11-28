@@ -1,0 +1,205 @@
+# T3-M0 D 组 36 次完整跑局原始行（2026-11-28）
+# 6 构筑 × 6 种子，预注册见 t3m0_baseline_2026-11-28.md；headless --fixed-fps 60。
+# T3M0_SPLIT=0/1 仅把同一批样本分两个进程落盘，不改变构筑/种子/顺序。
+T3M0ROOM|B1 火系协同|seed 20261211|room 1 normal|腐化史莱姆|turns 3|planned 9.27s|shield_plan 1.26s|dmg 112|taken 41|settle 4.5ms|won
+T3M0ROOM|B1 火系协同|seed 20261211|room 2 normal|辉光游侠|turns 2|planned 5.64s|shield_plan 0.00s|dmg 59|taken 10|settle 1.8ms|won
+T3M0ROOM|B1 火系协同|seed 20261211|room 4 elite|腐殖巨蠕|turns 2|planned 6.64s|shield_plan 0.42s|dmg 227|taken 11|settle 4.5ms|won
+T3M0ROOM|B1 火系协同|seed 20261211|room 5 normal|窃语咒师|turns 5|planned 16.95s|shield_plan 1.68s|dmg 115|taken 32|settle 10.3ms|won
+T3M0ROOM|B1 火系协同|seed 20261211|room 6 elite|锈铁傀儡|turns 4|planned 12.91s|shield_plan 0.00s|dmg 187|taken 65|settle 9.0ms|won
+T3M0ROOM|B1 火系协同|seed 20261211|room 8 boss|酸蚀恶鬼|turns 2|planned 5.84s|shield_plan 1.26s|dmg 99|taken 25|settle 1.6ms|lost
+T3M0ROOM|B1 火系协同|seed 20261212|room 1 normal|暗影诡匠|turns 2|planned 7.19s|shield_plan 0.42s|dmg 88|taken 9|settle 1.9ms|won
+T3M0ROOM|B1 火系协同|seed 20261212|room 2 normal|余烬傀儡|turns 3|planned 11.45s|shield_plan 0.00s|dmg 93|taken 16|settle 9.9ms|won
+T3M0ROOM|B1 火系协同|seed 20261212|room 4 elite|腐殖巨蠕|turns 4|planned 12.49s|shield_plan 0.42s|dmg 131|taken 76|settle 7.5ms|won
+T3M0ROOM|B1 火系协同|seed 20261212|room 5 normal|冰锋群蝠|turns 2|planned 6.91s|shield_plan 0.00s|dmg 71|taken 7|settle 1.3ms|won
+T3M0ROOM|B1 火系协同|seed 20261212|room 6 elite|锈铁傀儡|turns 5|planned 14.61s|shield_plan 1.68s|dmg 240|taken 56|settle 6.0ms|won
+T3M0ROOM|B1 火系协同|seed 20261212|room 8 boss|碎裂石像鬼|turns 1|planned 3.13s|shield_plan 0.84s|dmg 27|taken 28|settle 0.8ms|lost
+T3M0ROOM|B1 火系协同|seed 20261213|room 1 normal|裂石像|turns 3|planned 12.09s|shield_plan 0.84s|dmg 109|taken 15|settle 2.7ms|won
+T3M0ROOM|B1 火系协同|seed 20261213|room 2 normal|腐化史莱姆|turns 2|planned 6.84s|shield_plan 1.26s|dmg 157|taken 10|settle 4.2ms|won
+T3M0ROOM|B1 火系协同|seed 20261213|room 4 elite|寒铁精英|turns 3|planned 8.71s|shield_plan 0.84s|dmg 105|taken 57|settle 4.1ms|won
+T3M0ROOM|B1 火系协同|seed 20261213|room 5 normal|辉光游侠|turns 3|planned 8.07s|shield_plan 0.42s|dmg 86|taken 22|settle 2.8ms|won
+T3M0ROOM|B1 火系协同|seed 20261213|room 6 elite|腐殖巨蠕|turns 3|planned 11.75s|shield_plan 0.42s|dmg 99|taken 24|settle 10.3ms|won
+T3M0ROOM|B1 火系协同|seed 20261213|room 8 boss|冰封铁瓮|turns 2|planned 6.26s|shield_plan 0.84s|dmg 22|taken 52|settle 1.5ms|lost
+T3M0ROOM|B1 火系协同|seed 20261214|room 1 normal|暗影诡匠|turns 3|planned 11.09s|shield_plan 0.42s|dmg 75|taken 18|settle 3.7ms|won
+T3M0ROOM|B1 火系协同|seed 20261214|room 2 normal|毒孢菌|turns 4|planned 12.69s|shield_plan 1.68s|dmg 67|taken 36|settle 4.4ms|won
+T3M0ROOM|B1 火系协同|seed 20261214|room 4 elite|腐殖巨蠕|turns 2|planned 6.00s|shield_plan 0.42s|dmg 281|taken 23|settle 3.1ms|won
+T3M0ROOM|B1 火系协同|seed 20261214|room 5 normal|辉光游侠|turns 4|planned 13.39s|shield_plan 1.26s|dmg 101|taken 30|settle 5.0ms|won
+T3M0ROOM|B1 火系协同|seed 20261214|room 6 elite|锈铁傀儡|turns 5|planned 19.20s|shield_plan 1.68s|dmg 126|taken 93|settle 6.6ms|lost
+T3M0ROOM|B1 火系协同|seed 20261215|room 1 normal|腐化史莱姆|turns 2|planned 6.42s|shield_plan 0.84s|dmg 78|taken 10|settle 3.0ms|won
+T3M0ROOM|B1 火系协同|seed 20261215|room 2 normal|窃语咒师|turns 5|planned 14.33s|shield_plan 1.26s|dmg 106|taken 30|settle 4.0ms|won
+T3M0ROOM|B1 火系协同|seed 20261215|room 4 elite|毒疫术士|turns 3|planned 8.73s|shield_plan 0.00s|dmg 141|taken 31|settle 5.7ms|won
+T3M0ROOM|B1 火系协同|seed 20261215|room 5 normal|辉光游侠|turns 4|planned 11.62s|shield_plan 1.68s|dmg 114|taken 27|settle 3.2ms|won
+T3M0ROOM|B1 火系协同|seed 20261215|room 6 elite|寒铁精英|turns 2|planned 5.58s|shield_plan 0.00s|dmg 154|taken 61|settle 1.9ms|lost
+T3M0ROOM|B1 火系协同|seed 20261216|room 1 normal|裂石像|turns 3|planned 9.62s|shield_plan 0.84s|dmg 106|taken 38|settle 2.3ms|won
+T3M0ROOM|B1 火系协同|seed 20261216|room 2 normal|冰锋群蝠|turns 1|planned 2.29s|shield_plan 0.00s|dmg 72|taken 0|settle 0.9ms|won
+T3M0ROOM|B1 火系协同|seed 20261216|room 4 elite|寒铁精英|turns 5|planned 16.36s|shield_plan 1.68s|dmg 54|taken 127|settle 6.0ms|lost
+T3M0ROOM|B3 高盾光|seed 20261211|room 1 normal|腐化史莱姆|turns 2|planned 5.78s|shield_plan 0.42s|dmg 45|taken 11|settle 2.6ms|won
+T3M0ROOM|B3 高盾光|seed 20261211|room 2 normal|辉光游侠|turns 5|planned 16.74s|shield_plan 2.52s|dmg 62|taken 45|settle 5.7ms|won
+T3M0ROOM|B3 高盾光|seed 20261211|room 4 elite|腐殖巨蠕|turns 4|planned 11.84s|shield_plan 1.68s|dmg 114|taken 32|settle 3.0ms|won
+T3M0ROOM|B3 高盾光|seed 20261211|room 5 normal|窃语咒师|turns 3|planned 7.65s|shield_plan 0.42s|dmg 120|taken 18|settle 2.1ms|won
+T3M0ROOM|B3 高盾光|seed 20261211|room 6 elite|锈铁傀儡|turns 4|planned 11.48s|shield_plan 1.68s|dmg 56|taken 58|settle 4.5ms|lost
+T3M0ROOM|B3 高盾光|seed 20261212|room 1 normal|暗影诡匠|turns 2|planned 6.08s|shield_plan 0.42s|dmg 69|taken 10|settle 2.9ms|won
+T3M0ROOM|B3 高盾光|seed 20261212|room 2 normal|余烬傀儡|turns 4|planned 13.11s|shield_plan 1.26s|dmg 54|taken 21|settle 4.5ms|won
+T3M0ROOM|B3 高盾光|seed 20261212|room 4 elite|腐殖巨蠕|turns 3|planned 9.19s|shield_plan 1.68s|dmg 84|taken 31|settle 2.5ms|won
+T3M0ROOM|B3 高盾光|seed 20261212|room 5 normal|冰锋群蝠|turns 3|planned 8.49s|shield_plan 1.26s|dmg 66|taken 11|settle 2.2ms|won
+T3M0ROOM|B3 高盾光|seed 20261212|room 6 elite|锈铁傀儡|turns 6|planned 15.72s|shield_plan 1.26s|dmg 168|taken 75|settle 4.9ms|won
+T3M0ROOM|B3 高盾光|seed 20261212|room 8 boss|碎裂石像鬼|turns 2|planned 7.19s|shield_plan 0.42s|dmg 92|taken 54|settle 3.7ms|lost
+T3M0ROOM|B3 高盾光|seed 20261213|room 1 normal|裂石像|turns 3|planned 9.55s|shield_plan 1.68s|dmg 47|taken 13|settle 2.9ms|won
+T3M0ROOM|B3 高盾光|seed 20261213|room 2 normal|腐化史莱姆|turns 2|planned 5.00s|shield_plan 0.00s|dmg 84|taken 26|settle 1.7ms|won
+T3M0ROOM|B3 高盾光|seed 20261213|room 4 elite|寒铁精英|turns 4|planned 13.05s|shield_plan 0.84s|dmg 148|taken 155|settle 6.1ms|lost
+T3M0ROOM|B3 高盾光|seed 20261214|room 1 normal|暗影诡匠|turns 2|planned 7.61s|shield_plan 0.42s|dmg 72|taken 9|settle 2.9ms|won
+T3M0ROOM|B3 高盾光|seed 20261214|room 2 normal|毒孢菌|turns 1|planned 2.65s|shield_plan 0.00s|dmg 54|taken 0|settle 2.2ms|won
+T3M0ROOM|B3 高盾光|seed 20261214|room 4 elite|腐殖巨蠕|turns 3|planned 9.13s|shield_plan 0.84s|dmg 102|taken 20|settle 3.6ms|won
+T3M0ROOM|B3 高盾光|seed 20261214|room 5 normal|辉光游侠|turns 5|planned 13.71s|shield_plan 1.26s|dmg 107|taken 54|settle 3.5ms|won
+T3M0ROOM|B3 高盾光|seed 20261214|room 6 elite|锈铁傀儡|turns 3|planned 7.71s|shield_plan 0.42s|dmg 94|taken 81|settle 2.3ms|lost
+T3M0ROOM|B3 高盾光|seed 20261215|room 1 normal|腐化史莱姆|turns 2|planned 5.78s|shield_plan 0.42s|dmg 42|taken 11|settle 1.5ms|won
+T3M0ROOM|B3 高盾光|seed 20261215|room 2 normal|窃语咒师|turns 4|planned 11.30s|shield_plan 0.00s|dmg 110|taken 24|settle 3.4ms|won
+T3M0ROOM|B3 高盾光|seed 20261215|room 4 elite|毒疫术士|turns 3|planned 8.85s|shield_plan 0.42s|dmg 108|taken 49|settle 3.6ms|won
+T3M0ROOM|B3 高盾光|seed 20261215|room 5 normal|辉光游侠|turns 5|planned 18.29s|shield_plan 2.52s|dmg 64|taken 80|settle 9.3ms|won
+T3M0ROOM|B3 高盾光|seed 20261215|room 6 elite|寒铁精英|turns 1|planned 3.35s|shield_plan 0.42s|dmg 46|taken 40|settle 0.9ms|lost
+T3M0ROOM|B3 高盾光|seed 20261216|room 1 normal|裂石像|turns 3|planned 11.03s|shield_plan 0.42s|dmg 76|taken 28|settle 3.7ms|won
+T3M0ROOM|B3 高盾光|seed 20261216|room 2 normal|冰锋群蝠|turns 3|planned 8.13s|shield_plan 1.68s|dmg 20|taken 5|settle 2.1ms|won
+T3M0ROOM|B3 高盾光|seed 20261216|room 4 elite|寒铁精英|turns 5|planned 14.93s|shield_plan 2.94s|dmg 38|taken 123|settle 3.4ms|lost
+T3M0ROOM|B5 无盾|seed 20261211|room 1 normal|腐化史莱姆|turns 2|planned 5.58s|shield_plan 0.00s|dmg 122|taken 11|settle 2.0ms|won
+T3M0ROOM|B5 无盾|seed 20261211|room 2 normal|辉光游侠|turns 4|planned 11.85s|shield_plan 0.00s|dmg 118|taken 58|settle 4.2ms|won
+T3M0ROOM|B5 无盾|seed 20261211|room 4 elite|腐殖巨蠕|turns 4|planned 10.64s|shield_plan 0.00s|dmg 216|taken 50|settle 3.5ms|won
+T3M0ROOM|B5 无盾|seed 20261211|room 5 normal|窃语咒师|turns 3|planned 8.51s|shield_plan 0.00s|dmg 136|taken 18|settle 2.7ms|won
+T3M0ROOM|B5 无盾|seed 20261211|room 6 elite|锈铁傀儡|turns 2|planned 5.22s|shield_plan 0.00s|dmg 155|taken 49|settle 2.4ms|lost
+T3M0ROOM|B5 无盾|seed 20261212|room 1 normal|暗影诡匠|turns 1|planned 2.93s|shield_plan 0.00s|dmg 165|taken 0|settle 3.6ms|won
+T3M0ROOM|B5 无盾|seed 20261212|room 2 normal|余烬傀儡|turns 3|planned 9.56s|shield_plan 0.00s|dmg 93|taken 16|settle 2.3ms|won
+T3M0ROOM|B5 无盾|seed 20261212|room 4 elite|腐殖巨蠕|turns 3|planned 8.23s|shield_plan 0.00s|dmg 163|taken 23|settle 2.7ms|won
+T3M0ROOM|B5 无盾|seed 20261212|room 5 normal|冰锋群蝠|turns 3|planned 9.62s|shield_plan 0.00s|dmg 81|taken 14|settle 4.4ms|won
+T3M0ROOM|B5 无盾|seed 20261212|room 6 elite|锈铁傀儡|turns 5|planned 14.15s|shield_plan 0.00s|dmg 273|taken 81|settle 5.6ms|won
+T3M0ROOM|B5 无盾|seed 20261212|room 8 boss|碎裂石像鬼|turns 1|planned 4.48s|shield_plan 0.00s|dmg 35|taken 61|settle 5.2ms|lost
+T3M0ROOM|B5 无盾|seed 20261213|room 1 normal|裂石像|turns 2|planned 5.30s|shield_plan 0.00s|dmg 127|taken 8|settle 1.6ms|won
+T3M0ROOM|B5 无盾|seed 20261213|room 2 normal|腐化史莱姆|turns 3|planned 11.88s|shield_plan 0.00s|dmg 146|taken 50|settle 6.5ms|won
+T3M0ROOM|B5 无盾|seed 20261213|room 4 elite|寒铁精英|turns 3|planned 7.59s|shield_plan 0.00s|dmg 162|taken 120|settle 2.4ms|lost
+T3M0ROOM|B5 无盾|seed 20261214|room 1 normal|暗影诡匠|turns 2|planned 6.97s|shield_plan 0.00s|dmg 89|taken 10|settle 1.5ms|won
+T3M0ROOM|B5 无盾|seed 20261214|room 2 normal|毒孢菌|turns 2|planned 6.77s|shield_plan 0.00s|dmg 135|taken 12|settle 3.9ms|won
+T3M0ROOM|B5 无盾|seed 20261214|room 4 elite|腐殖巨蠕|turns 3|planned 8.77s|shield_plan 0.00s|dmg 171|taken 37|settle 2.4ms|won
+T3M0ROOM|B5 无盾|seed 20261214|room 5 normal|辉光游侠|turns 3|planned 8.35s|shield_plan 0.00s|dmg 163|taken 22|settle 2.6ms|won
+T3M0ROOM|B5 无盾|seed 20261214|room 6 elite|锈铁傀儡|turns 5|planned 13.71s|shield_plan 0.00s|dmg 162|taken 78|settle 4.5ms|lost
+T3M0ROOM|B5 无盾|seed 20261215|room 1 normal|腐化史莱姆|turns 1|planned 2.93s|shield_plan 0.00s|dmg 165|taken 0|settle 2.7ms|won
+T3M0ROOM|B5 无盾|seed 20261215|room 2 normal|窃语咒师|turns 3|planned 9.42s|shield_plan 0.00s|dmg 210|taken 16|settle 4.2ms|won
+T3M0ROOM|B5 无盾|seed 20261215|room 4 elite|毒疫术士|turns 5|planned 14.62s|shield_plan 0.00s|dmg 210|taken 84|settle 6.6ms|won
+T3M0ROOM|B5 无盾|seed 20261215|room 5 normal|辉光游侠|turns 4|planned 12.41s|shield_plan 0.00s|dmg 179|taken 33|settle 7.2ms|won
+T3M0ROOM|B5 无盾|seed 20261215|room 6 elite|寒铁精英|turns 2|planned 5.72s|shield_plan 0.00s|dmg 35|taken 38|settle 1.5ms|lost
+T3M0ROOM|B5 无盾|seed 20261216|room 1 normal|裂石像|turns 3|planned 9.90s|shield_plan 0.00s|dmg 138|taken 16|settle 3.8ms|won
+T3M0ROOM|B5 无盾|seed 20261216|room 2 normal|冰锋群蝠|turns 3|planned 8.43s|shield_plan 0.00s|dmg 82|taken 12|settle 2.1ms|won
+T3M0ROOM|B5 无盾|seed 20261216|room 4 elite|寒铁精英|turns 5|planned 14.42s|shield_plan 0.00s|dmg 172|taken 156|settle 6.6ms|lost
+T3M0ROOM|B2 火焰剑+防御|seed 20261211|room 1 normal|腐化史莱姆|turns 3|planned 9.98s|shield_plan 0.42s|dmg 105|taken 14|settle 3.5ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261211|room 2 normal|辉光游侠|turns 2|planned 5.00s|shield_plan 0.00s|dmg 113|taken 10|settle 1.8ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261211|room 4 elite|腐殖巨蠕|turns 7|planned 22.77s|shield_plan 3.78s|dmg 158|taken 69|settle 12.2ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261211|room 5 normal|窃语咒师|turns 4|planned 12.97s|shield_plan 1.68s|dmg 144|taken 23|settle 5.3ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261211|room 6 elite|锈铁傀儡|turns 6|planned 18.58s|shield_plan 2.52s|dmg 122|taken 135|settle 7.4ms|lost
+T3M0ROOM|B2 火焰剑+防御|seed 20261212|room 1 normal|暗影诡匠|turns 5|planned 16.29s|shield_plan 2.94s|dmg 102|taken 15|settle 6.5ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261212|room 2 normal|余烬傀儡|turns 9|planned 27.14s|shield_plan 5.46s|dmg 77|taken 47|settle 12.5ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261212|room 4 elite|腐殖巨蠕|turns 6|planned 21.42s|shield_plan 2.10s|dmg 155|taken 53|settle 8.3ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261212|room 5 normal|冰锋群蝠|turns 2|planned 5.78s|shield_plan 0.42s|dmg 143|taken 7|settle 3.2ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261212|room 6 elite|锈铁傀儡|turns 5|planned 17.23s|shield_plan 2.10s|dmg 71|taken 81|settle 8.0ms|lost
+T3M0ROOM|B2 火焰剑+防御|seed 20261213|room 1 normal|裂石像|turns 11|planned 33.88s|shield_plan 7.14s|dmg 107|taken 71|settle 8.0ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261213|room 2 normal|腐化史莱姆|turns 6|planned 22.25s|shield_plan 2.52s|dmg 143|taken 42|settle 8.9ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261213|room 4 elite|寒铁精英|turns 2|planned 5.84s|shield_plan 1.26s|dmg 64|taken 75|settle 1.5ms|lost
+T3M0ROOM|B2 火焰剑+防御|seed 20261214|room 1 normal|暗影诡匠|turns 5|planned 16.16s|shield_plan 2.94s|dmg 102|taken 23|settle 5.0ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261214|room 2 normal|毒孢菌|turns 1|planned 2.65s|shield_plan 0.00s|dmg 111|taken 0|settle 0.8ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261214|room 4 elite|腐殖巨蠕|turns 5|planned 14.81s|shield_plan 3.78s|dmg 162|taken 19|settle 3.7ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261214|room 5 normal|辉光游侠|turns 7|planned 21.36s|shield_plan 4.20s|dmg 117|taken 53|settle 9.6ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261214|room 6 elite|锈铁傀儡|turns 3|planned 8.49s|shield_plan 0.84s|dmg 89|taken 81|settle 2.7ms|lost
+T3M0ROOM|B2 火焰剑+防御|seed 20261215|room 1 normal|腐化史莱姆|turns 2|planned 5.84s|shield_plan 1.26s|dmg 96|taken 21|settle 1.6ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261215|room 2 normal|窃语咒师|turns 4|planned 12.81s|shield_plan 2.52s|dmg 110|taken 8|settle 4.2ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261215|room 4 elite|毒疫术士|turns 5|planned 15.76s|shield_plan 1.26s|dmg 181|taken 74|settle 8.0ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261215|room 5 normal|辉光游侠|turns 9|planned 27.14s|shield_plan 3.78s|dmg 129|taken 72|settle 8.2ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261215|room 6 elite|寒铁精英|turns 2|planned 5.84s|shield_plan 0.42s|dmg 62|taken 60|settle 1.4ms|lost
+T3M0ROOM|B2 火焰剑+防御|seed 20261216|room 1 normal|裂石像|turns 6|planned 20.67s|shield_plan 4.20s|dmg 135|taken 21|settle 8.6ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261216|room 2 normal|冰锋群蝠|turns 7|planned 20.28s|shield_plan 4.62s|dmg 102|taken 6|settle 6.1ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261216|room 4 elite|寒铁精英|turns 6|planned 18.23s|shield_plan 2.94s|dmg 209|taken 103|settle 6.0ms|won
+T3M0ROOM|B2 火焰剑+防御|seed 20261216|room 5 normal|腐化史莱姆|turns 3|planned 8.91s|shield_plan 1.68s|dmg 35|taken 56|settle 1.9ms|lost
+T3M0ROOM|B4 高盾暗|seed 20261211|room 1 normal|腐化史莱姆|turns 6|planned 16.14s|shield_plan 1.68s|dmg 85|taken 44|settle 4.4ms|won
+T3M0ROOM|B4 高盾暗|seed 20261211|room 2 normal|辉光游侠|turns 4|planned 13.20s|shield_plan 1.68s|dmg 63|taken 27|settle 6.9ms|won
+T3M0ROOM|B4 高盾暗|seed 20261211|room 4 elite|腐殖巨蠕|turns 6|planned 18.44s|shield_plan 2.52s|dmg 118|taken 56|settle 4.6ms|won
+T3M0ROOM|B4 高盾暗|seed 20261211|room 5 normal|窃语咒师|turns 3|planned 9.19s|shield_plan 1.68s|dmg 35|taken 23|settle 3.3ms|lost
+T3M0ROOM|B4 高盾暗|seed 20261212|room 1 normal|暗影诡匠|turns 6|planned 19.59s|shield_plan 2.94s|dmg 71|taken 43|settle 7.8ms|won
+T3M0ROOM|B4 高盾暗|seed 20261212|room 2 normal|余烬傀儡|turns 3|planned 9.19s|shield_plan 1.68s|dmg 86|taken 12|settle 3.2ms|won
+T3M0ROOM|B4 高盾暗|seed 20261212|room 4 elite|腐殖巨蠕|turns 7|planned 19.45s|shield_plan 5.04s|dmg 71|taken 117|settle 5.0ms|lost
+T3M0ROOM|B4 高盾暗|seed 20261213|room 1 normal|裂石像|turns 4|planned 12.63s|shield_plan 1.26s|dmg 149|taken 19|settle 6.4ms|won
+T3M0ROOM|B4 高盾暗|seed 20261213|room 2 normal|腐化史莱姆|turns 5|planned 14.61s|shield_plan 2.52s|dmg 151|taken 35|settle 4.4ms|won
+T3M0ROOM|B4 高盾暗|seed 20261213|room 4 elite|寒铁精英|turns 4|planned 11.84s|shield_plan 1.26s|dmg 175|taken 52|settle 5.4ms|won
+T3M0ROOM|B4 高盾暗|seed 20261213|room 5 normal|辉光游侠|turns 4|planned 12.04s|shield_plan 2.10s|dmg 115|taken 30|settle 3.0ms|won
+T3M0ROOM|B4 高盾暗|seed 20261213|room 6 elite|腐殖巨蠕|turns 2|planned 5.42s|shield_plan 1.26s|dmg 52|taken 17|settle 3.2ms|lost
+T3M0ROOM|B4 高盾暗|seed 20261214|room 1 normal|暗影诡匠|turns 5|planned 15.74s|shield_plan 1.26s|dmg 111|taken 35|settle 7.3ms|won
+T3M0ROOM|B4 高盾暗|seed 20261214|room 2 normal|毒孢菌|turns 6|planned 17.98s|shield_plan 2.52s|dmg 73|taken 62|settle 5.0ms|won
+T3M0ROOM|B4 高盾暗|seed 20261214|room 4 elite|腐殖巨蠕|turns 5|planned 14.01s|shield_plan 1.26s|dmg 134|taken 47|settle 3.8ms|won
+T3M0ROOM|B4 高盾暗|seed 20261214|room 5 normal|辉光游侠|turns 1|planned 2.71s|shield_plan 0.84s|dmg 0|taken 7|settle 0.5ms|lost
+T3M0ROOM|B4 高盾暗|seed 20261215|room 1 normal|腐化史莱姆|turns 5|planned 14.55s|shield_plan 2.52s|dmg 71|taken 45|settle 4.7ms|won
+T3M0ROOM|B4 高盾暗|seed 20261215|room 2 normal|窃语咒师|turns 4|planned 12.68s|shield_plan 2.52s|dmg 65|taken 19|settle 6.4ms|won
+T3M0ROOM|B4 高盾暗|seed 20261215|room 4 elite|毒疫术士|turns 6|planned 20.03s|shield_plan 2.10s|dmg 95|taken 111|settle 7.0ms|lost
+T3M0ROOM|B4 高盾暗|seed 20261216|room 1 normal|裂石像|turns 4|planned 11.68s|shield_plan 2.52s|dmg 128|taken 16|settle 5.5ms|won
+T3M0ROOM|B4 高盾暗|seed 20261216|room 2 normal|冰锋群蝠|turns 3|planned 10.32s|shield_plan 0.84s|dmg 98|taken 11|settle 3.4ms|won
+T3M0ROOM|B4 高盾暗|seed 20261216|room 4 elite|寒铁精英|turns 5|planned 13.43s|shield_plan 1.68s|dmg 62|taken 126|settle 3.3ms|lost
+T3M0ROOM|B6 非火对照|seed 20261211|room 1 normal|腐化史莱姆|turns 3|planned 7.59s|shield_plan 0.00s|dmg 124|taken 20|settle 2.3ms|won
+T3M0ROOM|B6 非火对照|seed 20261211|room 2 normal|辉光游侠|turns 4|planned 10.36s|shield_plan 0.00s|dmg 242|taken 41|settle 3.8ms|won
+T3M0ROOM|B6 非火对照|seed 20261211|room 4 elite|腐殖巨蠕|turns 4|planned 9.94s|shield_plan 0.00s|dmg 176|taken 57|settle 3.8ms|won
+T3M0ROOM|B6 非火对照|seed 20261211|room 5 normal|窃语咒师|turns 4|planned 11.14s|shield_plan 0.00s|dmg 136|taken 21|settle 3.8ms|won
+T3M0ROOM|B6 非火对照|seed 20261211|room 6 elite|锈铁傀儡|turns 1|planned 2.29s|shield_plan 0.00s|dmg 146|taken 34|settle 3.9ms|lost
+T3M0ROOM|B6 非火对照|seed 20261212|room 1 normal|暗影诡匠|turns 3|planned 8.42s|shield_plan 0.00s|dmg 147|taken 20|settle 4.7ms|won
+T3M0ROOM|B6 非火对照|seed 20261212|room 2 normal|余烬傀儡|turns 1|planned 2.29s|shield_plan 0.00s|dmg 119|taken 0|settle 1.0ms|won
+T3M0ROOM|B6 非火对照|seed 20261212|room 4 elite|腐殖巨蠕|turns 3|planned 7.29s|shield_plan 0.00s|dmg 158|taken 37|settle 2.4ms|won
+T3M0ROOM|B6 非火对照|seed 20261212|room 5 normal|冰锋群蝠|turns 3|planned 7.23s|shield_plan 0.00s|dmg 84|taken 14|settle 2.3ms|won
+T3M0ROOM|B6 非火对照|seed 20261212|room 6 elite|锈铁傀儡|turns 4|planned 9.52s|shield_plan 0.00s|dmg 178|taken 92|settle 3.8ms|lost
+T3M0ROOM|B6 非火对照|seed 20261213|room 1 normal|裂石像|turns 3|planned 9.62s|shield_plan 0.00s|dmg 113|taken 26|settle 4.5ms|won
+T3M0ROOM|B6 非火对照|seed 20261213|room 2 normal|腐化史莱姆|turns 3|planned 9.48s|shield_plan 0.00s|dmg 111|taken 19|settle 4.6ms|won
+T3M0ROOM|B6 非火对照|seed 20261213|room 4 elite|寒铁精英|turns 5|planned 11.81s|shield_plan 0.00s|dmg 180|taken 120|settle 4.2ms|lost
+T3M0ROOM|B6 非火对照|seed 20261214|room 1 normal|暗影诡匠|turns 1|planned 2.29s|shield_plan 0.00s|dmg 126|taken 0|settle 0.9ms|won
+T3M0ROOM|B6 非火对照|seed 20261214|room 2 normal|毒孢菌|turns 3|planned 8.01s|shield_plan 0.00s|dmg 113|taken 32|settle 2.5ms|won
+T3M0ROOM|B6 非火对照|seed 20261214|room 4 elite|腐殖巨蠕|turns 1|planned 2.29s|shield_plan 0.00s|dmg 172|taken 0|settle 4.0ms|won
+T3M0ROOM|B6 非火对照|seed 20261214|room 5 normal|辉光游侠|turns 3|planned 8.84s|shield_plan 0.00s|dmg 160|taken 16|settle 4.7ms|won
+T3M0ROOM|B6 非火对照|seed 20261214|room 6 elite|锈铁傀儡|turns 8|planned 26.80s|shield_plan 0.00s|dmg 369|taken 109|settle 12.0ms|won
+T3M0ROOM|B6 非火对照|seed 20261214|room 8 boss|冰封铁瓮|turns 3|planned 9.06s|shield_plan 0.00s|dmg 94|taken 39|settle 4.1ms|lost
+T3M0ROOM|B6 非火对照|seed 20261215|room 1 normal|腐化史莱姆|turns 3|planned 8.01s|shield_plan 0.00s|dmg 97|taken 25|settle 2.6ms|won
+T3M0ROOM|B6 非火对照|seed 20261215|room 2 normal|窃语咒师|turns 2|planned 4.94s|shield_plan 0.00s|dmg 91|taken 6|settle 2.2ms|won
+T3M0ROOM|B6 非火对照|seed 20261215|room 4 elite|毒疫术士|turns 3|planned 8.78s|shield_plan 0.00s|dmg 234|taken 38|settle 4.9ms|won
+T3M0ROOM|B6 非火对照|seed 20261215|room 5 normal|辉光游侠|turns 2|planned 4.58s|shield_plan 0.00s|dmg 134|taken 11|settle 1.5ms|won
+T3M0ROOM|B6 非火对照|seed 20261215|room 6 elite|寒铁精英|turns 3|planned 7.23s|shield_plan 0.00s|dmg 94|taken 89|settle 2.5ms|lost
+T3M0ROOM|B6 非火对照|seed 20261216|room 1 normal|裂石像|turns 2|planned 6.13s|shield_plan 0.00s|dmg 115|taken 6|settle 3.2ms|won
+T3M0ROOM|B6 非火对照|seed 20261216|room 2 normal|冰锋群蝠|turns 2|planned 4.94s|shield_plan 0.00s|dmg 56|taken 6|settle 1.5ms|won
+T3M0ROOM|B6 非火对照|seed 20261216|room 4 elite|寒铁精英|turns 5|planned 15.19s|shield_plan 0.00s|dmg 220|taken 72|settle 6.1ms|won
+T3M0ROOM|B6 非火对照|seed 20261216|room 5 normal|腐化史莱姆|turns 3|planned 6.87s|shield_plan 0.00s|dmg 145|taken 21|settle 2.6ms|won
+T3M0ROOM|B6 非火对照|seed 20261216|room 6 elite|腐殖巨蠕|turns 3|planned 7.65s|shield_plan 0.00s|dmg 222|taken 22|settle 2.8ms|won
+T3M0ROOM|B6 非火对照|seed 20261216|room 8 boss|酸蚀恶鬼|turns 2|planned 5.00s|shield_plan 0.00s|dmg 90|taken 45|settle 1.5ms|lost
+T3M0RUN|B1 火系协同|seed 20261211|LOST|rooms_won 7/25|turns 18|planned_run 57.25s|shield_run 4.62s|settle_run 31.8ms|death 8 酸蚀恶鬼
+T3M0RUN|B1 火系协同|seed 20261212|LOST|rooms_won 7/25|turns 17|planned_run 55.78s|shield_run 3.36s|settle_run 27.3ms|death 8 碎裂石像鬼
+T3M0RUN|B1 火系协同|seed 20261213|LOST|rooms_won 7/25|turns 16|planned_run 53.72s|shield_run 4.62s|settle_run 25.5ms|death 8 冰封铁瓮
+T3M0RUN|B1 火系协同|seed 20261214|LOST|rooms_won 5/25|turns 18|planned_run 62.37s|shield_run 5.46s|settle_run 22.8ms|death 6 锈铁傀儡
+T3M0RUN|B1 火系协同|seed 20261215|LOST|rooms_won 5/25|turns 16|planned_run 46.68s|shield_run 3.78s|settle_run 17.8ms|death 6 寒铁精英
+T3M0RUN|B1 火系协同|seed 20261216|LOST|rooms_won 3/25|turns 9|planned_run 28.27s|shield_run 2.52s|settle_run 9.2ms|death 4 寒铁精英
+T3M0RUN|B3 高盾光|seed 20261211|LOST|rooms_won 5/25|turns 18|planned_run 53.49s|shield_run 6.72s|settle_run 18.0ms|death 6 锈铁傀儡
+T3M0RUN|B3 高盾光|seed 20261212|LOST|rooms_won 7/25|turns 20|planned_run 59.78s|shield_run 6.30s|settle_run 20.8ms|death 8 碎裂石像鬼
+T3M0RUN|B3 高盾光|seed 20261213|LOST|rooms_won 3/25|turns 9|planned_run 27.60s|shield_run 2.52s|settle_run 10.6ms|death 4 寒铁精英
+T3M0RUN|B3 高盾光|seed 20261214|LOST|rooms_won 5/25|turns 14|planned_run 40.81s|shield_run 2.94s|settle_run 14.6ms|death 6 锈铁傀儡
+T3M0RUN|B3 高盾光|seed 20261215|LOST|rooms_won 5/25|turns 15|planned_run 47.57s|shield_run 3.78s|settle_run 18.9ms|death 6 寒铁精英
+T3M0RUN|B3 高盾光|seed 20261216|LOST|rooms_won 3/25|turns 11|planned_run 34.09s|shield_run 5.04s|settle_run 9.2ms|death 4 寒铁精英
+T3M0RUN|B5 无盾|seed 20261211|LOST|rooms_won 5/25|turns 15|planned_run 41.80s|shield_run 0.00s|settle_run 14.9ms|death 6 锈铁傀儡
+T3M0RUN|B5 无盾|seed 20261212|LOST|rooms_won 7/25|turns 16|planned_run 48.97s|shield_run 0.00s|settle_run 23.8ms|death 8 碎裂石像鬼
+T3M0RUN|B5 无盾|seed 20261213|LOST|rooms_won 3/25|turns 8|planned_run 24.77s|shield_run 0.00s|settle_run 10.5ms|death 4 寒铁精英
+T3M0RUN|B5 无盾|seed 20261214|LOST|rooms_won 5/25|turns 15|planned_run 44.57s|shield_run 0.00s|settle_run 14.8ms|death 6 锈铁傀儡
+T3M0RUN|B5 无盾|seed 20261215|LOST|rooms_won 5/25|turns 15|planned_run 45.10s|shield_run 0.00s|settle_run 22.2ms|death 6 寒铁精英
+T3M0RUN|B5 无盾|seed 20261216|LOST|rooms_won 3/25|turns 11|planned_run 32.75s|shield_run 0.00s|settle_run 12.5ms|death 4 寒铁精英
+T3M0RUN|RESULT PASS (runs=36 fails=0)
+T3M0RUN|B2 火焰剑+防御|seed 20261211|LOST|rooms_won 5/25|turns 22|planned_run 69.30s|shield_run 8.40s|settle_run 30.3ms|death 6 锈铁傀儡
+T3M0RUN|B2 火焰剑+防御|seed 20261212|LOST|rooms_won 5/25|turns 27|planned_run 87.86s|shield_run 13.02s|settle_run 38.5ms|death 6 锈铁傀儡
+T3M0RUN|B2 火焰剑+防御|seed 20261213|LOST|rooms_won 3/25|turns 19|planned_run 61.97s|shield_run 10.92s|settle_run 18.4ms|death 4 寒铁精英
+T3M0RUN|B2 火焰剑+防御|seed 20261214|LOST|rooms_won 5/25|turns 21|planned_run 63.47s|shield_run 11.76s|settle_run 21.9ms|death 6 锈铁傀儡
+T3M0RUN|B2 火焰剑+防御|seed 20261215|LOST|rooms_won 5/25|turns 22|planned_run 67.39s|shield_run 9.24s|settle_run 23.4ms|death 6 寒铁精英
+T3M0RUN|B2 火焰剑+防御|seed 20261216|LOST|rooms_won 4/25|turns 22|planned_run 68.09s|shield_run 13.44s|settle_run 22.5ms|death 5 腐化史莱姆
+T3M0RUN|B4 高盾暗|seed 20261211|LOST|rooms_won 4/25|turns 19|planned_run 56.97s|shield_run 7.56s|settle_run 19.2ms|death 5 窃语咒师
+T3M0RUN|B4 高盾暗|seed 20261212|LOST|rooms_won 3/25|turns 16|planned_run 48.23s|shield_run 9.66s|settle_run 16.0ms|death 4 腐殖巨蠕
+T3M0RUN|B4 高盾暗|seed 20261213|LOST|rooms_won 5/25|turns 19|planned_run 56.54s|shield_run 8.40s|settle_run 22.4ms|death 6 腐殖巨蠕
+T3M0RUN|B4 高盾暗|seed 20261214|LOST|rooms_won 4/25|turns 17|planned_run 50.44s|shield_run 5.88s|settle_run 16.6ms|death 5 辉光游侠
+T3M0RUN|B4 高盾暗|seed 20261215|LOST|rooms_won 3/25|turns 15|planned_run 47.26s|shield_run 7.14s|settle_run 18.0ms|death 4 毒疫术士
+T3M0RUN|B4 高盾暗|seed 20261216|LOST|rooms_won 3/25|turns 12|planned_run 35.43s|shield_run 5.04s|settle_run 12.2ms|death 4 寒铁精英
+T3M0RUN|B6 非火对照|seed 20261211|LOST|rooms_won 5/25|turns 16|planned_run 41.32s|shield_run 0.00s|settle_run 17.6ms|death 6 锈铁傀儡
+T3M0RUN|B6 非火对照|seed 20261212|LOST|rooms_won 5/25|turns 14|planned_run 34.75s|shield_run 0.00s|settle_run 14.2ms|death 6 锈铁傀儡
+T3M0RUN|B6 非火对照|seed 20261213|LOST|rooms_won 3/25|turns 11|planned_run 30.91s|shield_run 0.00s|settle_run 13.3ms|death 4 寒铁精英
+T3M0RUN|B6 非火对照|seed 20261214|LOST|rooms_won 7/25|turns 19|planned_run 57.29s|shield_run 0.00s|settle_run 28.2ms|death 8 冰封铁瓮
+T3M0RUN|B6 非火对照|seed 20261215|LOST|rooms_won 5/25|turns 13|planned_run 33.54s|shield_run 0.00s|settle_run 13.7ms|death 6 寒铁精英
+T3M0RUN|B6 非火对照|seed 20261216|LOST|rooms_won 7/25|turns 17|planned_run 45.78s|shield_run 0.00s|settle_run 17.6ms|death 8 酸蚀恶鬼
+T3M0RUN|RESULT PASS (runs=36 fails=0)
