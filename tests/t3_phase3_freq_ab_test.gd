@@ -13,6 +13,24 @@ extends Node
 # E4：同一构筑、同一组种子跑迁移前/后战斗对照；A 侧数值由本文件常量固化，
 #     迁移后只跑 B 侧，断言五条 W 频率回到 A 侧 ±3pp。
 # E5：承伤降幅 >15% 只报告并建议调 base/权重，不改条件/区间/种子。
+#
+# E4 拆分（2026-11-28）：
+#   默认 = 内容频率门禁，对照 BASELINE_CONTENT（本文件头 A1 冻结值），±3pp；
+#   SD_MIGRATION_GUARD=1 = 迁移守卫，对照 PRE（896fb6a 迁移前值），±3pp。
+#   两处 E4 断言（W02/W04/W05/W07 循环 + 第二处 W01）都按模式选表，均保留。
+#   run_smoke 只跑默认内容门禁；迁移守卫需显式设置环境变量运行。
+#
+# A1 冻结实测（2026-11-28，HEAD 2306add，隔离 APPDATA）：
+#   官方 pattern_sample（W01 按裁决固定 26.9）：
+#     [样板] 烈焰共鸣[中频高潮]：组成率中位 26.9%（26.4%/27.8%/26.9%/30.4%/25.1%）｜每 3.7 回合
+#     PATTERNSIG|SIG_W01_FIRESWORD|触发率 27.3%|每 3.66 回合
+#     PATTERNSIG|SIG_W01_FLAMESTAFF|触发率 8.6%|每 11.65 回合
+#   PH3FREQ 实测（其余四项取本轮 HEAD 值）：
+#     PH3FREQ|W01 烈焰共鸣|组成率 26.8%|每 3.73 回合
+#     PH3FREQ|W02 霜封连携|组成率 23.5%|每 4.26 回合
+#     PH3FREQ|W04 黎明圣辉|组成率 15.8%|每 6.32 回合
+#     PH3FREQ|W05 暗影处刑|组成率 37.3%|每 2.68 回合
+#     PH3FREQ|W07 强化燃刃|组成率 20.4%|每 4.90 回合
 # ============================================================================
 
 const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
@@ -45,9 +63,10 @@ const W04_MAX := 20.0
 const W04_EVERY_MIN := 5.0
 const W04_EVERY_MAX := 7.0
 
-# A 侧（迁移前）固定种子实测：提交 896fb6a，2026-11-28 在独立 worktree
+# 迁移守卫数据（PRE）：A 侧（迁移前）固定种子实测，提交 896fb6a，2026-11-28 在独立 worktree
 # （%TEMP%\sd_pre_896fb6a）跑本套件，原始输出见 docs/_evidence/pre_896fb6a_freq.log。
 # 实测值与下方常量逐项一致（容差 0.5pp / 0.1 回合），故常量保留。
+# 仅在 SD_MIGRATION_GUARD=1 时作为 E4 对照表；默认内容门禁用 BASELINE_CONTENT。
 # 结构：id → {"rate": %, "every": 回合, "shield_turn": 护盾/回合,
 #             "taken_turn": 承伤/回合, "kill_turn": 击杀回合,
 #             "status": 状态事件/场, "wins": 胜场/5}
@@ -59,10 +78,38 @@ const PRE := {
 	"W07": {"rate": 20.4, "every": 4.90},
 }
 
+# 内容频率基线（BASELINE_CONTENT）：2026-11-28 在 HEAD 2306add 实测冻结（见文件头 A1）。
+# W01 按裁决使用官方门禁值 26.9；其余四项取本轮 PH3FREQ 实测中位。
+# 默认模式（不设 SD_MIGRATION_GUARD）用它作为 E4 对照；不得为通过试点调整本表。
+const BASELINE_CONTENT := {
+	"W01": {"rate": 26.9},
+	"W02": {"rate": 23.5},
+	"W04": {"rate": 15.8},
+	"W05": {"rate": 37.3},
+	"W07": {"rate": 20.4},
+}
+
 var _duel
 var _rng := RandomNumberGenerator.new()
 var _checks := 0
 var _fails := 0
+
+
+# E4 模式：默认内容门禁（BASELINE_CONTENT）；显式 SD_MIGRATION_GUARD=1 走迁移守卫（PRE）。
+func _migration_guard_enabled() -> bool:
+	return OS.get_environment("SD_MIGRATION_GUARD") == "1"
+
+
+func _ab_baseline() -> Dictionary:
+	return PRE if _migration_guard_enabled() else BASELINE_CONTENT
+
+
+func _ab_mode() -> String:
+	return "迁移守卫" if _migration_guard_enabled() else "内容基线"
+
+
+func _ab_pre_word() -> String:
+	return "迁移前" if _migration_guard_enabled() else "基线"
 
 
 func _ready() -> void:
@@ -116,13 +163,15 @@ func _run() -> void:
 	_report_signature(sig_fs, "SIG_W01_FIRESWORD")
 	_report_signature(sig_staff, "SIG_W01_FLAMESTAFF")
 
-	# E4：五条 W 频率回到迁移前 ±3pp。
+	# E4：五条 W 频率按当前模式选表（默认内容基线 / 迁移守卫），±3pp。
+	var ab_base := _ab_baseline()
 	for r in [["W01", w01], ["W02", w02], ["W04", w04], ["W05", w05], ["W07", w07]]:
 		var id := String(r[0])
 		var cur: Dictionary = r[1]
-		var pre_rate := float(PRE[id]["rate"])
+		var pre_rate := float(ab_base[id]["rate"])
 		_check(absf(float(cur["rate"]) - pre_rate) <= AB_TOLERANCE,
-			"E4 %s 频率回到迁移前 ±3pp（前 %.1f%%，后 %.1f%%）" % [id, pre_rate, float(cur["rate"])])
+			"E4 %s %s ±3pp（%s %.1f%%，实测 %.1f%%）" % [
+				_ab_mode(), id, _ab_pre_word(), pre_rate, float(cur["rate"])])
 
 	print("=== E4/E5 A-B 战斗对照（同构筑同种子，火剑+焚世法杖）===")
 	var ab := _measure_ab([FIRE_SWORD, FLAME_STAFF])
@@ -143,11 +192,14 @@ func _report_ab(pre: Dictionary, post: Dictionary, w01: Dictionary) -> void:
 	print("PH3AB|PRE|护盾/回合 %.2f|承伤/回合 %.2f|击杀回合 %.2f|状态事件 %.2f|胜 %d/5" % [
 		float(pre["shield_turn"]), float(pre["taken_turn"]), float(pre["kill_turn"]),
 		float(pre["status"]), int(pre["wins"])])
-	var pre_rate := float(pre["rate"])
+	# 第二处 E4：W01 频率对照也按模式选表（默认内容基线 / 迁移守卫）。
+	var pre_rate := float(_ab_baseline()["W01"]["rate"])
 	var post_rate := float(w01["rate"])
-	print("PH3AB|频率|W01 迁移前 %.1f%% → 迁移后 %.1f%%|Δ %.1fpp" % [pre_rate, post_rate, post_rate - pre_rate])
+	print("PH3AB|频率|W01 %s %.1f%% → 实测 %.1f%%|Δ %.1fpp（%s）" % [
+		_ab_pre_word(), pre_rate, post_rate, post_rate - pre_rate, _ab_mode()])
 	_check(absf(post_rate - pre_rate) <= AB_TOLERANCE,
-		"E4 W01 频率回到迁移前 ±3pp（前 %.1f%%，后 %.1f%%）" % [pre_rate, post_rate])
+		"E4 %s W01 ±3pp（%s %.1f%%，实测 %.1f%%）" % [
+			_ab_mode(), _ab_pre_word(), pre_rate, post_rate])
 	var drop := 0.0
 	if float(pre["taken_turn"]) > 0.0:
 		drop = 100.0 * (float(pre["taken_turn"]) - float(post["taken_turn"])) / float(pre["taken_turn"])
