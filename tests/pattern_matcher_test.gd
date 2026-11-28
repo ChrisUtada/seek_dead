@@ -629,9 +629,12 @@ func _test_param_signatures() -> void:
 	# —— 火焰剑 × W01：余烬处决（+30%，燃烧 +1）。
 	# 余烬长剑签名 SIG_W01_EMBER 已随 ember_sword 归档，不再参与匹配（T3 阶段 1）；
 	# 同装两把武器时由火焰剑签名接管，避免本条参数签名用例失效。
+	# C1（2026-11-28）第三条件收紧为 {"source":"fire_sword"}（来源 id，非路径）：
+	# 牌型必须实际含至少一张火焰剑来源牌；此处把燃烧牌改为火焰剑来源，
+	# 使 A/B/C 三条条件能各分配到一张不同牌。
 	_equip([W+"ember_sword.tres", W+"fire_sword.tres"])
 	var a: Dictionary = _settle_cards([SYM_BURN, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["fire", "none", "none"], ["ember_sword", "ember_sword", "fire_sword"])
+		["fire", "none", "none"], ["fire_sword", "ember_sword", "fire_sword"])
 	var fire_a: float = float((a["dmg_by_elem"] as Dictionary).get("fire", 0.0))
 	var d_a: float = float(a["dmg"]) + float(a["special"])
 	_duel.combat._apply_patterns(a)
