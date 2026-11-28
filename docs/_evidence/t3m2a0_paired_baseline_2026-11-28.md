@@ -403,31 +403,57 @@ PH3FREQ|W07 强化燃刃|组成率 20.4%|每 4.90 回合
       PH3FREQ_AB|RESULT PASS (checks=14 fails=0)
 ```
 
-### 8.2 火签名 C1（未采用）
+### 8.2 火签名 C1：路径形式 0.0% 的成因
 
-唯一改动 `resources/patterns/sig_fire_sword.tres` 的 `match_rule` 第三条件：
+首次 C1 把第三条件写成
+`{"source": "res://resources/weapon_templates/fire_sword.tres"}`，官方门禁实测
+`SIG_W01_FIRESWORD` **0.0%**。原因不是概率，而是语义：`PatternMatcher` 的
+`source` 条件按**来源 id**严格比较（武器 = 资源名 `fire_sword`，技能 =
+`skill:<资源名>`），完整路径只存在于卡片字段 `source_path`，条件从不匹配路径。
+`pattern_matcher.gd` 的注释已改为 id 语义；`pattern_contract_3slot_test` 新增
+A6 契约 8 条并全绿：
 
 ```text
-{"source": "res://resources/weapon_templates/fire_sword.tres"}
+PASS  A6 武器卡 + source 传完整路径 → 不命中（source 只认 id）
+PASS  A6 武器卡 + source 传 "fire_sword" → 命中
+PASS  A6 技能卡 + source 传 "skill:<技能名>" → 命中
+PASS  A6 技能卡 + source 传完整技能路径 → 不命中
+PASS  A6 无来源牌（essence_fire/gold/miss/trash）不命中 source 条件 ×4
+PAT3SLOT|RESULT PASS (checks=24 fails=0)
 ```
 
-官方 `pattern_sample_run_test` 原始读数：
+### 8.3 C1（id 形式）采用
+
+第三条件改为 `{"source": "fire_sword"}`，其余字段不动。官方门禁原始读数：
 
 ```text
-PATTERNSIG|SIG_W01_FIRESWORD|触发率 0.0%|每 1200.00 回合|种子 0.0%/0.0%/0.0%/0.0%/0.0%
+PATTERNSIG|SIG_W01_FIRESWORD|触发率 20.3%|每 4.92 回合|种子 21.6%/19.3%/18.8%/20.3%/20.8%
+PATTERNSIG|SIG_W01_FIRESWORD|入带（15%–25%）
 PATTERNSIG|SIG_W01_FLAMESTAFF|触发率 8.6%|每 11.65 回合|种子 8.1%/8.6%/9.8%/9.2%/7.3%
   [样板] 烈焰共鸣[中频高潮]：组成率中位 26.9%（26.4%/27.8%/26.9%/30.4%/25.1%）
 PATTERNSAMPLE|RESULT PASS (checks=48 fails=0)
+PATTERNSIG|RESULT DEVIATION (checks=2 in_band=1 out_of_band=1)
 ```
 
-C1 触发率 0.0% **< 15%** → 按 B3 停止，不测 C2，资源还原；
-`sig_fire_sword.tres` 与 HEAD 逐字节一致（`git diff` 为空）。
-W01 与另一条火签名在 C1 下均无异常（W01 26.9，STAFF 8.6）。
+判定：目标签名 20.3% 落在 15%–25%；W01 26.9% 同时通过官方 18%–33% 与内容门禁
+26.9±3pp（Δ0.0）→ **采用 C1，不测 C2**。
 
-### 8.3 结论与范围
+采用后回归：
 
-- 本轮只采用 E4 拆分；**未采用任何签名候选**，签名资源保持 HEAD。
-- 焚世法杖（SIG_W01_FLAMESTAFF 8.6%）仍是**独立欠账**；火焰剑签名阶梯结束
+- `PH3FREQ_AB` 默认内容门禁：`PASS (checks=14 fails=0)`（五项实测 26.8/23.5/15.8/37.3/20.4）；
+- `SD_MIGRATION_GUARD=1` 迁移守卫：`PASS (checks=14 fails=0)`（五项均等于迁移前值）；
+- 两套探针下 `PH3FREQ|SIG_W01_FIRESWORD` 均为 20.3%（入带），焚世法杖 9.2%（仍越界）；
+- 36 跑局：与 5:3 基线逐局一致（won/turns/planned/shield/死亡房差值全 0）；仅
+  B1 seed 20261211 房间 2 直接伤害 148→146，房间胜负与整局结果不变；
+- ACT2 54 场：胜率/剩余 HP/击杀回合/承伤 0 变化；F1 直接伤害小幅下降
+  （N 179.3→178.5、E 196.5→195.5、B 357.3→355.0），B2/N1 不变；
+- `pattern_matcher_test` 的手工火焰剑牌把燃烧牌来源改为 `fire_sword`，使 A/B/C
+  三条条件各分配到一张不同牌（断言与 +30%/燃烧+1 检查未删），`PATTERNMATCH|RESULT PASS (checks=166 fails=0)`；
+- 全量 smoke：`SMOKE|RESULT PASS (checks=2848 fails=0)`、`LOGCHECK: OK (66 files)`、
+  `DEV: 1`（采用签名后从 2 降到 1）、`[smoke] RESULT: ALL GREEN`。
+
+### 8.4 结论与范围
+
+- 采用 C1；签名资源保留 id 形式 `{"source":"fire_sword"}`，不兼容路径。
+- 焚世法杖（SIG_W01_FLAMESTAFF 8.6%/9.2%）仍是**独立欠账**；火焰剑签名定稿
   不等于两条火签名全部定稿。
-- 全量 smoke（默认内容门禁）：`SMOKE|RESULT PASS (checks=2698 fails=0)`、
-  `LOGCHECK: OK (66 files)`、`DEV: 2`、`[smoke] RESULT: ALL GREEN`（未采用签名，DEV 无变化）。
