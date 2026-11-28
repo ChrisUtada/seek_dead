@@ -1133,6 +1133,16 @@ func _apply_skill_strength() -> void:
 		_ctrl._item_crit_chance_map[sp2] = max(_ctrl._item_crit_chance_map.get(sp2, 0.0), sd.crit_chance)
 		if sd.triple_pierce:
 			_ctrl._item_pierce_map[sp2] = true
+		# T3-H 补丁（2026-11-28）：同符号可被多个技能/武器复用，符号路径上的 max 只适合
+		# 无来源牌兜底；具体技能必须写「符号|skill:<id>」来源键，与武器侧 sk 口径一致。
+		var sid: String = "skill:" + str(sd.resource_path).get_file().get_basename()
+		var sk2: String = source_key(sp2, sid)
+		_ctrl._weapon_power_map[sk2] = eff2
+		_ctrl._item_crit_map[sk2] = sd.crit_mult
+		_ctrl._item_crit_chance_map[sk2] = sd.crit_chance
+		if sd.triple_pierce:
+			_ctrl._item_pierce_map[sk2] = true
+			_ctrl._item_pierce_at[sk2] = int(_ctrl._item_pierce_at.get(sp2, 3))
 
 
 # G7-B B1：符号精简——按本局精简状态扣格（每符号保底 1 格）。无精简系统时原样返回。
