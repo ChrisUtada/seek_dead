@@ -11,6 +11,11 @@ extends Node
 #   D1 护盾四档：单张 1 / 两张 2 / 同源三连 3×crit_mult / 跨来源三连 4.5
 #   D2 护盾牌不产伤害/穿透/特殊/元素/充能/状态/on_hit_status
 #   D3 护盾牌可作「任意武器牌」，不可作「攻击牌」或「防御技能牌」
+#   D5 symbol_category=="flame" 成员精确为 {burn, fire_slash, flame_special, ember_ward}
+#   D6 护盾牌不满足 W01/W04/W05/W07 的任何伤害/特殊条件
+#   D7 类别条件与 kind 条件的正反例：{flame} 命中 ember_ward，{flame, kind=damage} 不命中
+#   D8 ember_ward 只提供 1 点护盾，不改变 dmg / dmg_by_elem / source_dmg
+#   D9 W07 三例：铁剑+两张 ember、铁剑+ember+fire_slash 命中；铁剑+两张非 ember ward 不命中
 #
 # 改前（ward 未建、11 把仍带状态）本套件应为红；改后全绿。
 # ============================================================================
@@ -18,6 +23,23 @@ extends Node
 const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
 const WEAPON_DIR := "res://resources/weapon_templates"
 const SYMBOL_DIR := "res://resources/symbols"
+const PATTERN_DIR := "res://resources/patterns"
+
+# D6 反证用：四条带伤害/特殊条件的牌谱。
+const DAMAGE_PATTERNS := {
+	"W01": PATTERN_DIR + "/w01_flame_resonance.tres",
+	"W04": PATTERN_DIR + "/w04_holy_volley.tres",
+	"W05": PATTERN_DIR + "/w05_shadow_execution.tres",
+	"W07": PATTERN_DIR + "/w07_enhanced_ember.tres",
+}
+
+# D5 冻结的 flame 类别成员（顺序无关）。
+const FLAME_MEMBERS := ["burn", "fire_slash", "flame_special", "ember_ward"]
+
+# C 组：W07 描述（完整 desc / 卡面短版 card_desc）。
+const W07_PATH := PATTERN_DIR + "/w07_enhanced_ember.tres"
+const W07_DESC := "需装备铁剑：刀刃牌×1＋火焰牌×2，余烬壁垒也计入火焰牌；燃烧＋1，不增加直接伤害。"
+const W07_CARD_DESC := "刀刃×1＋火焰牌×2（含余烬壁垒）"
 
 const WARDS := {
 	"ember_ward": {"path": SYMBOL_DIR + "/ember_ward.tres", "label": "🔥🛡", "name": "余烬壁垒", "element": "fire", "category": "flame"},
@@ -183,6 +205,119 @@ func _run() -> void:
 	_check(not MATCHER.solve_rule([weapon_card], {"all": [{"kind": "shield", "source_kind": "skill"}]}),
 		"D3 武器护盾牌不可冒充「防御技能牌」")
 
+	# D5：flame 类别成员精确断言（全量扫描 symbols 目录）。
+	var flame_members := _flame_category_members()
+	var want_flame: Array = FLAME_MEMBERS.duplicate()
+	want_flame.sort()
+	_check(flame_members == want_flame,
+		"D5 symbol_category==flame 恰为 %s（实测 %s）" % [str(want_flame), str(flame_members)])
+	for id in ["frost_ward", "radiant_ward", "umbral_ward"]:
+		var wsym = load(SYMBOL_DIR + "/" + id + ".tres")
+		_check(wsym != null and String(wsym.symbol_category) == "none",
+			"D5 %s symbol_category=none（实测 %s）" % [id, String(wsym.symbol_category) if wsym != null else "<缺失>"])
+
+	# D6：护盾牌不得满足任何 kind=="damage" / kind=="special" 条件。
+	# 逐条取出 W01/W04/W05/W07 的伤害/特殊条件（含精确伤害符号条件），传入四张 ward 卡反证。
+	for pid in DAMAGE_PATTERNS:
+		var pd = load(String(DAMAGE_PATTERNS[pid]))
+		_check(pd != null, "D6 牌谱资源存在：%s" % pid)
+		if pd == null:
+			continue
+		var dconds := _damage_conditions(pd.match_rule)
+		if pid == "W07":
+			# W07 按配方标签判定，本身不要求 kind=damage/special（由 D5/D6 的成员清单与负例守护）。
+			_check(dconds.is_empty(), "D6 W07 无 kind=damage/special 条件（实测 %d 条）" % dconds.size())
+		else:
+			_check(not dconds.is_empty(), "D6 %s 含伤害/特殊条件（%d 条）" % [pid, dconds.size()])
+		var hits := 0
+		for wid in WARDS:
+			var wc: Dictionary = MATCHER.card_meta(mock, load(String(WARDS[wid]["path"])),
+				String(WARDS[wid]["element"]), "inferno_axe")
+			for cond in dconds:
+				if MATCHER.solve_rule([wc], {"all": [cond]}):
+					hits += 1
+		_check(hits == 0, "D6 %s：四张 ward 对全部伤害/特殊条件零命中（实测 %d 次误命中）" % [pid, hits])
+
+	# D7：类别条件与 kind 条件的正反例；W01/W04 等伤害组合仍显式检查 kind。
+	var ember_card: Dictionary = MATCHER.card_meta(mock, ward, "fire", "inferno_axe")
+	_check(MATCHER.solve_rule([ember_card], {"all": [{"symbol_category": "flame"}]}),
+		"D7 {symbol_category:flame} 命中 ember_ward")
+	_check(not MATCHER.solve_rule([ember_card], {"all": [{"symbol_category": "flame", "kind": "damage"}]}),
+		"D7 {symbol_category:flame, kind:damage} 不命中 ember_ward")
+	for pid in ["W01", "W05"]:
+		var pd2 = load(String(DAMAGE_PATTERNS[pid]))
+		var kind_damage := 0
+		for c in (pd2.match_rule.get("all", []) as Array):
+			if c is Dictionary and c.has("kind") and String((c as Dictionary)["kind"]) == "damage":
+				kind_damage += 1
+		_check(kind_damage >= 1, "D7 %s 条件显式含 kind=damage（%d 条）" % [pid, kind_damage])
+	var w04_rule: Dictionary = (load(String(DAMAGE_PATTERNS["W04"])) as PatternData).match_rule
+	var w04_sym_kinds: Array[String] = []
+	var w04_category_only := 0
+	var w04_bad_kind := 0
+	for c in (w04_rule.get("all", []) as Array):
+		if not (c is Dictionary):
+			continue
+		if (c as Dictionary).has("symbol_category"):
+			w04_category_only += 1
+		if (c as Dictionary).has("sym"):
+			var s = load(String((c as Dictionary)["sym"]))
+			if s != null:
+				var k := String(s.kind)
+				w04_sym_kinds.append(k)
+				if k != "damage" and k != "special":
+					w04_bad_kind += 1
+	_check(w04_category_only == 0, "D7 W04 不靠 symbol_category 判定攻击（实测 %d 条）" % w04_category_only)
+	_check(w04_sym_kinds.size() >= 2 and w04_bad_kind == 0,
+		"D7 W04 用精确伤害/特殊符号锁定攻击牌（实测 kinds=%s）" % str(w04_sym_kinds))
+
+	# D8：ember_ward 只提供 1 点护盾，前后 dmg / dmg_by_elem / source_dmg 完全不变。
+	var d8_base := _settle_ward([])
+	var d8_ember := _settle_ward([[ember, "fire", "fire_sword"]])
+	var a_base: Dictionary = d8_base["acc"]
+	var a_ember: Dictionary = d8_ember["acc"]
+	_check(is_equal_approx(float(d8_ember["shield"]), 1.0),
+		"D8 ember_ward 单张只提供 1 点护盾（实测 %.2f）" % float(d8_ember["shield"]))
+	_check(int(a_ember.get("dmg", 0)) == int(a_base.get("dmg", 0)),
+		"D8 dmg 不变（%s → %s）" % [str(a_base.get("dmg", 0)), str(a_ember.get("dmg", 0))])
+	_check((a_ember.get("dmg_by_elem", {}) as Dictionary).is_empty(),
+		"D8 dmg_by_elem 不变（仍为空）")
+	_check((a_ember.get("source_dmg", {}) as Dictionary).is_empty(),
+		"D8 source_dmg 不变（仍为空）")
+
+	# D9：W07 三例。
+	var iron_sym = load(SYMBOL_DIR + "/iron_slash.tres")
+	var fire_sym = load(SYMBOL_DIR + "/fire_slash.tres")
+	var frost_sym = load(SYMBOL_DIR + "/frost_ward.tres")
+	var radiant_sym = load(SYMBOL_DIR + "/radiant_ward.tres")
+	var iron_card: Dictionary = MATCHER.card_meta(mock, iron_sym, "none", "inferno_axe")
+	var fire_card: Dictionary = MATCHER.card_meta(mock, fire_sym, "fire", "inferno_axe")
+	var frost_card: Dictionary = MATCHER.card_meta(mock, frost_sym, "ice", "inferno_axe")
+	var radiant_card: Dictionary = MATCHER.card_meta(mock, radiant_sym, "light", "inferno_axe")
+	var w07_rule: Dictionary = (load(W07_PATH) as PatternData).match_rule
+	_check(MATCHER.solve_rule([iron_card, ember_card, ember_card], w07_rule),
+		"D9 铁剑 + 两张 ember_ward 命中 W07")
+	_check(MATCHER.solve_rule([iron_card, ember_card, fire_card], w07_rule),
+		"D9 铁剑 + ember_ward + fire_slash 命中 W07")
+	_check(not MATCHER.solve_rule([iron_card, frost_card, radiant_card], w07_rule),
+		"D9 铁剑 + 两张非 ember ward（frost/radiant）不命中 W07")
+
+	# C 组：W07 描述修订（只改描述字段，条件/参数/优先级/解锁路径不动）。
+	var w07: PatternData = load(W07_PATH)
+	_check(w07 != null, "C W07 资源存在")
+	if w07 != null:
+		_check(String(w07.desc) == W07_DESC, "C W07 desc 为完整描述（实测 %s）" % String(w07.desc))
+		_check(String(w07.card_desc) == W07_CARD_DESC, "C W07 card_desc 为卡面短版（实测 %s）" % String(w07.card_desc))
+		_check(w07.priority == 20, "C W07 priority 仍为 20（实测 %d）" % w07.priority)
+		_check(w07.unlock_paths == ["res://resources/weapon_templates/iron_sword.tres"],
+			"C W07 unlock_paths 未改（实测 %s）" % str(w07.unlock_paths))
+		_check(String(w07.effect_id) == "flame_resonance", "C W07 effect_id 未改")
+		_check(w07.effect_params == {"damage_mult": 1.0, "burn_extra": 1},
+			"C W07 effect_params 未改（实测 %s）" % str(w07.effect_params))
+		_check(w07.match_rule == {"all": [
+			{"symbol_category": "blade"}, {"symbol_category": "flame"}, {"symbol_category": "flame"}]},
+			"C W07 match_rule 未改（实测 %s）" % str(w07.match_rule))
+
 	_duel.queue_free()
 	await get_tree().process_frame
 
@@ -252,6 +387,38 @@ func _ward_crit_keys() -> Array[String]:
 			out.append(p + "|" + wid)
 	return out
 
+
+# D5：扫描 symbols 目录，返回 symbol_category=="flame" 的符号 id（排序）。
+func _flame_category_members() -> Array[String]:
+	var out: Array[String] = []
+	var dir := DirAccess.open(SYMBOL_DIR)
+	if dir == null:
+		return out
+	for f in dir.get_files():
+		if not f.ends_with(".tres"):
+			continue
+		var sym = load(SYMBOL_DIR + "/" + f)
+		if sym != null and String(sym.symbol_category) == "flame":
+			out.append(f.get_basename())
+	out.sort()
+	return out
+
+
+# D6：从 match_rule 中取出「要求 kind=damage/special」或「精确符号本身是 damage/special」的条件。
+func _damage_conditions(rule: Dictionary) -> Array:
+	var out: Array = []
+	for c in (rule.get("all", []) as Array):
+		if not (c is Dictionary):
+			continue
+		var d: Dictionary = c
+		if d.has("kind") and String(d["kind"]) in ["damage", "special"]:
+			out.append(d)
+			continue
+		if d.has("sym"):
+			var s = load(String(d["sym"]))
+			if s != null and String(s.kind) in ["damage", "special"]:
+				out.append(d)
+	return out
 
 func _load_weapons() -> Array:
 	var out: Array = []
