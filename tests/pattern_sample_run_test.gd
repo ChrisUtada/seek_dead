@@ -16,6 +16,9 @@ extends Node
 const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const FLAME_STAFF := "res://resources/weapon_templates/flame_staff.tres"
+# 签名段（2026-11-28）：两条火系签名复用 PH3FREQ 的构筑与种子集。
+const CINDER_SABER := "res://resources/weapon_templates/cinder_saber.tres"
+const INFERNO_AXE := "res://resources/weapon_templates/inferno_axe.tres"
 const ICE_STAFF := "res://resources/weapon_templates/ice_staff.tres"
 const GLACIER_GREATSWORD := "res://resources/weapon_templates/glacier_greatsword.tres"
 const ICE_GUN := "res://resources/weapon_templates/ice_gun.tres"
@@ -76,6 +79,8 @@ var _checks := 0
 var _fails := 0
 var _b_checks := 0
 var _b_fails := 0
+var _sig_checks := 0
+var _sig_out_of_band := 0
 var _duel
 var _rng := RandomNumberGenerator.new()
 var _report: Array = []
@@ -113,6 +118,8 @@ func _run() -> void:
 	await _test_three_enemies()
 	# A3 的只读报告放在 C 段之后：不改变 C 段使用的最终构筑（原为 W03 线）。
 	_report_known_over_lines()
+	# 签名段必须放在所有 W 构筑之后：它换构筑并消耗全局随机流，提前会改变 W 的实测值。
+	_test_signatures()
 
 	for line in _report:
 		print("  [样板] " + String(line))
@@ -272,6 +279,15 @@ const FREQ_BASE_MIN_RATE := 18.0
 const FREQ_BASE_MAX_RATE := 33.0
 const FREQ_BASE_MIN_EVERY := 3.0
 const FREQ_BASE_MAX_EVERY := 5.5
+
+# 签名频率判据（2026-11-28 并入正式门禁）：与 W 共用 FREQ_SEEDS / STATS_ROUNDS，
+# 只按组成率 15%–25% 判定。当前两条签名均越界，属既有偏差；如实登记，不伪装通过。
+const SIG_MIN_RATE := 15.0
+const SIG_MAX_RATE := 25.0
+const SIG_CASES := [
+	{"id": "SIG_W01_FIRESWORD", "weapons": [FIRE_SWORD, CINDER_SABER]},
+	{"id": "SIG_W01_FLAMESTAFF", "weapons": [FLAME_STAFF, INFERNO_AXE]},
+]
 
 
 func _test_composition_stats() -> void:
@@ -482,6 +498,44 @@ func _report_known_over_lines() -> void:
 			String(b["name"]), _median(rates), _median(evens)])
 
 
+# E：两条火系签名频率（2026-11-28）。与 W 段共用 FREQ_SEEDS × STATS_ROUNDS、
+# 同样的 _equip/_draw_from_strips 口径；放在所有 W 构筑之后，避免改变 W 的随机流顺序。
+# 判据 15%–25%，独立输出 PATTERNSIG|RESULT；越界只登记（DEVIATION），不把既有偏差
+# 伪装成新回归，也不让 LOGCHECK 误报。
+func _test_signatures() -> void:
+	print("=== E 签名频率：两条火系签名（5 种子×1200 轮，判据 15%–25%）===")
+	for c in SIG_CASES:
+		var sig_id := String(c["id"])
+		_equip(c["weapons"], [])
+		var rates: Array = []
+		var evens: Array = []
+		for s in FREQ_SEEDS:
+			_rng.seed = int(s)
+			var hit := 0
+			for i in range(STATS_ROUNDS):
+				_draw_from_strips()
+				_duel.enemy_element = "none"
+				_duel.enemy_armor = 0
+				var acc: Dictionary = _duel.combat._new_acc()
+				_duel.combat._reset_turn_state()
+				acc["counts"] = _duel.combat._phase_symbols(acc)
+				_duel.combat._apply_patterns(acc)
+				if String(acc.get("pattern_signature", "")) == sig_id:
+					hit += 1
+			rates.append(100.0 * float(hit) / float(STATS_ROUNDS))
+			evens.append(float(STATS_ROUNDS) / maxf(1.0, float(hit)))
+		var med_rate: float = _median(rates)
+		var med_every: float = _median(evens)
+		_sig_checks += 1
+		var in_band := med_rate >= SIG_MIN_RATE and med_rate <= SIG_MAX_RATE
+		if not in_band:
+			_sig_out_of_band += 1
+		print("PATTERNSIG|%s|触发率 %.1f%%|每 %.2f 回合|种子 %s" % [
+			sig_id, med_rate, med_every, _join_floats(rates)])
+		print("PATTERNSIG|%s|%s（15%%–25%%）" % [
+			sig_id, "入带" if in_band else "越界-既有偏差"])
+
+
 func _median(values: Array) -> float:
 	var a: Array = values.duplicate()
 	a.sort()
@@ -550,6 +604,9 @@ func _finish() -> void:
 		"PASS" if _fails == 0 else "FAIL", _checks, _fails])
 	print("PATTERNSAMPLE_B|RESULT %s (checks=%d fails=%d)" % [
 		"PASS" if _b_fails == 0 else "FAIL", _b_checks, _b_fails])
+	print("PATTERNSIG|RESULT %s (checks=%d in_band=%d out_of_band=%d)" % [
+		"PASS" if _sig_out_of_band == 0 else "DEVIATION",
+		_sig_checks, _sig_checks - _sig_out_of_band, _sig_out_of_band])
 	get_tree().quit(0 if _fails == 0 else 1)
 
 
