@@ -41,6 +41,8 @@ var pending_lock_reel: int = -1          # 本回合锁轮列（按停保留旋�
 var player_status: Dictionary = {}       # 2026-08-09：玩家侧 DoT（{"poison": 层数}，HUD 状态行读取）
 var player_dot_bomb_stacks: int = 10     # 2026-08-09：玩家 DoT 爆炸阈值（HUD 警示色判定）
 var shop_reroll_used: int = 0            # 2026-08-09 商店刷新：本房间歇期已刷次数（价格 = base + used×step）
+var free_spin_budget: int = 2            # T3-J3：本局共享免费重转剩余预算
+var heal_consumable_used_this_room: bool = false   # T3-J4：本房是否已用过治疗消耗品
 var enemy_armor_max: int = 0
 var consumable_slots: Array[Dictionary] = []
 var locked_consumable_slot: int = -1     # 天平审判官：律法惩罚锁定的腰带格（-1 = 未锁定）
@@ -130,6 +132,8 @@ static func build(ctrl) -> BattleState:
 	s.skill_max = ctrl.skill_max
 	s.shop_offers = ctrl._shop_system.shop_offers
 	s.shop_reroll_used = ctrl._shop_system.reroll_used
+	s.free_spin_budget = ctrl.free_spin_budget
+	s.heal_consumable_used_this_room = ctrl.heal_consumable_used_this_room
 	s.selected_consumables = ctrl.selected_consumables
 	s.reward_is_boss = ctrl.reward_is_boss
 	s.player_shield = ctrl.player_shield

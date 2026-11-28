@@ -277,6 +277,12 @@ var charm_status_boost: float = 1.0     # 状态护符：灼烧/霜冻/毒 DoT �
 var charm_thorns: float = 0.0           # 石屑之心：敌人攻击反弹比例（0.2 = 反弹 20%）
 var charm_dot_amp: int = 0              # 毒腺囊：你给敌人挂的 DoT 层数 +N
 var charm_free_reroll: int = 0          # 迷宫回声：每房间歇期免费货架刷新次数
+# T3-J3（2026-11-28）：本局免费重转共享预算，三种道具（卷轴/赦免令/重铸风暴）共用。
+# 只在新一局重置；不按房间/商店/战斗刷新，也不影响商店货架刷新。
+var free_spin_budget: int = 2
+# T3-J4（2026-11-28）：本房是否已使用过治疗消耗品（所有治疗消耗品共享一次）。
+# 只约束消耗品治疗；技能治疗、回路、护符、营地、Boss 剧情恢复不读本标记。
+var heal_consumable_used_this_room := false
 var charm_charge_start: int = 0         # 深渊凝视：每回合开始元素充能 +N
 var charm_first_hit: float = 1.0        # 碎片王冠：每回合首个伤害符号倍率（1.5 = ×1.5）
 var _turn_hit_used := false             # 碎片王冠：本回合是否已吃过首击加成（evaluate 重置）
@@ -1301,6 +1307,8 @@ func _reset_run_state() -> void:
 		_journal.reset()   # G5 工具：新一局记录清空（start_run 在 full_reset 末尾启动）
 	if readability != null:
 		readability.reset_run()   # P1：目标声明与停轮统计随新局重置
+	free_spin_budget = 2   # T3-J3：本局共享免费重转预算
+	heal_consumable_used_this_room = false   # T3-J4：每房治疗标记随新局复位
 	element_affinity.clear()   # P3：本局元素构筑奖励计数清零
 	pattern_param_overrides.clear()  # P1-B：本局牌谱参数覆盖清零
 	reel_controls.clear()   # P1-C：本局滚轴操控清零
@@ -1382,6 +1390,7 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 		bgm_system.start()   # 2026-11-23：进入战斗房 → BGM 淡入（营地/宝箱/事件房已提前分流，不会触发）
 	if readability != null:
 		readability.begin_room()   # 废铁改判：每房1次机会重置
+	heal_consumable_used_this_room = false   # T3-J4：治疗消耗品每房一次
 	if hud != null:
 		hud.reset_enemy_hit_hold()        # 2026-11-16 P0：清掉上一房未释放的掉血影子值
 	if damage_preview != null:

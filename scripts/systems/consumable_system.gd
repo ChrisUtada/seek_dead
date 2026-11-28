@@ -36,6 +36,11 @@ func use(uid: String) -> void:
 	var data: Resource = load(slot["path"])
 	if data == null:
 		return
+	# T3-J3：本局免费重转预算为 0 时拒绝，不扣道具次数、不进入空转。
+	if str(data.effect) == "reroll" and int(_ctrl.free_spin_budget) <= 0:
+		_ctrl.hud._log("「%s」本局免费重转预算已用尽（共享 2 次）" % String(data.item_name))
+		_ctrl.hud._show_action_feedback("重转：预算已尽")
+		return
 	slot["charges"] -= 1
 	if _ctrl._codex != null:
 		_ctrl._codex.note_used(String(slot["path"]))   # G6-04：图鉴使用次数
@@ -168,11 +173,18 @@ func use_assault(data: Resource) -> void:
 
 
 func use_reroll(data: Resource) -> void:
-	# value = 重转次数（重转卷轴 1；赦免令 2——连转洗盘，天平审判官律法解）
-	var times: int = maxi(1, int(data.value))
-	_ctrl.hud._log("%s：免费重转 %d 次！" % [data.item_name, times])
+	# value = 道具上限次数（重转卷轴 1；赦免令 2；重铸风暴 3）。
+	# T3-J3：三件道具共享本局 free_spin_budget=2；实际执行 = min(value, 剩余预算)。
+	var want: int = maxi(1, int(data.value))
+	var times: int = mini(want, maxi(0, int(_ctrl.free_spin_budget)))
+	if times <= 0:
+		_ctrl.hud._log("%s：本局免费重转预算已用尽（共享 2 次）" % data.item_name)
+		_ctrl.hud._show_action_feedback("重转：预算已尽")
+		return
+	_ctrl.hud._log("%s：免费重转 %d 次（本道具最多再重转 %d 次）" % [data.item_name, times, times])
 	_ctrl.hud._show_action_feedback("重转×%d" % times)
 	for i in times:
+		_ctrl.free_spin_budget = maxi(0, int(_ctrl.free_spin_budget) - 1)
 		await _ctrl._free_spin()
 
 
