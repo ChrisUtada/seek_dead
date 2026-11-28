@@ -318,7 +318,12 @@ func _auto_consume(duel: DuelController) -> void:
 func _spam_consumables_for_peace(duel: DuelController) -> void:
 	# 真·最终 P3：HP 锁 1 后普通伤害无法击杀，需以恢复/净化类消耗品达成非暴力和解——
 	# 只刷「恢复/净化」两类（设计定义的和解触发物）；重转卷轴等会启动异步转轮的物品不在此列。
-	if duel.enemy_hp > duel.enemy_hp_max * 3 / 10:
+	# 2026-11-28：P3 之前不得使用恢复品。治疗消耗品每房限一次，若在敌人 HP 尚未锁 1 时
+	# 提前用掉，血锁期就只剩「任意三连」一条路，Run B 会偶发卡到 150 回合预算。
+	# 以 gimmick 的 _phase3（P3 是否已进入）为准，而不是敌人 HP 比例。
+	var g = duel.current_gimmick
+	var p3 = g.get("_phase3") if g != null else null
+	if p3 == null or not bool(p3):
 		return
 	var snapshot := duel.consumable_slots.duplicate()
 	for it in snapshot:
