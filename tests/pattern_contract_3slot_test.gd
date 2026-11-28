@@ -1,0 +1,172 @@
+extends Node
+
+# ============================================================================
+# 牌谱条件契约：三格上限 / [A,B,B] 分配 / 条件键白名单 / any 语义
+# 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/pattern_contract_3slot_test.tscn
+#
+# 0.1 事实：PAYLINES 只有 1 行 3 格；PatternMatcher.solve_rule 在
+#     valid.size() < conds.size() 时直接 false。因此任何 4 条件规则在实际
+#     三格语境永远不可达。本套件把该限制固化为契约，而不是改 matcher 行为。
+# 0.2 条件键（本套件统一）：
+#     A = {symbol_category:flame, kind:damage, source_kind:weapon}
+#     B = {kind:damage, source_element:fire}
+#     C = {source_kind:weapon}
+#     D = {symbol_category:flame, kind:damage}
+#     E = {sym:flame_special}
+#     F = {any:true}   ← 仅「任意合法牌」，不是通用匹配运算符
+# ============================================================================
+
+const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
+const PATTERN_DIR := "res://resources/patterns"
+const SYMBOL_DIR := "res://resources/symbols"
+
+const RULE_KEYS := ["all", "same_symbol_min", "same_symbol_cross_source"]
+const COND_KEYS := [
+	"sym", "element", "source", "kind", "source_kind",
+	"source_element", "skill_role", "symbol_category", "any",
+]
+
+var _checks := 0
+var _fails := 0
+var _duel
+
+
+func _ready() -> void:
+	await get_tree().process_frame
+	await _run()
+	print("PAT3SLOT|RESULT %s (checks=%d fails=%d)" % [
+		"PASS" if _fails == 0 else "FAIL", _checks, _fails])
+	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _check(ok: bool, msg: String) -> void:
+	_checks += 1
+	if ok:
+		print("PASS  " + msg)
+	else:
+		_fails += 1
+		print("FAIL  " + msg)
+
+
+func _run() -> void:
+	# 三格事实：实际支付线仅 3 格。
+	var scene: PackedScene = load("res://scenes/duel/duel.tscn")
+	_duel = scene.instantiate()
+	add_child(_duel)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(_duel.PAYLINES.size() == 1 and (_duel.PAYLINES[0] as Array).size() == 3,
+		"0.1 支付线恰为 1 行 3 格（实测 %d 行 / %d 格）" % [
+			_duel.PAYLINES.size(), (_duel.PAYLINES[0] as Array).size()])
+	_duel.queue_free()
+	await get_tree().process_frame
+
+	# A1 + A4：扫描全部牌谱，条件数上限 3、生效牌谱恰为 3，键白名单。
+	# 资源目录有 1 个历史遗留 s02_frostfire_dual（SIG02）：track=signature 但
+	# 缺 base_pattern_id，find_signature 永远匹配不到，属「加载但不可触发」。
+	# 其 2 条件不是上限违规（且本批不改其它牌谱），单独登记为死资源。
+	var pattern_count := 0
+	var bad_cond_count: Array[String] = []
+	var over_cap: Array[String] = []
+	var dead_resources: Array[String] = []
+	var bad_keys: Array[String] = []
+	var dir := DirAccess.open(PATTERN_DIR)
+	var files: Array[String] = []
+	if dir != null:
+		for f in dir.get_files():
+			if f.ends_with(".tres"):
+				files.append(f)
+	files.sort()
+	for f in files:
+		var p = load(PATTERN_DIR + "/" + f)
+		if p == null:
+			continue
+		pattern_count += 1
+		var rule: Dictionary = p.match_rule
+		var conds: Array = rule.get("all", [])
+		var is_dead := String(p.track) == "signature" \
+			and String(p.get("base_pattern_id")) == ""
+		if is_dead:
+			dead_resources.append("%s=%d" % [f.get_basename(), conds.size()])
+		if conds.size() > 3:
+			over_cap.append("%s=%d" % [f.get_basename(), conds.size()])
+		elif conds.size() != 3 and not is_dead:
+			bad_cond_count.append("%s=%d" % [f.get_basename(), conds.size()])
+		for k in rule.keys():
+			if not (String(k) in RULE_KEYS):
+				bad_keys.append("%s.rule.%s" % [f.get_basename(), String(k)])
+		for c in conds:
+			if not (c is Dictionary):
+				bad_keys.append("%s.cond=<非字典>" % f.get_basename())
+				continue
+			for k in (c as Dictionary).keys():
+				if not (String(k) in COND_KEYS):
+					bad_keys.append("%s.cond.%s" % [f.get_basename(), String(k)])
+	_check(pattern_count >= 21, "A1 扫描到全部牌谱（实测 %d 条）" % pattern_count)
+	_check(over_cap.is_empty(),
+		"A1 无牌谱超过 3 条件（三格上限；异常 %s）" % str(over_cap))
+	_check(bad_cond_count.is_empty(),
+		"A1 生效牌谱条件数恰为 3（异常 %s）" % str(bad_cond_count))
+	_check(dead_resources == ["s02_frostfire_dual=2"],
+		"A1 遗留死资源仅 SIG02（缺 base_pattern_id，加载但不可触发；本批不改）：%s"
+			% str(dead_resources))
+	_check(bad_keys.is_empty(),
+		"A4 条件/规则键均在白名单内（异常 %s）" % str(bad_keys))
+
+	# A2：4 条件反例。
+	# 注意：条件 B 要求 kind=damage，故 B 卡必须用伤害符号。
+	# flame_special 是 kind=special，只能满足 symbol_category 条件，不能顶 B。
+	var fire_a := _card("fire_slash", "fire", "weapon", "fire")
+	var fire_b := _card("ember_spark", "fire", "weapon", "fire")
+	var fire_c := _card("ember_spark", "fire", "weapon", "fire")
+	var ice := _card("ice_crystal", "ice", "weapon", "ice")
+	var rule4 := {"all": [
+		{"symbol_category": "flame", "kind": "damage", "source_kind": "weapon"},
+		{"kind": "damage", "source_element": "fire"},
+		{"kind": "damage", "source_element": "fire"},
+		{"source_kind": "weapon"},
+	]}
+	_check(not MATCHER.solve_rule([fire_a, fire_b, fire_c], rule4),
+		"A2 4 条件规则 + 3 张合法牌 → false（三格语境不可达）")
+	# matcher 本身按传入牌数求解；给 4 张牌会成立，说明限制来自牌数而非硬编码 3。
+	_check(MATCHER.solve_rule([fire_a, fire_b, fire_c, ice], rule4),
+		"A2 4 条件规则 + 4 张合法牌 → true（限制来自三格牌数，不是 matcher 特判）")
+
+	# A3：[A,B,B] 分配语义。
+	var rule_abb := {"all": [
+		{"symbol_category": "flame", "kind": "damage", "source_kind": "weapon"},
+		{"kind": "damage", "source_element": "fire"},
+		{"kind": "damage", "source_element": "fire"},
+	]}
+	_check(MATCHER.solve_rule([fire_a, fire_b, fire_c], rule_abb),
+		"A3 三张不同牌（flame 伤害武器牌 + 两张火伤牌）→ 命中")
+	_check(not MATCHER.solve_rule([fire_a, fire_c, ice], rule_abb),
+		"A3 两张火伤牌 + 一张非火伤牌 → 不命中")
+	# 只有两张火伤牌时，第三张不可复用：同一张牌不能顶两个 B 条件。
+	_check(not MATCHER.solve_rule([fire_a, fire_c, _card("ember_ward", "fire", "weapon", "fire")], rule_abb),
+		"A3 仅两张火伤牌、第三张为护盾牌 → 不命中（同一张牌不顶两个条件）")
+
+	# A5：{"any":true} 任意合法牌；valid=false / trash / miss 不命中。
+	var any_rule := {"all": [{"any": true}]}
+	_check(MATCHER.solve_rule([_card("ember_ward", "fire", "weapon", "fire")], any_rule),
+		"A5 any 命中合法护盾牌")
+	_check(MATCHER.solve_rule([ice], any_rule), "A5 any 命中合法伤害牌")
+	var invalid := _card("fire_slash", "fire", "weapon", "fire")
+	invalid["valid"] = false
+	_check(not MATCHER.solve_rule([invalid], any_rule), "A5 any 不命中 valid=false")
+	_check(not MATCHER.solve_rule([_card("miss", "none", "resource", "none")], any_rule),
+		"A5 any 不命中 MISS")
+	_check(not MATCHER.solve_rule([_card("trash", "none", "resource", "none")], any_rule),
+		"A5 any 不命中废铁")
+
+
+# 构造最小牌卡：只填 _card_satisfies / solve_rule 会读的字段。
+func _card(sym_id: String, elem: String, src_kind: String, src_elem: String) -> Dictionary:
+	return {
+		"sym": load(SYMBOL_DIR + "/" + sym_id + ".tres"),
+		"element": elem,
+		"source": "",
+		"source_kind": src_kind,
+		"source_element": src_elem,
+		"valid": true,
+	}
