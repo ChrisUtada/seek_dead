@@ -137,7 +137,10 @@ func _settle_skill(sd: SkillData, copies: int) -> Dictionary:
 			_duel.grid[r][0] = DuelController.GOLD_SYMBOL
 			_duel.grid_elem[r][0] = "none"
 			_duel.reel_system._set_grid_src(r, 0, "")
-	_duel._item_crit_chance_map[String(sd.symbol.resource_path)] = -1.0   # 本用例只验确定性伤害
+	# 本用例只验确定性伤害：符号路径兜底键与 skill:<id> 来源键都要压掉暴击
+	# （T3-H 来源键补丁后，攻击取数走来源键，零值会覆盖符号路径的 -1）。
+	_duel._item_crit_chance_map[String(sd.symbol.resource_path)] = -1.0
+	_duel._item_crit_chance_map[ReelSystem.source_key(String(sd.symbol.resource_path), "skill:" + id)] = -1.0
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	var counts: Dictionary = _duel.combat._phase_symbols(acc)
