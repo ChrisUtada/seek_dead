@@ -36,12 +36,19 @@ func use(uid: String) -> void:
 	var data: Resource = load(slot["path"])
 	if data == null:
 		return
+	# T3-J4：治疗消耗品每房一次；第二次直接拒绝，不扣次数、不改库存。
+	if str(data.effect) == "heal" and bool(_ctrl.heal_consumable_used_this_room):
+		_ctrl.hud._log("「%s」本房间已使用过治疗消耗品（每房限一次）" % String(data.item_name))
+		_ctrl.hud._show_action_feedback("治疗：本房已用")
+		return
 	# T3-J3：本局免费重转预算为 0 时拒绝，不扣道具次数、不进入空转。
 	if str(data.effect) == "reroll" and int(_ctrl.free_spin_budget) <= 0:
 		_ctrl.hud._log("「%s」本局免费重转预算已用尽（共享 2 次）" % String(data.item_name))
 		_ctrl.hud._show_action_feedback("重转：预算已尽")
 		return
 	slot["charges"] -= 1
+	if str(data.effect) == "heal":
+		_ctrl.heal_consumable_used_this_room = true
 	if _ctrl._codex != null:
 		_ctrl._codex.note_used(String(slot["path"]))   # G6-04：图鉴使用次数
 	if _ctrl._journal != null:
