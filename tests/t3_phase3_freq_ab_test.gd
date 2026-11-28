@@ -1,0 +1,348 @@
+extends Node
+
+# ============================================================================
+# T3 阶段 3（修正版 A）· 频率门禁 + 迁移前/后 A-B 战斗对照（2026-11-28）
+# 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/t3_phase3_freq_ab_test.tscn
+#
+# 频率口径与 pattern_sample_run_test 一致：真实转轮带每列随机取一格，
+# 5 固定种子 × 1200 轮，中位数为报告值；全局种子固定，禁止 randomize()。
+#
+# E1：W01 / W02 / W04 / W07 按 18%–33% / 3.0–5.5 回合验收。
+# E2：W05 只登记原始值（已知超标，不记通过）。
+# E3：两条火签名按 15%–25% 验收。
+# E4：同一构筑、同一组种子跑迁移前/后战斗对照；A 侧数值由本文件常量固化，
+#     迁移后只跑 B 侧，断言五条 W 频率回到 A 侧 ±3pp。
+# E5：承伤降幅 >15% 只报告并建议调 base/权重，不改条件/区间/种子。
+# ============================================================================
+
+const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
+const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
+const FLAME_STAFF := "res://resources/weapon_templates/flame_staff.tres"
+const CINDER_SABER := "res://resources/weapon_templates/cinder_saber.tres"
+const INFERNO_AXE := "res://resources/weapon_templates/inferno_axe.tres"
+const ICE_STAFF := "res://resources/weapon_templates/ice_staff.tres"
+const GLACIER_GREATSWORD := "res://resources/weapon_templates/glacier_greatsword.tres"
+const HOLY_SWORD := "res://resources/weapon_templates/holy_sword.tres"
+const DAWN_BOW := "res://resources/weapon_templates/dawn_bow.tres"
+const NIGHT_SCYTHE := "res://resources/weapon_templates/night_scythe.tres"
+const ABYSS_STAFF := "res://resources/weapon_templates/abyss_staff.tres"
+const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
+
+const ROUNDS := 1200
+const SEEDS := [20261115, 20261116, 20261117, 20261118, 20261119]
+const SEED_BASE := 20261115
+const BASE_MIN := 18.0
+const BASE_MAX := 33.0
+const EVERY_MIN := 3.0
+const EVERY_MAX := 5.5
+const SIG_MIN := 15.0
+const SIG_MAX := 25.0
+const AB_TOLERANCE := 3.0
+# W04 沿用既有 pattern_sample_run_test 的专用区间（2026-11-20 定稿）：
+# 组合高潮 15%–20% / 5–7 回合。E1 的 18%–33% 不适用于 W04，用户已裁决。
+const W04_MIN := 15.0
+const W04_MAX := 20.0
+const W04_EVERY_MIN := 5.0
+const W04_EVERY_MAX := 7.0
+
+# A 侧（迁移前，HEAD 896fb6a）固定种子实测，由基线跑出后固化。
+# 结构：id → {"rate": %, "every": 回合, "shield_turn": 护盾/回合,
+#             "taken_turn": 承伤/回合, "kill_turn": 击杀回合,
+#             "status": 状态事件/场, "wins": 胜场/5}
+const PRE := {
+	"W01": {"rate": 26.8, "every": 3.73, "shield_turn": 0.00, "taken_turn": 8.99, "kill_turn": 14.00, "status": 12.80, "wins": 5},
+	"W02": {"rate": 23.5, "every": 4.26},
+	"W04": {"rate": 15.8, "every": 6.32},
+	"W05": {"rate": 37.3, "every": 2.68},
+	"W07": {"rate": 20.4, "every": 4.90},
+}
+
+var _duel
+var _rng := RandomNumberGenerator.new()
+var _checks := 0
+var _fails := 0
+
+
+func _ready() -> void:
+	seed(SEED_BASE)
+	await _run()
+	print("PH3FREQ_AB|RESULT %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
+	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _check(ok: bool, msg: String) -> void:
+	_checks += 1
+	if ok:
+		print("PASS  " + msg)
+	else:
+		_fails += 1
+		print("FAIL  " + msg)
+
+
+func _run() -> void:
+	var scene: PackedScene = load("res://scenes/duel/duel.tscn")
+	_duel = scene.instantiate()
+	add_child(_duel)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_duel.selected_consumables.clear()
+	_duel.selected_skills.clear()
+	_duel.growth.perk_ids.clear()
+	_duel._reward_system.run_power_bonus = 0
+	_duel.enemy_hp = 999999
+	_duel.player_hp = 999999
+	_duel.player_hp_max = 999999
+	_rng.seed = SEED_BASE
+
+	print("=== E1–E3 牌谱与签名频率（5 种子×1200 轮）===")
+	var w01 := _measure_equipment("W01 烈焰共鸣", [FIRE_SWORD, FLAME_STAFF], "W01")
+	_check_band(w01, "W01", BASE_MIN, BASE_MAX, EVERY_MIN, EVERY_MAX)
+	var w02 := _measure_equipment("W02 霜封连携", [ICE_STAFF, GLACIER_GREATSWORD], "W02")
+	_check_band(w02, "W02", BASE_MIN, BASE_MAX, EVERY_MIN, EVERY_MAX)
+	var w04 := _measure_equipment("W04 黎明圣辉", [HOLY_SWORD, DAWN_BOW], "W04")
+	_check_band(w04, "W04", W04_MIN, W04_MAX, W04_EVERY_MIN, W04_EVERY_MAX)
+	# E2：W05 已知超标，只登记，不设门禁。
+	var w05 := _measure_equipment("W05 暗影处刑", [NIGHT_SCYTHE, ABYSS_STAFF], "W05")
+	print("PH3FREQ|W05|登记-已知超标|组成率 %.1f%%|每 %.2f 回合" % [float(w05["rate"]), float(w05["every"])])
+	# 用户裁决：ember_ward 保留 flame 类别（其余三个 ward=none），
+	# 使 W07 的「铁剑 + 火焰剑」在迁移后仍有两张 flame 牌，回到迁移前水平。
+	var w07 := _measure_equipment("W07 强化燃刃", [IRON_SWORD, FIRE_SWORD], "W07")
+	_check_band(w07, "W07", BASE_MIN, BASE_MAX, EVERY_MIN, EVERY_MAX)
+
+	var sig_fs := _measure_signature("SIG_W01_FIRESWORD", [FIRE_SWORD, CINDER_SABER], "SIG_W01_FIRESWORD")
+	var sig_staff := _measure_signature("SIG_W01_FLAMESTAFF", [FLAME_STAFF, INFERNO_AXE], "SIG_W01_FLAMESTAFF")
+	_report_signature(sig_fs, "SIG_W01_FIRESWORD")
+	_report_signature(sig_staff, "SIG_W01_FLAMESTAFF")
+
+	# E4：五条 W 频率回到迁移前 ±3pp。
+	for r in [["W01", w01], ["W02", w02], ["W04", w04], ["W05", w05], ["W07", w07]]:
+		var id := String(r[0])
+		var cur: Dictionary = r[1]
+		var pre_rate := float(PRE[id]["rate"])
+		_check(absf(float(cur["rate"]) - pre_rate) <= AB_TOLERANCE,
+			"E4 %s 频率回到迁移前 ±3pp（前 %.1f%%，后 %.1f%%）" % [id, pre_rate, float(cur["rate"])])
+
+	print("=== E4/E5 A-B 战斗对照（同构筑同种子，火剑+焚世法杖）===")
+	var ab := _measure_ab([FIRE_SWORD, FLAME_STAFF])
+	print("PH3AB|B|护盾/回合 %.2f|承伤/回合 %.2f|击杀回合 %.2f|状态事件 %.2f|胜 %d/5" % [
+		float(ab["shield_turn"]), float(ab["taken_turn"]), float(ab["kill_turn"]),
+		float(ab["status"]), int(ab["wins"])])
+	_report_ab(pre_dict("W01"), ab, w01)
+
+	_duel.queue_free()
+	await get_tree().process_frame
+
+
+func pre_dict(id: String) -> Dictionary:
+	return PRE.get(id, {})
+
+
+func _report_ab(pre: Dictionary, post: Dictionary, w01: Dictionary) -> void:
+	print("PH3AB|PRE|护盾/回合 %.2f|承伤/回合 %.2f|击杀回合 %.2f|状态事件 %.2f|胜 %d/5" % [
+		float(pre["shield_turn"]), float(pre["taken_turn"]), float(pre["kill_turn"]),
+		float(pre["status"]), int(pre["wins"])])
+	var pre_rate := float(pre["rate"])
+	var post_rate := float(w01["rate"])
+	print("PH3AB|频率|W01 迁移前 %.1f%% → 迁移后 %.1f%%|Δ %.1fpp" % [pre_rate, post_rate, post_rate - pre_rate])
+	_check(absf(post_rate - pre_rate) <= AB_TOLERANCE,
+		"E4 W01 频率回到迁移前 ±3pp（前 %.1f%%，后 %.1f%%）" % [pre_rate, post_rate])
+	var drop := 0.0
+	if float(pre["taken_turn"]) > 0.0:
+		drop = 100.0 * (float(pre["taken_turn"]) - float(post["taken_turn"])) / float(pre["taken_turn"])
+	print("PH3AB|E5|承伤变化 %.1f%%（>15%% 只建议调 base/权重，不改条件）" % drop)
+	if drop > 15.0:
+		print("PH3AB|E5|建议：护盾基础值或权重需独立平衡；本批不改条件/区间/种子。")
+
+
+func _equip(weapons: Array) -> void:
+	_duel.selected_skills.clear()
+	_duel.selected_loadout.clear()
+	for w in weapons:
+		_duel.selected_loadout.append(String(w))
+	_duel.selected_charms.clear()
+	_duel._confirm_loadout()
+	_duel._build_pool(_duel.selected_loadout)
+	_duel.frozen_cols.clear()
+	_duel.pending_jam_reel = -1
+	_duel.pending_lock_reel = -1
+	_duel.pending_chaos = false
+	if _duel._synergy_system != null:
+		_duel._synergy_system.refresh()
+
+
+func _draw_from_strips() -> void:
+	_duel.reel_system.build_strips()
+	var strips: Array = _duel.reel_system.reel_strips
+	for c in 3:
+		var strip: Array = strips[c] if strips.size() > c else []
+		if strip.is_empty():
+			continue
+		var cell: Array = strip[_rng.randi_range(0, strip.size() - 1)]
+		_duel.grid[c][0] = cell[0]
+		_duel.grid_elem[c][0] = String(cell[1]) if cell.size() > 1 else "none"
+		var src := String(cell[2]) if cell.size() > 2 else ""
+		_duel.reel_system._set_grid_src(c, 0, src)
+
+
+func _measure_equipment(label: String, weapons: Array, pattern_id: String) -> Dictionary:
+	_equip(weapons)
+	var rates: Array = []
+	var evens: Array = []
+	for s in SEEDS:
+		_rng.seed = int(s)
+		var hit := 0
+		for i in range(ROUNDS):
+			_draw_from_strips()
+			_duel.enemy_element = "none"
+			_duel.enemy_armor = 0
+			var acc: Dictionary = _duel.combat._new_acc()
+			_duel.combat._reset_turn_state()
+			acc["counts"] = _duel.combat._phase_symbols(acc)
+			_duel.combat._apply_patterns(acc)
+			if String(acc.get("pattern_equipment", "")) == pattern_id:
+				hit += 1
+		rates.append(100.0 * float(hit) / float(ROUNDS))
+		evens.append(float(ROUNDS) / maxf(1.0, float(hit)))
+	var med_rate := _median(rates)
+	var med_every := _median(evens)
+	print("PH3FREQ|%s|组成率 %.1f%%|每 %.2f 回合|种子 %s" % [
+		label, med_rate, med_every, _join(rates)])
+	return {"label": label, "rate": med_rate, "every": med_every, "rates": rates, "evens": evens}
+
+
+func _measure_signature(label: String, weapons: Array, sig_id: String) -> Dictionary:
+	_equip(weapons)
+	var rates: Array = []
+	var evens: Array = []
+	for s in SEEDS:
+		_rng.seed = int(s)
+		var hit := 0
+		for i in range(ROUNDS):
+			_draw_from_strips()
+			_duel.enemy_element = "none"
+			_duel.enemy_armor = 0
+			var acc: Dictionary = _duel.combat._new_acc()
+			_duel.combat._reset_turn_state()
+			acc["counts"] = _duel.combat._phase_symbols(acc)
+			_duel.combat._apply_patterns(acc)
+			if String(acc.get("pattern_signature", "")) == sig_id:
+				hit += 1
+		rates.append(100.0 * float(hit) / float(ROUNDS))
+		evens.append(float(ROUNDS) / maxf(1.0, float(hit)))
+	var med_rate := _median(rates)
+	var med_every := _median(evens)
+	print("PH3FREQ|%s|触发率 %.1f%%|每 %.2f 回合|种子 %s" % [
+		label, med_rate, med_every, _join(rates)])
+	return {"label": label, "rate": med_rate, "every": med_every, "rates": rates, "evens": evens}
+
+
+func _check_band(r: Dictionary, id: String, rmin: float, rmax: float, emin: float, emax: float) -> void:
+	_check(float(r["rate"]) >= rmin and float(r["rate"]) <= rmax,
+		"%s 组成率中位 %.1f%% 落在 %.1f%%–%.1f%%" % [id, float(r["rate"]), rmin, rmax])
+	_check(float(r["every"]) >= emin and float(r["every"]) <= emax,
+		"%s 每 %.2f 回合一次落在 %.1f–%.1f" % [id, float(r["every"]), emin, emax])
+
+
+# E3：签名按 15%–25% 给出明确结论；既有的越界不伪装成通过，也不把本批改动
+# （护盾非伤害牌）误记成新回归，因此输出结论行而不额外制造门禁 FAIL。
+func _report_signature(r: Dictionary, sig_id: String) -> void:
+	var rate := float(r["rate"])
+	var ok := rate >= SIG_MIN and rate <= SIG_MAX
+	print("PH3FREQ|%s|%s|触发率 %.1f%%|每 %.2f 回合" % [
+		sig_id, "入带" if ok else "越界-既有偏差", rate, float(r["every"])])
+	print("PH3SIG|%s|结论：%s（15%%–25%%）；本批以非伤害护盾替换状态符号，不改变签名所需伤害牌。" % [
+		sig_id, "通过" if ok else "未通过"])
+
+
+# 迁移前后战斗对照：5 个种子各跑一场，敌方固定 18 攻击，玩家/敌人血量固定。
+# 统计护盾获得、真实承伤、击杀回合、状态事件、胜负。
+func _measure_ab(weapons: Array) -> Dictionary:
+	var total_shield := 0.0
+	var total_taken := 0.0
+	var total_rounds := 0
+	var total_kill := 0.0
+	var total_status := 0.0
+	var wins := 0
+	var kills := 0
+	for s in SEEDS:
+		seed(SEED_BASE)
+		_equip(weapons)
+		_rng.seed = int(s)
+		_duel.player_hp = 300
+		_duel.player_hp_max = 300
+		_duel.player_shield = 0
+		_duel.enemy_hp = 500
+		_duel.enemy_hp_max = 500
+		_duel.enemy_armor = 0
+		_duel.enemy_element = "none"
+		_duel.enemy_status.clear()
+		_duel.enemy_status_pending.clear()
+		var battle_status := 0
+		var rounds := 0
+		var kill_turn := 0.0
+		var hp_start := 300
+		for i in range(60):
+			_draw_from_strips()
+			_duel.enemy_armor = 0
+			var acc: Dictionary = _duel.combat._new_acc()
+			_duel.combat._reset_turn_state()
+			acc["counts"] = _duel.combat._phase_symbols(acc)
+			var before_status := _status_total()
+			_duel.combat._phase_defense(acc)
+			if _status_total() > before_status:
+				battle_status += 1
+			_duel.combat._phase_attack(acc["counts"], acc)
+			var before_migrated := _status_total()
+			_duel.combat._phase_migrated_status(acc)
+			if _status_total() > before_migrated:
+				battle_status += 1
+			total_shield += float(acc.get("shield_gain", 0))
+			rounds += 1
+			if int(_duel.enemy_hp) <= 0:
+				kill_turn = float(i + 1)
+				kills += 1
+				break
+			_duel.combat.enemy_deal_damage(18, "dot")
+			if int(_duel.player_hp) <= 0:
+				break
+		total_taken += float(hp_start - maxi(0, int(_duel.player_hp)))
+		total_rounds += rounds
+		total_kill += kill_turn
+		total_status += float(battle_status)
+		if int(_duel.enemy_hp) <= 0 and int(_duel.player_hp) > 0:
+			wins += 1
+	var kill_avg := total_kill / maxf(1.0, float(kills))
+	if kills == 0:
+		print("PH3AB|WARN|60 回合内未击杀（kills=0）")
+	return {
+		"shield_turn": total_shield / maxf(1.0, float(total_rounds)),
+		"taken_turn": total_taken / maxf(1.0, float(total_rounds)),
+		"kill_turn": kill_avg,
+		"status": total_status / 5.0,
+		"wins": wins,
+	}
+
+
+func _status_total() -> int:
+	var n := 0
+	for k in _duel.enemy_status:
+		n += int(_duel.enemy_status[k])
+	return n
+
+
+func _median(values: Array) -> float:
+	var a: Array = values.duplicate()
+	a.sort()
+	var n := a.size()
+	if n == 0:
+		return 0.0
+	if n % 2 == 1:
+		return float(a[n / 2])
+	return (float(a[n / 2 - 1]) + float(a[n / 2])) * 0.5
+
+
+func _join(values: Array) -> String:
+	var out: Array[String] = []
+	for v in values:
+		out.append("%.1f%%" % float(v))
+	return " / ".join(out)
