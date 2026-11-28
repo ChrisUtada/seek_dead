@@ -229,6 +229,9 @@ func _test_new_perks(duel: DuelController) -> void:
 	duel.pending_jam_reel = -1
 	duel.pending_lock_reel = -1
 	rs.lock_reel(0)
+	# T3-J2：敌方废铁改为主动二选一；本用例验证改判效果，显式选择「使用改判」。
+	if duel.hud._special_dialog != null and bool(duel.hud._special_dialog.visible):
+		rs.resolve_trash_choice(true)
 	_check(rd.trash_reroll_used == 1, "废铁改判：废铁落点触发并用掉 1 次")
 	_check(not rd.trash_reroll_ready(), "废铁改判：每房 1 次用尽")
 	await get_tree().create_timer(0.45).timeout

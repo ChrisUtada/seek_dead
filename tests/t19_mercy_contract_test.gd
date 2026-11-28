@@ -166,6 +166,10 @@ func _run() -> void:
 	duel.pending_jam_reel = 0
 	rd.mercy_used = 0
 	await _press(duel)
+	# T3-J2：注废列现在先弹主动改判二选一；本用例只关心二者次数独立，选「接受废铁」。
+	if duel.hud._special_dialog != null and bool(duel.hud._special_dialog.visible):
+		duel.reel_system.resolve_trash_choice(false)
+		await duel.get_tree().create_timer(0.3).timeout
 	_check(rd.trash_reroll_used == 0, "jam 补偿不消费 trash_reroll 次数（各自独立）")
 
 	# 还原默认
