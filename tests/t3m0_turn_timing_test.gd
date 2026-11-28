@@ -7,7 +7,8 @@ extends Node
 # 固定构筑 4 种、每种预注册 1 个种子、固定 12 回合；转轮输入按种子从真实转轮带取格
 # （与 t3_phase3 同法，确定性），结算走真实阶段链，表现走 _present_turn（skip 开，
 # 只把等待压到 0，planned 仍在 skip 判断之前累计）。
-# 断言：每回合 planned > 0；护盾段 planned == 护盾格数 × 0.42s（CELL_PRESENT_STEP）。
+# 断言：每回合 planned > 0；护盾段 planned ==（有盾则 0.42s，否则 0）。
+# T3-M1 起 ≥2 护盾格合并为一次 0.42s 等待（单盾格仍 0.42s），不再按格数线性累加。
 # ============================================================================
 
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
@@ -72,6 +73,8 @@ func _measure_build(b: Dictionary) -> void:
 	_duel.enemy_element = "none"
 	_duel.enemy_armor = 0
 	_duel.combat.presentation_begin_run()
+	# T3M0_MERGE=0：临时关闭 T3-M1 护盾合并（仅表现层），用于复核 M0 逐格基线。
+	_duel.combat.shield_merge_enabled = OS.get_environment("T3M0_MERGE") != "0"
 
 	print("=== %s（seed %d）===" % [id, int(b["seed"])])
 	print("T3M0TURN|%s|turn|shield_cells|planned_s|shield_planned_s" % id)
@@ -107,9 +110,12 @@ func _measure_build(b: Dictionary) -> void:
 
 		print("T3M0TURN|%s|%d|%d|%.2f|%.2f" % [id, t + 1, shield_cells, planned, shield_planned])
 		_check(planned > 0.0, "%s 回合%d planned > 0（%.2fs）" % [id, t + 1, planned])
-		_check(is_equal_approx(shield_planned, float(shield_cells) * CELL_STEP),
-			"%s 回合%d 护盾段 planned = %d×%.2f（实测 %.2fs）" % [
-				id, t + 1, shield_cells, CELL_STEP, shield_planned])
+		var expected_shield := CELL_STEP if shield_cells > 0 else 0.0
+		if not _duel.combat.shield_merge_enabled:
+			expected_shield = CELL_STEP * float(shield_cells)   # M0 逐格路径（复核用）
+		_check(is_equal_approx(shield_planned, expected_shield),
+			"%s 回合%d 护盾段 planned = %.2fs（盾格 %d，实测 %.2fs）" % [
+				id, t + 1, expected_shield, shield_cells, shield_planned])
 		total_cells += shield_cells
 		total_planned += planned
 		total_shield += shield_planned
