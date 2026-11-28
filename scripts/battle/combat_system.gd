@@ -76,6 +76,9 @@ var _turn_enemy_hp_direct := 0
 # T3-1（对应基线 §5 T3-1，2026-11-26）：已迁移武器的状态触发去重集合——每把武器每次 SPIN 至多判定一次。
 # 键 = 武器 id（acc["source_dmg"] 的键）。未迁移武器不会写入这里，故空集是常态。
 var _migrated_status_done := {}
+# T3-H H-Step 3（2026-11-28）：技能命中赋状态去重——每技能每次 SPIN 至多一次。
+# 键 = 技能 id（source_id 去掉 "skill:" 前缀）；未配置 on_hit_status 的技能不会写入。
+var _skill_status_done := {}
 
 
 func _init(ctrl) -> void:
@@ -275,6 +278,7 @@ func evaluate() -> void:
 	_apply_circuits(acc, counts)   # G4-3/G4-6：本局回路（牌谱后、攻击前，读本回合已收集事件）
 	_phase_attack(counts, acc)
 	_phase_migrated_status(acc)   # T3-1：已迁移武器在此（已造成伤害后）按概率挂状态；未迁移武器无操作
+	_phase_skill_status(acc)      # T3-H：技能命中赋状态，每技能每 SPIN 至多一次
 	# N-03：玩家结算链全部结束（含 hp_floor 血锁收口）后，写入敌人侧分解账本。
 	_capture_enemy_preview(enemy_hp_before, enemy_armor_before)
 	# N-03：结算值已落地，但命中帧前先压幽灵快照（显示旧 HP/护甲），命中帧才切真实值。
@@ -342,6 +346,7 @@ func _reset_turn_state() -> void:
 	_turn_enemy_pierce_damage = 0
 	_turn_enemy_hp_direct = 0
 	_migrated_status_done.clear()   # T3-1：每回合（含 free_spin）重新允许每把武器判定一次
+	_skill_status_done.clear()      # T3-H：每 SPIN 重新允许每个技能命中赋状态一次
 	if _ctrl != null:
 		_ctrl._pattern_enemy_atk_mult = 1.0   # W02 的敌方攻击乘区每回合重置
 
@@ -790,6 +795,40 @@ func _phase_migrated_status(acc: Dictionary) -> void:
 		_migrated_status_done[wid] = true
 		if randf() < float(wd.status_chance):
 			_ctrl.add_enemy_status(String(wd.status_family), int(wd.status_stacks))
+
+
+# —— T3-H H-Step 3：技能命中赋状态 ——
+# 只认技能实际造成的攻击伤害（acc["source_dmg"] 的 "skill:<id>" 键，>0 才算命中）；
+# 空转/MISS/废铁/金币/护盾/治疗/增益不会产生该键。每技能每 SPIN 至多一次，
+# 重复落线只重复伤害、不重复叠层；不使用概率判定，不调用 randf。
+func _phase_skill_status(acc: Dictionary) -> void:
+	if _ctrl == null:
+		return
+	var dmg: Dictionary = acc.get("source_dmg", {})
+	if dmg.is_empty():
+		return
+	var by_id := {}
+	for p in _ctrl.selected_skills:
+		var sd: SkillData = load(String(p))
+		if sd != null:
+			by_id[String(sd.resource_path).get_file().get_basename()] = sd
+	for k in dmg.keys():
+		var src := String(k)
+		if not src.begins_with("skill:") or float(dmg.get(src, 0.0)) <= 0.0:
+			continue
+		var sid := src.substr(6)
+		if _skill_status_done.has(sid):
+			continue
+		var sd: SkillData = by_id.get(sid)
+		if sd == null or String(sd.on_hit_status) == "" or int(sd.on_hit_status_stacks) <= 0:
+			continue
+		_skill_status_done[sid] = true
+		var stacks := int(sd.on_hit_status_stacks)
+		_ctrl.add_enemy_status(String(sd.on_hit_status), stacks)
+		if _ctrl.hud != null:
+			_ctrl.hud._log("✨ %s命中：施加 %s" % [
+				String(sd.buff_name),
+				_ctrl.status_system.status_summary({String(sd.on_hit_status): stacks})])
 
 
 # —— 阶段 4：攻击结算与回合收口 ——
