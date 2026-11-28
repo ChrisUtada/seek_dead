@@ -159,13 +159,39 @@ func _run() -> void:
 	_check(not MATCHER.solve_rule([_card("trash", "none", "resource", "none")], any_rule),
 		"A5 any 不命中废铁")
 
+	# A6：{"source": ...} 只按来源 id 匹配，不支持完整路径；无来源牌不命中。
+	# 武器 id = 资源名（fire_sword），技能 id = "skill:<资源名>"；
+	# 完整路径只存在于卡片字段 source_path，条件不支持按路径匹配。
+	var weapon_path := "res://resources/weapon_templates/fire_sword.tres"
+	var src_card := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+	_check(not MATCHER.solve_rule([src_card], {"all": [{"source": weapon_path}]}),
+		"A6 武器卡 + source 传完整路径 → 不命中（source 只认 id）")
+	_check(MATCHER.solve_rule([src_card], {"all": [{"source": "fire_sword"}]}),
+		"A6 武器卡 + source 传 \"fire_sword\" → 命中")
+	var skill_card := _card("arcane_bolt", "arcane", "skill", "none", "skill:magic_bolt")
+	_check(MATCHER.solve_rule([skill_card], {"all": [{"source": "skill:magic_bolt"}]}),
+		"A6 技能卡 + source 传 \"skill:<技能名>\" → 命中")
+	_check(not MATCHER.solve_rule([skill_card],
+		{"all": [{"source": "res://resources/skills/magic_bolt.tres"}]}),
+		"A6 技能卡 + source 传完整技能路径 → 不命中")
+	for no_src in [
+		_card("essence_fire", "fire", "resource", "none"),
+		_card("gold", "none", "resource", "none"),
+		_card("miss", "none", "resource", "none"),
+		_card("trash", "none", "resource", "none"),
+	]:
+		var sym_name := String(no_src["sym"].resource_path).get_file().get_basename()
+		_check(not MATCHER.solve_rule([no_src], {"all": [{"source": "fire_sword"}]}),
+			"A6 无来源牌（%s）不命中 source 条件" % sym_name)
+
 
 # 构造最小牌卡：只填 _card_satisfies / solve_rule 会读的字段。
-func _card(sym_id: String, elem: String, src_kind: String, src_elem: String) -> Dictionary:
+func _card(sym_id: String, elem: String, src_kind: String, src_elem: String,
+		src_id: String = "") -> Dictionary:
 	return {
 		"sym": load(SYMBOL_DIR + "/" + sym_id + ".tres"),
 		"element": elem,
-		"source": "",
+		"source": src_id,
 		"source_kind": src_kind,
 		"source_element": src_elem,
 		"valid": true,

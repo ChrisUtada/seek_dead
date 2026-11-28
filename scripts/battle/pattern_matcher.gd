@@ -92,7 +92,9 @@ static func match(cards: Array) -> Dictionary:
 #   {"sym": "res://...tres"}      精确符号
 #   {"element": "fire"}           指定元素的有效牌
 #   {"any": true}                 任意有效牌
-#   {"source": "武器路径"}        来自指定来源
+#   {"source": "来源 id"}        按来源 id 精确匹配：武器 = 资源名（如 fire_sword）；
+#                                技能 = "skill:<资源名>"；完整路径在卡片字段 source_path，
+#                                条件不支持按路径匹配（source 只认 id，不兼容 res:// 路径）。
 #   {"symbol_category": "flame"}  符号类别（SymbolData.symbol_category，默认 none 不误命中）
 # 条件值必须与 SymbolData.symbol_category 严格相等；"none" 是可匹配类别（命中未分类符号），
 # 不是通配；已打标 blade/flame/frost/guard/projectile，arcane 尚未打标（写进来会永不命中）。
