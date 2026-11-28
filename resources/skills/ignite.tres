@@ -1,23 +1,25 @@
 [gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/items/skill_data.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/symbols/ignite.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/symbols/flame_mark.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 buff_id = "ignite"
 category = "skill"
 rarity = "common"
-base_power = 0.0
+base_power = 12.0
 hit_rate = 0.90
 buff_name = "点燃"
+on_hit_status = "burn"
+on_hit_status_stacks = 1
 icon = "🕯"
-description = "点燃落线：对敌人叠加灼烧，无视护甲。"
+description = "攻击 12；命中后施加 1 层灼烧（每技能每 SPIN 至多一次）。点燃落线：对敌人叠加灼烧，无视护甲。"
 symbol = ExtResource("2")
 weight = 1.0
 family_tags = Array[String](["fire"])
 role = "control"
-mechanism_summary = "落线触发：点燃落线：对敌人叠加灼烧，无视护甲。"
+mechanism_summary = "攻击 12；命中后施加 1 层灼烧（每技能每 SPIN 至多一次）。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["shop"])

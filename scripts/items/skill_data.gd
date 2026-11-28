@@ -23,3 +23,23 @@ extends LoadoutItem
 @export var description: String = ""
 @export var symbol: SymbolData            # 该技能在转轮上的符号（自带效果字段）
 @export var weight: float = 3.0           # 注入转轮池的权重
+# T3-H（2026-11-28）：六个原状态技能改为「非状态攻击牌 + 命中直接赋状态」。
+# 只有该技能本 SPIN 实际造成攻击伤害后才施加；每技能每 SPIN 至多一次，不走概率判定。
+@export var on_hit_status: String = ""
+@export var on_hit_status_stacks: int = 1
+
+const _ON_HIT_LABELS := {
+	"burn": "灼烧",
+	"frost": "霜冻",
+	"poison": "中毒",
+	"holy_burn": "圣灼",
+	"shadow_blight": "蚀影",
+}
+
+
+# 卡面/预览/图鉴共用的命中赋状态文案；未配置时返回空串。
+func on_hit_text() -> String:
+	if on_hit_status == "" or on_hit_status_stacks <= 0:
+		return ""
+	var label: String = String(_ON_HIT_LABELS.get(on_hit_status, on_hit_status))
+	return "命中后施加 %d 层%s（每技能每 SPIN 至多一次）" % [on_hit_status_stacks, label]

@@ -355,6 +355,9 @@ func _mechanism_text(res, kind: String) -> String:
 	if kind == "skill":
 		# 技能没有 downside_effect 字段；只给描述，避免按 ItemData 读键报错。
 		var sd := String(res.description)
+		var on_hit := String(res.on_hit_text()) if res.has_method("on_hit_text") else ""
+		if on_hit != "":
+			return (sd + "\n" + on_hit) if sd != "" else on_hit
 		return sd if sd != "" else "无"
 	if kind != "weapon":
 		var desc := String(res.description)

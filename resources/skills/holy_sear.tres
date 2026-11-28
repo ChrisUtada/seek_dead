@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/items/skill_data.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/symbols/holy_burn.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/symbols/radiant_lance.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_holy_verdict.png" id="ico"]
 
 [resource]
@@ -9,17 +9,19 @@ script = ExtResource("1")
 buff_id = "holy_sear"
 category = "skill"
 rarity = "uncommon"
-base_power = 5.0
+base_power = 18.0
 hit_rate = 0.86
 buff_name = "圣焰灼"
+on_hit_status = "holy_burn"
+on_hit_status_stacks = 1
 icon = ""
 icon_tex = ExtResource("ico")
-description = "圣焰落线：挂圣灼 DoT（光属性持续伤害），叠层触发爆发。"
+description = "攻击 18；命中后施加 1 层圣灼（每技能每 SPIN 至多一次）。圣焰落线：挂圣灼 DoT（光属性持续伤害），叠层触发爆发。"
 symbol = ExtResource("2")
 weight = 1.0
 family_tags = Array[String](["light"])
 role = "control"
-mechanism_summary = "落线触发：圣灼落线——光属性 DoT，层数达阈值爆发（L3 §6.2）。"
+mechanism_summary = "攻击 18；命中后施加 1 层圣灼（每技能每 SPIN 至多一次）。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["shop"])

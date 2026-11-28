@@ -162,6 +162,8 @@ static func _skill(sd: SkillData) -> String:
 		lines.append(_cap(sd.description))
 	if sd.symbol != null:
 		lines.append("%s×%d · 攻%d · 命中%d%%" % [sd.symbol.label, int(sd.weight), int(sd.base_power), int(sd.hit_rate * 100.0)])
+	if sd.on_hit_text() != "":
+		lines.append(sd.on_hit_text())
 	return "\n".join(lines)
 
 

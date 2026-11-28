@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/items/skill_data.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/symbols/ember.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/symbols/ember_spark.tres" id="2"]
 
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_ember.png" id="ico"]
 [resource]
@@ -9,17 +9,19 @@ script = ExtResource("1")
 buff_id = "ember"
 category = "skill"
 rarity = "uncommon"
-base_power = 6.0
+base_power = 18.0
 hit_rate = 0.86
 buff_name = "余烬"
+on_hit_status = "burn"
+on_hit_status_stacks = 1
 icon = ""
 icon_tex = ExtResource("ico")
-description = "余烬落线：挂灼烧 DoT——burn 无视护甲，碎裂魔王 P2 叠盾期跨阶段削血（草案克制解）。"
+description = "攻击 18；命中后施加 1 层灼烧（每技能每 SPIN 至多一次）。余烬落线：挂灼烧 DoT——burn 无视护甲，碎裂魔王 P2 叠盾期跨阶段削血（草案克制解）。"
 symbol = ExtResource("2")
 weight = 1.0
 family_tags = Array[String](["fire"])
 role = "control"
-mechanism_summary = "落线触发：余烬落线：挂灼烧 DoT——burn 无视护甲，碎裂魔王 P2 叠盾期跨阶段削血（草案克制解）。"
+mechanism_summary = "攻击 18；命中后施加 1 层灼烧（每技能每 SPIN 至多一次）。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["shop"])

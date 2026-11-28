@@ -102,6 +102,9 @@ func item_card(data: Resource, path: String, kind: String) -> Dictionary:
 			var s_crit: int = int((_ctrl.BALANCE.crit_chance + data.crit_chance) * 100)
 			var s_hit: int = int(data.hit_rate * 100)
 			line2 = "攻%d · 命中%d%% · 暴%d%% · %s" % [int(data.base_power), s_hit, s_crit, sym_txt]
+			# T3-H：卡面直接显示确定性命中赋状态（与预览/图鉴同文案）。
+			if data.on_hit_text() != "":
+				line3 = data.on_hit_text()
 	else:
 		title = data.item_name if (data != null) else path.get_file().get_basename()
 		if data != null:
