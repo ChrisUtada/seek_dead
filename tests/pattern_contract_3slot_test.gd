@@ -20,7 +20,7 @@ const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
 const PATTERN_DIR := "res://resources/patterns"
 const SYMBOL_DIR := "res://resources/symbols"
 
-const RULE_KEYS := ["all", "same_symbol_min", "same_symbol_cross_source"]
+const RULE_KEYS := ["all", "same_symbol_min", "same_symbol_cross_source", "min_distinct_sources"]
 const COND_KEYS := [
 	"sym", "element", "source", "kind", "source_kind",
 	"source_element", "skill_role", "symbol_category", "any",
@@ -304,6 +304,189 @@ func _run() -> void:
 		"C3 source 路径不命中（真值表口径）")
 	_check(MATCHER.solve_rule([fs_card], id_rule),
 		"C3 source id 命中（真值表口径）")
+
+	_test_min_distinct_sources()
+	_test_undeclared_zero_behavior()
+	await _test_scene_unchanged()
+
+
+# D：min_distinct_sources 规则级字段——正反例、空来源、回溯继续性。
+func _test_min_distinct_sources() -> void:
+	var base := {"all": [{"source_kind": "weapon"}, {"source_kind": "weapon"}, {"any": true}]}
+	var r2 := base.duplicate(true)
+	r2["min_distinct_sources"] = 2
+	var c_a := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+	var c_b := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+	var c_c := _card("fire_slash", "fire", "weapon", "fire", "flame_staff")
+	var c_same3 := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+	_check(MATCHER.solve_rule([c_a, c_b, c_c], r2),
+		"D2 =2：两张同源 + 一张异源 → 命中")
+	_check(not MATCHER.solve_rule([c_a, c_b, c_same3], r2),
+		"D2 =2：三张同源 → 不命中")
+
+	var c_empty := _card("fire_slash", "fire", "weapon", "fire", "")
+	_check(not MATCHER.solve_rule([c_a, c_b, c_empty], r2),
+		"D3 =2：空来源不计入（仅 1 个非空来源）→ 不命中")
+	_check(MATCHER.solve_rule([c_a, c_empty, c_c], r2),
+		"D3 =2：空来源 + 两个不同非空来源 → 命中")
+
+	var r3 := base.duplicate(true)
+	r3["min_distinct_sources"] = 3
+	_check(not MATCHER.solve_rule([c_a, c_b, c_same3], r3),
+		"D4 =3：三张同源 → 不命中")
+	var c_d := _card("fire_slash", "fire", "weapon", "fire", "inferno_axe")
+	_check(MATCHER.solve_rule([c_a, c_c, c_d], r3),
+		"D4 =3：三张异源 → 命中")
+
+	# 首个完整分配（cond0→n_x, cond1→n_x2）来源只有 iron_sword，应继续回溯
+	# 到 cond1→n_y（mace）后命中；若提前剪枝会漏解。
+	var cont_rule := {"all": [
+		{"source_kind": "weapon"},
+		{"kind": "damage", "source_element": "none"},
+	], "min_distinct_sources": 2}
+	var n_x := _card("iron_slash", "none", "weapon", "none", "iron_sword")
+	var n_x2 := _card("iron_slash", "none", "weapon", "none", "iron_sword")
+	var n_y := _card("iron_slash", "none", "weapon", "none", "mace")
+	_check(MATCHER.solve_rule([n_x, n_x2, n_y], cont_rule),
+		"D5 首个完整解来源不足、换分配可满足 → 命中（回溯未提前剪枝）")
+
+
+# D1：未声明 min_distinct_sources 的 10 手 × 3 牌谱真值与改动前逐项一致
+# （2026-11-29 改动前捕获；三条牌谱均未声明该字段）。
+func _test_undeclared_zero_behavior() -> void:
+	var p1 = load(PATTERN_DIR + "/sig_fire_sword.tres")
+	var p2 = load(PATTERN_DIR + "/sig_flame_staff.tres")
+	var p3 = load(PATTERN_DIR + "/w06_plain_grind.tres")
+	for p in [p1, p2, p3]:
+		_check(not (p.match_rule as Dictionary).has("min_distinct_sources"),
+			"D1 %s 未声明 min_distinct_sources" % String(p.id))
+	var hands: Array = [
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+		[_card("flame_special", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "flame_staff")],
+		[_card("flame_special", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("flame_special", "fire", "weapon", "fire", "flame_staff")],
+		[_card("ember_spark", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "inferno_axe"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+		[_card("ember_ward", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "inferno_axe"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+		[_card("iron_slash", "none", "weapon", "none", "iron_sword"),
+			_card("iron_slash", "none", "weapon", "none", "iron_sword"),
+			_card("iron_slash", "none", "weapon", "none", "iron_sword")],
+		[_card("iron_slash", "none", "weapon", "none", "iron_sword"),
+			_card("iron_slash", "none", "weapon", "none", "mace"),
+			_card("iron_wall", "none", "weapon", "none", "mace")],
+		[_card("iron_slash", "none", "weapon", "none", "iron_sword"),
+			_card("axe_slash", "none", "weapon", "none", "battle_axe"),
+			_card("iron_wall", "none", "weapon", "none", "mace")],
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("iron_slash", "none", "weapon", "none", "iron_sword"),
+			_card("ice_crystal", "ice", "weapon", "ice", "ice_staff")],
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("flame_special", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+	]
+	var expect_fs := [true, false, false, true, false, false, false, false, false, false]
+	var expect_staff := [false, false, false, true, false, false, false, false, false, false]
+	var expect_w06 := [false, false, false, false, false, true, true, true, false, false]
+	for i in hands.size():
+		_check(MATCHER.solve_rule(hands[i], p1.match_rule) == expect_fs[i],
+			"D1 FS 组 %d：期望 %s" % [i + 1, str(expect_fs[i])])
+		_check(MATCHER.solve_rule(hands[i], p2.match_rule) == expect_staff[i],
+			"D1 STAFF 组 %d：期望 %s" % [i + 1, str(expect_staff[i])])
+		_check(MATCHER.solve_rule(hands[i], p3.match_rule) == expect_w06[i],
+			"D1 W06 组 %d：期望 %s" % [i + 1, str(expect_w06[i])])
+		# 显式 0 与未声明等价（三条规则各比一次）。
+		for p in [p1, p2, p3]:
+			var with_zero: Dictionary = (p.match_rule as Dictionary).duplicate(true)
+			with_zero["min_distinct_sources"] = 0
+			_check(MATCHER.solve_rule(hands[i], with_zero) == MATCHER.solve_rule(hands[i], p.match_rule),
+				"D1 组 %d 显式 0 与未声明等价（%s）" % [i + 1, String(p.id)])
+
+
+# D6：固定场景（未声明字段）护盾/伤害/状态/牌谱与改动前逐项一致，
+# 并隔离证明 solve_rule 不消耗全局 RNG。
+func _test_scene_unchanged() -> void:
+	var duel = load("res://scenes/duel/duel.tscn").instantiate()
+	add_child(duel)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	duel.selected_consumables.clear()
+	duel.selected_skills.clear()
+	duel.selected_charms.clear()
+	duel.growth.perk_ids.clear()
+	duel._reward_system.run_power_bonus = 0
+	duel.selected_loadout.clear()
+	duel.selected_loadout.append("res://resources/weapon_templates/fire_sword.tres")
+	duel.selected_loadout.append("res://resources/weapon_templates/flame_staff.tres")
+	duel._confirm_loadout()
+	duel._build_pool(duel.selected_loadout)
+	duel.frozen_cols.clear()
+	duel.pending_jam_reel = -1
+	duel.pending_lock_reel = -1
+	duel.pending_chaos = false
+	if duel._synergy_system != null:
+		duel._synergy_system.refresh()
+
+	seed(20261115)
+	var syms := ["res://resources/symbols/fire_slash.tres",
+		"res://resources/symbols/flame_special.tres",
+		"res://resources/symbols/fire_slash.tres"]
+	var srcs := ["fire_sword", "flame_staff", "fire_sword"]
+	for r in 3:
+		duel.grid[r][0] = load(syms[r])
+		duel.grid_elem[r][0] = "fire"
+		duel.reel_system._set_grid_src(r, 0, srcs[r])
+	duel.enemy_element = "none"
+	duel.enemy_armor = 0
+	duel.charge_points = 0
+	var acc: Dictionary = duel.combat._new_acc()
+	duel.combat._reset_turn_state()
+	acc["counts"] = duel.combat._phase_symbols(acc)
+	duel.combat._apply_patterns(acc)
+	duel.combat._phase_defense(acc)
+	duel.combat._phase_attack(acc["counts"], acc)
+	# 2026-11-29 matcher 改动前捕获的固定值。
+	_check(is_equal_approx(float(acc.get("dmg", 0.0)), 52.5),
+		"D6 固定场景伤害 52.5 不变（%.2f）" % float(acc.get("dmg", 0.0)))
+	_check(is_equal_approx(float(acc.get("special", 0.0)), 30.0),
+		"D6 固定场景特殊伤害 30.0 不变（%.2f）" % float(acc.get("special", 0.0)))
+	_check(is_equal_approx(float(acc.get("shield_gain", 0.0)), 0.0),
+		"D6 固定场景护盾 0.0 不变（%.2f）" % float(acc.get("shield_gain", 0.0)))
+	_check(String(acc.get("pattern_signature", "")) == "",
+		"D6 固定场景签名不变（%s）" % String(acc.get("pattern_signature", "")))
+	_check(String(acc.get("pattern_equipment", "")) == "W01",
+		"D6 固定场景基础牌谱 W01 不变（%s）" % String(acc.get("pattern_equipment", "")))
+	_check(JSON.stringify(acc.get("pattern_status", {})) == "{\"burn\":1}",
+		"D6 固定场景状态不变（%s）" % JSON.stringify(acc.get("pattern_status", {})))
+
+	var hand := [_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+		_card("fire_slash", "fire", "weapon", "fire", "flame_staff"),
+		_card("fire_slash", "fire", "weapon", "fire", "inferno_axe")]
+	var plain := {"all": [{"source_kind": "weapon"}, {"source_kind": "weapon"}, {"any": true}]}
+	var with_two: Dictionary = plain.duplicate(true)
+	with_two["min_distinct_sources"] = 2
+	seed(777)
+	var base_r := randi()
+	seed(777)
+	MATCHER.solve_rule(hand, plain)
+	var after_r := randi()
+	_check(base_r == after_r, "D6 未声明字段时 solve_rule 不消耗全局 RNG")
+	seed(777)
+	base_r = randi()
+	seed(777)
+	MATCHER.solve_rule(hand, with_two)
+	after_r = randi()
+	_check(base_r == after_r, "D6 声明 min_distinct_sources=2 时 solve_rule 不消耗全局 RNG")
+
+	duel.queue_free()
+	await get_tree().process_frame
 
 
 # 直接跑 matcher 真值表（不改 matcher，只冻结「改动前」的判定结果）。
