@@ -29,6 +29,9 @@ const EFFECT_LABELS := {
 	"recovery_support": "恢复术式",
 	"gold_bullet": "黄金弹",
 	"scrap_gold": "垃圾淘金",
+	"missed_shield": "漏网之盾",
+	"scrap_bulwark": "废铁壁垒",
+	"last_stand": "绝地反击",
 }
 
 
@@ -103,6 +106,12 @@ static func apply(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 			_gold_bullet(acc, pattern, ctx)
 		"scrap_gold":
 			_scrap_gold(acc, pattern, ctx)
+		"missed_shield":
+			_missed_shield(acc, pattern, ctx)
+		"scrap_bulwark":
+			_scrap_bulwark(acc, pattern, ctx)
+		"last_stand":
+			_last_stand(acc, pattern, ctx)
 		_:
 			return
 	if acc.has("lines"):
@@ -468,6 +477,78 @@ static func _scrap_gold(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 	if acc.has("lines"):
 		acc["lines"].append("   🗑️ %s：金币 +%d（固定值），护盾 +%d，不造成伤害" % [
 			String(pattern.name), gold_flat, shield_flat])
+
+
+# U02 漏网之盾（2026-11-30，异常赛道）：MISS + 护盾技能 + 武器 → 固定护盾 +10。
+# 固定值，不随技能强度 / 敌方意图 / 护盾倍率缩放；不写任何伤害账。
+static func _missed_shield(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
+	var shield_flat := int(pattern.effect_params.get("shield_flat", 10))
+	if shield_flat <= 0:
+		return
+	acc["shield"] = int(acc["shield"]) + shield_flat
+	if acc.has("lines"):
+		acc["lines"].append("   🕸️ %s：护盾 +%d（固定值），不造成伤害" % [
+			String(pattern.name), shield_flat])
+
+
+# U03 废铁壁垒（2026-11-30，异常赛道）：废铁 + 护盾技能 + 武器 → 护盾 +8、金币 +1。
+# 两项都是固定值，不乘金币倍率 / 护盾倍率；不写任何伤害账。
+static func _scrap_bulwark(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var ctrl = ctx.get("ctrl")
+	if ctrl == null:
+		return
+	var shield_flat := int(pattern.effect_params.get("shield_flat", 8))
+	var gold_flat := int(pattern.effect_params.get("gold_flat", 1))
+	if gold_flat > 0:
+		ctrl.gold += gold_flat
+		acc["gold_gain"] = int(acc.get("gold_gain", 0)) + gold_flat
+	if shield_flat > 0:
+		acc["shield"] = int(acc["shield"]) + shield_flat
+	if acc.has("lines"):
+		acc["lines"].append("   🧱 %s：护盾 +%d，金币 +%d（固定值），不造成伤害" % [
+			String(pattern.name), shield_flat, gold_flat])
+
+
+# U05 绝地反击（2026-11-30，异常赛道）：MISS×2 + 攻击技能牌 → 该技能伤害 +50%。
+# 用 solve_rule_assignment 的分配结果定位那张技能牌，D 只读
+# source_dmg["skill:<id>"]（不是「技能伤害总和」，同回合多技能时不会放大别的技能）。
+# 追加部分进 acc["dmg"] 并补进该技能元素桶；武器与其它技能、金币、护盾一律不动
+#（武器伤害不获得组合加成：U 已在牌谱层抑制 W/T）。
+static func _last_stand(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var ctrl = ctx.get("ctrl")
+	if ctrl == null:
+		return
+	var assignment: Array = ctx.get("assignment", [])
+	var conds: Array = (pattern.match_rule as Dictionary).get("all", [])
+	if conds.is_empty() or assignment.size() != conds.size():
+		return
+	# 条件侧定位：U05 的技能条件是 source_kind=skill + kind=damage。
+	var skill_card: Dictionary = {}
+	for i in range(conds.size()):
+		var cond: Dictionary = conds[i]
+		if String(cond.get("source_kind", "")) == "skill" \
+				and String(cond.get("kind", "")) == "damage":
+			skill_card = assignment[i]
+			break
+	if skill_card.is_empty():
+		return
+	var sid := String(skill_card.get("source", ""))
+	if not sid.begins_with("skill:"):
+		return
+	var d := float((acc["source_dmg"] as Dictionary).get(sid, 0.0))
+	if d <= 0.0:
+		return
+	var ratio := float(pattern.effect_params.get("damage_ratio", 0.5))
+	var elem := String(skill_card.get("element", "none"))
+	if elem == "":
+		elem = "none"
+	var bonus := d * ratio
+	acc["dmg"] = float(acc["dmg"]) + bonus
+	var bucket: Dictionary = acc["dmg_bucket_by_elem"]
+	bucket[elem] = float(bucket.get(elem, 0.0)) + bonus
+	if acc.has("lines"):
+		acc["lines"].append("   ⚔️ %s：%s 伤害 +%d%%（+%d）" % [
+			String(pattern.name), sid, int(round(ratio * 100.0)), int(round(bonus))])
 
 
 # T02 防御术式：额外护盾；敌方当前是蓄力/重击意图时给更高的值。
