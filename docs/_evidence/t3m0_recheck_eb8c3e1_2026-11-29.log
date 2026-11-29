@@ -1,0 +1,440 @@
+﻿T3M0MODE|merge on|split -
+T3M0PIN|B1 火系协同|seed 20261211|shop_seed 20280140|special 1:chest:res://resources/consumables/acid_solvent.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B1 火系协同|seed 20261211|1:normal:腐化史莱姆,1:normal:辉光游侠,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:窃语咒师,1:elite:锈铁傀儡,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:chest:宝箱,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:辉铁蛮兵,3:normal:毒针群蝠,3:event:事件,3:elite:终焉守望,3:normal:圣辉游侠,3:elite:圣盾守关,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B1 火系协同|seed 20261211|room 1|MISS/none/,🔥🛡/fire/fire_sword,🔥🛡/fire/fire_sword|strip 4108223003,81460923,2237209435
+T3M0ROOM|B1 火系协同|seed 20261211|room 1 normal|腐化史莱姆|turns 3|planned 8.85s|shield_plan 0.84s|dmg 112|taken 41|settle 5.4ms|won
+T3M0GRID|B1 火系协同|seed 20261211|room 2|🔥/fire/flame_staff,🔥🛡/fire/fire_sword,🔥/fire/fire_sword|strip 1556583195,798236891,2967724667
+T3M0ROOM|B1 火系协同|seed 20261211|room 2 normal|辉光游侠|turns 4|planned 11.42s|shield_plan 1.26s|dmg 153|taken 24|settle 4.2ms|won
+T3M0GRID|B1 火系协同|seed 20261211|room 4|🔥/fire/fire_sword,🔥/fire/flame_staff,💥🔥/fire/flame_staff|strip 182979771,3361065371,3878677691
+T3M0ROOM|B1 火系协同|seed 20261211|room 4 elite|腐殖巨蠕|turns 3|planned 10.62s|shield_plan 0.42s|dmg 117|taken 31|settle 7.5ms|won
+T3M0GRID|B1 火系协同|seed 20261211|room 5|❤️/light/skill:recovery,🔥/fire/flame_staff,🔥🛡/fire/fire_sword|strip 3218248315,889768251,3215121947
+T3M0ROOM|B1 火系协同|seed 20261211|room 5 normal|窃语咒师|turns 3|planned 8.29s|shield_plan 0.42s|dmg 142|taken 17|settle 2.6ms|won
+T3M0GRID|B1 火系协同|seed 20261211|room 6|🔥/fire/flame_staff,🔥🛡/fire/fire_sword,MISS/none/|strip 3146619387,3669741371,3778957755
+T3M0ROOM|B1 火系协同|seed 20261211|room 6 elite|锈铁傀儡|turns 2|planned 5.66s|shield_plan 0.00s|dmg 104|taken 49|settle 2.9ms|lost
+T3M0RUN|B1 火系协同|seed 20261211|LOST|rooms_won 5/25|turns 15|planned_run 44.84s|shield_run 2.94s|settle_run 22.6ms|death 6 锈铁傀儡
+T3M0PIN|B1 火系协同|seed 20261212|shop_seed 20280139|special 1:chest:res://resources/charms/glass_edge.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B1 火系协同|seed 20261212|1:normal:暗影诡匠,1:normal:余烬傀儡,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:冰锋群蝠,1:elite:锈铁傀儡,1:camp:营地,1:boss:碎裂石像鬼,2:normal:迷面诡匠,2:normal:暗行游侠,2:chest:宝箱,2:elite:深渊咒师,2:normal:毒雾术士,2:elite:邪颂祭司,2:camp:营地,2:boss:无名虚空,3:normal:裂界游魂,3:normal:湮灭使徒,3:event:事件,3:elite:终末庄家,3:normal:霜语术士,3:elite:湮灭领主,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B1 火系协同|seed 20261212|room 1|❤️/light/skill:recovery,🔥🛡/fire/fire_sword,💥🔥/fire/flame_staff|strip 416437499,2741377819,3873875003
+T3M0ROOM|B1 火系协同|seed 20261212|room 1 normal|暗影诡匠|turns 2|planned 7.19s|shield_plan 0.42s|dmg 78|taken 9|settle 1.8ms|won
+T3M0GRID|B1 火系协同|seed 20261212|room 2|💥🔥/fire/flame_staff,🔥/fire/fire_sword,🔥🛡/fire/fire_sword|strip 2576484859,2602904219,1196471355
+T3M0ROOM|B1 火系协同|seed 20261212|room 2 normal|余烬傀儡|turns 4|planned 11.50s|shield_plan 0.84s|dmg 39|taken 34|settle 7.5ms|won
+T3M0GRID|B1 火系协同|seed 20261212|room 4|💥🔥/fire/flame_staff,🔥/fire/fire_sword,🔥/fire/flame_staff|strip 611157371,2868231227,1531565595
+T3M0ROOM|B1 火系协同|seed 20261212|room 4 elite|腐殖巨蠕|turns 5|planned 14.62s|shield_plan 1.68s|dmg 87|taken 44|settle 9.0ms|won
+T3M0GRID|B1 火系协同|seed 20261212|room 5|💥🔥/fire/flame_staff,🔥/fire/flame_staff,💥🔥/fire/flame_staff|strip 1998322843,200331291,2418816923
+T3M0ROOM|B1 火系协同|seed 20261212|room 5 normal|冰锋群蝠|turns 4|planned 12.25s|shield_plan 1.26s|dmg 99|taken 14|settle 4.2ms|won
+T3M0GRID|B1 火系协同|seed 20261212|room 6|🔥🛡/fire/fire_sword,🔥🛡/fire/fire_sword,MISS/none/|strip 2981325979,2075769979,3808565659
+T3M0ROOM|B1 火系协同|seed 20261212|room 6 elite|锈铁傀儡|turns 5|planned 16.10s|shield_plan 2.10s|dmg 94|taken 56|settle 9.1ms|won
+T3M0GRID|B1 火系协同|seed 20261212|room 8|🔥🛡/fire/fire_sword,🔥🛡/fire/fire_sword,🔥🛡/fire/fire_sword|strip 2527562647,1205844663,120041559
+T3M0ROOM|B1 火系协同|seed 20261212|room 8 boss|碎裂石像鬼|turns 1|planned 2.71s|shield_plan 0.42s|dmg 27|taken 28|settle 0.8ms|lost
+T3M0RUN|B1 火系协同|seed 20261212|LOST|rooms_won 7/25|turns 21|planned_run 64.37s|shield_run 6.72s|settle_run 32.5ms|death 8 碎裂石像鬼
+T3M0PIN|B1 火系协同|seed 20261213|shop_seed 20280138|special 1:chest:res://resources/weapon_templates/armor_pierce_crossbow.tres,2:event:blood_pact,3:chest:res://resources/weapon_templates/battle_axe.tres
+T3M0ROOMS|B1 火系协同|seed 20261213|1:normal:裂石像,1:normal:腐化史莱姆,1:chest:宝箱,1:elite:寒铁精英,1:normal:辉光游侠,1:elite:腐殖巨蠕,1:camp:营地,1:boss:冰封铁瓮,2:normal:虚空低语者,2:normal:炎锋群蝠,2:event:事件,2:elite:深渊咒师,2:normal:暗行游侠,2:elite:深渊咏者,2:camp:营地,2:boss:迷宫低语者,3:normal:黑曜壁垒,3:normal:坍缩星核,3:chest:宝箱,3:elite:圣盾守关,3:normal:圣辉游侠,3:elite:终焉守望,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B1 火系协同|seed 20261213|room 1|🔥🛡/fire/fire_sword,🔥/fire/fire_sword,🔥/fire/flame_staff|strip 1589173755,1516100379,1223953307
+T3M0ROOM|B1 火系协同|seed 20261213|room 1 normal|裂石像|turns 3|planned 12.09s|shield_plan 0.84s|dmg 109|taken 15|settle 2.6ms|won
+T3M0GRID|B1 火系协同|seed 20261213|room 2|💥🔥/fire/flame_staff,🔥/fire/fire_sword,🔥/fire/fire_sword|strip 3756636699,1784498139,4262244923
+T3M0ROOM|B1 火系协同|seed 20261213|room 2 normal|腐化史莱姆|turns 4|planned 11.20s|shield_plan 1.26s|dmg 117|taken 53|settle 5.1ms|won
+T3M0GRID|B1 火系协同|seed 20261213|room 4|💥🔥/fire/flame_staff,🔥🛡/fire/fire_sword,🔥/fire/flame_staff|strip 3358596059,1308030203,3091812283
+T3M0ROOM|B1 火系协同|seed 20261213|room 4 elite|寒铁精英|turns 3|planned 9.13s|shield_plan 1.26s|dmg 139|taken 55|settle 4.2ms|won
+T3M0GRID|B1 火系协同|seed 20261213|room 5|💥🔥/fire/flame_staff,🔥/fire/flame_staff,🔥🛡/fire/fire_sword|strip 2174184667,1738770299,3561918811
+T3M0ROOM|B1 火系协同|seed 20261213|room 5 normal|辉光游侠|turns 3|planned 7.71s|shield_plan 0.84s|dmg 74|taken 43|settle 2.4ms|lost
+T3M0RUN|B1 火系协同|seed 20261213|LOST|rooms_won 4/25|turns 13|planned_run 40.13s|shield_run 4.20s|settle_run 14.4ms|death 5 辉光游侠
+T3M0PIN|B1 火系协同|seed 20261214|shop_seed 20280137|special 1:chest:res://resources/charms/berserker_nail.tres,2:event:blood_pact,3:event:ember_pact
+T3M0ROOMS|B1 火系协同|seed 20261214|1:normal:暗影诡匠,1:normal:毒孢菌,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:辉光游侠,1:elite:锈铁傀儡,1:camp:营地,1:boss:冰封铁瓮,2:normal:暮色蛮兵,2:normal:亵渎书吏,2:event:事件,2:elite:深渊咏者,2:normal:暗影信徒,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:圣辉游侠,3:normal:坍缩星核,3:event:事件,3:elite:湮灭领主,3:normal:裂界游魂,3:elite:终末庄家,3:camp:营地,3:boss:耻辱审判官,3:boss:勇者的阴影
+T3M0GRID|B1 火系协同|seed 20261214|room 1|🔥🛡/fire/fire_sword,🔥/fire/flame_staff,🔥🛡/fire/fire_sword|strip 2425107707,1315272027,1892445339
+T3M0ROOM|B1 火系协同|seed 20261214|room 1 normal|暗影诡匠|turns 3|planned 11.09s|shield_plan 0.42s|dmg 75|taken 18|settle 3.3ms|won
+T3M0GRID|B1 火系协同|seed 20261214|room 2|🔥🛡/fire/fire_sword,💰/none/,🔥/fire/fire_sword|strip 70348571,181900411,2485087387
+T3M0ROOM|B1 火系协同|seed 20261214|room 2 normal|毒孢菌|turns 3|planned 9.84s|shield_plan 0.42s|dmg 163|taken 18|settle 6.8ms|won
+T3M0GRID|B1 火系协同|seed 20261214|room 4|💰/none/,🔥/fire/flame_staff,💰/none/|strip 3481353275,3571992987,2778463227
+T3M0ROOM|B1 火系协同|seed 20261214|room 4 elite|腐殖巨蠕|turns 3|planned 8.07s|shield_plan 0.42s|dmg 174|taken 19|settle 3.4ms|won
+T3M0GRID|B1 火系协同|seed 20261214|room 5|✦/light/skill:magic_bolt,💥🔥/fire/flame_staff,🔥/fire/flame_staff|strip 2134938555,3465804603,1646538811
+T3M0ROOM|B1 火系协同|seed 20261214|room 5 normal|辉光游侠|turns 3|planned 12.31s|shield_plan 0.42s|dmg 90|taken 35|settle 6.0ms|won
+T3M0GRID|B1 火系协同|seed 20261214|room 6|🔥/fire/flame_staff,💰/none/,💥🔥/fire/flame_staff|strip 2697846459,1979402811,732792539
+T3M0ROOM|B1 火系协同|seed 20261214|room 6 elite|锈铁傀儡|turns 5|planned 15.10s|shield_plan 1.26s|dmg 145|taken 113|settle 6.7ms|lost
+T3M0RUN|B1 火系协同|seed 20261214|LOST|rooms_won 5/25|turns 17|planned_run 56.41s|shield_run 2.94s|settle_run 26.2ms|death 6 锈铁傀儡
+T3M0PIN|B1 火系协同|seed 20261215|shop_seed 20280136|special 1:event:blood_pact,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B1 火系协同|seed 20261215|1:normal:腐化史莱姆,1:normal:窃语咒师,1:event:事件,1:elite:毒疫术士,1:normal:辉光游侠,1:elite:寒铁精英,1:camp:营地,1:boss:碎裂石像鬼,2:normal:暗影信徒,2:normal:虚空低语者,2:event:事件,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:呓语教徒,3:normal:裂界游魂,3:normal:熔壳壁垒,3:event:事件,3:elite:湮灭领主,3:normal:黑曜壁垒,3:elite:圣盾守关,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B1 火系协同|seed 20261215|room 1|💥🔥/fire/flame_staff,🔥/fire/fire_sword,🔥/fire/fire_sword|strip 1084064763,630514459,998389531
+T3M0ROOM|B1 火系协同|seed 20261215|room 1 normal|腐化史莱姆|turns 2|planned 6.42s|shield_plan 0.84s|dmg 78|taken 10|settle 3.8ms|won
+T3M0GRID|B1 火系协同|seed 20261215|room 2|💥🔥/fire/flame_staff,🔥/fire/flame_staff,🔥/fire/flame_staff|strip 2990778843,2144639675,3888410619
+T3M0ROOM|B1 火系协同|seed 20261215|room 2 normal|窃语咒师|turns 3|planned 9.77s|shield_plan 1.26s|dmg 110|taken 14|settle 2.6ms|won
+T3M0GRID|B1 火系协同|seed 20261215|room 4|🔥🛡/fire/fire_sword,💥🔥/fire/flame_staff,MISS/none/|strip 3199013659,1052826299,3027116699
+T3M0ROOM|B1 火系协同|seed 20261215|room 4 elite|毒疫术士|turns 3|planned 7.65s|shield_plan 0.00s|dmg 155|taken 31|settle 2.4ms|won
+T3M0GRID|B1 火系协同|seed 20261215|room 5|🔥/fire/fire_sword,💰/none/,MISS/none/|strip 4272129595,1859365083,1062586395
+T3M0ROOM|B1 火系协同|seed 20261215|room 5 normal|辉光游侠|turns 4|planned 13.46s|shield_plan 0.84s|dmg 111|taken 44|settle 5.4ms|won
+T3M0GRID|B1 火系协同|seed 20261215|room 6|💥🔥/fire/flame_staff,✦/light/skill:magic_bolt,🔥/fire/flame_staff|strip 4040213851,2612253915,3596398843
+T3M0ROOM|B1 火系协同|seed 20261215|room 6 elite|寒铁精英|turns 3|planned 9.49s|shield_plan 1.26s|dmg 128|taken 76|settle 4.9ms|lost
+T3M0RUN|B1 火系协同|seed 20261215|LOST|rooms_won 5/25|turns 15|planned_run 46.79s|shield_run 4.20s|settle_run 19.1ms|death 6 寒铁精英
+T3M0PIN|B1 火系协同|seed 20261216|shop_seed 20280183|special 1:chest:res://resources/consumables/reroll_scroll.tres,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B1 火系协同|seed 20261216|1:normal:裂石像,1:normal:冰锋群蝠,1:chest:宝箱,1:elite:寒铁精英,1:normal:腐化史莱姆,1:elite:腐殖巨蠕,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:event:事件,2:elite:深渊咏者,2:normal:迷面诡匠,2:elite:炎爆群王,2:camp:营地,2:boss:天平审判官,3:normal:熔壳壁垒,3:normal:深渊蛮兵,3:event:事件,3:elite:终焉守望,3:normal:霜语术士,3:elite:终末庄家,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B1 火系协同|seed 20261216|room 1|🔥/fire/flame_staff,🔥🛡/fire/fire_sword,🔥/fire/fire_sword|strip 2963547547,246858011,708647515
+T3M0ROOM|B1 火系协同|seed 20261216|room 1 normal|裂石像|turns 3|planned 9.62s|shield_plan 0.84s|dmg 106|taken 38|settle 3.1ms|won
+T3M0GRID|B1 火系协同|seed 20261216|room 2|💰/none/,🔥🛡/fire/fire_sword,🔥/fire/fire_sword|strip 239896699,2075319931,2005360475
+T3M0ROOM|B1 火系协同|seed 20261216|room 2 normal|冰锋群蝠|turns 2|planned 5.42s|shield_plan 0.84s|dmg 49|taken 6|settle 1.7ms|won
+T3M0GRID|B1 火系协同|seed 20261216|room 4|MISS/none/,🔥/fire/flame_staff,MISS/none/|strip 1978719035,1886469819,4051372251
+T3M0ROOM|B1 火系协同|seed 20261216|room 4 elite|寒铁精英|turns 3|planned 7.65s|shield_plan 0.42s|dmg 190|taken 78|settle 4.9ms|won
+T3M0GRID|B1 火系协同|seed 20261216|room 5|🔥/fire/flame_staff,💰/none/,💥🔥/fire/flame_staff|strip 4236802075,669584699,4108785819
+T3M0ROOM|B1 火系协同|seed 20261216|room 5 normal|腐化史莱姆|turns 1|planned 3.13s|shield_plan 0.42s|dmg 0|taken 24|settle 1.0ms|lost
+T3M0RUN|B1 火系协同|seed 20261216|LOST|rooms_won 4/25|turns 9|planned_run 25.82s|shield_run 2.52s|settle_run 10.7ms|death 5 腐化史莱姆
+T3M0PIN|B2 火焰剑+防御|seed 20261211|shop_seed 20280140|special 1:chest:res://resources/consumables/acid_solvent.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B2 火焰剑+防御|seed 20261211|1:normal:腐化史莱姆,1:normal:辉光游侠,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:窃语咒师,1:elite:锈铁傀儡,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:chest:宝箱,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:辉铁蛮兵,3:normal:毒针群蝠,3:event:事件,3:elite:终焉守望,3:normal:圣辉游侠,3:elite:圣盾守关,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B2 火焰剑+防御|seed 20261211|room 1|💰/none/,💰/none/,🔥/fire/fire_sword|strip 3429040937,3012853769,2886787241
+T3M0ROOM|B2 火焰剑+防御|seed 20261211|room 1 normal|腐化史莱姆|turns 3|planned 9.98s|shield_plan 0.42s|dmg 105|taken 14|settle 4.0ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261211|room 2|⚔️/none/mace,✦/light/skill:magic_bolt,🧱/none/mace|strip 510897289,2069998665,776668393
+T3M0ROOM|B2 火焰剑+防御|seed 20261211|room 2 normal|辉光游侠|turns 5|planned 15.40s|shield_plan 1.26s|dmg 111|taken 64|settle 4.9ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261211|room 4|🔥🛡/fire/fire_sword,🔥/fire/fire_sword,🔥🛡/fire/fire_sword|strip 353700425,3185076489,2943785865
+T3M0ROOM|B2 火焰剑+防御|seed 20261211|room 4 elite|腐殖巨蠕|turns 6|planned 17.81s|shield_plan 2.10s|dmg 113|taken 99|settle 5.8ms|lost
+T3M0RUN|B2 火焰剑+防御|seed 20261211|LOST|rooms_won 3/25|turns 14|planned_run 43.19s|shield_run 3.78s|settle_run 14.7ms|death 4 腐殖巨蠕
+T3M0PIN|B2 火焰剑+防御|seed 20261212|shop_seed 20280139|special 1:chest:res://resources/charms/glass_edge.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B2 火焰剑+防御|seed 20261212|1:normal:暗影诡匠,1:normal:余烬傀儡,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:冰锋群蝠,1:elite:锈铁傀儡,1:camp:营地,1:boss:碎裂石像鬼,2:normal:迷面诡匠,2:normal:暗行游侠,2:chest:宝箱,2:elite:深渊咒师,2:normal:毒雾术士,2:elite:邪颂祭司,2:camp:营地,2:boss:无名虚空,3:normal:裂界游魂,3:normal:湮灭使徒,3:event:事件,3:elite:终末庄家,3:normal:霜语术士,3:elite:湮灭领主,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B2 火焰剑+防御|seed 20261212|room 1|MISS/none/,🧱/none/mace,🔥/fire/fire_sword|strip 3347995497,3693318409,1725379465
+T3M0ROOM|B2 火焰剑+防御|seed 20261212|room 1 normal|暗影诡匠|turns 5|planned 15.03s|shield_plan 1.68s|dmg 102|taken 15|settle 7.4ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261212|room 2|🧱/none/mace,🔥🛡/fire/fire_sword,🔥/fire/fire_sword|strip 2749815209,60370089,529423689
+T3M0ROOM|B2 火焰剑+防御|seed 20261212|room 2 normal|余烬傀儡|turns 4|planned 14.46s|shield_plan 0.42s|dmg 110|taken 47|settle 7.4ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261212|room 4|🧱/none/mace,⚔️/none/mace,⚔️/none/mace|strip 1311180905,943924969,1910400745
+T3M0ROOM|B2 火焰剑+防御|seed 20261212|room 4 elite|腐殖巨蠕|turns 6|planned 15.77s|shield_plan 1.26s|dmg 179|taken 37|settle 7.6ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261212|room 5|🧱/none/mace,💰/none/,🔥🛡/fire/fire_sword|strip 2738047241,2870060009,326250729
+T3M0ROOM|B2 火焰剑+防御|seed 20261212|room 5 normal|冰锋群蝠|turns 3|planned 9.90s|shield_plan 0.84s|dmg 63|taken 12|settle 3.8ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261212|room 6|✦/light/skill:magic_bolt,💰/none/,🔥🛡/fire/fire_sword|strip 1913158089,42527017,1389845417
+T3M0ROOM|B2 火焰剑+防御|seed 20261212|room 6 elite|锈铁傀儡|turns 6|planned 15.12s|shield_plan 2.10s|dmg 89|taken 115|settle 4.6ms|lost
+T3M0RUN|B2 火焰剑+防御|seed 20261212|LOST|rooms_won 5/25|turns 24|planned_run 70.28s|shield_run 6.30s|settle_run 30.8ms|death 6 锈铁傀儡
+T3M0PIN|B2 火焰剑+防御|seed 20261213|shop_seed 20280138|special 1:chest:res://resources/weapon_templates/armor_pierce_crossbow.tres,2:event:blood_pact,3:chest:res://resources/weapon_templates/battle_axe.tres
+T3M0ROOMS|B2 火焰剑+防御|seed 20261213|1:normal:裂石像,1:normal:腐化史莱姆,1:chest:宝箱,1:elite:寒铁精英,1:normal:辉光游侠,1:elite:腐殖巨蠕,1:camp:营地,1:boss:冰封铁瓮,2:normal:虚空低语者,2:normal:炎锋群蝠,2:event:事件,2:elite:深渊咒师,2:normal:暗行游侠,2:elite:深渊咏者,2:camp:营地,2:boss:迷宫低语者,3:normal:黑曜壁垒,3:normal:坍缩星核,3:chest:宝箱,3:elite:圣盾守关,3:normal:圣辉游侠,3:elite:终焉守望,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B2 火焰剑+防御|seed 20261213|room 1|🔥/fire/fire_sword,MISS/none/,🔥/fire/fire_sword|strip 3246261225,966896265,2753551913
+T3M0ROOM|B2 火焰剑+防御|seed 20261213|room 1 normal|裂石像|turns 11|planned 30.94s|shield_plan 4.20s|dmg 107|taken 71|settle 9.3ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261213|room 2|⚔️/none/mace,🧱/none/mace,🔥🛡/fire/fire_sword|strip 4239830377,617744457,3914280009
+T3M0ROOM|B2 火焰剑+防御|seed 20261213|room 2 normal|腐化史莱姆|turns 4|planned 11.20s|shield_plan 1.68s|dmg 124|taken 41|settle 4.6ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261213|room 4|⚔️/none/mace,🔥/fire/fire_sword,🔥/fire/fire_sword|strip 2782616457,2943311721,794621641
+T3M0ROOM|B2 火焰剑+防御|seed 20261213|room 4 elite|寒铁精英|turns 2|planned 5.00s|shield_plan 0.84s|dmg 54|taken 75|settle 1.3ms|lost
+T3M0RUN|B2 火焰剑+防御|seed 20261213|LOST|rooms_won 3/25|turns 17|planned_run 47.14s|shield_run 6.72s|settle_run 15.2ms|death 4 寒铁精英
+T3M0PIN|B2 火焰剑+防御|seed 20261214|shop_seed 20280137|special 1:chest:res://resources/charms/berserker_nail.tres,2:event:blood_pact,3:event:ember_pact
+T3M0ROOMS|B2 火焰剑+防御|seed 20261214|1:normal:暗影诡匠,1:normal:毒孢菌,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:辉光游侠,1:elite:锈铁傀儡,1:camp:营地,1:boss:冰封铁瓮,2:normal:暮色蛮兵,2:normal:亵渎书吏,2:event:事件,2:elite:深渊咏者,2:normal:暗影信徒,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:圣辉游侠,3:normal:坍缩星核,3:event:事件,3:elite:湮灭领主,3:normal:裂界游魂,3:elite:终末庄家,3:camp:营地,3:boss:耻辱审判官,3:boss:勇者的阴影
+T3M0GRID|B2 火焰剑+防御|seed 20261214|room 1|⚔️/none/mace,🔥/fire/fire_sword,MISS/none/|strip 2557601961,4145856393,3487155465
+T3M0ROOM|B2 火焰剑+防御|seed 20261214|room 1 normal|暗影诡匠|turns 5|planned 14.90s|shield_plan 1.68s|dmg 102|taken 23|settle 5.2ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261214|room 2|✦/light/skill:magic_bolt,🔥🛡/fire/fire_sword,🔥🛡/fire/fire_sword|strip 3541852969,513754601,2276297513
+T3M0ROOM|B2 火焰剑+防御|seed 20261214|room 2 normal|毒孢菌|turns 6|planned 21.06s|shield_plan 2.52s|dmg 94|taken 23|settle 7.9ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261214|room 4|🔥🛡/fire/fire_sword,🔥🛡/fire/fire_sword,❤️/light/skill:recovery|strip 864729065,3497671145,757357673
+T3M0ROOM|B2 火焰剑+防御|seed 20261214|room 4 elite|腐殖巨蠕|turns 4|planned 11.20s|shield_plan 1.68s|dmg 148|taken 20|settle 3.2ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261214|room 5|✦/light/skill:magic_bolt,🧱/none/mace,💰/none/|strip 1566862217,3568179913,2594762633
+T3M0ROOM|B2 火焰剑+防御|seed 20261214|room 5 normal|辉光游侠|turns 13|planned 36.06s|shield_plan 4.62s|dmg 124|taken 77|settle 12.1ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261214|room 6|⚔️/none/mace,⚔️/none/mace,🔥/fire/fire_sword|strip 3719547273,3929109833,788787273
+T3M0ROOM|B2 火焰剑+防御|seed 20261214|room 6 elite|锈铁傀儡|turns 3|planned 7.35s|shield_plan 1.26s|dmg 52|taken 60|settle 2.4ms|lost
+T3M0RUN|B2 火焰剑+防御|seed 20261214|LOST|rooms_won 5/25|turns 31|planned_run 90.57s|shield_run 11.76s|settle_run 30.7ms|death 6 锈铁傀儡
+T3M0PIN|B2 火焰剑+防御|seed 20261215|shop_seed 20280136|special 1:event:blood_pact,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B2 火焰剑+防御|seed 20261215|1:normal:腐化史莱姆,1:normal:窃语咒师,1:event:事件,1:elite:毒疫术士,1:normal:辉光游侠,1:elite:寒铁精英,1:camp:营地,1:boss:碎裂石像鬼,2:normal:暗影信徒,2:normal:虚空低语者,2:event:事件,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:呓语教徒,3:normal:裂界游魂,3:normal:熔壳壁垒,3:event:事件,3:elite:湮灭领主,3:normal:黑曜壁垒,3:elite:圣盾守关,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B2 火焰剑+防御|seed 20261215|room 1|🔥/fire/fire_sword,🔥/fire/fire_sword,🔥🛡/fire/fire_sword|strip 3719957993,2138530569,763490281
+T3M0ROOM|B2 火焰剑+防御|seed 20261215|room 1 normal|腐化史莱姆|turns 2|planned 5.42s|shield_plan 0.84s|dmg 96|taken 21|settle 1.6ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261215|room 2|🔥/fire/fire_sword,⚔️/none/mace,🔥🛡/fire/fire_sword|strip 3699865961,4221940521,4157899689
+T3M0ROOM|B2 火焰剑+防御|seed 20261215|room 2 normal|窃语咒师|turns 5|planned 13.91s|shield_plan 2.10s|dmg 88|taken 17|settle 3.7ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261215|room 4|🧱/none/mace,⚔️/none/mace,🔥🛡/fire/fire_sword|strip 1883631081,2817835657,1545851305
+T3M0ROOM|B2 火焰剑+防御|seed 20261215|room 4 elite|毒疫术士|turns 4|planned 14.16s|shield_plan 1.26s|dmg 178|taken 39|settle 8.0ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261215|room 5|💰/none/,🔥/fire/fire_sword,MISS/none/|strip 3246792073,2287043145,3369201961
+T3M0ROOM|B2 火焰剑+防御|seed 20261215|room 5 normal|辉光游侠|turns 7|planned 23.01s|shield_plan 2.10s|dmg 130|taken 26|settle 8.5ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261215|room 6|💰/none/,🔥/fire/fire_sword,🧱/none/mace|strip 3347902249,2146807465,1435051305
+T3M0ROOM|B2 火焰剑+防御|seed 20261215|room 6 elite|寒铁精英|turns 6|planned 15.42s|shield_plan 2.52s|dmg 105|taken 135|settle 4.6ms|lost
+T3M0RUN|B2 火焰剑+防御|seed 20261215|LOST|rooms_won 5/25|turns 24|planned_run 71.92s|shield_run 8.82s|settle_run 26.5ms|death 6 寒铁精英
+T3M0PIN|B2 火焰剑+防御|seed 20261216|shop_seed 20280183|special 1:chest:res://resources/consumables/reroll_scroll.tres,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B2 火焰剑+防御|seed 20261216|1:normal:裂石像,1:normal:冰锋群蝠,1:chest:宝箱,1:elite:寒铁精英,1:normal:腐化史莱姆,1:elite:腐殖巨蠕,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:event:事件,2:elite:深渊咏者,2:normal:迷面诡匠,2:elite:炎爆群王,2:camp:营地,2:boss:天平审判官,3:normal:熔壳壁垒,3:normal:深渊蛮兵,3:event:事件,3:elite:终焉守望,3:normal:霜语术士,3:elite:终末庄家,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B2 火焰剑+防御|seed 20261216|room 1|⚔️/none/mace,🧱/none/mace,🧱/none/mace|strip 3863227497,235471689,2239080809
+T3M0ROOM|B2 火焰剑+防御|seed 20261216|room 1 normal|裂石像|turns 6|planned 18.57s|shield_plan 2.10s|dmg 135|taken 21|settle 10.5ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261216|room 2|🧱/none/mace,🔥/fire/fire_sword,MISS/none/|strip 3569655913,2810485641,244816585
+T3M0ROOM|B2 火焰剑+防御|seed 20261216|room 2 normal|冰锋群蝠|turns 9|planned 24.20s|shield_plan 3.36s|dmg 51|taken 14|settle 6.5ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261216|room 4|MISS/none/,⚔️/none/mace,❤️/light/skill:recovery|strip 605135145,1283649289,2152187049
+T3M0ROOM|B2 火焰剑+防御|seed 20261216|room 4 elite|寒铁精英|turns 9|planned 29.76s|shield_plan 3.36s|dmg 228|taken 171|settle 13.1ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261216|room 5|⚔️/none/mace,⚔️/none/mace,MISS/none/|strip 1338210089,1697851433,1527526569
+T3M0ROOM|B2 火焰剑+防御|seed 20261216|room 5 normal|腐化史莱姆|turns 5|planned 17.57s|shield_plan 2.10s|dmg 112|taken 21|settle 6.7ms|won
+T3M0GRID|B2 火焰剑+防御|seed 20261216|room 6|⚔️/none/mace,🔥🛡/fire/fire_sword,🧱/none/mace|strip 905360809,204566505,3069002665
+T3M0ROOM|B2 火焰剑+防御|seed 20261216|room 6 elite|腐殖巨蠕|turns 1|planned 3.13s|shield_plan 0.42s|dmg 27|taken 9|settle 1.1ms|lost
+T3M0RUN|B2 火焰剑+防御|seed 20261216|LOST|rooms_won 5/25|turns 30|planned_run 93.23s|shield_run 11.34s|settle_run 38.0ms|death 6 腐殖巨蠕
+T3M0PIN|B3 高盾光|seed 20261211|shop_seed 20280140|special 1:chest:res://resources/consumables/acid_solvent.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B3 高盾光|seed 20261211|1:normal:腐化史莱姆,1:normal:辉光游侠,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:窃语咒师,1:elite:锈铁傀儡,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:chest:宝箱,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:辉铁蛮兵,3:normal:毒针群蝠,3:event:事件,3:elite:终焉守望,3:normal:圣辉游侠,3:elite:圣盾守关,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B3 高盾光|seed 20261211|room 1|☀/light/dawn_bow,✨🛡/light/holy_sword,☀/light/dawn_bow|strip 858293637,2186856677,1133866085
+T3M0ROOM|B3 高盾光|seed 20261211|room 1 normal|腐化史莱姆|turns 2|planned 5.78s|shield_plan 0.42s|dmg 45|taken 11|settle 3.4ms|won
+T3M0GRID|B3 高盾光|seed 20261211|room 2|✨🛡/light/holy_sword,⚖/light/holy_sword,✨/light/holy_sword|strip 1948136997,3214684069,1957095013
+T3M0ROOM|B3 高盾光|seed 20261211|room 2 normal|辉光游侠|turns 4|planned 10.90s|shield_plan 1.68s|dmg 93|taken 25|settle 3.3ms|won
+T3M0GRID|B3 高盾光|seed 20261211|room 4|✨/light/holy_sword,⚖/light/holy_sword,☀/light/dawn_bow|strip 2021923749,815623013,3958156741
+T3M0ROOM|B3 高盾光|seed 20261211|room 4 elite|腐殖巨蠕|turns 3|planned 8.43s|shield_plan 0.42s|dmg 183|taken 23|settle 3.8ms|won
+T3M0GRID|B3 高盾光|seed 20261211|room 5|☀/light/dawn_bow,✨/light/holy_sword,MISS/none/|strip 2467783045,315458277,1075525317
+T3M0ROOM|B3 高盾光|seed 20261211|room 5 normal|窃语咒师|turns 2|planned 6.00s|shield_plan 0.42s|dmg 100|taken 7|settle 1.9ms|won
+T3M0GRID|B3 高盾光|seed 20261211|room 6|☀/light/dawn_bow,💰/none/,✨🛡/light/dawn_bow|strip 1986724133,106294117,3381734309
+T3M0ROOM|B3 高盾光|seed 20261211|room 6 elite|锈铁傀儡|turns 6|planned 17.91s|shield_plan 1.26s|dmg 166|taken 111|settle 7.1ms|won
+T3M0GRID|B3 高盾光|seed 20261211|room 8|✨/light/holy_sword,☀/light/dawn_bow,⚖/light/holy_sword|strip 785916555,2707349003,2143660619
+T3M0ROOM|B3 高盾光|seed 20261211|room 8 boss|酸蚀恶鬼|turns 1|planned 3.07s|shield_plan 0.42s|dmg 54|taken 12|settle 0.8ms|lost
+T3M0RUN|B3 高盾光|seed 20261211|LOST|rooms_won 7/25|turns 18|planned_run 52.09s|shield_run 4.62s|settle_run 20.2ms|death 8 酸蚀恶鬼
+T3M0PIN|B3 高盾光|seed 20261212|shop_seed 20280139|special 1:chest:res://resources/charms/glass_edge.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B3 高盾光|seed 20261212|1:normal:暗影诡匠,1:normal:余烬傀儡,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:冰锋群蝠,1:elite:锈铁傀儡,1:camp:营地,1:boss:碎裂石像鬼,2:normal:迷面诡匠,2:normal:暗行游侠,2:chest:宝箱,2:elite:深渊咒师,2:normal:毒雾术士,2:elite:邪颂祭司,2:camp:营地,2:boss:无名虚空,3:normal:裂界游魂,3:normal:湮灭使徒,3:event:事件,3:elite:终末庄家,3:normal:霜语术士,3:elite:湮灭领主,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B3 高盾光|seed 20261212|room 1|✨🛡/light/holy_sword,✨/light/holy_sword,✨🛡/light/holy_sword|strip 4224122725,1057619397,1691731493
+T3M0ROOM|B3 高盾光|seed 20261212|room 1 normal|暗影诡匠|turns 2|planned 6.08s|shield_plan 0.42s|dmg 69|taken 10|settle 5.9ms|won
+T3M0GRID|B3 高盾光|seed 20261212|room 2|💰/none/,☀/light/dawn_bow,✨🛡/light/dawn_bow|strip 2680009893,2545002501,1142859013
+T3M0ROOM|B3 高盾光|seed 20261212|room 2 normal|余烬傀儡|turns 1|planned 2.93s|shield_plan 0.00s|dmg 46|taken 0|settle 0.9ms|won
+T3M0GRID|B3 高盾光|seed 20261212|room 4|❤️/light/skill:recovery,⚖/light/holy_sword,✨🛡/light/holy_sword|strip 1940956037,3289069829,2881507237
+T3M0ROOM|B3 高盾光|seed 20261212|room 4 elite|腐殖巨蠕|turns 2|planned 6.00s|shield_plan 0.42s|dmg 123|taken 10|settle 3.0ms|won
+T3M0GRID|B3 高盾光|seed 20261212|room 5|✨🛡/light/holy_sword,✨🛡/light/holy_sword,⚖/light/holy_sword|strip 2044368837,2770344421,1131757253
+T3M0ROOM|B3 高盾光|seed 20261212|room 5 normal|冰锋群蝠|turns 4|planned 13.45s|shield_plan 1.68s|dmg 74|taken 18|settle 5.1ms|won
+T3M0GRID|B3 高盾光|seed 20261212|room 6|⚖/light/holy_sword,MISS/none/,⚖/light/holy_sword|strip 341575717,1264008005,1814770949
+T3M0ROOM|B3 高盾光|seed 20261212|room 6 elite|锈铁傀儡|turns 4|planned 11.20s|shield_plan 0.84s|dmg 86|taken 136|settle 3.8ms|lost
+T3M0RUN|B3 高盾光|seed 20261212|LOST|rooms_won 5/25|turns 13|planned_run 39.66s|shield_run 3.36s|settle_run 18.7ms|death 6 锈铁傀儡
+T3M0PIN|B3 高盾光|seed 20261213|shop_seed 20280138|special 1:chest:res://resources/weapon_templates/poison_dagger.tres,2:event:blood_pact,3:chest:res://resources/weapon_templates/battle_axe.tres
+T3M0ROOMS|B3 高盾光|seed 20261213|1:normal:裂石像,1:normal:腐化史莱姆,1:chest:宝箱,1:elite:寒铁精英,1:normal:辉光游侠,1:elite:腐殖巨蠕,1:camp:营地,1:boss:冰封铁瓮,2:normal:虚空低语者,2:normal:炎锋群蝠,2:event:事件,2:elite:深渊咒师,2:normal:暗行游侠,2:elite:深渊咏者,2:camp:营地,2:boss:迷宫低语者,3:normal:黑曜壁垒,3:normal:坍缩星核,3:chest:宝箱,3:elite:圣盾守关,3:normal:圣辉游侠,3:elite:终焉守望,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B3 高盾光|seed 20261213|room 1|MISS/none/,✨/light/holy_sword,✨/light/holy_sword|strip 80643589,435083493,3157854885
+T3M0ROOM|B3 高盾光|seed 20261213|room 1 normal|裂石像|turns 3|planned 9.13s|shield_plan 1.26s|dmg 47|taken 13|settle 2.4ms|won
+T3M0GRID|B3 高盾光|seed 20261213|room 2|☀/light/dawn_bow,⚖/light/holy_sword,✨🛡/light/dawn_bow|strip 1988360549,493706565,221766501
+T3M0ROOM|B3 高盾光|seed 20261213|room 2 normal|腐化史莱姆|turns 3|planned 8.49s|shield_plan 1.26s|dmg 114|taken 20|settle 2.4ms|won
+T3M0GRID|B3 高盾光|seed 20261213|room 4|✨/light/holy_sword,✨🛡/light/holy_sword,⚖/light/holy_sword|strip 1280887077,3376943141,159260229
+T3M0ROOM|B3 高盾光|seed 20261213|room 4 elite|寒铁精英|turns 5|planned 15.68s|shield_plan 0.84s|dmg 74|taken 113|settle 5.7ms|won
+T3M0GRID|B3 高盾光|seed 20261213|room 5|✨🛡/light/dawn_bow,☀/light/dawn_bow,⚖/light/holy_sword|strip 1287414021,1461299237,2333564453
+T3M0ROOM|B3 高盾光|seed 20261213|room 5 normal|辉光游侠|turns 1|planned 3.13s|shield_plan 0.42s|dmg 17|taken 24|settle 0.9ms|lost
+T3M0RUN|B3 高盾光|seed 20261213|LOST|rooms_won 4/25|turns 12|planned_run 36.43s|shield_run 3.78s|settle_run 11.3ms|death 5 辉光游侠
+T3M0PIN|B3 高盾光|seed 20261214|shop_seed 20280137|special 1:chest:res://resources/charms/berserker_nail.tres,2:event:blood_pact,3:event:ember_pact
+T3M0ROOMS|B3 高盾光|seed 20261214|1:normal:暗影诡匠,1:normal:毒孢菌,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:辉光游侠,1:elite:锈铁傀儡,1:camp:营地,1:boss:冰封铁瓮,2:normal:暮色蛮兵,2:normal:亵渎书吏,2:event:事件,2:elite:深渊咏者,2:normal:暗影信徒,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:圣辉游侠,3:normal:坍缩星核,3:event:事件,3:elite:湮灭领主,3:normal:裂界游魂,3:elite:终末庄家,3:camp:营地,3:boss:耻辱审判官,3:boss:勇者的阴影
+T3M0GRID|B3 高盾光|seed 20261214|room 1|MISS/none/,✨/light/holy_sword,💰/none/|strip 3592172357,1090847717,3786535109
+T3M0ROOM|B3 高盾光|seed 20261214|room 1 normal|暗影诡匠|turns 2|planned 7.61s|shield_plan 0.42s|dmg 72|taken 9|settle 4.0ms|won
+T3M0GRID|B3 高盾光|seed 20261214|room 2|☀/light/dawn_bow,☀/light/dawn_bow,☀/light/dawn_bow|strip 3462730021,15571237,3762850405
+T3M0ROOM|B3 高盾光|seed 20261214|room 2 normal|毒孢菌|turns 2|planned 8.40s|shield_plan 0.00s|dmg 0|taken 8|settle 4.8ms|won
+T3M0GRID|B3 高盾光|seed 20261214|room 4|✨🛡/light/dawn_bow,✨🛡/light/holy_sword,✨🛡/light/dawn_bow|strip 910716613,323662277,1525592517
+T3M0ROOM|B3 高盾光|seed 20261214|room 4 elite|腐殖巨蠕|turns 2|planned 6.36s|shield_plan 0.42s|dmg 123|taken 9|settle 3.9ms|won
+T3M0GRID|B3 高盾光|seed 20261214|room 5|✨/light/holy_sword,MISS/none/,✨🛡/light/dawn_bow|strip 1509558955,66270059,3965836203
+T3M0ROOM|B3 高盾光|seed 20261214|room 5 normal|辉光游侠|turns 3|planned 8.57s|shield_plan 0.42s|dmg 103|taken 21|settle 2.7ms|won
+T3M0GRID|B3 高盾光|seed 20261214|room 6|✨/light/holy_sword,💰/none/,☀/light/dawn_bow|strip 15763723,2970614731,320934059
+T3M0ROOM|B3 高盾光|seed 20261214|room 6 elite|锈铁傀儡|turns 5|planned 13.72s|shield_plan 0.00s|dmg 248|taken 81|settle 5.9ms|won
+T3M0GRID|B3 高盾光|seed 20261214|room 8|☀/light/dawn_bow,✨🛡/light/holy_sword,MISS/none/|strip 4005773361,963143985,2114414417
+T3M0ROOM|B3 高盾光|seed 20261214|room 8 boss|冰封铁瓮|turns 2|planned 4.52s|shield_plan 0.00s|dmg 64|taken 55|settle 1.4ms|lost
+T3M0RUN|B3 高盾光|seed 20261214|LOST|rooms_won 7/25|turns 16|planned_run 49.18s|shield_run 1.26s|settle_run 22.8ms|death 8 冰封铁瓮
+T3M0PIN|B3 高盾光|seed 20261215|shop_seed 20280136|special 1:event:blood_pact,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B3 高盾光|seed 20261215|1:normal:腐化史莱姆,1:normal:窃语咒师,1:event:事件,1:elite:毒疫术士,1:normal:辉光游侠,1:elite:寒铁精英,1:camp:营地,1:boss:碎裂石像鬼,2:normal:暗影信徒,2:normal:虚空低语者,2:event:事件,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:呓语教徒,3:normal:裂界游魂,3:normal:熔壳壁垒,3:event:事件,3:elite:湮灭领主,3:normal:黑曜壁垒,3:elite:圣盾守关,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B3 高盾光|seed 20261215|room 1|⚖/light/holy_sword,☀/light/dawn_bow,☀/light/dawn_bow|strip 884660229,1040799333,1312245189
+T3M0ROOM|B3 高盾光|seed 20261215|room 1 normal|腐化史莱姆|turns 2|planned 5.78s|shield_plan 0.42s|dmg 42|taken 11|settle 1.5ms|won
+T3M0GRID|B3 高盾光|seed 20261215|room 2|☀/light/dawn_bow,✨🛡/light/dawn_bow,✨🛡/light/holy_sword|strip 231754565,974090181,2868498885
+T3M0ROOM|B3 高盾光|seed 20261215|room 2 normal|窃语咒师|turns 4|planned 12.27s|shield_plan 0.42s|dmg 28|taken 23|settle 4.5ms|won
+T3M0GRID|B3 高盾光|seed 20261215|room 4|☀/light/dawn_bow,💰/none/,✨🛡/light/dawn_bow|strip 167920805,3007762373,1592336165
+T3M0ROOM|B3 高盾光|seed 20261215|room 4 elite|毒疫术士|turns 3|planned 10.54s|shield_plan 0.84s|dmg 87|taken 47|settle 4.5ms|won
+T3M0GRID|B3 高盾光|seed 20261215|room 5|✨/light/holy_sword,☀/light/dawn_bow,✦/light/skill:magic_bolt|strip 3206572261,3596394469,653488453
+T3M0ROOM|B3 高盾光|seed 20261215|room 5 normal|辉光游侠|turns 5|planned 13.49s|shield_plan 1.68s|dmg 124|taken 54|settle 4.4ms|won
+T3M0GRID|B3 高盾光|seed 20261215|room 6|✨/light/holy_sword,❤️/light/skill:recovery,❤️/light/skill:recovery|strip 159185189,3014425733,4141769125
+T3M0ROOM|B3 高盾光|seed 20261215|room 6 elite|寒铁精英|turns 2|planned 5.42s|shield_plan 0.84s|dmg 46|taken 59|settle 1.6ms|lost
+T3M0RUN|B3 高盾光|seed 20261215|LOST|rooms_won 5/25|turns 16|planned_run 47.50s|shield_run 4.20s|settle_run 16.6ms|death 6 寒铁精英
+T3M0PIN|B3 高盾光|seed 20261216|shop_seed 20280183|special 1:chest:res://resources/consumables/reroll_scroll.tres,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B3 高盾光|seed 20261216|1:normal:裂石像,1:normal:冰锋群蝠,1:chest:宝箱,1:elite:寒铁精英,1:normal:腐化史莱姆,1:elite:腐殖巨蠕,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:event:事件,2:elite:深渊咏者,2:normal:迷面诡匠,2:elite:炎爆群王,2:camp:营地,2:boss:天平审判官,3:normal:熔壳壁垒,3:normal:深渊蛮兵,3:event:事件,3:elite:终焉守望,3:normal:霜语术士,3:elite:终末庄家,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B3 高盾光|seed 20261216|room 1|✨/light/holy_sword,☀/light/dawn_bow,✨/light/holy_sword|strip 1643345093,516834693,1752460101
+T3M0ROOM|B3 高盾光|seed 20261216|room 1 normal|裂石像|turns 3|planned 11.03s|shield_plan 0.42s|dmg 76|taken 28|settle 3.7ms|won
+T3M0GRID|B3 高盾光|seed 20261216|room 2|✨🛡/light/dawn_bow,💰/none/,✨🛡/light/holy_sword|strip 1543979045,3240967077,3364522405
+T3M0ROOM|B3 高盾光|seed 20261216|room 2 normal|冰锋群蝠|turns 2|planned 4.22s|shield_plan 0.42s|dmg 46|taken 4|settle 1.6ms|won
+T3M0GRID|B3 高盾光|seed 20261216|room 4|⚖/light/holy_sword,☀/light/dawn_bow,💰/none/|strip 2032286821,2920082117,1432919717
+T3M0ROOM|B3 高盾光|seed 20261216|room 4 elite|寒铁精英|turns 5|planned 16.67s|shield_plan 0.84s|dmg 158|taken 93|settle 8.1ms|won
+T3M0GRID|B3 高盾光|seed 20261216|room 5|✨/light/holy_sword,MISS/none/,✨🛡/light/dawn_bow|strip 3753626987,3029299083,3052849099
+T3M0ROOM|B3 高盾光|seed 20261216|room 5 normal|腐化史莱姆|turns 3|planned 10.68s|shield_plan 0.84s|dmg 135|taken 36|settle 7.6ms|won
+T3M0GRID|B3 高盾光|seed 20261216|room 6|✨🛡/light/holy_sword,☀/light/dawn_bow,✨/light/holy_sword|strip 3149113771,1654667915,2905928459
+T3M0ROOM|B3 高盾光|seed 20261216|room 6 elite|腐殖巨蠕|turns 1|planned 2.71s|shield_plan 0.42s|dmg 54|taken 24|settle 0.7ms|lost
+T3M0RUN|B3 高盾光|seed 20261216|LOST|rooms_won 5/25|turns 14|planned_run 45.31s|shield_run 2.94s|settle_run 21.7ms|death 6 腐殖巨蠕
+T3M0PIN|B4 高盾暗|seed 20261211|shop_seed 20280140|special 1:chest:res://resources/consumables/acid_solvent.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B4 高盾暗|seed 20261211|1:normal:腐化史莱姆,1:normal:辉光游侠,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:窃语咒师,1:elite:锈铁傀儡,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:chest:宝箱,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:辉铁蛮兵,3:normal:毒针群蝠,3:event:事件,3:elite:终焉守望,3:normal:圣辉游侠,3:elite:圣盾守关,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B4 高盾暗|seed 20261211|room 1|◈/dark/shadow_dagger,💰/none/,MISS/none/|strip 2005096169,4057416297,1960934377
+T3M0ROOM|B4 高盾暗|seed 20261211|room 1 normal|腐化史莱姆|turns 6|planned 15.72s|shield_plan 1.26s|dmg 85|taken 44|settle 4.3ms|won
+T3M0GRID|B4 高盾暗|seed 20261211|room 2|💰/none/,◈/dark/shadow_dagger,◈/dark/night_scythe|strip 3604619433,3362347209,3801959529
+T3M0ROOM|B4 高盾暗|seed 20261211|room 2 normal|辉光游侠|turns 2|planned 6.78s|shield_plan 0.42s|dmg 52|taken 9|settle 3.0ms|won
+T3M0GRID|B4 高盾暗|seed 20261211|room 4|MISS/none/,◈/dark/shadow_dagger,MISS/none/|strip 3008133097,2419838953,1929164713
+T3M0ROOM|B4 高盾暗|seed 20261211|room 4 elite|腐殖巨蠕|turns 5|planned 15.76s|shield_plan 0.84s|dmg 125|taken 87|settle 6.6ms|won
+T3M0GRID|B4 高盾暗|seed 20261211|room 5|◈/dark/shadow_dagger,🌑🛡/dark/shadow_dagger,❤️/light/skill:recovery|strip 1885176809,225771625,3180117321
+T3M0ROOM|B4 高盾暗|seed 20261211|room 5 normal|窃语咒师|turns 3|planned 7.65s|shield_plan 0.84s|dmg 24|taken 21|settle 2.1ms|lost
+T3M0RUN|B4 高盾暗|seed 20261211|LOST|rooms_won 4/25|turns 16|planned_run 45.91s|shield_run 3.36s|settle_run 16.1ms|death 5 窃语咒师
+T3M0PIN|B4 高盾暗|seed 20261212|shop_seed 20280139|special 1:chest:res://resources/charms/glass_edge.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B4 高盾暗|seed 20261212|1:normal:暗影诡匠,1:normal:余烬傀儡,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:冰锋群蝠,1:elite:锈铁傀儡,1:camp:营地,1:boss:碎裂石像鬼,2:normal:迷面诡匠,2:normal:暗行游侠,2:chest:宝箱,2:elite:深渊咒师,2:normal:毒雾术士,2:elite:邪颂祭司,2:camp:营地,2:boss:无名虚空,3:normal:裂界游魂,3:normal:湮灭使徒,3:event:事件,3:elite:终末庄家,3:normal:霜语术士,3:elite:湮灭领主,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B4 高盾暗|seed 20261212|room 1|🌑🛡/dark/shadow_dagger,MISS/none/,🌑🛡/dark/shadow_dagger|strip 966235753,3303212393,391964393
+T3M0ROOM|B4 高盾暗|seed 20261212|room 1 normal|暗影诡匠|turns 6|planned 18.75s|shield_plan 2.10s|dmg 71|taken 43|settle 5.9ms|won
+T3M0GRID|B4 高盾暗|seed 20261212|room 2|🌑🛡/dark/night_scythe,◈/dark/night_scythe,🌑🛡/dark/night_scythe|strip 1138652265,2053523561,152206057
+T3M0ROOM|B4 高盾暗|seed 20261212|room 2 normal|余烬傀儡|turns 3|planned 7.23s|shield_plan 0.00s|dmg 90|taken 16|settle 3.3ms|won
+T3M0GRID|B4 高盾暗|seed 20261212|room 4|🌑🛡/dark/night_scythe,💰/none/,💰/none/|strip 2062151433,3684212489,3833742025
+T3M0ROOM|B4 高盾暗|seed 20261212|room 4 elite|腐殖巨蠕|turns 4|planned 12.19s|shield_plan 0.42s|dmg 140|taken 35|settle 5.3ms|won
+T3M0GRID|B4 高盾暗|seed 20261212|room 5|◈/dark/night_scythe,◈/dark/shadow_dagger,◈/dark/night_scythe|strip 727926057,3637636585,80478505
+T3M0ROOM|B4 高盾暗|seed 20261212|room 5 normal|冰锋群蝠|turns 3|planned 8.41s|shield_plan 1.26s|dmg 60|taken 11|settle 2.3ms|won
+T3M0GRID|B4 高盾暗|seed 20261212|room 6|🌑🛡/dark/night_scythe,MISS/none/,💰/none/|strip 1246543689,2619022057,2624941033
+T3M0ROOM|B4 高盾暗|seed 20261212|room 6 elite|锈铁傀儡|turns 5|planned 15.98s|shield_plan 1.26s|dmg 132|taken 73|settle 6.8ms|lost
+T3M0RUN|B4 高盾暗|seed 20261212|LOST|rooms_won 5/25|turns 21|planned_run 62.56s|shield_run 5.04s|settle_run 23.6ms|death 6 锈铁傀儡
+T3M0PIN|B4 高盾暗|seed 20261213|shop_seed 20280138|special 1:chest:res://resources/weapon_templates/miasma_staff.tres,2:event:blood_pact,3:chest:res://resources/weapon_templates/battle_axe.tres
+T3M0ROOMS|B4 高盾暗|seed 20261213|1:normal:裂石像,1:normal:腐化史莱姆,1:chest:宝箱,1:elite:寒铁精英,1:normal:辉光游侠,1:elite:腐殖巨蠕,1:camp:营地,1:boss:冰封铁瓮,2:normal:虚空低语者,2:normal:炎锋群蝠,2:event:事件,2:elite:深渊咒师,2:normal:暗行游侠,2:elite:深渊咏者,2:camp:营地,2:boss:迷宫低语者,3:normal:黑曜壁垒,3:normal:坍缩星核,3:chest:宝箱,3:elite:圣盾守关,3:normal:圣辉游侠,3:elite:终焉守望,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B4 高盾暗|seed 20261213|room 1|◈/dark/shadow_dagger,🌑🛡/dark/shadow_dagger,◈/dark/night_scythe|strip 4212132457,223621065,1687033065
+T3M0ROOM|B4 高盾暗|seed 20261213|room 1 normal|裂石像|turns 4|planned 11.79s|shield_plan 0.42s|dmg 149|taken 19|settle 5.3ms|won
+T3M0GRID|B4 高盾暗|seed 20261213|room 2|🌑🛡/dark/night_scythe,🌑🛡/dark/night_scythe,◈/dark/shadow_dagger|strip 2350648169,2631607625,2932433321
+T3M0ROOM|B4 高盾暗|seed 20261213|room 2 normal|腐化史莱姆|turns 6|planned 16.08s|shield_plan 1.26s|dmg 106|taken 76|settle 4.6ms|won
+T3M0GRID|B4 高盾暗|seed 20261213|room 4|◈/dark/night_scythe,🌑🛡/dark/night_scythe,◈/dark/night_scythe|strip 2947236713,1988574153,739717001
+T3M0ROOM|B4 高盾暗|seed 20261213|room 4 elite|寒铁精英|turns 2|planned 5.64s|shield_plan 0.42s|dmg 67|taken 57|settle 1.7ms|lost
+T3M0RUN|B4 高盾暗|seed 20261213|LOST|rooms_won 3/25|turns 12|planned_run 33.51s|shield_run 2.10s|settle_run 11.6ms|death 4 寒铁精英
+T3M0PIN|B4 高盾暗|seed 20261214|shop_seed 20280137|special 1:chest:res://resources/charms/berserker_nail.tres,2:event:blood_pact,3:event:ember_pact
+T3M0ROOMS|B4 高盾暗|seed 20261214|1:normal:暗影诡匠,1:normal:毒孢菌,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:辉光游侠,1:elite:锈铁傀儡,1:camp:营地,1:boss:冰封铁瓮,2:normal:暮色蛮兵,2:normal:亵渎书吏,2:event:事件,2:elite:深渊咏者,2:normal:暗影信徒,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:圣辉游侠,3:normal:坍缩星核,3:event:事件,3:elite:湮灭领主,3:normal:裂界游魂,3:elite:终末庄家,3:camp:营地,3:boss:耻辱审判官,3:boss:勇者的阴影
+T3M0GRID|B4 高盾暗|seed 20261214|room 1|MISS/none/,◈/dark/shadow_dagger,💰/none/|strip 4200925065,1504334697,3813283049
+T3M0ROOM|B4 高盾暗|seed 20261214|room 1 normal|暗影诡匠|turns 5|planned 15.74s|shield_plan 1.26s|dmg 111|taken 35|settle 4.9ms|won
+T3M0GRID|B4 高盾暗|seed 20261214|room 2|◈/dark/night_scythe,🌑🛡/dark/shadow_dagger,◈/dark/night_scythe|strip 4063036329,474165577,2656689193
+T3M0ROOM|B4 高盾暗|seed 20261214|room 2 normal|毒孢菌|turns 10|planned 33.43s|shield_plan 3.78s|dmg 71|taken 57|settle 13.7ms|won
+T3M0GRID|B4 高盾暗|seed 20261214|room 4|◈/dark/night_scythe,◈/dark/shadow_dagger,🌑🛡/dark/night_scythe|strip 354663913,2123224969,4168729417
+T3M0ROOM|B4 高盾暗|seed 20261214|room 4 elite|腐殖巨蠕|turns 7|planned 19.69s|shield_plan 2.10s|dmg 89|taken 114|settle 5.0ms|lost
+T3M0RUN|B4 高盾暗|seed 20261214|LOST|rooms_won 3/25|turns 22|planned_run 68.86s|shield_run 7.14s|settle_run 23.5ms|death 4 腐殖巨蠕
+T3M0PIN|B4 高盾暗|seed 20261215|shop_seed 20280136|special 1:event:blood_pact,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B4 高盾暗|seed 20261215|1:normal:腐化史莱姆,1:normal:窃语咒师,1:event:事件,1:elite:毒疫术士,1:normal:辉光游侠,1:elite:寒铁精英,1:camp:营地,1:boss:碎裂石像鬼,2:normal:暗影信徒,2:normal:虚空低语者,2:event:事件,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:呓语教徒,3:normal:裂界游魂,3:normal:熔壳壁垒,3:event:事件,3:elite:湮灭领主,3:normal:黑曜壁垒,3:elite:圣盾守关,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B4 高盾暗|seed 20261215|room 1|◈/dark/night_scythe,◈/dark/night_scythe,💰/none/|strip 1910508297,3741651977,748904905
+T3M0ROOM|B4 高盾暗|seed 20261215|room 1 normal|腐化史莱姆|turns 5|planned 13.71s|shield_plan 1.68s|dmg 71|taken 45|settle 6.5ms|won
+T3M0GRID|B4 高盾暗|seed 20261215|room 2|◈/dark/shadow_dagger,🌑🛡/dark/night_scythe,🌑🛡/dark/shadow_dagger|strip 31383401,3210626537,2954450473
+T3M0ROOM|B4 高盾暗|seed 20261215|room 2 normal|窃语咒师|turns 3|planned 9.62s|shield_plan 0.84s|dmg 111|taken 12|settle 4.3ms|won
+T3M0GRID|B4 高盾暗|seed 20261215|room 4|🌑🛡/dark/shadow_dagger,◈/dark/night_scythe,❤️/light/skill:recovery|strip 2616482313,2855768521,1142333033
+T3M0ROOM|B4 高盾暗|seed 20261215|room 4 elite|毒疫术士|turns 5|planned 16.48s|shield_plan 1.26s|dmg 122|taken 79|settle 6.5ms|won
+T3M0GRID|B4 高盾暗|seed 20261215|room 5|MISS/none/,◈/dark/night_scythe,◈/dark/night_scythe|strip 4155531817,1894913065,1683770089
+T3M0ROOM|B4 高盾暗|seed 20261215|room 5 normal|辉光游侠|turns 3|planned 8.91s|shield_plan 1.26s|dmg 70|taken 41|settle 2.5ms|lost
+T3M0RUN|B4 高盾暗|seed 20261215|LOST|rooms_won 4/25|turns 16|planned_run 48.72s|shield_run 5.04s|settle_run 19.8ms|death 5 辉光游侠
+T3M0PIN|B4 高盾暗|seed 20261216|shop_seed 20280183|special 1:chest:res://resources/consumables/reroll_scroll.tres,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B4 高盾暗|seed 20261216|1:normal:裂石像,1:normal:冰锋群蝠,1:chest:宝箱,1:elite:寒铁精英,1:normal:腐化史莱姆,1:elite:腐殖巨蠕,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:event:事件,2:elite:深渊咏者,2:normal:迷面诡匠,2:elite:炎爆群王,2:camp:营地,2:boss:天平审判官,3:normal:熔壳壁垒,3:normal:深渊蛮兵,3:event:事件,3:elite:终焉守望,3:normal:霜语术士,3:elite:终末庄家,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B4 高盾暗|seed 20261216|room 1|🌑🛡/dark/night_scythe,◈/dark/night_scythe,◈/dark/night_scythe|strip 1651684521,698981001,4102438889
+T3M0ROOM|B4 高盾暗|seed 20261216|room 1 normal|裂石像|turns 4|planned 10.42s|shield_plan 1.26s|dmg 128|taken 16|settle 4.2ms|won
+T3M0GRID|B4 高盾暗|seed 20261216|room 2|❤️/light/skill:recovery,🌑🛡/dark/shadow_dagger,🌑🛡/dark/night_scythe|strip 1554811593,159043689,653043817
+T3M0ROOM|B4 高盾暗|seed 20261216|room 2 normal|冰锋群蝠|turns 3|planned 9.42s|shield_plan 0.00s|dmg 48|taken 12|settle 2.9ms|won
+T3M0GRID|B4 高盾暗|seed 20261216|room 4|◈/dark/shadow_dagger,🌑🛡/dark/night_scythe,◈/dark/night_scythe|strip 28137385,1387459017,1809657161
+T3M0ROOM|B4 高盾暗|seed 20261216|room 4 elite|寒铁精英|turns 7|planned 21.82s|shield_plan 2.94s|dmg 63|taken 159|settle 7.5ms|lost
+T3M0RUN|B4 高盾暗|seed 20261216|LOST|rooms_won 3/25|turns 14|planned_run 41.66s|shield_run 4.20s|settle_run 14.6ms|death 4 寒铁精英
+T3M0PIN|B5 无盾|seed 20261211|shop_seed 20280140|special 1:chest:res://resources/consumables/acid_solvent.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B5 无盾|seed 20261211|1:normal:腐化史莱姆,1:normal:辉光游侠,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:窃语咒师,1:elite:锈铁傀儡,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:chest:宝箱,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:辉铁蛮兵,3:normal:毒针群蝠,3:event:事件,3:elite:终焉守望,3:normal:圣辉游侠,3:elite:圣盾守关,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B5 无盾|seed 20261211|room 1|⚔️/none/iron_sword,💰/none/,🪓/none/battle_axe|strip 1592615825,1351216241,1086913457
+T3M0ROOM|B5 无盾|seed 20261211|room 1 normal|腐化史莱姆|turns 2|planned 5.58s|shield_plan 0.00s|dmg 122|taken 11|settle 1.8ms|won
+T3M0GRID|B5 无盾|seed 20261211|room 2|❤️/light/skill:recovery,⚔️/none/iron_sword,⚔️/none/iron_sword|strip 1421496593,577792529,4019864689
+T3M0ROOM|B5 无盾|seed 20261211|room 2 normal|辉光游侠|turns 4|planned 13.13s|shield_plan 0.00s|dmg 138|taken 44|settle 5.2ms|won
+T3M0GRID|B5 无盾|seed 20261211|room 4|🪓/none/battle_axe,💰/none/,🪓/none/battle_axe|strip 2215098929,2108348241,1270443953
+T3M0ROOM|B5 无盾|seed 20261211|room 4 elite|腐殖巨蠕|turns 5|planned 13.79s|shield_plan 0.00s|dmg 199|taken 63|settle 3.7ms|won
+T3M0GRID|B5 无盾|seed 20261211|room 5|🪓/none/battle_axe,🪓/none/battle_axe,🪓/none/battle_axe|strip 2163551057,658400721,2373194961
+T3M0ROOM|B5 无盾|seed 20261211|room 5 normal|窃语咒师|turns 3|planned 7.87s|shield_plan 0.00s|dmg 227|taken 18|settle 2.7ms|won
+T3M0GRID|B5 无盾|seed 20261211|room 6|💰/none/,✦/light/skill:magic_bolt,🪓/none/battle_axe|strip 4255095153,1258472081,3576070865
+T3M0ROOM|B5 无盾|seed 20261211|room 6 elite|锈铁傀儡|turns 1|planned 2.65s|shield_plan 0.00s|dmg 92|taken 34|settle 0.8ms|lost
+T3M0RUN|B5 无盾|seed 20261211|LOST|rooms_won 5/25|turns 15|planned_run 43.02s|shield_run 0.00s|settle_run 14.2ms|death 6 锈铁傀儡
+T3M0PIN|B5 无盾|seed 20261212|shop_seed 20280139|special 1:chest:res://resources/charms/glass_edge.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B5 无盾|seed 20261212|1:normal:暗影诡匠,1:normal:余烬傀儡,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:冰锋群蝠,1:elite:锈铁傀儡,1:camp:营地,1:boss:碎裂石像鬼,2:normal:迷面诡匠,2:normal:暗行游侠,2:chest:宝箱,2:elite:深渊咒师,2:normal:毒雾术士,2:elite:邪颂祭司,2:camp:营地,2:boss:无名虚空,3:normal:裂界游魂,3:normal:湮灭使徒,3:event:事件,3:elite:终末庄家,3:normal:霜语术士,3:elite:湮灭领主,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B5 无盾|seed 20261212|room 1|💰/none/,🪓/none/battle_axe,⚔️/none/iron_sword|strip 1605733329,1978577969,3248025393
+T3M0ROOM|B5 无盾|seed 20261212|room 1 normal|暗影诡匠|turns 1|planned 2.93s|shield_plan 0.00s|dmg 165|taken 0|settle 2.2ms|won
+T3M0GRID|B5 无盾|seed 20261212|room 2|🪓/none/battle_axe,⚔️/none/iron_sword,✦/light/skill:magic_bolt|strip 2006472369,1851727121,3277278737
+T3M0ROOM|B5 无盾|seed 20261212|room 2 normal|余烬傀儡|turns 2|planned 5.58s|shield_plan 0.00s|dmg 108|taken 8|settle 1.7ms|won
+T3M0GRID|B5 无盾|seed 20261212|room 4|💰/none/,🪓/none/battle_axe,⚔️/none/iron_sword|strip 3412683025,3549703953,1839743089
+T3M0ROOM|B5 无盾|seed 20261212|room 4 elite|腐殖巨蠕|turns 3|planned 8.29s|shield_plan 0.00s|dmg 190|taken 23|settle 2.5ms|won
+T3M0GRID|B5 无盾|seed 20261212|room 5|❤️/light/skill:recovery,💰/none/,⚔️/none/iron_sword|strip 1327040815,4074505071,3544544175
+T3M0ROOM|B5 无盾|seed 20261212|room 5 normal|冰锋群蝠|turns 2|planned 7.13s|shield_plan 0.00s|dmg 80|taken 7|settle 2.2ms|won
+T3M0GRID|B5 无盾|seed 20261212|room 6|MISS/none/,💰/none/,⚔️/none/iron_sword|strip 1299269935,1354183215,875284559
+T3M0ROOM|B5 无盾|seed 20261212|room 6 elite|锈铁傀儡|turns 5|planned 14.42s|shield_plan 0.00s|dmg 236|taken 81|settle 9.8ms|won
+T3M0GRID|B5 无盾|seed 20261212|room 8|⚔️/none/iron_sword,⚔️/none/iron_sword,⚔️/none/iron_sword|strip 4077058495,2648359359,1108470815
+T3M0ROOM|B5 无盾|seed 20261212|room 8 boss|碎裂石像鬼|turns 2|planned 5.86s|shield_plan 0.00s|dmg 221|taken 87|settle 6.2ms|lost
+T3M0RUN|B5 无盾|seed 20261212|LOST|rooms_won 7/25|turns 15|planned_run 44.21s|shield_run 0.00s|settle_run 24.6ms|death 8 碎裂石像鬼
+T3M0PIN|B5 无盾|seed 20261213|shop_seed 20280138|special 1:chest:res://resources/weapon_templates/poison_dagger.tres,2:event:blood_pact,3:chest:res://resources/weapon_templates/dawn_bow.tres
+T3M0ROOMS|B5 无盾|seed 20261213|1:normal:裂石像,1:normal:腐化史莱姆,1:chest:宝箱,1:elite:寒铁精英,1:normal:辉光游侠,1:elite:腐殖巨蠕,1:camp:营地,1:boss:冰封铁瓮,2:normal:虚空低语者,2:normal:炎锋群蝠,2:event:事件,2:elite:深渊咒师,2:normal:暗行游侠,2:elite:深渊咏者,2:camp:营地,2:boss:迷宫低语者,3:normal:黑曜壁垒,3:normal:坍缩星核,3:chest:宝箱,3:elite:圣盾守关,3:normal:圣辉游侠,3:elite:终焉守望,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B5 无盾|seed 20261213|room 1|🪓/none/battle_axe,💰/none/,⚔️/none/iron_sword|strip 2172296561,3678617713,2577541617
+T3M0ROOM|B5 无盾|seed 20261213|room 1 normal|裂石像|turns 2|planned 5.30s|shield_plan 0.00s|dmg 127|taken 8|settle 1.7ms|won
+T3M0GRID|B5 无盾|seed 20261213|room 2|🪓/none/battle_axe,🪓/none/battle_axe,🪓/none/battle_axe|strip 2686306225,2210483953,361327601
+T3M0ROOM|B5 无盾|seed 20261213|room 2 normal|腐化史莱姆|turns 2|planned 5.64s|shield_plan 0.00s|dmg 132|taken 12|settle 2.2ms|won
+T3M0GRID|B5 无盾|seed 20261213|room 4|MISS/none/,🪓/none/battle_axe,💰/none/|strip 3546883825,4119986097,1020606993
+T3M0ROOM|B5 无盾|seed 20261213|room 4 elite|寒铁精英|turns 5|planned 14.78s|shield_plan 0.00s|dmg 187|taken 156|settle 7.7ms|lost
+T3M0RUN|B5 无盾|seed 20261213|LOST|rooms_won 3/25|turns 9|planned_run 25.72s|shield_run 0.00s|settle_run 11.6ms|death 4 寒铁精英
+T3M0PIN|B5 无盾|seed 20261214|shop_seed 20280137|special 1:chest:res://resources/charms/berserker_nail.tres,2:event:blood_pact,3:event:ember_pact
+T3M0ROOMS|B5 无盾|seed 20261214|1:normal:暗影诡匠,1:normal:毒孢菌,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:辉光游侠,1:elite:锈铁傀儡,1:camp:营地,1:boss:冰封铁瓮,2:normal:暮色蛮兵,2:normal:亵渎书吏,2:event:事件,2:elite:深渊咏者,2:normal:暗影信徒,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:圣辉游侠,3:normal:坍缩星核,3:event:事件,3:elite:湮灭领主,3:normal:裂界游魂,3:elite:终末庄家,3:camp:营地,3:boss:耻辱审判官,3:boss:勇者的阴影
+T3M0GRID|B5 无盾|seed 20261214|room 1|⚔️/none/iron_sword,⚔️/none/iron_sword,⚔️/none/iron_sword|strip 358832049,2404715793,3299151313
+T3M0ROOM|B5 无盾|seed 20261214|room 1 normal|暗影诡匠|turns 2|planned 6.97s|shield_plan 0.00s|dmg 89|taken 10|settle 1.7ms|won
+T3M0GRID|B5 无盾|seed 20261214|room 2|🪓/none/battle_axe,❤️/light/skill:recovery,⚔️/none/iron_sword|strip 3335733329,506834737,3730705041
+T3M0ROOM|B5 无盾|seed 20261214|room 2 normal|毒孢菌|turns 3|planned 9.84s|shield_plan 0.00s|dmg 133|taken 16|settle 6.8ms|won
+T3M0GRID|B5 无盾|seed 20261214|room 4|❤️/light/skill:recovery,⚔️/none/iron_sword,⚔️/none/iron_sword|strip 2200391985,667567089,3924605393
+T3M0ROOM|B5 无盾|seed 20261214|room 4 elite|腐殖巨蠕|turns 4|planned 12.83s|shield_plan 0.00s|dmg 176|taken 50|settle 7.4ms|won
+T3M0GRID|B5 无盾|seed 20261214|room 5|💰/none/,💰/none/,MISS/none/|strip 3566409265,3930016081,2038091825
+T3M0ROOM|B5 无盾|seed 20261214|room 5 normal|辉光游侠|turns 1|planned 2.93s|shield_plan 0.00s|dmg 139|taken 0|settle 1.1ms|won
+T3M0GRID|B5 无盾|seed 20261214|room 6|⚔️/none/iron_sword,⚔️/none/iron_sword,🪓/none/battle_axe|strip 3093748561,2606027409,2545858609
+T3M0ROOM|B5 无盾|seed 20261214|room 6 elite|锈铁傀儡|turns 6|planned 16.56s|shield_plan 0.00s|dmg 279|taken 78|settle 5.5ms|won
+T3M0GRID|B5 无盾|seed 20261214|room 8|💰/none/,💰/none/,💰/none/|strip 1457883919,2188202351,1318332495
+T3M0ROOM|B5 无盾|seed 20261214|room 8 boss|冰封铁瓮|turns 1|planned 2.65s|shield_plan 0.00s|dmg 35|taken 38|settle 1.0ms|lost
+T3M0RUN|B5 无盾|seed 20261214|LOST|rooms_won 7/25|turns 17|planned_run 51.78s|shield_run 0.00s|settle_run 23.5ms|death 8 冰封铁瓮
+T3M0PIN|B5 无盾|seed 20261215|shop_seed 20280136|special 1:event:blood_pact,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B5 无盾|seed 20261215|1:normal:腐化史莱姆,1:normal:窃语咒师,1:event:事件,1:elite:毒疫术士,1:normal:辉光游侠,1:elite:寒铁精英,1:camp:营地,1:boss:碎裂石像鬼,2:normal:暗影信徒,2:normal:虚空低语者,2:event:事件,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:呓语教徒,3:normal:裂界游魂,3:normal:熔壳壁垒,3:event:事件,3:elite:湮灭领主,3:normal:黑曜壁垒,3:elite:圣盾守关,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B5 无盾|seed 20261215|room 1|⚔️/none/iron_sword,⚔️/none/iron_sword,🪓/none/battle_axe|strip 414279313,795022801,1870845233
+T3M0ROOM|B5 无盾|seed 20261215|room 1 normal|腐化史莱姆|turns 1|planned 2.93s|shield_plan 0.00s|dmg 165|taken 0|settle 2.6ms|won
+T3M0GRID|B5 无盾|seed 20261215|room 2|🪓/none/battle_axe,⚔️/none/iron_sword,💰/none/|strip 3299693521,765509937,1447830193
+T3M0ROOM|B5 无盾|seed 20261215|room 2 normal|窃语咒师|turns 3|planned 8.23s|shield_plan 0.00s|dmg 147|taken 16|settle 3.0ms|won
+T3M0GRID|B5 无盾|seed 20261215|room 4|💰/none/,🪓/none/battle_axe,⚔️/none/iron_sword|strip 2527595953,3467238033,1124274065
+T3M0ROOM|B5 无盾|seed 20261215|room 4 elite|毒疫术士|turns 3|planned 9.78s|shield_plan 0.00s|dmg 238|taken 31|settle 4.7ms|won
+T3M0GRID|B5 无盾|seed 20261215|room 5|💰/none/,⚔️/none/iron_sword,MISS/none/|strip 1151755855,556660079,2857212623
+T3M0ROOM|B5 无盾|seed 20261215|room 5 normal|辉光游侠|turns 4|planned 11.64s|shield_plan 0.00s|dmg 177|taken 48|settle 3.6ms|won
+T3M0GRID|B5 无盾|seed 20261215|room 6|💰/none/,⚔️/none/iron_sword,🪓/none/battle_axe|strip 2631040399,413157551,1979487759
+T3M0ROOM|B5 无盾|seed 20261215|room 6 elite|寒铁精英|turns 2|planned 5.36s|shield_plan 0.00s|dmg 58|taken 61|settle 1.5ms|lost
+T3M0RUN|B5 无盾|seed 20261215|LOST|rooms_won 5/25|turns 13|planned_run 37.94s|shield_run 0.00s|settle_run 15.4ms|death 6 寒铁精英
+T3M0PIN|B5 无盾|seed 20261216|shop_seed 20280183|special 1:chest:res://resources/consumables/reroll_scroll.tres,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B5 无盾|seed 20261216|1:normal:裂石像,1:normal:冰锋群蝠,1:chest:宝箱,1:elite:寒铁精英,1:normal:腐化史莱姆,1:elite:腐殖巨蠕,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:event:事件,2:elite:深渊咏者,2:normal:迷面诡匠,2:elite:炎爆群王,2:camp:营地,2:boss:天平审判官,3:normal:熔壳壁垒,3:normal:深渊蛮兵,3:event:事件,3:elite:终焉守望,3:normal:霜语术士,3:elite:终末庄家,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B5 无盾|seed 20261216|room 1|MISS/none/,🪓/none/battle_axe,🪓/none/battle_axe|strip 2116683153,27711249,2842887825
+T3M0ROOM|B5 无盾|seed 20261216|room 1 normal|裂石像|turns 3|planned 9.90s|shield_plan 0.00s|dmg 138|taken 16|settle 3.5ms|won
+T3M0GRID|B5 无盾|seed 20261216|room 2|🪓/none/battle_axe,🪓/none/battle_axe,⚔️/none/iron_sword|strip 2960319601,3595840977,1436794641
+T3M0ROOM|B5 无盾|seed 20261216|room 2 normal|冰锋群蝠|turns 2|planned 4.58s|shield_plan 0.00s|dmg 126|taken 6|settle 1.8ms|won
+T3M0GRID|B5 无盾|seed 20261216|room 4|⚔️/none/iron_sword,🪓/none/battle_axe,🪓/none/battle_axe|strip 3661098737,4065618289,1532596465
+T3M0ROOM|B5 无盾|seed 20261216|room 4 elite|寒铁精英|turns 5|planned 13.01s|shield_plan 0.00s|dmg 210|taken 156|settle 3.8ms|lost
+T3M0RUN|B5 无盾|seed 20261216|LOST|rooms_won 3/25|turns 10|planned_run 27.49s|shield_run 0.00s|settle_run 9.1ms|death 4 寒铁精英
+T3M0PIN|B6 非火对照|seed 20261211|shop_seed 20280140|special 1:chest:res://resources/consumables/acid_solvent.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B6 非火对照|seed 20261211|1:normal:腐化史莱姆,1:normal:辉光游侠,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:窃语咒师,1:elite:锈铁傀儡,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:chest:宝箱,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:辉铁蛮兵,3:normal:毒针群蝠,3:event:事件,3:elite:终焉守望,3:normal:圣辉游侠,3:elite:圣盾守关,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B6 非火对照|seed 20261211|room 1|💰/none/,💰/none/,❄️/ice/ice_gun|strip 2613416809,1131513833,3260200201
+T3M0ROOM|B6 非火对照|seed 20261211|room 1 normal|腐化史莱姆|turns 3|planned 7.59s|shield_plan 0.00s|dmg 124|taken 20|settle 2.6ms|won
+T3M0GRID|B6 非火对照|seed 20261211|room 2|❄️⚔️/ice/glacier_greatsword,✦/light/skill:magic_bolt,❄️⚔️/ice/glacier_greatsword|strip 1708468169,2772870985,3644683401
+T3M0ROOM|B6 非火对照|seed 20261211|room 2 normal|辉光游侠|turns 2|planned 4.58s|shield_plan 0.00s|dmg 112|taken 7|settle 1.7ms|won
+T3M0GRID|B6 非火对照|seed 20261211|room 4|🧊/ice/ice_gun,❄️/ice/ice_gun,🧊/ice/ice_gun|strip 3844231529,3548483049,1584141193
+T3M0ROOM|B6 非火对照|seed 20261211|room 4 elite|腐殖巨蠕|turns 2|planned 4.94s|shield_plan 0.00s|dmg 208|taken 25|settle 1.6ms|won
+T3M0GRID|B6 非火对照|seed 20261211|room 5|🧊/ice/ice_gun,❄️⚔️/ice/glacier_greatsword,❤️/light/skill:recovery|strip 475824169,2713964073,3346899113
+T3M0ROOM|B6 非火对照|seed 20261211|room 5 normal|窃语咒师|turns 2|planned 6.49s|shield_plan 0.00s|dmg 118|taken 9|settle 3.0ms|won
+T3M0GRID|B6 非火对照|seed 20261211|room 6|💰/none/,MISS/none/,🧊/ice/ice_gun|strip 2883091209,1821631113,2409291945
+T3M0ROOM|B6 非火对照|seed 20261211|room 6 elite|锈铁傀儡|turns 5|planned 11.81s|shield_plan 0.00s|dmg 227|taken 73|settle 4.1ms|won
+T3M0GRID|B6 非火对照|seed 20261211|room 8|🧊/ice/ice_gun,❄️⚔️/ice/glacier_greatsword,MISS/none/|strip 210004291,3904964547,3725625347
+T3M0ROOM|B6 非火对照|seed 20261211|room 8 boss|酸蚀恶鬼|turns 2|planned 4.94s|shield_plan 0.00s|dmg 123|taken 27|settle 1.6ms|lost
+T3M0RUN|B6 非火对照|seed 20261211|LOST|rooms_won 7/25|turns 16|planned_run 40.35s|shield_run 0.00s|settle_run 14.5ms|death 8 酸蚀恶鬼
+T3M0PIN|B6 非火对照|seed 20261212|shop_seed 20280139|special 1:chest:res://resources/charms/glass_edge.tres,2:chest:res://resources/consumables/reroll_scroll.tres,3:event:coin_pact
+T3M0ROOMS|B6 非火对照|seed 20261212|1:normal:暗影诡匠,1:normal:余烬傀儡,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:冰锋群蝠,1:elite:锈铁傀儡,1:camp:营地,1:boss:碎裂石像鬼,2:normal:迷面诡匠,2:normal:暗行游侠,2:chest:宝箱,2:elite:深渊咒师,2:normal:毒雾术士,2:elite:邪颂祭司,2:camp:营地,2:boss:无名虚空,3:normal:裂界游魂,3:normal:湮灭使徒,3:event:事件,3:elite:终末庄家,3:normal:霜语术士,3:elite:湮灭领主,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B6 非火对照|seed 20261212|room 1|MISS/none/,❄️⚔️/ice/glacier_greatsword,❄️/ice/ice_gun|strip 205387177,271072041,810521353
+T3M0ROOM|B6 非火对照|seed 20261212|room 1 normal|暗影诡匠|turns 3|planned 8.42s|shield_plan 0.00s|dmg 147|taken 20|settle 3.5ms|won
+T3M0GRID|B6 非火对照|seed 20261212|room 2|❄️⚔️/ice/glacier_greatsword,🧊/ice/ice_gun,❄️/ice/ice_gun|strip 3761520873,3621092073,3359974825
+T3M0ROOM|B6 非火对照|seed 20261212|room 2 normal|余烬傀儡|turns 2|planned 6.08s|shield_plan 0.00s|dmg 66|taken 15|settle 5.6ms|won
+T3M0GRID|B6 非火对照|seed 20261212|room 4|❄️⚔️/ice/glacier_greatsword,❄️⚔️/ice/glacier_greatsword,❄️⚔️/ice/glacier_greatsword|strip 1675111945,357599113,121396681
+T3M0ROOM|B6 非火对照|seed 20261212|room 4 elite|腐殖巨蠕|turns 4|planned 11.91s|shield_plan 0.00s|dmg 207|taken 33|settle 5.1ms|won
+T3M0GRID|B6 非火对照|seed 20261212|room 5|💰/none/,❄️/ice/ice_gun,💰/none/|strip 485153795,3331839427,2174430243
+T3M0ROOM|B6 非火对照|seed 20261212|room 5 normal|冰锋群蝠|turns 2|planned 4.58s|shield_plan 0.00s|dmg 66|taken 7|settle 1.6ms|won
+T3M0GRID|B6 非火对照|seed 20261212|room 6|❄️⚔️/ice/glacier_greatsword,❄️⚔️/ice/glacier_greatsword,MISS/none/|strip 4020747747,3189860163,4259293283
+T3M0ROOM|B6 非火对照|seed 20261212|room 6 elite|锈铁傀儡|turns 5|planned 13.84s|shield_plan 0.00s|dmg 178|taken 114|settle 8.4ms|lost
+T3M0RUN|B6 非火对照|seed 20261212|LOST|rooms_won 5/25|turns 16|planned_run 44.83s|shield_run 0.00s|settle_run 24.2ms|death 6 锈铁傀儡
+T3M0PIN|B6 非火对照|seed 20261213|shop_seed 20280138|special 1:chest:res://resources/weapon_templates/armor_pierce_crossbow.tres,2:event:blood_pact,3:chest:res://resources/weapon_templates/battle_axe.tres
+T3M0ROOMS|B6 非火对照|seed 20261213|1:normal:裂石像,1:normal:腐化史莱姆,1:chest:宝箱,1:elite:寒铁精英,1:normal:辉光游侠,1:elite:腐殖巨蠕,1:camp:营地,1:boss:冰封铁瓮,2:normal:虚空低语者,2:normal:炎锋群蝠,2:event:事件,2:elite:深渊咒师,2:normal:暗行游侠,2:elite:深渊咏者,2:camp:营地,2:boss:迷宫低语者,3:normal:黑曜壁垒,3:normal:坍缩星核,3:chest:宝箱,3:elite:圣盾守关,3:normal:圣辉游侠,3:elite:终焉守望,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B6 非火对照|seed 20261213|room 1|❄️/ice/ice_gun,MISS/none/,❄️/ice/ice_gun|strip 1916012841,1906125161,714790537
+T3M0ROOM|B6 非火对照|seed 20261213|room 1 normal|裂石像|turns 3|planned 9.62s|shield_plan 0.00s|dmg 113|taken 26|settle 3.9ms|won
+T3M0GRID|B6 非火对照|seed 20261213|room 2|❄️⚔️/ice/glacier_greatsword,❄️⚔️/ice/glacier_greatsword,🧊/ice/ice_gun|strip 1376096457,3133060137,3385903305
+T3M0ROOM|B6 非火对照|seed 20261213|room 2 normal|腐化史莱姆|turns 2|planned 5.00s|shield_plan 0.00s|dmg 110|taken 26|settle 1.9ms|won
+T3M0GRID|B6 非火对照|seed 20261213|room 4|❄️⚔️/ice/glacier_greatsword,❄️/ice/ice_gun,❄️/ice/ice_gun|strip 3152153449,3117571017,3139351785
+T3M0ROOM|B6 非火对照|seed 20261213|room 4 elite|寒铁精英|turns 4|planned 10.30s|shield_plan 0.00s|dmg 101|taken 134|settle 3.4ms|lost
+T3M0RUN|B6 非火对照|seed 20261213|LOST|rooms_won 3/25|turns 9|planned_run 24.92s|shield_run 0.00s|settle_run 9.2ms|death 4 寒铁精英
+T3M0PIN|B6 非火对照|seed 20261214|shop_seed 20280137|special 1:chest:res://resources/charms/berserker_nail.tres,2:event:blood_pact,3:event:ember_pact
+T3M0ROOMS|B6 非火对照|seed 20261214|1:normal:暗影诡匠,1:normal:毒孢菌,1:chest:宝箱,1:elite:腐殖巨蠕,1:normal:辉光游侠,1:elite:锈铁傀儡,1:camp:营地,1:boss:冰封铁瓮,2:normal:暮色蛮兵,2:normal:亵渎书吏,2:event:事件,2:elite:深渊咏者,2:normal:暗影信徒,2:elite:邪颂祭司,2:camp:营地,2:boss:天平审判官,3:normal:圣辉游侠,3:normal:坍缩星核,3:event:事件,3:elite:湮灭领主,3:normal:裂界游魂,3:elite:终末庄家,3:camp:营地,3:boss:耻辱审判官,3:boss:勇者的阴影
+T3M0GRID|B6 非火对照|seed 20261214|room 1|❄️⚔️/ice/glacier_greatsword,❄️/ice/ice_gun,MISS/none/|strip 615156169,1348739305,3467272521
+T3M0ROOM|B6 非火对照|seed 20261214|room 1 normal|暗影诡匠|turns 1|planned 2.29s|shield_plan 0.00s|dmg 126|taken 0|settle 0.8ms|won
+T3M0GRID|B6 非火对照|seed 20261214|room 2|✦/light/skill:magic_bolt,🧊/ice/ice_gun,🧊/ice/ice_gun|strip 4266527113,2634885417,2100083113
+T3M0ROOM|B6 非火对照|seed 20261214|room 2 normal|毒孢菌|turns 3|planned 10.39s|shield_plan 0.00s|dmg 131|taken 32|settle 5.0ms|won
+T3M0GRID|B6 非火对照|seed 20261214|room 4|🧊/ice/ice_gun,🧊/ice/ice_gun,❤️/light/skill:recovery|strip 2298514313,3962283177,2771587753
+T3M0ROOM|B6 非火对照|seed 20261214|room 4 elite|腐殖巨蠕|turns 5|planned 13.72s|shield_plan 0.00s|dmg 180|taken 64|settle 6.0ms|won
+T3M0GRID|B6 非火对照|seed 20261214|room 5|✦/light/skill:magic_bolt,❄️⚔️/ice/glacier_greatsword,💰/none/|strip 1361510089,4230310665,3473008841
+T3M0ROOM|B6 非火对照|seed 20261214|room 5 normal|辉光游侠|turns 3|planned 8.07s|shield_plan 0.00s|dmg 126|taken 37|settle 2.3ms|won
+T3M0GRID|B6 非火对照|seed 20261214|room 6|❄️⚔️/ice/glacier_greatsword,❄️⚔️/ice/glacier_greatsword,❄️/ice/ice_gun|strip 4290285321,4250543305,1141309961
+T3M0ROOM|B6 非火对照|seed 20261214|room 6 elite|锈铁傀儡|turns 3|planned 7.29s|shield_plan 0.00s|dmg 131|taken 42|settle 2.2ms|lost
+T3M0RUN|B6 非火对照|seed 20261214|LOST|rooms_won 5/25|turns 15|planned_run 41.76s|shield_run 0.00s|settle_run 16.3ms|death 6 锈铁傀儡
+T3M0PIN|B6 非火对照|seed 20261215|shop_seed 20280136|special 1:event:blood_pact,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B6 非火对照|seed 20261215|1:normal:腐化史莱姆,1:normal:窃语咒师,1:event:事件,1:elite:毒疫术士,1:normal:辉光游侠,1:elite:寒铁精英,1:camp:营地,1:boss:碎裂石像鬼,2:normal:暗影信徒,2:normal:虚空低语者,2:event:事件,2:elite:炎爆群王,2:normal:炎锋群蝠,2:elite:邪颂祭司,2:camp:营地,2:boss:呓语教徒,3:normal:裂界游魂,3:normal:熔壳壁垒,3:event:事件,3:elite:湮灭领主,3:normal:黑曜壁垒,3:elite:圣盾守关,3:camp:营地,3:boss:深渊监视者,3:boss:勇者的阴影
+T3M0GRID|B6 非火对照|seed 20261215|room 1|❄️/ice/ice_gun,❄️/ice/ice_gun,🧊/ice/ice_gun|strip 2262553065,965938857,760839241
+T3M0ROOM|B6 非火对照|seed 20261215|room 1 normal|腐化史莱姆|turns 3|planned 8.01s|shield_plan 0.00s|dmg 97|taken 25|settle 2.4ms|won
+T3M0GRID|B6 非火对照|seed 20261215|room 2|❄️/ice/ice_gun,❄️⚔️/ice/glacier_greatsword,🧊/ice/ice_gun|strip 2069880969,2962256745,2121359913
+T3M0ROOM|B6 非火对照|seed 20261215|room 2 normal|窃语咒师|turns 3|planned 8.49s|shield_plan 0.00s|dmg 113|taken 14|settle 2.5ms|won
+T3M0GRID|B6 非火对照|seed 20261215|room 4|❄️⚔️/ice/glacier_greatsword,❄️⚔️/ice/glacier_greatsword,🧊/ice/ice_gun|strip 3303139401,2292528553,1561105801
+T3M0ROOM|B6 非火对照|seed 20261215|room 4 elite|毒疫术士|turns 4|planned 12.27s|shield_plan 0.00s|dmg 181|taken 84|settle 4.6ms|won
+T3M0GRID|B6 非火对照|seed 20261215|room 5|🧊/ice/ice_gun,💰/none/,❄️/ice/ice_gun|strip 2198364419,2373275811,2782716803
+T3M0ROOM|B6 非火对照|seed 20261215|room 5 normal|辉光游侠|turns 4|planned 12.13s|shield_plan 0.00s|dmg 169|taken 33|settle 4.4ms|won
+T3M0GRID|B6 非火对照|seed 20261215|room 6|❄️⚔️/ice/glacier_greatsword,❄️⚔️/ice/glacier_greatsword,❄️/ice/ice_gun|strip 3822750787,681044323,3706143235
+T3M0ROOM|B6 非火对照|seed 20261215|room 6 elite|寒铁精英|turns 1|planned 2.29s|shield_plan 0.00s|dmg 48|taken 19|settle 0.8ms|lost
+T3M0RUN|B6 非火对照|seed 20261215|LOST|rooms_won 5/25|turns 15|planned_run 43.19s|shield_run 0.00s|settle_run 14.7ms|death 6 寒铁精英
+T3M0PIN|B6 非火对照|seed 20261216|shop_seed 20280183|special 1:chest:res://resources/consumables/reroll_scroll.tres,2:event:ember_pact,3:event:coin_pact
+T3M0ROOMS|B6 非火对照|seed 20261216|1:normal:裂石像,1:normal:冰锋群蝠,1:chest:宝箱,1:elite:寒铁精英,1:normal:腐化史莱姆,1:elite:腐殖巨蠕,1:camp:营地,1:boss:酸蚀恶鬼,2:normal:暗行游侠,2:normal:暮色蛮兵,2:event:事件,2:elite:深渊咏者,2:normal:迷面诡匠,2:elite:炎爆群王,2:camp:营地,2:boss:天平审判官,3:normal:熔壳壁垒,3:normal:深渊蛮兵,3:event:事件,3:elite:终焉守望,3:normal:霜语术士,3:elite:终末庄家,3:camp:营地,3:boss:碎裂魔王,3:boss:勇者的阴影
+T3M0GRID|B6 非火对照|seed 20261216|room 1|❄️⚔️/ice/glacier_greatsword,❄️⚔️/ice/glacier_greatsword,❄️⚔️/ice/glacier_greatsword|strip 3486984233,2916009321,249714217
+T3M0ROOM|B6 非火对照|seed 20261216|room 1 normal|裂石像|turns 2|planned 6.13s|shield_plan 0.00s|dmg 115|taken 6|settle 3.9ms|won
+T3M0GRID|B6 非火对照|seed 20261216|room 2|❄️⚔️/ice/glacier_greatsword,❄️/ice/ice_gun,MISS/none/|strip 3046980585,3720399305,4106527113
+T3M0ROOM|B6 非火对照|seed 20261216|room 2 normal|冰锋群蝠|turns 2|planned 4.58s|shield_plan 0.00s|dmg 145|taken 4|settle 1.9ms|won
+T3M0GRID|B6 非火对照|seed 20261216|room 4|MISS/none/,❄️⚔️/ice/glacier_greatsword,❤️/light/skill:recovery|strip 77571913,2103581769,1465918025
+T3M0ROOM|B6 非火对照|seed 20261216|room 4 elite|寒铁精英|turns 6|planned 14.10s|shield_plan 0.00s|dmg 256|taken 130|settle 5.1ms|won
+T3M0GRID|B6 非火对照|seed 20261216|room 5|❄️⚔️/ice/glacier_greatsword,❄️⚔️/ice/glacier_greatsword,MISS/none/|strip 1397079081,1611233641,2015560137
+T3M0ROOM|B6 非火对照|seed 20261216|room 5 normal|腐化史莱姆|turns 5|planned 17.88s|shield_plan 0.00s|dmg 147|taken 40|settle 7.8ms|won
+T3M0GRID|B6 非火对照|seed 20261216|room 6|❄️⚔️/ice/glacier_greatsword,🧊/ice/ice_gun,❄️⚔️/ice/glacier_greatsword|strip 3623657577,3311525961,2397172969
+T3M0ROOM|B6 非火对照|seed 20261216|room 6 elite|腐殖巨蠕|turns 1|planned 2.71s|shield_plan 0.00s|dmg 44|taken 11|settle 0.8ms|lost
+T3M0RUN|B6 非火对照|seed 20261216|LOST|rooms_won 5/25|turns 16|planned_run 45.40s|shield_run 0.00s|settle_run 19.5ms|death 6 腐殖巨蠕
+T3M0RUN|RESULT PASS (runs=36 fails=0)
