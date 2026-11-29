@@ -192,7 +192,7 @@ func _run() -> void:
 	# 注：签名第三条条件当前是 {"source":"fire_sword"}（无 kind），按 A1 规则文案为
 	# 「火焰剑牌」；不能写成「火焰剑伤害牌」——该条件并不要求 kind=damage（燃烧牌也能顶）。
 	var fs_expect := "火焰 + 火系伤害 + 火焰剑牌"
-	var staff_expect := "火焰 + 余烬迸发 + 火系伤害"
+	var staff_expect := "火斩＋余烬迸发＋火系伤害"
 	_check(fs_text == fs_expect,
 		"B1 火焰剑签名完整文案：%s（期望 %s）" % [fs_text, fs_expect])
 	_check(fs_text.contains("火焰") and fs_text.contains("火系伤害")
@@ -200,12 +200,31 @@ func _run() -> void:
 		"B1 火焰剑签名文案含「火焰」「火系伤害」「火焰剑牌」：%s" % fs_text)
 	_check(staff_text == staff_expect,
 		"B1 焚世法杖签名完整文案：%s（期望 %s）" % [staff_text, staff_expect])
-	_check(staff_text.contains("火焰") and staff_text.contains("余烬迸发"),
-		"B1 焚世法杖签名文案含「火焰」「余烬迸发」：%s" % staff_text)
-	_check(not staff_text.contains("炎爆"),
-		"B1 焚世法杖签名文案不再出现旧身份「炎爆」：%s" % staff_text)
+	_check(staff_text.contains("余烬迸发"),
+		"B1 焚世法杖签名文案含「余烬迸发」：%s" % staff_text)
+	_check(not staff_text.contains("炎爆") and not staff_text.contains("无属性")
+			and not staff_text.contains("任意牌"),
+		"B1 焚世法杖文案不含「炎爆」「无属性」「任意牌」：%s" % staff_text)
 	_check(not fs_text.contains("任意牌") and not staff_text.contains("任意牌"),
 		"B2 两条签名文案不出现「任意牌」（%s / %s）" % [fs_text, staff_text])
+	# 纯展示改动证明：match_rule 行文本哈希与改动前一致。
+	var staff_rule_sha := "405ebfb589117b1bb53f2ef55c3d38cab00f3cc497875667c1f369ff95cdf2f1"
+	var sf := FileAccess.open(PATTERN_DIR + "/sig_flame_staff.tres", FileAccess.READ)
+	_check(sf != null, "B1 焚世法杖签名文件可读")
+	if sf != null:
+		var rule_text := ""
+		while not sf.eof_reached():
+			var l := sf.get_line()
+			if l.begins_with("match_rule = "):
+				rule_text = l.trim_prefix("match_rule = ").trim_suffix("\r")
+				break
+		sf.close()
+		var hctx := HashingContext.new()
+		hctx.start(HashingContext.HASH_SHA256)
+		hctx.update(rule_text.to_utf8_buffer())
+		var got_sha := hctx.finish().hex_encode()
+		_check(rule_text != "" and got_sha == staff_rule_sha,
+			"B1 焚世法杖 match_rule 未变（sha256 %s）" % got_sha)
 	_check(not fs_text.contains("flame") and not staff_text.contains("flame"),
 		"B2 两条签名文案不再出现英文类别 flame")
 	var blade_p = _pattern_with({"all": [{"symbol_category": "blade", "kind": "damage"}]})
