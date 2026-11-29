@@ -547,9 +547,10 @@ func _phase_symbols(acc: Dictionary) -> Dictionary:
 	return counts
 
 
-# 转轮凑牌：三轨判定（2026-11-15 Step 2）。
+# 转轮凑牌：四轨判定（2026-11-15 Step 2；2026-11-30 增加异常轨 U）。
 #   weapon_public（G01–G03）+ weapon_attack（W）只读武器牌；
-#   skill_support（T）恰好一张技能牌 + 两张武器牌。
+#   skill_support（T）恰好一张技能牌 + 两张武器牌；
+#   anomaly（U）读 all_cards 且 allow_invalid=true，先于 W/T 裁决，命中即抑制 W/T/签名。
 # 每轨独立，各自每回合最多一条；所有效果写进累计器，不重算符号。
 func _apply_patterns(acc: Dictionary) -> void:
 	if _ctrl == null or _ctrl._pattern_system == null:
@@ -566,7 +567,7 @@ func _apply_patterns(acc: Dictionary) -> void:
 		elif k == "skill":
 			skill_cards.append(c)
 
-	# —— 武器轨 ——
+	# —— 通用牌型与解锁集（U 轨道也要用同一份解锁集）——
 	var m: Dictionary = PATTERN_MATCHER.match(weapon_cards)
 	acc["pattern_match"] = m
 	var ids: Array = []
@@ -575,6 +576,37 @@ func _apply_patterns(acc: Dictionary) -> void:
 	var loadout: Array = _ctrl.selected_loadout.duplicate()
 	var unlocked_weapon: Array = _ctrl._pattern_system.unlocked_patterns(loadout, _ctrl._pattern_tag_of)
 	acc["patterns_universal"] = _ctrl._pattern_system.resolve_universal(ids, unlocked_weapon)
+
+	# —— 异常赛道（U）：必须先于 W/T 裁决 ——
+	# U 命中 → 本回合所有武器牌谱、技能术式、签名追加一律抑制；
+	# 但基础符号结算、G01–G03、金币基础收益、状态概率、回路已在别处/之后继续。
+	# 抑制在牌谱层完成，不在具体 U 效果里事后撤回（U 效果看不到 W/T 结果）。
+	var u_pool: Array = _pick_track(unlocked_weapon, "anomaly")
+	var u_pick = null
+	if not u_pool.is_empty():
+		var u_hits: Array = PATTERN_MATCHER.match_rules(all_cards, u_pool, true)
+		u_pick = _ctrl._pattern_system.resolve_equipment(u_hits, u_pool)
+	if u_pick != null:
+		acc["pattern_anomaly"] = String(u_pick.id)
+		acc["pattern_weapon"] = ""
+		acc["pattern_skill"] = ""
+		acc["pattern_signature"] = ""
+		if _ctrl.hud != null:
+			_ctrl.hud._log("🗂 异常牌谱 %s %s（W/T/签名本回合抑制）" % [
+				String(u_pick.id), String(u_pick.name)])
+			acc["pending_banners"].append({"text": "%s %s %s" % [
+				String(u_pick.icon), String(u_pick.id), String(u_pick.name)],
+				"color": Palette.POP_GOLD})
+		var u_assign: Array = PATTERN_MATCHER.solve_rule_assignment(
+			all_cards, u_pick.match_rule, true)
+		PATTERN_EFFECTS.apply(acc, u_pick, {"ctrl": _ctrl, "assignment": u_assign})
+		# U 抑制了 W/T，但常驻面板仍要刷新（与未命中回合同源）。
+		if _ctrl.hud != null:
+			_ctrl.hud.update_pattern_tray(
+				_build_tray_entries(all_cards, weapon_cards, unlocked_weapon, acc))
+		return
+
+	# —— 武器轨 ——
 	var w_pool: Array = _pick_track(unlocked_weapon, "weapon_attack")
 	var w_hits: Array = PATTERN_MATCHER.match_rules(weapon_cards, w_pool)
 	var w_pick = _ctrl._pattern_system.resolve_equipment(w_hits, w_pool)
