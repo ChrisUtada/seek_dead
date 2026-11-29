@@ -212,6 +212,7 @@ static func _post_checks(valid: Array, used: Dictionary, same_min: int,
 # 带精确 sym 且符号路径相等的条件命中；any / kind / source / source_kind /
 # source_element / symbol_category / skill_role 这类通配条件一律不得命中原生异常格。
 # 限制落在「条件侧」判定：不是先把异常卡放进来再靠其它字段兜底。
+# 条件级 kinds（2026-11-30）：kind 白名单数组；与 kind 同条件出现视为非法，直接不命中。
 static func _card_satisfies(card: Dictionary, cond: Dictionary,
 		allow_invalid: bool = false) -> bool:
 	var sym_obj = card.get("sym")
@@ -228,6 +229,19 @@ static func _card_satisfies(card: Dictionary, cond: Dictionary,
 		return false
 	if cond.has("source") and String(card.get("source", "")) != String(cond["source"]):
 		return false
+	if cond.has("kinds"):
+		# 条件级 kind 白名单（2026-11-30）：同一条件同时写 kind 与 kinds 视为非法，
+		# 直接不命中；未声明 kinds 的规则不受影响，继续走下面的原 kind 分支。
+		if cond.has("kind"):
+			return false
+		var kinds_val = cond["kinds"]
+		if not (kinds_val is Array):
+			return false
+		var kinds_arr: Array = kinds_val
+		if kinds_arr.is_empty():
+			return false
+		if not kinds_arr.has(String(sym_obj.kind)):
+			return false
 	if cond.has("kind") and String(card["sym"].kind) != String(cond["kind"]):
 		return false
 	if cond.has("source_kind") and String(card.get("source_kind", "")) != String(cond["source_kind"]):
@@ -298,6 +312,9 @@ static func describe_condition(cond: Dictionary) -> String:
 			"shield": return "护盾技能"
 			"heal": return "治疗技能"
 		return "技能牌"
+	if cond.has("kinds"):
+		var kinds_list: Array = cond["kinds"]
+		return "攻击技能牌" if (kinds_list.has("damage") or kinds_list.has("special")) else "技能牌"
 	if cond.has("source_kind") and String(cond["source_kind"]) == "skill":
 		return "技能牌"
 	if cond.has("kind") and String(cond["kind"]) == "shield":
