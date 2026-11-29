@@ -631,10 +631,14 @@ func _report_extra_lines() -> void:
 
 
 # G（2026-11-29）：T04–T12 具体技能牌谱（铁壁/烈焰吐息/圣盾/毒矢/光耀/暗影/狂怒/陨星/碎石）。
-# T 系列本批只报告：两组固定种子各 1200 轮，输出 PATTERNT 行；
-# 不打印 PASS/DEVIATION、不计入 DEV、不设带宽断言（带宽待两组数据齐后单独评审）。
+# T 系列本批两组固定种子各 1200 轮，输出 PATTERNT 行并逐组硬断言 4%–12%；
+# 不打印 PASS/DEVIATION 顶替断言、不计入签名 DEV；单种子数值仅作诊断。
 const SKILL_IRON_WALL := "res://resources/skills/iron_wall.tres"
 const SKILL_FIRE_BREATH := "res://resources/skills/fire_breath.tres"
+# 2026-11-29 T 带宽落地：T04–T12 每牌谱×每种子的组成率独立判定 4%–12%（共 18 项）。
+# 两组不合并平均；单种子数值仅作诊断。
+const T_BAND_MIN := 4.0
+const T_BAND_MAX := 12.0
 const T_REPORT := [
 	{"id": "T04", "pattern": "T04", "weapons": [BATTLE_AXE, IRON_SWORD], "skills": [SKILL_IRON_WALL]},
 	{"id": "T06", "pattern": "T06", "weapons": [BATTLE_AXE, IRON_SWORD], "skills": [SKILL_AEGIS]},
@@ -655,12 +659,13 @@ const T_REPORT := [
 
 
 func _report_t_lines() -> void:
-	print("=== G：T04–T12 具体技能牌谱（两组种子×1200 轮；仅报告，不设带宽）===")
+	print("=== G：T04–T12 具体技能牌谱（两组种子×1200 轮；4%%–12%% 硬断言，不设 PASS/DEVIATION 顶替）===")
 	for entry in T_REPORT:
 		var id := String(entry["id"])
 		var pat = _duel._pattern_system.get_pattern(String(entry["pattern"]))
 		if pat == null:
 			print("PATTERNT|%s|MISSING（牌谱未注册）" % id)
+			_check(false, "%s 牌谱未注册" % id)
 			continue
 		_equip(entry["weapons"], [], entry["skills"])
 		for group in [["种子组A", FREQ_SEEDS], ["种子组B", FREQ_SEEDS_B]]:
@@ -681,8 +686,18 @@ func _report_t_lines() -> void:
 						hit += 1
 				rates.append(100.0 * float(hit) / float(STATS_ROUNDS))
 				evens.append(float(STATS_ROUNDS) / maxf(1.0, float(hit)))
-			print("PATTERNT|%s|%s|组成率 %.1f%%|每 %.2f 回合|种子 %s" % [
-				id, String(group[0]), _median(rates), _median(evens), _join_floats(rates)])
+			var med_rate: float = _median(rates)
+			var in_band: bool = _t_rate_in_band(med_rate)
+			_check(in_band, "%s|%s|组成率 %.1f%% 在 %.0f%%–%.0f%% 内" % [
+				id, String(group[0]), med_rate, T_BAND_MIN, T_BAND_MAX])
+			print("PATTERNT|%s|%s|%s|组成率 %.1f%%|每 %.2f 回合|种子 %s" % [
+				id, String(group[0]), "在带内" if in_band else "越界",
+				med_rate, _median(evens), _join_floats(rates)])
+
+
+# T 带宽判定的唯一入口：断言与合成负例共用，避免两套口径。
+static func _t_rate_in_band(rate: float) -> bool:
+	return rate >= T_BAND_MIN and rate <= T_BAND_MAX
 
 
 func _all_same_source(cards: Array) -> bool:
