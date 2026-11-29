@@ -15,8 +15,8 @@ extends Node
 #      （只改内存实例，不落盘、不提交候选）。
 # W06：两组构筑（iron_sword + mace / iron_sword + battle_axe），另对触发手牌
 #      逐手统计：含非无元素武器牌、三张全部同一把武器。
-# 真值表：固定“来源未校验（第三格只要求 source_kind=weapon）”与
-#      “effect_params.min_sources 未生效（单一来源可触发）”两项事实。
+# 真值表（2026-11-29 采用来源约束后）：W06/W05 均声明
+#      min_distinct_sources=2，三张同源不再触发；effect_params.min_sources 已删除。
 # ============================================================================
 
 const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
@@ -224,19 +224,20 @@ func _truth_tables() -> void:
 	var fire_weapon := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
 
 	_check(MATCHER.solve_rule([iron_a, iron_b, fire_weapon], rule),
-		"T1 两张无元素伤害（同一把武器）+ 非无元素武器牌 → 命中（第三格不要求无元素）")
-	_check(MATCHER.solve_rule([iron_a, iron_b, iron_c], rule),
-		"T2 三张无元素伤害全部同一把武器 → 命中（单一来源可触发）")
+		"T1 两张无元素伤害（同一把武器）+ 另一把武器牌 → 命中（两个来源）")
+	_check(not MATCHER.solve_rule([iron_a, iron_b, iron_c], rule),
+		"T2 三张无元素伤害全部同一把武器 → 不命中（min_distinct_sources=2）")
 	for kind in ["gold", "miss", "trash"]:
 		var non_weapon := _card(kind, "none", "resource", "none")
 		_check(not MATCHER.solve_rule([iron_a, iron_b, non_weapon], rule),
 			"T3 %s 顶第三格 → 不命中（第三格必须是武器牌）" % kind)
 
-	# 固定事实：min_sources 仍在 effect_params 中声明，但匹配器从未读取
-	# （全仓库 scripts/ 无 min_sources 引用），故 T2 的单一来源仍命中。
-	_check(int((w06.effect_params as Dictionary).get("min_sources", -1)) == 2,
-		"W06 effect_params 仍声明 min_sources=2（死参数保留，未删除）")
-	print("W56PROBE|TRUTH|来源未校验（第三格只要求 source_kind=weapon）；min_sources 未生效")
+	# 2026-11-29 采用：来源约束落到 match_rule，死参数 min_sources 已删除。
+	_check(int((w06.match_rule as Dictionary).get("min_distinct_sources", 0)) == 2,
+		"W06 match_rule 已声明 min_distinct_sources=2")
+	_check(not (w06.effect_params as Dictionary).has("min_sources"),
+		"W06 effect_params.min_sources 死参数已删除")
+	print("W56PROBE|TRUTH|min_distinct_sources=2 生效；min_sources 死参数已删除")
 
 
 func _card(sym_id: String, elem: String, src_kind: String, src_elem: String,

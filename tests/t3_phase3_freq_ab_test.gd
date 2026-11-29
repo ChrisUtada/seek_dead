@@ -8,7 +8,8 @@ extends Node
 # 5 固定种子 × 1200 轮，中位数为报告值；全局种子固定，禁止 randomize()。
 #
 # E1：W01 / W02 / W04 / W07 按 18%–33% / 3.0–5.5 回合验收。
-# E2：W05 只登记原始值（已知超标，不记通过）。
+# E2：W05 只登记原始值（2026-11-29 采用 min_distinct_sources=2 后已入带；
+#     本套件不设 W05 门禁，官方门禁为 pattern_sample_run_test）。
 # E3：两条火签名按 15%–25% 验收。
 # E4：同一构筑、同一组种子跑迁移前/后战斗对照；A 侧数值由本文件常量固化，
 #     迁移后只跑 B 侧，断言五条 W 频率回到 A 侧 ±3pp。
@@ -80,12 +81,14 @@ const PRE := {
 
 # 内容频率基线（BASELINE_CONTENT）：2026-11-28 在 HEAD 2306add 实测冻结（见文件头 A1）。
 # W01 按裁决使用官方门禁值 26.9；其余四项取本轮 PH3FREQ 实测中位。
+# 2026-11-29 W05 采用 min_distinct_sources=2 后，本表 W05 重冻为 28.7
+# （本套件实测中位，构成内容基线更新，不是容差或区间调整）。
 # 默认模式（不设 SD_MIGRATION_GUARD）用它作为 E4 对照；不得为通过试点调整本表。
 const BASELINE_CONTENT := {
 	"W01": {"rate": 26.9},
 	"W02": {"rate": 23.5},
 	"W04": {"rate": 15.8},
-	"W05": {"rate": 37.3},
+	"W05": {"rate": 28.7},
 	"W07": {"rate": 20.4},
 }
 
@@ -150,9 +153,9 @@ func _run() -> void:
 	_check_band(w02, "W02", BASE_MIN, BASE_MAX, EVERY_MIN, EVERY_MAX)
 	var w04 := _measure_equipment("W04 黎明圣辉", [HOLY_SWORD, DAWN_BOW], "W04")
 	_check_band(w04, "W04", W04_MIN, W04_MAX, W04_EVERY_MIN, W04_EVERY_MAX)
-	# E2：W05 已知超标，只登记，不设门禁。
+	# E2：W05 只登记；2026-11-29 来源约束后实测已入带（官方门禁见 pattern_sample_run_test）。
 	var w05 := _measure_equipment("W05 暗影处刑", [NIGHT_SCYTHE, ABYSS_STAFF], "W05")
-	print("PH3FREQ|W05|登记-已知超标|组成率 %.1f%%|每 %.2f 回合" % [float(w05["rate"]), float(w05["every"])])
+	print("PH3FREQ|W05|登记-来源约束后|组成率 %.1f%%|每 %.2f 回合" % [float(w05["rate"]), float(w05["every"])])
 	# 用户裁决：ember_ward 保留 flame 类别（其余三个 ward=none），
 	# 使 W07 的「铁剑 + 火焰剑」在迁移后仍有两张 flame 牌，回到迁移前水平。
 	var w07 := _measure_equipment("W07 强化燃刃", [IRON_SWORD, FIRE_SWORD], "W07")
