@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "T10"
+name = "狂怒连斩"
+icon = "💢"
+desc = "狂怒印记技能牌＋无元素武器伤害牌＋任意武器牌 → 本轮无元素武器伤害 +25%（技能伤害不计入）"
+kind = "equipment"
+track = "skill_support"
+priority = 20
+unlock_paths = Array[String]([])
+unlock_tags = Array[String]([])
+unlock_count = 0
+match_rule = {"all": [{"source": "skill:rage", "source_kind": "skill"}, {"kind": "damage", "source_element": "none", "source_kind": "weapon"}, {"source_kind": "weapon"}]}
+effect_id = "elem_strike"
+effect_params = {"element": "none", "damage_mult": 1.25, "weapon_only": true, "pierce_flat": 0}
+assist_allowed = false
+sequence_id = ""

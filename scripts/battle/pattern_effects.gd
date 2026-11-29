@@ -22,6 +22,8 @@ const EFFECT_LABELS := {
 	"bulwark_synergy": "坚壁协同",
 	"frostfire_dual": "冰火二重（签名候选）",
 	"elem_strike": "元素追击",
+	"meteor_break": "陨星破甲",
+	"stone_support": "碎石收益",
 	"power_support": "增伤术式",
 	"defense_support": "防御术式",
 	"recovery_support": "恢复术式",
@@ -87,6 +89,10 @@ static func apply(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 			_power_support(acc, pattern, ctx)
 		"elem_strike":
 			_elem_strike(acc, pattern, ctx)
+		"meteor_break":
+			_meteor_break(acc, pattern, ctx)
+		"stone_support":
+			_stone_support(acc, pattern, ctx)
 		"defense_support":
 			_defense_support(acc, pattern, ctx)
 		"recovery_support":
@@ -326,6 +332,67 @@ static func _elem_strike(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
 		acc["pierce"] = float(acc["pierce"]) + flat
 		if acc.has("lines"):
 			acc["lines"].append("   ✦ %s：穿透 +%d" % [label, int(round(flat))])
+
+
+# T11 陨星破甲（2026-11-29）：只读武器普通伤害账，顺序固定。
+#   W = Σ acc["weapon_dmg_by_elem"]（本效果生效前；技能伤害不入账）
+#   1) 按元素份额追加 W×(mult−1) 普通伤害（同时补进 dmg_bucket_by_elem）；
+#   2) 若回合开始护甲 >0：按元素份额把 (W×mult)×ratio 从普通伤害搬到穿透，
+#      逐元素同时扣 dmg 与桶，保证桶与 dmg 一致（后续转穿透不会重复搬同一笔）；
+#   3) 转换不改变总伤害；已有 pierce 不参与转换；攻击破甲后不重算（本效果只在攻击前结算一次）。
+static func _meteor_break(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var label := String(pattern.name)
+	var mult := float(pattern.effect_params.get("damage_mult", 1.1))
+	var ratio := float(pattern.effect_params.get("pierce_ratio", 0.25))
+	var shares: Dictionary = {}
+	var w_total := 0.0
+	for e in acc["weapon_dmg_by_elem"]:
+		var part := float(acc["weapon_dmg_by_elem"][e])
+		if part > 0.0:
+			shares[String(e)] = part
+			w_total += part
+	if w_total <= 0.0:
+		return
+	var bonus_total := 0.0
+	var bucket: Dictionary = acc["dmg_bucket_by_elem"]
+	for e in shares:
+		var bonus := float(shares[e]) * (mult - 1.0)
+		acc["dmg"] = float(acc["dmg"]) + bonus
+		bucket[e] = float(bucket.get(e, 0.0)) + bonus
+		bonus_total += bonus
+	var ctrl = ctx.get("ctrl")
+	var armor := 0 if ctrl == null else int(ctrl.enemy_armor)
+	var moved_total := 0.0
+	if armor > 0:
+		for e in shares:
+			var take := float(shares[e]) * mult * ratio
+			acc["dmg"] = float(acc["dmg"]) - take
+			bucket[e] = float(bucket.get(e, 0.0)) - take
+			acc["pierce"] = float(acc["pierce"]) + take
+			moved_total += take
+	if acc.has("lines"):
+		acc["lines"].append("   ☄ %s：武器普通伤害 +%d%%（+%d）" % [
+			label, int(round((mult - 1.0) * 100.0)), int(round(bonus_total))])
+		if moved_total > 0.0:
+			acc["lines"].append("   ☄ %s：护甲 %d>0，%d 伤害转穿透（W×%d%%×%d%%）" % [
+				label, armor, int(round(moved_total)),
+				int(round(mult * 100.0)), int(round(ratio * 100.0))])
+
+
+# T12 碎石收益（2026-11-29）：固定 +2 金币，不乘金币倍率、不写入清房发放。
+# 只在牌谱结算这一个入口发放；acc["gold_gain"] 供表现层记账。
+static func _stone_support(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var ctrl = ctx.get("ctrl")
+	if ctrl == null:
+		return
+	var flat := int(pattern.effect_params.get("gold_flat", 2))
+	if flat <= 0:
+		return
+	ctrl.gold += flat
+	acc["gold_gain"] = int(acc.get("gold_gain", 0)) + flat
+	if acc.has("lines"):
+		acc["lines"].append("   🪨 %s：金币 +%d（固定值，不受金币倍率影响）" % [
+			String(pattern.name), flat])
 
 
 # T02 防御术式：额外护盾；敌方当前是蓄力/重击意图时给更高的值。

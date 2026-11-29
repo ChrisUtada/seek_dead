@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "T11"
+name = "陨星破甲"
+icon = "☄"
+desc = "陨星审判技能牌＋任意武器伤害牌＋任意武器牌 → 武器普通伤害 +10%；敌人有护甲时，把增伤后的 (W×1.1)×25% 转为穿透"
+kind = "equipment"
+track = "skill_support"
+priority = 20
+unlock_paths = Array[String]([])
+unlock_tags = Array[String]([])
+unlock_count = 0
+match_rule = {"all": [{"source": "skill:meteor_judgment", "source_kind": "skill"}, {"kind": "damage", "source_kind": "weapon"}, {"source_kind": "weapon"}]}
+effect_id = "meteor_break"
+effect_params = {"damage_mult": 1.1, "pierce_ratio": 0.25}
+assist_allowed = false
+sequence_id = ""
