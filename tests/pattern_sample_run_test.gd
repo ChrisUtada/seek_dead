@@ -120,6 +120,8 @@ func _run() -> void:
 	_report_known_over_lines()
 	# 签名段必须放在所有 W 构筑之后：它换构筑并消耗全局随机流，提前会改变 W 的实测值。
 	_test_signatures()
+	# F：W05/W06 只报基线，放在最后，不影响上面任何读数。
+	_report_extra_lines()
 
 	for line in _report:
 		print("  [样板] " + String(line))
@@ -287,6 +289,20 @@ const SIG_MAX_RATE := 25.0
 const SIG_CASES := [
 	{"id": "SIG_W01_FIRESWORD", "weapons": [FIRE_SWORD, CINDER_SABER]},
 	{"id": "SIG_W01_FLAMESTAFF", "weapons": [FLAME_STAFF, INFERNO_AXE]},
+]
+
+# F（2026-11-29）：W05 / W06 两组并入官方门禁，只报基线不设断言。
+# 放在全部 W 段与签名段之后，避免改变既有读数的随机流顺序；
+# 沿用同一 FREQ_SEEDS / STATS_ROUNDS；越界只打印 DEVIATION，不影响退出码与 DEV。
+const NIGHT_SCYTHE := "res://resources/weapon_templates/night_scythe.tres"
+const ABYSS_STAFF := "res://resources/weapon_templates/abyss_staff.tres"
+const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
+const MACE := "res://resources/weapon_templates/mace.tres"
+const BATTLE_AXE := "res://resources/weapon_templates/battle_axe.tres"
+const REPORT_ONLY_LINES := [
+	{"id": "W05", "pattern": "W05", "weapons": [NIGHT_SCYTHE, ABYSS_STAFF]},
+	{"id": "W06-A", "pattern": "W06", "weapons": [IRON_SWORD, MACE]},
+	{"id": "W06-B", "pattern": "W06", "weapons": [IRON_SWORD, BATTLE_AXE]},
 ]
 
 
@@ -534,6 +550,75 @@ func _test_signatures() -> void:
 			sig_id, med_rate, med_every, _join_floats(rates)])
 		print("PATTERNSIG|%s|%s（15%%–25%%）" % [
 			sig_id, "入带" if in_band else "越界-既有偏差"])
+
+
+# F：W05 / W06 两组 HEAD 基线（仅报告）。触发判定用 solve_rule（与 D 段组成率同口径），
+# 并统计触发手牌中「三张全部来自同一把武器」的原始计数与逐种子分布。
+func _report_extra_lines() -> void:
+	print("=== F 仅报告：W05 / W06 两组 HEAD 基线（5 种子×1200 轮，不设门禁）===")
+	for entry in REPORT_ONLY_LINES:
+		var id := String(entry["id"])
+		var pid := String(entry["pattern"])
+		var pat = _duel._pattern_system.get_pattern(pid)
+		if pat == null:
+			print("PATTERNSAMPLE|%s|MISSING（牌谱 %s 未注册）" % [id, pid])
+			continue
+		_equip(entry["weapons"], [])
+		var rates: Array = []
+		var evens: Array = []
+		var seed_parts: Array[String] = []
+		var total_trig := 0
+		var total_single := 0
+		for s in FREQ_SEEDS:
+			_rng.seed = int(s)
+			var hit := 0
+			var trig := 0
+			var single := 0
+			for i in range(STATS_ROUNDS):
+				_draw_from_strips()
+				_duel.enemy_element = "none"
+				_duel.enemy_armor = 0
+				var acc: Dictionary = _duel.combat._new_acc()
+				_duel.combat._reset_turn_state()
+				acc["counts"] = _duel.combat._phase_symbols(acc)
+				_duel.combat._apply_patterns(acc)
+				var weapon_cards: Array = []
+				for c in MATCHER.cards_from_grid(_duel):
+					if String(c.get("source_kind", "")) == "weapon":
+						weapon_cards.append(c)
+				if MATCHER.solve_rule(weapon_cards, pat.match_rule):
+					hit += 1
+					trig += 1
+					if _all_same_source(weapon_cards):
+						single += 1
+			rates.append(100.0 * float(hit) / float(STATS_ROUNDS))
+			evens.append(float(STATS_ROUNDS) / maxf(1.0, float(hit)))
+			seed_parts.append("%d/%d" % [single, trig])
+			total_trig += trig
+			total_single += single
+		var med_rate: float = _median(rates)
+		var med_every: float = _median(evens)
+		print("PATTERNSAMPLE|%s|组成率 %.1f%%|每 %.2f 回合|种子 %s" % [
+			id, med_rate, med_every, _join_floats(rates)])
+		print("PATTERNSAMPLE|%s|STATS|触发手牌 %d|单源 %d（%.1f%%）|逐种子 单源/触发 %s" % [
+			id, total_trig, total_single,
+			100.0 * float(total_single) / maxf(1.0, float(total_trig)),
+			"/".join(seed_parts)])
+		var out := med_rate < FREQ_BASE_MIN_RATE or med_rate > FREQ_BASE_MAX_RATE
+		print("PATTERNSAMPLE|%s|%s|组成率 %.1f%%（18%%–33%%；仅报告，不计入 DEV/退出码）" % [
+			id, "DEVIATION-越界" if out else "在带内", med_rate])
+
+
+func _all_same_source(cards: Array) -> bool:
+	if cards.size() != 3:
+		return false
+	var src := String((cards[0] as Dictionary).get("source", ""))
+	if src == "":
+		return false
+	for c in cards:
+		if String((c as Dictionary).get("source", "")) != src:
+			return false
+	return true
 
 
 func _median(values: Array) -> float:
