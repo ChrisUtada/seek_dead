@@ -29,6 +29,8 @@ const SYM_FIRE_SLASH := "res://resources/symbols/fire_slash.tres"
 const SYM_BURN := "res://resources/symbols/burn.tres"
 const SYM_HOLY_SLASH := "res://resources/symbols/holy_slash.tres"
 const SYM_ICE_CRYSTAL := "res://resources/symbols/ice_crystal.tres"
+const SYM_VENOM_BITE := "res://resources/symbols/venom_bite.tres"
+const SYM_SHADOW_SLASH := "res://resources/symbols/shadow_slash.tres"
 
 const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
 const PATTERN_SYSTEM := preload("res://scripts/battle/pattern_system.gd")
@@ -85,6 +87,7 @@ func _run() -> void:
 	print("=== K T01/T03 术式 ===")
 	_test_t01_t03()
 	_test_t04_t06_priority()
+	_test_t07_t09_effects()
 
 	print("=== J W02/W05/W06 效果 ===")
 	_test_w02_w05_w06()
@@ -964,6 +967,90 @@ func _skill_hits() -> Array:
 		if String(p.track) == "skill_support":
 			pool.append(p)
 	return MATCHER.match_rules(MATCHER.cards_from_grid(_duel), pool)
+
+
+# K3：T07/T08/T09 效果对账——T07 走 pierce（毒跳 30%），T08/T09 按元素桶 ×1.10 + 穿透 5。
+func _test_t07_t09_effects() -> void:
+	var SKILL_VENOM := "res://resources/skills/venom_bolt.tres"
+	var SKILL_LANCE := "res://resources/skills/radiant_lance.tres"
+	var SKILL_SHADOW := "res://resources/skills/shadow_bolt.tres"
+	var W_REAPER := "res://resources/weapon_templates/plague_reaper.tres"
+	var W_POISON_DAGGER := "res://resources/weapon_templates/poison_dagger.tres"
+	var W_HOLY := "res://resources/weapon_templates/holy_sword.tres"
+	var W_NIGHT := "res://resources/weapon_templates/night_scythe.tres"
+	var venom_sym := String((load(SKILL_VENOM) as SkillData).symbol.resource_path)
+	var lance_sym := String((load(SKILL_LANCE) as SkillData).symbol.resource_path)
+	var shadow_sym := String((load(SKILL_SHADOW) as SkillData).symbol.resource_path)
+
+	# —— T07：中毒 +2；即时伤害 = 层数×基础×元素倍率×boost×0.3，走 pierce，不消耗毒层 ——
+	_equip([W_REAPER, W_POISON_DAGGER], [SKILL_VENOM])
+	var a7: Dictionary = _settle_cards([venom_sym, SYM_VENOM_BITE, SYM_VENOM_BITE],
+		["none", "none", "none"], ["skill:venom_bolt", "poison_dagger", "plague_reaper"])
+	_duel.enemy_status["poison"] = 3
+	var base := float(_duel.status_system.status_base("poison"))
+	var emult: float = ElementCounter.multiplier("poison", String(_duel.enemy_element))
+	var boost := 1.0
+	if int(_duel.deprived_level) < 1:
+		boost = float(_duel.charm_status_boost)
+	var full7 := float(3 + 2) * base * emult * boost
+	var pierce7_before := float(a7["pierce"])
+	var dmg7_before := float(a7["dmg"])
+	_duel.combat._apply_patterns(a7)
+	_check(String(a7.get("pattern_skill", "")) == "T07",
+		"venom_bolt 局面结算 T07（实际 %s）" % String(a7.get("pattern_skill", "")))
+	_check(int((a7.get("pattern_status", {}) as Dictionary).get("poison", 0)) == 2,
+		"T07 中毒 +2 层（实际 %d）" % int((a7.get("pattern_status", {}) as Dictionary).get("poison", 0)))
+	_check(absf((float(a7["pierce"]) - pierce7_before) - full7 * 0.3) < 0.01,
+		"T07 即时伤害走 pierce = 毒跳 %.1f ×30%%（移入 %.1f）" % [
+			full7, float(a7["pierce"]) - pierce7_before])
+	_check(is_equal_approx(float(a7["dmg"]), dmg7_before),
+		"T07 不加普通伤害（%.1f → %.1f）" % [dmg7_before, float(a7["dmg"])])
+	_check(int(_duel.enemy_status.get("poison", 0)) == 5,
+		"T07 不消耗毒层（3 层 + 新加 2 = %d）" % int(_duel.enemy_status.get("poison", 0)))
+	_duel.enemy_status.erase("poison")
+
+	# —— T08：光系 ×1.10 差值精确、+5 穿透；同手的暗系伤害不受影响 ——
+	_equip([W_HOLY, W_NIGHT], [SKILL_LANCE])
+	var a8: Dictionary = _settle_cards([lance_sym, SYM_HOLY_SLASH, SYM_SHADOW_SLASH],
+		["light", "light", "dark"], ["skill:radiant_lance", "holy_sword", "night_scythe"])
+	var light8 := float((a8["dmg_by_elem"] as Dictionary).get("light", 0.0))
+	var dark8 := float((a8["dmg_by_elem"] as Dictionary).get("dark", 0.0))
+	var dmg8_before := float(a8["dmg"])
+	var pierce8_before := float(a8["pierce"])
+	_duel.combat._apply_patterns(a8)
+	_check(String(a8.get("pattern_skill", "")) == "T08",
+		"radiant_lance 局面结算 T08（实际 %s）" % String(a8.get("pattern_skill", "")))
+	_check(light8 > 0.0 and dark8 > 0.0,
+		"T08 对账前提：同手有光/暗两种元素伤害（光 %.1f / 暗 %.1f）" % [light8, dark8])
+	_check(absf((float(a8["dmg"]) - dmg8_before) - light8 * 0.10) < 0.01,
+		"T08 光系伤害 ×1.10 差值精确（+%.1f，期望 %.1f）" % [
+			float(a8["dmg"]) - dmg8_before, light8 * 0.10])
+	_check(absf((float(a8["pierce"]) - pierce8_before) - 5.0) < 0.01,
+		"T08 额外穿透 +5（实际 +%.1f）" % [float(a8["pierce"]) - pierce8_before])
+	var triggers8 := 0
+	for l in a8.get("lines", []):
+		if String(l).begins_with("   ✦ 牌谱「"):
+			triggers8 += 1
+	_check(triggers8 == 1, "T08 技能轨每回合只结算一条（实际 %d）" % triggers8)
+
+	# —— T09：暗系 ×1.10；同手的光系伤害不受影响 ——
+	_equip([W_NIGHT, W_HOLY], [SKILL_SHADOW])
+	var a9: Dictionary = _settle_cards([shadow_sym, SYM_SHADOW_SLASH, SYM_HOLY_SLASH],
+		["dark", "dark", "light"], ["skill:shadow_bolt", "night_scythe", "holy_sword"])
+	var light9 := float((a9["dmg_by_elem"] as Dictionary).get("light", 0.0))
+	var dark9 := float((a9["dmg_by_elem"] as Dictionary).get("dark", 0.0))
+	var dmg9_before := float(a9["dmg"])
+	var pierce9_before := float(a9["pierce"])
+	_duel.combat._apply_patterns(a9)
+	_check(String(a9.get("pattern_skill", "")) == "T09",
+		"shadow_bolt 局面结算 T09（实际 %s）" % String(a9.get("pattern_skill", "")))
+	_check(light9 > 0.0 and dark9 > 0.0,
+		"T09 对账前提：同手有暗/光两种元素伤害（暗 %.1f / 光 %.1f）" % [dark9, light9])
+	_check(absf((float(a9["dmg"]) - dmg9_before) - dark9 * 0.10) < 0.01,
+		"T09 暗系伤害 ×1.10 差值精确（+%.1f，期望 %.1f）" % [
+			float(a9["dmg"]) - dmg9_before, dark9 * 0.10])
+	_check(absf((float(a9["pierce"]) - pierce9_before) - 5.0) < 0.01,
+		"T09 额外穿透 +5（实际 +%.1f）" % [float(a9["pierce"]) - pierce9_before])
 
 
 # J：W02 霜封 / W05 暗影处刑 / W06 无锋磨砺 的效果与结算口径。

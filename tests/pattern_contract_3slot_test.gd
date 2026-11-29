@@ -308,6 +308,7 @@ func _run() -> void:
 	_test_min_distinct_sources()
 	_test_w08_w09_rules()
 	_test_t04_t06_rules()
+	_test_t07_t09_rules()
 	_test_undeclared_zero_behavior()
 	await _test_scene_unchanged()
 
@@ -499,6 +500,77 @@ func _test_t04_t06_rules() -> void:
 		"T04 只有技能牌 + 资源牌 → 不命中")
 	_check(not MATCHER.solve_rule([_skill_card("aegis"), gold, essence], rules["T06"].match_rule),
 		"T06 只有技能牌 + 资源牌 → 不命中")
+
+
+# H：T07 毒矢连携 / T08 光耀连击 / T09 暗影连击——具体技能来源与同符号反例。
+func _test_t07_t09_rules() -> void:
+	var cases := [
+		["T07", "venom_bolt", "t07_venom_bolt.tres", "venom_burst"],
+		["T08", "radiant_lance", "t08_radiant_lance.tres", "elem_strike"],
+		["T09", "shadow_bolt", "t09_shadow_bolt.tres", "elem_strike"],
+	]
+	var rules := {}
+	for c in cases:
+		var pid := String(c[0])
+		var skill_id := String(c[1])
+		var p = load(PATTERN_DIR + "/" + String(c[2]))
+		rules[pid] = p
+		_check(p != null and String(p.id) == pid and String(p.track) == "skill_support"
+			and int(p.priority) == 20 and String(p.effect_id) == String(c[3]),
+			"%s 注册：skill_support / priority20 / %s" % [pid, String(c[3])])
+		if p == null:
+			continue
+		var conds: Array = (p.match_rule as Dictionary).get("all", [])
+		var src_ok := conds.size() == 3 \
+			and String((conds[0] as Dictionary).get("source", "")) == "skill:" + skill_id \
+			and String((conds[0] as Dictionary).get("source_kind", "")) == "skill"
+		var no_forbidden := true
+		for cond in conds:
+			if (cond as Dictionary).has("sym") or (cond as Dictionary).has("skill_role"):
+				no_forbidden = false
+		_check(src_ok and no_forbidden,
+			"%s 只用具体来源 skill:%s，无 sym / skill_role" % [pid, skill_id])
+
+	var poison := _card("venom_bite", "poison", "weapon", "poison", "poison_dagger")
+	var light := _card("holy_slash", "light", "weapon", "light", "holy_sword")
+	var dark := _card("shadow_slash", "dark", "weapon", "dark", "night_scythe")
+	var axe := _card("axe_slash", "none", "weapon", "none", "battle_axe")
+
+	# D1：T07 毒系武器伤害 + venom_bolt；换 shadow_bolt 技能不命中。
+	_check(MATCHER.solve_rule([_skill_card("venom_bolt"), poison, axe], rules["T07"].match_rule),
+		"T07 毒液侵蚀＋毒系武器伤害牌＋武器牌 → 命中")
+	_check(not MATCHER.solve_rule([_skill_card("shadow_bolt"), poison, axe], rules["T07"].match_rule),
+		"D1 T07 换成 shadow_bolt 技能（同样伤害牌）→ 不命中")
+
+	# D2 核心：holy_sear 与 radiant_lance 同符号，但只有 radiant_lance 能触发。
+	var sear_sym := String((load("res://resources/skills/holy_sear.tres") as SkillData).symbol.resource_path)
+	var lance_sym := String((load("res://resources/skills/radiant_lance.tres") as SkillData).symbol.resource_path)
+	_check(sear_sym == lance_sym,
+		"D2 前提：holy_sear 与 radiant_lance 共用符号（%s）" % lance_sym)
+	_check(MATCHER.solve_rule([_skill_card("radiant_lance"), light, axe], rules["T08"].match_rule),
+		"T08 辉耀裁决＋光系武器伤害牌＋武器牌 → 命中")
+	_check(not MATCHER.solve_rule([_skill_card("holy_sear"), light, axe], rules["T08"].match_rule),
+		"D2 同符号 holy_sear 技能牌 → 不命中（条件不是符号匹配）")
+	_check(not MATCHER.solve_rule([_skill_card("radiant_lance"), dark, axe], rules["T08"].match_rule),
+		"D2 暗系武器伤害 + radiant_lance → 不命中")
+
+	# D3 核心：shadow_curse 与 shadow_bolt 同符号，但只有 shadow_bolt 能触发。
+	var curse_sym := String((load("res://resources/skills/shadow_curse.tres") as SkillData).symbol.resource_path)
+	var bolt_sym := String((load("res://resources/skills/shadow_bolt.tres") as SkillData).symbol.resource_path)
+	_check(curse_sym == bolt_sym,
+		"D3 前提：shadow_curse 与 shadow_bolt 共用符号（%s）" % bolt_sym)
+	_check(MATCHER.solve_rule([_skill_card("shadow_bolt"), dark, axe], rules["T09"].match_rule),
+		"T09 暗影噬咬＋暗系武器伤害牌＋武器牌 → 命中")
+	_check(not MATCHER.solve_rule([_skill_card("shadow_curse"), dark, axe], rules["T09"].match_rule),
+		"D3 同符号 shadow_curse 技能牌 → 不命中（条件不是符号匹配）")
+
+	# D4：未装对应技能时均不命中。
+	_check(not MATCHER.solve_rule([_skill_card("guard"), poison, axe], rules["T07"].match_rule),
+		"D4 T07 未装 venom_bolt → 不命中")
+	_check(not MATCHER.solve_rule([_skill_card("guard"), light, axe], rules["T08"].match_rule),
+		"D4 T08 未装 radiant_lance → 不命中")
+	_check(not MATCHER.solve_rule([_skill_card("guard"), dark, axe], rules["T09"].match_rule),
+		"D4 T09 未装 shadow_bolt → 不命中")
 
 
 # 技能卡：来源 id 一律 "skill:<资源名>"，source_kind=skill。
