@@ -184,6 +184,83 @@ func _run() -> void:
 		_check(not MATCHER.solve_rule([no_src], {"all": [{"source": "fire_sword"}]}),
 			"A6 无来源牌（%s）不命中 source 条件" % sym_name)
 
+	# B：卡面文案（走真实 ComboCatalog._condition_text，不只测 matcher）。
+	var sig_fs = load(PATTERN_DIR + "/sig_fire_sword.tres")
+	var sig_staff = load(PATTERN_DIR + "/sig_flame_staff.tres")
+	var fs_text := ComboCatalog._condition_text(sig_fs)
+	var staff_text := ComboCatalog._condition_text(sig_staff)
+	# 注：签名第三条条件当前是 {"source":"fire_sword"}（无 kind），按 A1 规则文案为
+	# 「火焰剑牌」；不能写成「火焰剑伤害牌」——该条件并不要求 kind=damage（燃烧牌也能顶）。
+	var fs_expect := "火焰 + 火系伤害 + 火焰剑牌"
+	var staff_expect := "火焰 + 炎爆 + 火系伤害"
+	_check(fs_text == fs_expect,
+		"B1 火焰剑签名完整文案：%s（期望 %s）" % [fs_text, fs_expect])
+	_check(fs_text.contains("火焰") and fs_text.contains("火系伤害")
+			and fs_text.contains("火焰剑牌"),
+		"B1 火焰剑签名文案含「火焰」「火系伤害」「火焰剑牌」：%s" % fs_text)
+	_check(staff_text == staff_expect,
+		"B1 焚世法杖签名完整文案：%s（期望 %s）" % [staff_text, staff_expect])
+	_check(staff_text.contains("火焰") and staff_text.contains("炎爆"),
+		"B1 焚世法杖签名文案含「火焰」「炎爆」：%s" % staff_text)
+	_check(not fs_text.contains("任意牌") and not staff_text.contains("任意牌"),
+		"B2 两条签名文案不出现「任意牌」（%s / %s）" % [fs_text, staff_text])
+	_check(not fs_text.contains("flame") and not staff_text.contains("flame"),
+		"B2 两条签名文案不再出现英文类别 flame")
+	var blade_p = _pattern_with({"all": [{"symbol_category": "blade", "kind": "damage"}]})
+	var proj_p = _pattern_with({"all": [{"symbol_category": "projectile", "kind": "damage"}]})
+	var blade_text := ComboCatalog._condition_text(blade_p)
+	var proj_text := ComboCatalog._condition_text(proj_p)
+	_check(blade_text.contains("刀刃"), "B3 blade 类别文案为「刀刃」：%s" % blade_text)
+	_check(proj_text.contains("projectile") and not proj_text.contains("刀刃"),
+		"B3 未映射类别 projectile 保持原文：%s" % proj_text)
+
+	# C：solve_rule 真值表（改动前冻结；本段只改显示，结果必须逐项相同）。
+	var sets := [
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("burn", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "flame_staff")],
+		[_card("flame_special", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "flame_staff")],
+		[_card("flame_special", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("flame_special", "fire", "weapon", "fire", "flame_staff")],
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+		[_card("ice_crystal", "ice", "weapon", "ice", "ice_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("flame_special", "fire", "weapon", "fire", "flame_staff")],
+	]
+	var expect_fs := [true, false, false, true, false]
+	var expect_staff := [false, true, false, false, false]
+	for i in sets.size():
+		_check_MATCHER_truth(sets[i], sig_fs.match_rule, expect_fs[i],
+			"C3 真值表 SIG_W01_FIRESWORD 组 %d" % (i + 1))
+		_check_MATCHER_truth(sets[i], sig_staff.match_rule, expect_staff[i],
+			"C3 真值表 SIG_W01_FLAMESTAFF 组 %d" % (i + 1))
+	var path_rule := {"all": [{"source": "res://resources/weapon_templates/fire_sword.tres"}]}
+	var id_rule := {"all": [{"source": "fire_sword"}]}
+	var fs_card := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+	_check(not MATCHER.solve_rule([fs_card], path_rule),
+		"C3 source 路径不命中（真值表口径）")
+	_check(MATCHER.solve_rule([fs_card], id_rule),
+		"C3 source id 命中（真值表口径）")
+
+
+# 直接跑 matcher 真值表（不改 matcher，只冻结「改动前」的判定结果）。
+func _check_MATCHER_truth(cards: Array, rule: Dictionary, expected: bool, msg: String) -> void:
+	var got := MATCHER.solve_rule(cards, rule)
+	_check(got == expected, "%s：期望 %s，实测 %s" % [msg, str(expected), str(got)])
+
+
+# 合成最小牌谱（只给 match_rule，用于类别文案反例；不落资源）。
+func _pattern_with(rule: Dictionary):
+	var p = preload("res://scripts/battle/pattern_data.gd").new()
+	p.match_rule = rule
+	p.card_desc = ""
+	return p
+
 
 # 构造最小牌卡：只填 _card_satisfies / solve_rule 会读的字段。
 func _card(sym_id: String, elem: String, src_kind: String, src_elem: String,
