@@ -630,7 +630,7 @@ func _report_extra_lines() -> void:
 				id, "DEVIATION-越界" if out else "在带内", med_rate])
 
 
-# G（2026-11-29）：T04 铁壁协同 / T05 烈焰吐息 / T06 圣盾协同。
+# G（2026-11-29）：T04–T12 具体技能牌谱（铁壁/烈焰吐息/圣盾/毒矢/光耀/暗影/狂怒/陨星/碎石）。
 # T 系列本批只报告：两组固定种子各 1200 轮，输出 PATTERNT 行；
 # 不打印 PASS/DEVIATION、不计入 DEV、不设带宽断言（带宽待两组数据齐后单独评审）。
 const SKILL_IRON_WALL := "res://resources/skills/iron_wall.tres"
@@ -645,11 +645,17 @@ const T_REPORT := [
 		"skills": ["res://resources/skills/radiant_lance.tres"]},
 	{"id": "T09", "pattern": "T09", "weapons": [NIGHT_SCYTHE, "res://resources/weapon_templates/shadow_dagger.tres"],
 		"skills": ["res://resources/skills/shadow_bolt.tres"]},
+	{"id": "T10", "pattern": "T10", "weapons": [BATTLE_AXE, IRON_SWORD],
+		"skills": ["res://resources/skills/rage.tres"]},
+	{"id": "T11", "pattern": "T11", "weapons": [PLAGUE_REAPER, POISON_DAGGER],
+		"skills": ["res://resources/skills/meteor_judgment.tres"]},
+	{"id": "T12", "pattern": "T12", "weapons": [HOLY_SWORD, DAWN_BOW],
+		"skills": ["res://resources/skills/stone_shot.tres"]},
 ]
 
 
 func _report_t_lines() -> void:
-	print("=== G：T04–T06 具体技能牌谱（两组种子×1200 轮；仅报告，不设带宽）===")
+	print("=== G：T04–T12 具体技能牌谱（两组种子×1200 轮；仅报告，不设带宽）===")
 	for entry in T_REPORT:
 		var id := String(entry["id"])
 		var pat = _duel._pattern_system.get_pattern(String(entry["pattern"]))
