@@ -242,9 +242,13 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 				acc["pierce"] += dv * 0.35
 				acc["dmg"] += dv * 0.65
 				acc["dmg_bucket_by_elem"][e_key] = float(acc["dmg_bucket_by_elem"].get(e_key, 0.0)) + dv * 0.65
+				if weapon_src:
+					acc["weapon_dmg_by_elem"][e_key] = float(acc["weapon_dmg_by_elem"].get(e_key, 0.0)) + dv * 0.65
 			else:
 				acc["dmg"] += dv
 				acc["dmg_bucket_by_elem"][e_key] = float(acc["dmg_bucket_by_elem"].get(e_key, 0.0)) + dv
+				if weapon_src:
+					acc["weapon_dmg_by_elem"][e_key] = float(acc["weapon_dmg_by_elem"].get(e_key, 0.0)) + dv
 			push_dmg_line(acc, sym, elem, flat, bonus, mult, em, dv, crit_mult_val)
 		# 2026-08-07 重构：shield/heal 不吃武器攻击力/克制/元进度——只 = 符号 base × 连线 × 暴击（治疗/护盾符号保持小值，来自技能/房奖励）
 		"shield":
@@ -287,9 +291,13 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 				acc["pierce"] += sv * 0.35
 				acc["special"] += sv * 0.65
 				acc["dmg_bucket_by_elem"][e_key2] = float(acc["dmg_bucket_by_elem"].get(e_key2, 0.0)) + sv * 0.65
+				if weapon_src:
+					acc["weapon_dmg_by_elem"][e_key2] = float(acc["weapon_dmg_by_elem"].get(e_key2, 0.0)) + sv * 0.65
 			else:
 				acc["special"] += sv
 				acc["dmg_bucket_by_elem"][e_key2] = float(acc["dmg_bucket_by_elem"].get(e_key2, 0.0)) + sv
+				if weapon_src:
+					acc["weapon_dmg_by_elem"][e_key2] = float(acc["weapon_dmg_by_elem"].get(e_key2, 0.0)) + sv
 			push_dmg_line(acc, sym, elem, flat, bonus, mult, em, sv, crit_mult_val)
 		_: pass
 
@@ -397,6 +405,10 @@ func _new_acc() -> Dictionary:
 		# 2026-11-29 W09：按符号资源路径的只读账（含穿透），仅供 band 效果按符号取数，
 		# 不参与其它结算；现有聚合字段口径不变。
 		"dmg_by_sym": {},
+		# 2026-11-29 T08/T09 修正：武器「普通伤害」只读账（只记真正进 acc["dmg"]/acc["special"]
+		# 的份额，不含穿透与已转穿透部分；技能、精华、金币、MISS、废铁不入账）。
+		# 清零时机与 dmg_by_elem 相同（每回合 _new_acc 新建）；不参与任何现有结算。
+		"weapon_dmg_by_elem": {},
 		# 2026-11-16 顺序优化：按来源记账，供「按格子从左到右」逐格播报。
 		# 只用于表现分配，不参与任何结算；聚合字段（shield/heal/dmg）仍是唯一口径。
 		"source_heal": {}, "source_shield": {},
