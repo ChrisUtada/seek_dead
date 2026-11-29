@@ -291,18 +291,18 @@ const SIG_CASES := [
 	{"id": "SIG_W01_FLAMESTAFF", "weapons": [FLAME_STAFF, INFERNO_AXE]},
 ]
 
-# F（2026-11-29）：W05 / W06 两组并入官方门禁，只报基线不设断言。
-# 放在全部 W 段与签名段之后，避免改变既有读数的随机流顺序；
-# 沿用同一 FREQ_SEEDS / STATS_ROUNDS；越界只打印 DEVIATION，不影响退出码与 DEV。
+# F（2026-11-29）：W05 / W06 并入官方门禁。放在全部 W 段与签名段之后，
+# 避免改变既有读数的随机流顺序；沿用同一 FREQ_SEEDS / STATS_ROUNDS。
+# 2026-11-29：W05 与 W06 均已声明 min_distinct_sources=2 并采用，三者升级为正式带宽断言。
 const NIGHT_SCYTHE := "res://resources/weapon_templates/night_scythe.tres"
 const ABYSS_STAFF := "res://resources/weapon_templates/abyss_staff.tres"
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const MACE := "res://resources/weapon_templates/mace.tres"
 const BATTLE_AXE := "res://resources/weapon_templates/battle_axe.tres"
-const REPORT_ONLY_LINES := [
-	{"id": "W05", "pattern": "W05", "weapons": [NIGHT_SCYTHE, ABYSS_STAFF]},
-	{"id": "W06-A", "pattern": "W06", "weapons": [IRON_SWORD, MACE]},
-	{"id": "W06-B", "pattern": "W06", "weapons": [IRON_SWORD, BATTLE_AXE]},
+const EXTRA_LINES := [
+	{"id": "W05", "pattern": "W05", "weapons": [NIGHT_SCYTHE, ABYSS_STAFF], "assert_band": true},
+	{"id": "W06-A", "pattern": "W06", "weapons": [IRON_SWORD, MACE], "assert_band": true},
+	{"id": "W06-B", "pattern": "W06", "weapons": [IRON_SWORD, BATTLE_AXE], "assert_band": true},
 ]
 
 
@@ -552,11 +552,12 @@ func _test_signatures() -> void:
 			sig_id, "入带" if in_band else "越界-既有偏差"])
 
 
-# F：W05 / W06 两组 HEAD 基线（仅报告）。触发判定用 solve_rule（与 D 段组成率同口径），
+# F：W05 / W06 HEAD 基线。触发判定用 solve_rule（与 D 段组成率同口径），
 # 并统计触发手牌中「三张全部来自同一把武器」的原始计数与逐种子分布。
+# assert_band=true 的条目越界即 _check 失败（RESULT FAIL）；false 只打印 DEVIATION。
 func _report_extra_lines() -> void:
-	print("=== F 仅报告：W05 / W06 两组 HEAD 基线（5 种子×1200 轮，不设门禁）===")
-	for entry in REPORT_ONLY_LINES:
+	print("=== F：W05 / W06 基线（5 种子×1200 轮）===")
+	for entry in EXTRA_LINES:
 		var id := String(entry["id"])
 		var pid := String(entry["pattern"])
 		var pat = _duel._pattern_system.get_pattern(pid)
@@ -605,8 +606,13 @@ func _report_extra_lines() -> void:
 			100.0 * float(total_single) / maxf(1.0, float(total_trig)),
 			"/".join(seed_parts)])
 		var out := med_rate < FREQ_BASE_MIN_RATE or med_rate > FREQ_BASE_MAX_RATE
-		print("PATTERNSAMPLE|%s|%s|组成率 %.1f%%（18%%–33%%；仅报告，不计入 DEV/退出码）" % [
-			id, "DEVIATION-越界" if out else "在带内", med_rate])
+		if bool(entry.get("assert_band", false)):
+			_check(not out, "%s 组成率 %.1f%% 在 18%%–33%% 内" % [id, med_rate])
+			print("PATTERNSAMPLE|%s|%s|组成率 %.1f%%（18%%–33%%；正式断言）" % [
+				id, "DEVIATION-越界" if out else "在带内", med_rate])
+		else:
+			print("PATTERNSAMPLE|%s|%s|组成率 %.1f%%（18%%–33%%；仅报告，不计入 DEV/退出码）" % [
+				id, "DEVIATION-越界" if out else "在带内", med_rate])
 
 
 func _all_same_source(cards: Array) -> bool:
