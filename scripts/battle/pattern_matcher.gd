@@ -98,6 +98,8 @@ static func match(cards: Array) -> Dictionary:
 #   {"symbol_category": "flame"}  符号类别（SymbolData.symbol_category，默认 none 不误命中）
 # 条件值必须与 SymbolData.symbol_category 严格相等；"none" 是可匹配类别（命中未分类符号），
 # 不是通配；已打标 blade/flame/frost/guard/projectile，arcane 尚未打标（写进来会永不命中）。
+# 规则级可选字段：same_symbol_min / same_symbol_cross_source / min_distinct_sources。
+# min_distinct_sources 默认 0；>0 时要求「分配到条件的牌」至少有 N 个不同非空来源。
 static func solve_rule(cards: Array, rule: Dictionary) -> bool:
 	var conds: Array = rule.get("all", [])
 	if conds.is_empty():
@@ -113,15 +115,19 @@ static func solve_rule(cards: Array, rule: Dictionary) -> bool:
 	if valid.size() < conds.size():
 		return false
 	return _solve(valid, conds, 0, {}, int(rule.get("same_symbol_min", 0)),
-		bool(rule.get("same_symbol_cross_source", false)))
+		bool(rule.get("same_symbol_cross_source", false)),
+		int(rule.get("min_distinct_sources", 0)))
 
 
 # 回溯分配；分配完成后若 same_min > 0，再校验「至少 N 张牌共享同一符号」。
 # cross_source=true 时，这 N 张同符号牌还必须来自至少 N 个不同来源（W03 用：
 # 同符号对子要由两把毒武器共同凑出，而不是同一把武器重复出格）。
-# 不满足时继续回溯（不能因为当前分配同符号数不足就提前剪枝，否则会漏解）。
+# min_sources > 0 时，再校验「已分配到条件的牌」里至少 N 个不同非空来源
+# （空 source 不计；未占用牌不计）。两种校验都只在完整分配后判定，
+# 不满足时继续回溯（不能提前剪枝，否则会漏解）。
 static func _solve(valid: Array, conds: Array, idx: int, used: Dictionary,
-		same_min: int = 0, cross_source: bool = false) -> bool:
+		same_min: int = 0, cross_source: bool = false,
+		min_sources: int = 0) -> bool:
 	if idx >= conds.size():
 		if same_min > 0:
 			var counts := {}
@@ -141,6 +147,14 @@ static func _solve(valid: Array, conds: Array, idx: int, used: Dictionary,
 				return false
 			if cross_source and best_srcs < same_min:
 				return false
+		if min_sources > 0:
+			var distinct := {}
+			for i in used:
+				var src := String((valid[int(i)] as Dictionary).get("source", ""))
+				if src != "":
+					distinct[src] = true
+			if distinct.size() < min_sources:
+				return false
 		return true
 	var cond: Dictionary = conds[idx]
 	for i in range(valid.size()):
@@ -149,7 +163,7 @@ static func _solve(valid: Array, conds: Array, idx: int, used: Dictionary,
 		if not _card_satisfies(valid[i], cond):
 			continue
 		used[i] = true
-		if _solve(valid, conds, idx + 1, used, same_min, cross_source):
+		if _solve(valid, conds, idx + 1, used, same_min, cross_source, min_sources):
 			return true
 		used.erase(i)
 	return false
