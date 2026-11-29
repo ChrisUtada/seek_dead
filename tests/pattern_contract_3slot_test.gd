@@ -192,7 +192,7 @@ func _run() -> void:
 	# 注：签名第三条条件当前是 {"source":"fire_sword"}（无 kind），按 A1 规则文案为
 	# 「火焰剑牌」；不能写成「火焰剑伤害牌」——该条件并不要求 kind=damage（燃烧牌也能顶）。
 	var fs_expect := "火焰 + 火系伤害 + 火焰剑牌"
-	var staff_expect := "火焰 + 炎爆 + 火系伤害"
+	var staff_expect := "火焰 + 余烬迸发 + 火系伤害"
 	_check(fs_text == fs_expect,
 		"B1 火焰剑签名完整文案：%s（期望 %s）" % [fs_text, fs_expect])
 	_check(fs_text.contains("火焰") and fs_text.contains("火系伤害")
@@ -200,8 +200,10 @@ func _run() -> void:
 		"B1 火焰剑签名文案含「火焰」「火系伤害」「火焰剑牌」：%s" % fs_text)
 	_check(staff_text == staff_expect,
 		"B1 焚世法杖签名完整文案：%s（期望 %s）" % [staff_text, staff_expect])
-	_check(staff_text.contains("火焰") and staff_text.contains("炎爆"),
-		"B1 焚世法杖签名文案含「火焰」「炎爆」：%s" % staff_text)
+	_check(staff_text.contains("火焰") and staff_text.contains("余烬迸发"),
+		"B1 焚世法杖签名文案含「火焰」「余烬迸发」：%s" % staff_text)
+	_check(not staff_text.contains("炎爆"),
+		"B1 焚世法杖签名文案不再出现旧身份「炎爆」：%s" % staff_text)
 	_check(not fs_text.contains("任意牌") and not staff_text.contains("任意牌"),
 		"B2 两条签名文案不出现「任意牌」（%s / %s）" % [fs_text, staff_text])
 	_check(not fs_text.contains("flame") and not staff_text.contains("flame"),
@@ -233,12 +235,49 @@ func _run() -> void:
 			_card("flame_special", "fire", "weapon", "fire", "flame_staff")],
 	]
 	var expect_fs := [true, false, false, true, false]
-	var expect_staff := [false, true, false, false, false]
 	for i in sets.size():
 		_check_MATCHER_truth(sets[i], sig_fs.match_rule, expect_fs[i],
 			"C3 真值表 SIG_W01_FIRESWORD 组 %d" % (i + 1))
-		_check_MATCHER_truth(sets[i], sig_staff.match_rule, expect_staff[i],
-			"C3 真值表 SIG_W01_FLAMESTAFF 组 %d" % (i + 1))
+
+	# C4：焚世法杖新规则（余烬迸发）真值表——2026-11-29 采用时冻结。
+	# 规则：[火焰类别伤害牌] + [ember_spark] + [火系伤害牌]，三张不同牌。
+	# 旧规则 S1/S2′ 官方 12.3% 的历史结论保留在 docs/_evidence，不在此删除。
+	var staff_sym := ""
+	for c in (sig_staff.match_rule.get("all", []) as Array):
+		if (c as Dictionary).has("sym"):
+			staff_sym = String(c["sym"])
+	_check(staff_sym == SYMBOL_DIR + "/ember_spark.tres",
+		"C4 焚世法杖签名精确符号条件为 ember_spark（实测 %s）" % staff_sym)
+	var staff_sets := [
+		# 1 双 ember_spark（第三张火斩顶第一条件）
+		[_card("ember_spark", "fire", "weapon", "fire", "flame_staff"),
+			_card("ember_spark", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "inferno_axe")],
+		# 2 ember_spark + fire_slash（火斩顶第一/第三条件）
+		[_card("ember_spark", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "inferno_axe"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+		# 3 无 ember_spark
+		[_card("fire_slash", "fire", "weapon", "fire", "inferno_axe"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "inferno_axe")],
+		# 4 含余烬壁垒（护盾，不能顶第二条件）
+		[_card("ember_ward", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "inferno_axe"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+		# 5 含 flame_special（旧身份符号不再满足）
+		[_card("flame_special", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "inferno_axe"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+		# 6 三张 ember_spark：ember_spark 无 flame 类别，不能顶第一条件
+		[_card("ember_spark", "fire", "weapon", "fire", "flame_staff"),
+			_card("ember_spark", "fire", "weapon", "fire", "flame_staff"),
+			_card("ember_spark", "fire", "weapon", "fire", "flame_staff")],
+	]
+	var expect_staff_new := [true, true, false, false, false, false]
+	for i in staff_sets.size():
+		_check_MATCHER_truth(staff_sets[i], sig_staff.match_rule, expect_staff_new[i],
+			"C4 真值表 SIG_W01_FLAMESTAFF（余烬迸发）组 %d" % (i + 1))
 	var path_rule := {"all": [{"source": "res://resources/weapon_templates/fire_sword.tres"}]}
 	var id_rule := {"all": [{"source": "fire_sword"}]}
 	var fs_card := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")

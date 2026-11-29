@@ -180,9 +180,17 @@ func _test_actual_chain() -> void:
 	_check(MATCHER.solve_rule(cards_a, S2_RULE),
 		"B2a 真实牌卡 × S2′ → true（差异存在于规则层，但被 W01 门控挡住）")
 
-	# 能过 W01 的正面样本：炎爆 + 两张火斩 → 签名应在链上生效。
+	# 能过 W01 的正面样本：取运行时规则里的精确符号 + 两张火斩 → 签名应在链上生效。
+	# 该规则自 2026-11-29 起为 ember_spark（余烬迸发）；若资源回退为
+	# flame_special（炎爆），本段仍按活规则构造手牌，历史复验语义不变。
+	var live_sym := SYM_FLAME_SPECIAL
+	var live_p = _duel._pattern_system.get_pattern(SIG_ID)
+	if live_p != null:
+		for c in (live_p.match_rule.get("all", []) as Array):
+			if (c as Dictionary).has("sym"):
+				live_sym = String(c["sym"])
 	var acc_b: Dictionary = _settle_cards(
-		[SYM_FLAME_SPECIAL, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
+		[live_sym, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
 		["flame_staff", "inferno_axe", "inferno_axe"])
 	var pick_b := String(acc_b.get("pattern_weapon", ""))
 	var sig_b := String(acc_b.get("pattern_signature", ""))
