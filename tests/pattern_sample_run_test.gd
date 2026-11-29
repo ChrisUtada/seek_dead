@@ -304,8 +304,15 @@ const EXTRA_LINES := [
 	{"id": "W05", "pattern": "W05", "weapons": [NIGHT_SCYTHE, ABYSS_STAFF], "assert_band": true},
 	{"id": "W06-A", "pattern": "W06", "weapons": [IRON_SWORD, MACE], "assert_band": true},
 	{"id": "W06-B", "pattern": "W06", "weapons": [IRON_SWORD, BATTLE_AXE], "assert_band": true},
-	{"id": "W08", "pattern": "W08", "weapons": [FIRE_SWORD, FROST_DAGGER], "assert_band": false},
+	# 2026-11-29：W08 改用通用火冰标签解锁后，fire_sword 构筑（13.3%）降级为
+	# 「低火伤密度诊断行」：保留测量、只打印，不设带宽断言、不计 DEV/退出码。
+	{"id": "W08", "pattern": "W08", "weapons": [FIRE_SWORD, FROST_DAGGER],
+		"assert_band": false, "diagnostic": true},
 	{"id": "W09", "pattern": "W09", "weapons": [MACE, IRON_SWORD], "assert_band": true},
+	# 追加在全部现有用例之后（不改变既有随机流顺序）：
+	# W08-A 主门禁 cinder_saber + frost_dagger，W08-B 第二复核 inferno_axe + frost_dagger。
+	{"id": "W08-A", "pattern": "W08", "weapons": [CINDER_SABER, FROST_DAGGER], "assert_band": true},
+	{"id": "W08-B", "pattern": "W08", "weapons": [INFERNO_AXE, FROST_DAGGER], "assert_band": true},
 ]
 
 
@@ -559,7 +566,7 @@ func _test_signatures() -> void:
 # 并统计触发手牌中「三张全部来自同一把武器」的原始计数与逐种子分布。
 # assert_band=true 的条目越界即 _check 失败（RESULT FAIL）；false 只打印 DEVIATION。
 func _report_extra_lines() -> void:
-	print("=== F：W05 / W06 基线（5 种子×1200 轮）===")
+	print("=== F：W05/W06/W08/W09 基线（5 种子×1200 轮）===")
 	for entry in EXTRA_LINES:
 		var id := String(entry["id"])
 		var pid := String(entry["pattern"])
@@ -613,6 +620,9 @@ func _report_extra_lines() -> void:
 			_check(not out, "%s 组成率 %.1f%% 在 18%%–33%% 内" % [id, med_rate])
 			print("PATTERNSAMPLE|%s|%s|组成率 %.1f%%（18%%–33%%；正式断言）" % [
 				id, "DEVIATION-越界" if out else "在带内", med_rate])
+		elif bool(entry.get("diagnostic", false)):
+			print("PATTERNSAMPLE|%s|诊断行|组成率 %.1f%%（低火伤密度诊断；仅打印，不设带宽、不计 DEV/退出码）" % [
+				id, med_rate])
 		else:
 			print("PATTERNSAMPLE|%s|%s|组成率 %.1f%%（18%%–33%%；仅报告，不计入 DEV/退出码）" % [
 				id, "DEVIATION-越界" if out else "在带内", med_rate])
