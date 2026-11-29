@@ -35,6 +35,7 @@ const SYM_SHADOW_SLASH := "res://resources/symbols/shadow_slash.tres"
 const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
 const PATTERN_SYSTEM := preload("res://scripts/battle/pattern_system.gd")
 const PATTERN_DATA := preload("res://scripts/battle/pattern_data.gd")
+const PATTERN_EFFECTS := preload("res://scripts/battle/pattern_effects.gd")
 
 var _checks := 0
 var _fails := 0
@@ -88,6 +89,8 @@ func _run() -> void:
 	_test_t01_t03()
 	_test_t04_t06_priority()
 	_test_t07_t09_effects()
+	_test_weapon_ledger()
+	_test_t10_t12_effects()
 
 	print("=== J W02/W05/W06 效果 ===")
 	_test_w02_w05_w06()
@@ -1009,12 +1012,14 @@ func _test_t07_t09_effects() -> void:
 		"T07 不消耗毒层（3 层 + 新加 2 = %d）" % int(_duel.enemy_status.get("poison", 0)))
 	_duel.enemy_status.erase("poison")
 
-	# —— T08：光系 ×1.10 差值精确、+5 穿透；同手的暗系伤害不受影响 ——
+	# —— T08：光系**武器**伤害 ×1.10 差值精确、+5 穿透；技能牌自身伤害不放大 ——
 	_equip([W_HOLY, W_NIGHT], [SKILL_LANCE])
 	var a8: Dictionary = _settle_cards([lance_sym, SYM_HOLY_SLASH, SYM_SHADOW_SLASH],
 		["light", "light", "dark"], ["skill:radiant_lance", "holy_sword", "night_scythe"])
 	var light8 := float((a8["dmg_by_elem"] as Dictionary).get("light", 0.0))
 	var dark8 := float((a8["dmg_by_elem"] as Dictionary).get("dark", 0.0))
+	var weapon_light8 := float((a8["weapon_dmg_by_elem"] as Dictionary).get("light", 0.0))
+	var skill_light8 := float((a8["source_dmg"] as Dictionary).get("skill:radiant_lance", 0.0))
 	var dmg8_before := float(a8["dmg"])
 	var pierce8_before := float(a8["pierce"])
 	_duel.combat._apply_patterns(a8)
@@ -1022,8 +1027,14 @@ func _test_t07_t09_effects() -> void:
 		"radiant_lance 局面结算 T08（实际 %s）" % String(a8.get("pattern_skill", "")))
 	_check(light8 > 0.0 and dark8 > 0.0,
 		"T08 对账前提：同手有光/暗两种元素伤害（光 %.1f / 暗 %.1f）" % [light8, dark8])
-	_check(absf((float(a8["dmg"]) - dmg8_before) - light8 * 0.10) < 0.01,
-		"T08 光系伤害 ×1.10 差值精确（+%.1f，期望 %.1f）" % [
+	_check(weapon_light8 > 0.0 and skill_light8 > 0.0,
+		"T08 对账前提：光系伤害含武器 %.1f + 技能 %.1f（技能不入武器账）" % [
+			weapon_light8, skill_light8])
+	_check(absf((float(a8["dmg"]) - dmg8_before) - weapon_light8 * 0.10) < 0.01,
+		"T08 只放大武器光伤 ×1.10（+%.1f，期望 武器 %.1f×10%% = %.1f）" % [
+			float(a8["dmg"]) - dmg8_before, weapon_light8, weapon_light8 * 0.10])
+	_check((float(a8["dmg"]) - dmg8_before) < light8 * 0.10 - 0.01,
+		"T08 不放大 radiant_lance 技能自身光伤（+%.1f < 全光伤×10%% %.1f）" % [
 			float(a8["dmg"]) - dmg8_before, light8 * 0.10])
 	_check(absf((float(a8["pierce"]) - pierce8_before) - 5.0) < 0.01,
 		"T08 额外穿透 +5（实际 +%.1f）" % [float(a8["pierce"]) - pierce8_before])
@@ -1033,12 +1044,14 @@ func _test_t07_t09_effects() -> void:
 			triggers8 += 1
 	_check(triggers8 == 1, "T08 技能轨每回合只结算一条（实际 %d）" % triggers8)
 
-	# —— T09：暗系 ×1.10；同手的光系伤害不受影响 ——
+	# —— T09：暗系**武器**伤害 ×1.10；技能牌自身伤害不放大，同手的光系不受影响 ——
 	_equip([W_NIGHT, W_HOLY], [SKILL_SHADOW])
 	var a9: Dictionary = _settle_cards([shadow_sym, SYM_SHADOW_SLASH, SYM_HOLY_SLASH],
 		["dark", "dark", "light"], ["skill:shadow_bolt", "night_scythe", "holy_sword"])
 	var light9 := float((a9["dmg_by_elem"] as Dictionary).get("light", 0.0))
 	var dark9 := float((a9["dmg_by_elem"] as Dictionary).get("dark", 0.0))
+	var weapon_dark9 := float((a9["weapon_dmg_by_elem"] as Dictionary).get("dark", 0.0))
+	var skill_dark9 := float((a9["source_dmg"] as Dictionary).get("skill:shadow_bolt", 0.0))
 	var dmg9_before := float(a9["dmg"])
 	var pierce9_before := float(a9["pierce"])
 	_duel.combat._apply_patterns(a9)
@@ -1046,14 +1059,228 @@ func _test_t07_t09_effects() -> void:
 		"shadow_bolt 局面结算 T09（实际 %s）" % String(a9.get("pattern_skill", "")))
 	_check(light9 > 0.0 and dark9 > 0.0,
 		"T09 对账前提：同手有暗/光两种元素伤害（暗 %.1f / 光 %.1f）" % [dark9, light9])
-	_check(absf((float(a9["dmg"]) - dmg9_before) - dark9 * 0.10) < 0.01,
-		"T09 暗系伤害 ×1.10 差值精确（+%.1f，期望 %.1f）" % [
+	_check(weapon_dark9 > 0.0 and skill_dark9 > 0.0,
+		"T09 对账前提：暗系伤害含武器 %.1f + 技能 %.1f（技能不入武器账）" % [
+			weapon_dark9, skill_dark9])
+	_check(absf((float(a9["dmg"]) - dmg9_before) - weapon_dark9 * 0.10) < 0.01,
+		"T09 只放大武器暗伤 ×1.10（+%.1f，期望 武器 %.1f×10%% = %.1f）" % [
+			float(a9["dmg"]) - dmg9_before, weapon_dark9, weapon_dark9 * 0.10])
+	_check((float(a9["dmg"]) - dmg9_before) < dark9 * 0.10 - 0.01,
+		"T09 不放大 shadow_bolt 技能自身暗伤（+%.1f < 全暗伤×10%% %.1f）" % [
 			float(a9["dmg"]) - dmg9_before, dark9 * 0.10])
 	_check(absf((float(a9["pierce"]) - pierce9_before) - 5.0) < 0.01,
 		"T09 额外穿透 +5（实际 +%.1f）" % [float(a9["pierce"]) - pierce9_before])
 
 
-# J：W02 霜封 / W05 暗影处刑 / W06 无锋磨砺 的效果与结算口径。
+# K4：weapon_dmg_by_elem 契约——只含武器普通伤害；技能 / 精华 / 金币 / MISS / 废铁不入账。
+func _test_weapon_ledger() -> void:
+	var SKILL_LANCE := "res://resources/skills/radiant_lance.tres"
+	var W_HOLY := "res://resources/weapon_templates/holy_sword.tres"
+	var W_NIGHT := "res://resources/weapon_templates/night_scythe.tres"
+	var lance_sym := String((load(SKILL_LANCE) as SkillData).symbol.resource_path)
+	_equip([W_HOLY, W_NIGHT], [SKILL_LANCE])
+	var acc: Dictionary = _settle_cards([lance_sym, SYM_HOLY_SLASH, SYM_SHADOW_SLASH],
+		["light", "light", "dark"], ["skill:radiant_lance", "holy_sword", "night_scythe"])
+	var ledger: Dictionary = acc["weapon_dmg_by_elem"]
+	var light_all := float((acc["dmg_by_elem"] as Dictionary).get("light", 0.0))
+	var skill_light := float((acc["source_dmg"] as Dictionary).get("skill:radiant_lance", 0.0))
+	var ledger_sum := 0.0
+	for e in ledger:
+		ledger_sum += float(ledger[e])
+	_check(skill_light > 0.0, "A2 前提：技能光伤 %.1f 已入 dmg_by_elem" % skill_light)
+	_check(absf(float(ledger.get("light", 0.0)) - (light_all - skill_light)) < 0.01,
+		"weapon 账光系 = 光系总伤 %.1f − 技能 %.1f（实际 %.1f）" % [
+			light_all, skill_light, float(ledger.get("light", 0.0))])
+	_check(absf(ledger_sum - (_dmg(acc) - skill_light)) < 0.01,
+		"weapon 账合计 = 普通伤害 %.1f − 技能 %.1f（实际 %.1f）" % [
+			_dmg(acc), skill_light, ledger_sum])
+	_check(not ledger.has("none") and not ledger.has("fire"),
+		"weapon 账不含本回合未出现的元素（%s）" % str(ledger.keys()))
+	# 精华符号（无来源 id）造成伤害，但不得入武器账。
+	_equip([FIRE_SWORD])
+	var a2: Dictionary = _settle_cards(
+		["res://resources/symbols/essence_fire.tres", SYM_FIRE_SLASH, SYM_FIRE_SLASH],
+		["fire", "fire", "fire"], ["", "fire_sword", "fire_sword"])
+	var ledger2: Dictionary = a2["weapon_dmg_by_elem"]
+	var fire_all2 := float((a2["dmg_by_elem"] as Dictionary).get("fire", 0.0))
+	var fire_weapon2 := float((a2["source_dmg"] as Dictionary).get("fire_sword", 0.0))
+	_check(fire_all2 > fire_weapon2,
+		"A2 前提：精华火伤已计入总火伤（%.1f > 武器 %.1f）" % [fire_all2, fire_weapon2])
+	_check(absf(float(ledger2.get("fire", 0.0)) - fire_weapon2) < 0.01,
+		"精华（无来源）不入 weapon 账：账 %.1f == 武器来源 %.1f" % [
+			float(ledger2.get("fire", 0.0)), fire_weapon2])
+
+
+# K5：T10/T11/T12 效果对账（T10 增伤只认武器、T11 增伤+按元素转穿透、T12 固定金币）。
+func _test_t10_t12_effects() -> void:
+	var SKILL_RAGE := "res://resources/skills/rage.tres"
+	var SKILL_METEOR := "res://resources/skills/meteor_judgment.tres"
+	var SKILL_STONE := "res://resources/skills/stone_shot.tres"
+	var W_AXE := "res://resources/weapon_templates/battle_axe.tres"
+	var W_IRON := "res://resources/weapon_templates/iron_sword.tres"
+	var W_REAPER := "res://resources/weapon_templates/plague_reaper.tres"
+	var W_POISON_DAGGER := "res://resources/weapon_templates/poison_dagger.tres"
+	var W_HOLY := "res://resources/weapon_templates/holy_sword.tres"
+	var W_DAWN := "res://resources/weapon_templates/dawn_bow.tres"
+	var SYM_AXE := "res://resources/symbols/axe_slash.tres"
+	var SYM_IRON := "res://resources/symbols/iron_slash.tres"
+	var SYM_HOLY := "res://resources/symbols/holy_slash.tres"
+	var SYM_DAWN := "res://resources/symbols/dawn_bolt.tres"
+	var rage_sym := String((load(SKILL_RAGE) as SkillData).symbol.resource_path)
+	var meteor_sym := String((load(SKILL_METEOR) as SkillData).symbol.resource_path)
+	var stone_sym := String((load(SKILL_STONE) as SkillData).symbol.resource_path)
+
+	# —— T10：规则命中；无元素武器伤害 ×1.25，技能伤害不放大 ——
+	_equip([W_AXE, W_IRON], [SKILL_RAGE])
+	var a10: Dictionary = _settle_cards([rage_sym, SYM_AXE, SYM_IRON],
+		["none", "none", "none"], ["skill:rage", "battle_axe", "iron_sword"])
+	_duel.combat._apply_patterns(a10)
+	_check(String(a10.get("pattern_skill", "")) == "T10",
+		"rage 局面结算 T10（实际 %s）" % String(a10.get("pattern_skill", "")))
+	var t10 = _duel._pattern_system.get_pattern("T10")
+	var a10m: Dictionary = _settle_cards([rage_sym, SYM_AXE, SYM_IRON],
+		["none", "none", "none"], ["skill:rage", "battle_axe", "iron_sword"])
+	var w10 := float((a10m["weapon_dmg_by_elem"] as Dictionary).get("none", 0.0))
+	var dmg10_before := _dmg(a10m)
+	PATTERN_EFFECTS.apply(a10m, t10, {"ctrl": _duel})
+	_check(w10 > 0.0 and absf((_dmg(a10m) - dmg10_before) - w10 * 0.25) < 0.01,
+		"T10 无元素武器伤害 ×1.25（+%.1f，期望 %.1f×25%% = %.1f）" % [
+			_dmg(a10m) - dmg10_before, w10, w10 * 0.25])
+	# 同回合无元素技能伤害（stone_shot）不放大：直接对含技能伤害的 acc 应用 T10。
+	_equip([W_AXE, W_IRON], [SKILL_STONE])
+	var a10b: Dictionary = _settle_cards([stone_sym, SYM_AXE, SYM_IRON],
+		["none", "none", "none"], ["skill:stone_shot", "battle_axe", "iron_sword"])
+	var skill_none := float((a10b["source_dmg"] as Dictionary).get("skill:stone_shot", 0.0))
+	var w10b := float((a10b["weapon_dmg_by_elem"] as Dictionary).get("none", 0.0))
+	var none_all := float((a10b["dmg_by_elem"] as Dictionary).get("none", 0.0))
+	var dmg10b_before := _dmg(a10b)
+	PATTERN_EFFECTS.apply(a10b, t10, {"ctrl": _duel})
+	_check(skill_none > 0.0 and w10b > 0.0,
+		"T10 对账前提：同手无元素伤害含武器 %.1f + 技能 %.1f" % [w10b, skill_none])
+	_check(absf((_dmg(a10b) - dmg10b_before) - w10b * 0.25) < 0.01,
+		"T10 只放大无元素武器伤害（+%.1f，期望 %.1f×25%% = %.1f）" % [
+			_dmg(a10b) - dmg10b_before, w10b, w10b * 0.25])
+	_check((_dmg(a10b) - dmg10b_before) < none_all * 0.25 - 0.01,
+		"T10 无元素技能伤害不放大（+%.1f < 全无元素×25%% %.1f）" % [
+			_dmg(a10b) - dmg10b_before, none_all * 0.25])
+
+	# —— T11：规则命中；护甲>0 增伤 10% + 转穿透 25%×1.1W，总伤害只增 10%；护甲=0 只增伤 ——
+	_equip([W_REAPER, W_POISON_DAGGER], [SKILL_METEOR])
+	var a11: Dictionary = _settle_cards([meteor_sym, SYM_VENOM_BITE, SYM_VENOM_BITE],
+		["fire", "poison", "poison"], ["skill:meteor_judgment", "plague_reaper", "poison_dagger"])
+	_duel.combat._apply_patterns(a11)
+	_check(String(a11.get("pattern_skill", "")) == "T11",
+		"meteor_judgment 局面结算 T11（实际 %s）" % String(a11.get("pattern_skill", "")))
+	var t11 = _duel._pattern_system.get_pattern("T11")
+	var a11m: Dictionary = _settle_cards([meteor_sym, SYM_VENOM_BITE, SYM_VENOM_BITE],
+		["fire", "poison", "poison"], ["skill:meteor_judgment", "plague_reaper", "poison_dagger"])
+	var w11 := float((a11m["weapon_dmg_by_elem"] as Dictionary).get("poison", 0.0))
+	var skill_fire11 := float((a11m["source_dmg"] as Dictionary).get("skill:meteor_judgment", 0.0))
+	var dmg11_before := _dmg(a11m)
+	var pierce11_before := float(a11m["pierce"])
+	var bucket11_before := float((a11m["dmg_bucket_by_elem"] as Dictionary).get("poison", 0.0))
+	_duel.enemy_armor = 40
+	PATTERN_EFFECTS.apply(a11m, t11, {"ctrl": _duel})
+	_duel.enemy_armor = 0   # 模拟攻击破甲：已结算的 T11 不重算
+	_check(w11 > 0.0 and skill_fire11 > 0.0,
+		"T11 对账前提：武器毒伤 %.1f / 技能火伤 %.1f（技能不入 W）" % [w11, skill_fire11])
+	# 普通伤害 = 增伤 W×10% − 转出 W×1.1×25%；穿透 = 转出量；总额只增 W×10%。
+	_check(absf((_dmg(a11m) - dmg11_before) - (w11 * 0.10 - w11 * 1.1 * 0.25)) < 0.01,
+		"T11 普通伤害 = 增伤 %.1f − 转出 %.1f（实际 %.1f）" % [
+			w11 * 0.10, w11 * 1.1 * 0.25, _dmg(a11m) - dmg11_before])
+	_check(absf((float(a11m["pierce"]) - pierce11_before) - w11 * 1.1 * 0.25) < 0.01,
+		"T11 穿透恰为 W×1.1×25%%（+%.1f，期望 %.1f）" % [
+			float(a11m["pierce"]) - pierce11_before, w11 * 1.1 * 0.25])
+	var total11_delta := (_dmg(a11m) - dmg11_before) + (float(a11m["pierce"]) - pierce11_before)
+	_check(absf(total11_delta - w11 * 0.10) < 0.01,
+		"T11 总伤害只增 W×10%%（总增 %.1f，= 增伤 %.1f）" % [total11_delta, w11 * 0.10])
+	_check(absf(float((a11m["dmg_bucket_by_elem"] as Dictionary).get("poison", 0.0))
+		- (bucket11_before + w11 * 0.10 - w11 * 1.1 * 0.25)) < 0.01,
+		"T11 按元素扣减桶（毒桶 %.1f → %.1f）" % [bucket11_before,
+			float((a11m["dmg_bucket_by_elem"] as Dictionary).get("poison", 0.0))])
+	# 护甲=0：只增伤、不转换。
+	var a11z: Dictionary = _settle_cards([meteor_sym, SYM_VENOM_BITE, SYM_VENOM_BITE],
+		["fire", "poison", "poison"], ["skill:meteor_judgment", "plague_reaper", "poison_dagger"])
+	var w11z := float((a11z["weapon_dmg_by_elem"] as Dictionary).get("poison", 0.0))
+	var dmg11z_before := _dmg(a11z)
+	var pierce11z_before := float(a11z["pierce"])
+	_duel.enemy_armor = 0
+	PATTERN_EFFECTS.apply(a11z, t11, {"ctrl": _duel})
+	_check(absf((_dmg(a11z) - dmg11z_before) - w11z * 0.10) < 0.01,
+		"T11 护甲=0 仍增伤 W×10%%（+%.1f）" % [_dmg(a11z) - dmg11z_before])
+	_check(absf(float(a11z["pierce"]) - pierce11z_before) < 0.01,
+		"T11 护甲=0 不转穿透（+%.1f）" % [float(a11z["pierce"]) - pierce11z_before])
+
+	# —— T12：金币恰 +2、gold_gain 恰 +2；换技能不发放；金币倍率在场仍为 +2 ——
+	_equip([W_HOLY, W_DAWN], [SKILL_STONE])
+	var a12: Dictionary = _settle_cards([stone_sym, SYM_HOLY, SYM_DAWN],
+		["none", "light", "light"], ["skill:stone_shot", "holy_sword", "dawn_bow"])
+	var gold_before: int = int(_duel.gold)
+	_duel.combat._apply_patterns(a12)
+	_check(String(a12.get("pattern_skill", "")) == "T12",
+		"stone_shot 局面结算 T12（实际 %s）" % String(a12.get("pattern_skill", "")))
+	_check(int(_duel.gold) == gold_before + 2, "T12 金币恰 +2（%d → %d）" % [gold_before, int(_duel.gold)])
+	_check(int(a12.get("gold_gain", 0)) == 2, "T12 gold_gain 恰 +2（%d）" % int(a12.get("gold_gain", 0)))
+	# 换掉 stone_shot → 不发放。
+	_equip([W_HOLY, W_DAWN], [SKILL_RAGE])
+	var a12b: Dictionary = _settle_cards([rage_sym, SYM_HOLY, SYM_DAWN],
+		["none", "light", "light"], ["skill:rage", "holy_sword", "dawn_bow"])
+	var gold_b: int = int(_duel.gold)
+	_duel.combat._apply_patterns(a12b)
+	_check(String(a12b.get("pattern_skill", "")) != "T12",
+		"换掉 stone_shot 技能后不结算 T12（实际 %s）" % String(a12b.get("pattern_skill", "")))
+	_check(int(_duel.gold) == gold_b, "换掉 stone_shot 技能 → 不发金币（%d）" % int(_duel.gold))
+	# 金币倍率类效果在场（改 gold_per_coin）仍固定 +2。
+	_equip([W_HOLY, W_DAWN], [SKILL_STONE])
+	var bal = DuelController.BALANCE
+	var old_coin: int = int(bal.gold_per_coin)
+	bal.set("gold_per_coin", old_coin * 5)
+	var a12c: Dictionary = _settle_cards([stone_sym, SYM_HOLY, SYM_DAWN],
+		["none", "light", "light"], ["skill:stone_shot", "holy_sword", "dawn_bow"])
+	var gold_c: int = int(_duel.gold)
+	_duel.combat._apply_patterns(a12c)
+	var gain_c: int = int(_duel.gold) - gold_c
+	bal.set("gold_per_coin", old_coin)
+	_check(gain_c == 2, "T12 不乘金币倍率（倍率×5 时仍 +%d）" % gain_c)
+	# 清房不重复：+2 只在牌谱结算入口发放，清房路径不引用该效果。
+	var refs: Array = _files_containing("_stone_support")
+	refs.sort()
+	_check(refs == ["res://scripts/battle/pattern_effects.gd"],
+		"T12 金币只在牌谱结算入口发放（_stone_support 仅见于 %s）" % str(refs))
+
+
+func _files_containing(needle: String, root: String = "res://scripts") -> Array:
+	var out: Array = []
+	for path in _scan_gd(root):
+		var f := FileAccess.open(path, FileAccess.READ)
+		if f == null:
+			continue
+		var txt := f.get_as_text()
+		f.close()
+		if txt.contains(needle):
+			out.append(path)
+	return out
+
+
+func _scan_gd(root: String) -> Array:
+	var out: Array = []
+	var d := DirAccess.open(root)
+	if d == null:
+		return out
+	d.list_dir_begin()
+	var name := d.get_next()
+	while name != "":
+		if d.current_is_dir():
+			if name != "." and name != "..":
+				out.append_array(_scan_gd(root + "/" + name))
+		elif name.ends_with(".gd"):
+			out.append(root + "/" + name)
+		name = d.get_next()
+	d.list_dir_end()
+	return out
+
+
+
 func _test_w02_w05_w06() -> void:
 	var ICE_GUN := "res://resources/weapon_templates/ice_gun.tres"
 	var FROST_BLADE := "res://resources/weapon_templates/frost_blade.tres"

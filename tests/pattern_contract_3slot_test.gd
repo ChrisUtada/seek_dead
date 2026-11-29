@@ -309,6 +309,7 @@ func _run() -> void:
 	_test_w08_w09_rules()
 	_test_t04_t06_rules()
 	_test_t07_t09_rules()
+	_test_t10_t12_rules()
 	_test_undeclared_zero_behavior()
 	await _test_scene_unchanged()
 
@@ -571,6 +572,77 @@ func _test_t07_t09_rules() -> void:
 		"D4 T08 未装 radiant_lance → 不命中")
 	_check(not MATCHER.solve_rule([_skill_card("guard"), dark, axe], rules["T09"].match_rule),
 		"D4 T09 未装 shadow_bolt → 不命中")
+
+
+# I：T10 狂怒连斩 / T11 陨星破甲 / T12 碎石收益——具体技能来源与正反例。
+func _test_t10_t12_rules() -> void:
+	var cases := [
+		["T10", "rage", "t10_rage.tres", "elem_strike"],
+		["T11", "meteor_judgment", "t11_meteor.tres", "meteor_break"],
+		["T12", "stone_shot", "t12_stone_shot.tres", "stone_support"],
+	]
+	var rules := {}
+	for c in cases:
+		var pid := String(c[0])
+		var skill_id := String(c[1])
+		var p = load(PATTERN_DIR + "/" + String(c[2]))
+		rules[pid] = p
+		_check(p != null and String(p.id) == pid and String(p.track) == "skill_support"
+			and int(p.priority) == 20 and String(p.effect_id) == String(c[3]),
+			"%s 注册：skill_support / priority20 / %s" % [pid, String(c[3])])
+		if p == null:
+			continue
+		var conds: Array = (p.match_rule as Dictionary).get("all", [])
+		var src_ok := conds.size() == 3 \
+			and String((conds[0] as Dictionary).get("source", "")) == "skill:" + skill_id \
+			and String((conds[0] as Dictionary).get("source_kind", "")) == "skill"
+		var no_forbidden := true
+		for cond in conds:
+			if (cond as Dictionary).has("sym") or (cond as Dictionary).has("skill_role"):
+				no_forbidden = false
+		_check(src_ok and no_forbidden,
+			"%s 只用具体来源 skill:%s，无 sym / skill_role" % [pid, skill_id])
+
+	var axe := _card("axe_slash", "none", "weapon", "none", "battle_axe")
+	var iron := _card("iron_slash", "none", "weapon", "none", "iron_sword")
+	var fire_w := _card("fire_slash", "fire", "weapon", "fire", "cinder_saber")
+	var light_w := _card("holy_slash", "light", "weapon", "light", "holy_sword")
+	var gold := _card("gold", "none", "resource", "none")
+	var essence := _card("essence_fire", "fire", "resource", "none")
+
+	# T10：rage + 无元素武器伤害 + 武器；无无元素武器伤害时不命中。
+	_check(MATCHER.solve_rule([_skill_card("rage"), axe, iron], rules["T10"].match_rule),
+		"T10 狂怒印记＋无元素武器伤害＋武器牌 → 命中")
+	_check(not MATCHER.solve_rule([_skill_card("stone_shot"), axe, iron], rules["T10"].match_rule),
+		"T10 未装 rage（stone_shot 技能牌）→ 不命中")
+	_check(not MATCHER.solve_rule([_skill_card("rage"), fire_w, light_w], rules["T10"].match_rule),
+		"T10 无无元素武器伤害牌（火 + 光）→ 不命中")
+
+	# T11：meteor_judgment + 任意武器伤害 + 武器；仅资源牌不命中。
+	_check(MATCHER.solve_rule([_skill_card("meteor_judgment"), axe, iron], rules["T11"].match_rule),
+		"T11 陨星审判＋武器伤害＋武器牌 → 命中")
+	_check(not MATCHER.solve_rule([_skill_card("guard"), axe, iron], rules["T11"].match_rule),
+		"T11 未装 meteor_judgment（guard 技能牌）→ 不命中")
+	_check(not MATCHER.solve_rule([_skill_card("meteor_judgment"), gold, essence], rules["T11"].match_rule),
+		"T11 只有技能牌 + 资源牌 → 不命中")
+
+	# T12：stone_shot + 任意武器伤害 + 武器；换技能不命中。
+	_check(MATCHER.solve_rule([_skill_card("stone_shot"), axe, iron], rules["T12"].match_rule),
+		"T12 碎岩坠＋武器伤害＋武器牌 → 命中")
+	_check(not MATCHER.solve_rule([_skill_card("rage"), axe, iron], rules["T12"].match_rule),
+		"T12 未装 stone_shot（rage 技能牌）→ 不命中")
+	_check(not MATCHER.solve_rule([_skill_card("stone_shot"), gold, essence], rules["T12"].match_rule),
+		"T12 只有技能牌 + 资源牌 → 不命中")
+
+	# 六个改造技能（卡）不得触发 T10–T12。
+	var converted := ["holy_sear", "shadow_curse", "blight", "chill", "ember", "ignite"]
+	for sid in converted:
+		var sc := _skill_card(String(sid))
+		var hit10 := MATCHER.solve_rule([sc, axe, iron], rules["T10"].match_rule)
+		var hit11 := MATCHER.solve_rule([sc, axe, iron], rules["T11"].match_rule)
+		var hit12 := MATCHER.solve_rule([sc, axe, iron], rules["T12"].match_rule)
+		_check(not hit10 and not hit11 and not hit12,
+			"改造技能 %s 不能触发 T10/T11/T12" % String(sid))
 
 
 # 技能卡：来源 id 一律 "skill:<资源名>"，source_kind=skill。
