@@ -352,14 +352,20 @@ func _test_min_distinct_sources() -> void:
 
 
 # D1：未声明 min_distinct_sources 的 10 手 × 3 牌谱真值与改动前逐项一致
-# （2026-11-29 改动前捕获；三条牌谱均未声明该字段）。
+# （2026-11-29 改动前捕获；FS/STAFF 仍未声明，W06 已声明=2，故 W06 用字段抹除版对照）。
 func _test_undeclared_zero_behavior() -> void:
 	var p1 = load(PATTERN_DIR + "/sig_fire_sword.tres")
 	var p2 = load(PATTERN_DIR + "/sig_flame_staff.tres")
 	var p3 = load(PATTERN_DIR + "/w06_plain_grind.tres")
-	for p in [p1, p2, p3]:
+	for p in [p1, p2]:
 		_check(not (p.match_rule as Dictionary).has("min_distinct_sources"),
 			"D1 %s 未声明 min_distinct_sources" % String(p.id))
+	# W06 已于 2026-11-29 声明 =2；默认0参照用「抹掉该字段」的同一规则重建，
+	# 继续证明未声明/显式0 下真值与改动前一致。
+	_check(int((p3.match_rule as Dictionary).get("min_distinct_sources", 0)) == 2,
+		"D1 W06 已声明 min_distinct_sources=2")
+	var w06_plain: Dictionary = (p3.match_rule as Dictionary).duplicate(true)
+	w06_plain.erase("min_distinct_sources")
 	var hands: Array = [
 		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
 			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
@@ -400,14 +406,18 @@ func _test_undeclared_zero_behavior() -> void:
 			"D1 FS 组 %d：期望 %s" % [i + 1, str(expect_fs[i])])
 		_check(MATCHER.solve_rule(hands[i], p2.match_rule) == expect_staff[i],
 			"D1 STAFF 组 %d：期望 %s" % [i + 1, str(expect_staff[i])])
-		_check(MATCHER.solve_rule(hands[i], p3.match_rule) == expect_w06[i],
-			"D1 W06 组 %d：期望 %s" % [i + 1, str(expect_w06[i])])
-		# 显式 0 与未声明等价（三条规则各比一次）。
-		for p in [p1, p2, p3]:
+		_check(MATCHER.solve_rule(hands[i], w06_plain) == expect_w06[i],
+			"D1 W06 组 %d：期望 %s（字段抹除后）" % [i + 1, str(expect_w06[i])])
+		# 显式 0 与未声明等价（W06 以字段抹除版为参照）。
+		for p in [p1, p2]:
 			var with_zero: Dictionary = (p.match_rule as Dictionary).duplicate(true)
 			with_zero["min_distinct_sources"] = 0
 			_check(MATCHER.solve_rule(hands[i], with_zero) == MATCHER.solve_rule(hands[i], p.match_rule),
 				"D1 组 %d 显式 0 与未声明等价（%s）" % [i + 1, String(p.id)])
+		var w06_zero: Dictionary = w06_plain.duplicate(true)
+		w06_zero["min_distinct_sources"] = 0
+		_check(MATCHER.solve_rule(hands[i], w06_zero) == MATCHER.solve_rule(hands[i], w06_plain),
+			"D1 组 %d 显式 0 与未声明等价（W06 字段抹除版）" % [i + 1])
 
 
 # D6：固定场景（未声明字段）护盾/伤害/状态/牌谱与改动前逐项一致，
