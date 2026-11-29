@@ -457,3 +457,34 @@ PATTERNSIG|RESULT DEVIATION (checks=2 in_band=1 out_of_band=1)
 - 采用 C1；签名资源保留 id 形式 `{"source":"fire_sword"}`，不兼容路径。
 - 焚世法杖（SIG_W01_FLAMESTAFF 8.6%/9.2%）仍是**独立欠账**；火焰剑签名定稿
   不等于两条火签名全部定稿。
+
+### 8.5 2026-11-29 source 显示修复与焚世法杖 S 阶梯
+
+显示修复（`6af9167 fix(ui)` / `2e54355 test(contract)`，纯显示）：
+
+- `PatternMatcher.describe_condition` 新增 `source` 分支：武器 id → 读
+  `weapon_templates/<id>.tres` 的 `weapon_name`，`skill:<id>` → 读 `skills/<id>.tres`
+  的 `buff_name`；带 `kind="damage"` 追加「伤害」；解析失败固定「指定来源牌」，
+  不回退「任意牌」。`solve_rule` / `_card_satisfies` / source 匹配语义未改。
+- `ComboCatalog._condition_text` 仅 `flame`→「火焰」、`blade`→「刀刃」，其余类别原文；
+  `card_desc` 优先级不变。
+- 面板实测（真实 `_condition_text`）：火焰剑签名 `火焰 + 火系伤害 + 火焰剑牌`，
+  焚世法杖签名 `火焰 + 炎爆 + 火系伤害`；均无「任意牌」。火焰剑第三条
+  `{"source":"fire_sword"}` 无 `kind`，故不带「伤害」后缀（燃烧牌也能顶）。
+- 契约测试 `PAT3SLOT|RESULT PASS (checks=44 fails=0)`：两条签名完整文案、
+  5 组牌 × 2 签名真值表（改动前后逐项一致）、source id 命中/完整路径不命中、
+  blade/projectile 类别映射反例。
+- 官方门禁复跑与改前一致：`SIG_W01_FIRESWORD 20.3%`（入带）、
+  `SIG_W01_FLAMESTAFF 8.6%`（越界）、W01 组成率中位 26.9%；
+  `PH3FREQ` 内容门禁 W01 26.8% vs 基线 26.9%（Δ−0.1pp），四条 W 不变；
+  `PATTERNMATCH 166/0`。
+- 全量 smoke：`SMOKE|RESULT PASS (checks=3112 fails=0)`、`LOGCHECK: OK (66 files)`、
+  `DEV: 1`、`ALL GREEN`。
+
+焚世法杖 S 阶梯（官方 `pattern_sample_run_test`）：
+
+- S1 `[E,B,B]`：触发率 **12.3%**（8.16 回合/次；种子 12.3/12.1/12.8/12.6/10.3）。
+- S2′ `[E,B,F]`（仅 S1<15% 时测）：同读数 **12.3%**，五个种子逐项相同。
+- 两档均低于 15% 下沿 → 拒绝采用，`sig_flame_staff.tres` 已还原原规则
+  （`git diff` 空），未产生第三档。期间火焰剑签名保持 20.3% 入带、W01 26.9%
+  在官方 18%–33% 内、DEV 仍为 1，焚世法杖继续作为独立欠账。无 `feat(pattern)` 提交。
