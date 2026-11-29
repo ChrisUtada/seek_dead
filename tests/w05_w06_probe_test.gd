@@ -78,7 +78,7 @@ func _run() -> void:
 	_rng.seed = SEED_BASE
 
 	print("=== W05 HEAD（night_scythe + abyss_staff）===")
-	_measure("W05|HEAD", [NIGHT_SCYTHE, ABYSS_STAFF], "W05", {})
+	_measure("W05|HEAD", [NIGHT_SCYTHE, ABYSS_STAFF], "W05", {}, true)
 
 	print("=== W05 候选（三张暗系武器伤害牌，只测不采用）===")
 	_measure("W05|CAND", [NIGHT_SCYTHE, ABYSS_STAFF], "W05", W05_CAND)
@@ -125,7 +125,7 @@ func _draw_from_strips() -> void:
 # override_rule 非空时临时替换运行时 match_rule（内存实例），测完还原。
 # collect_w06_stats=true 时对每个触发手牌统计来源分布。
 func _measure(label: String, weapons: Array, pattern_id: String,
-		override_rule: Dictionary, collect_w06_stats: bool = false) -> Dictionary:
+		override_rule: Dictionary, collect_stats: bool = false) -> Dictionary:
 	# 每次测量前重置全局种子：build_strips 的洗带用全局 randi()，
 	# 只有从同一全局状态起跑，HEAD 与候选才是同一批带子的配对比较。
 	seed(SEED_BASE)
@@ -142,9 +142,13 @@ func _measure(label: String, weapons: Array, pattern_id: String,
 	var triggers := 0
 	var non_none := 0
 	var same_source := 0
+	var seed_parts: Array[String] = []
 	for s in SEEDS:
 		_rng.seed = int(s)
 		var hit := 0
+		var s_trig := 0
+		var s_non := 0
+		var s_same := 0
 		for i in range(ROUNDS):
 			_draw_from_strips()
 			_duel.enemy_element = "none"
@@ -155,22 +159,27 @@ func _measure(label: String, weapons: Array, pattern_id: String,
 			_duel.combat._apply_patterns(acc)
 			if String(acc.get("pattern_equipment", "")) == pattern_id:
 				hit += 1
-				if collect_w06_stats:
+				if collect_stats:
 					var st := _hand_stats()
 					triggers += 1
 					non_none += int(st["non_none"])
 					same_source += int(st["same_source"])
+					s_trig += 1
+					s_non += int(st["non_none"])
+					s_same += int(st["same_source"])
 		rates.append(100.0 * float(hit) / float(ROUNDS))
 		evens.append(float(ROUNDS) / maxf(1.0, float(hit)))
+		seed_parts.append("%d/%d" % [s_same, s_trig])
 	var med_rate := _median(rates)
 	var med_every := _median(evens)
 	print("W56PROBE|%s|组成率 %.1f%%|每 %.2f 回合|种子 %s" % [
 		label, med_rate, med_every, _join(rates)])
-	if collect_w06_stats:
+	if collect_stats:
 		var pct_nn := 100.0 * float(non_none) / maxf(1.0, float(triggers))
 		var pct_ss := 100.0 * float(same_source) / maxf(1.0, float(triggers))
-		print("W56PROBE|%s|STATS|触发手牌 %d|含非无元素武器牌 %d（%.1f%%）|三张同一把武器 %d（%.1f%%）" % [
-			label, triggers, non_none, pct_nn, same_source, pct_ss])
+		print("W56PROBE|%s|STATS|触发手牌 %d|含非无元素武器牌 %d（%.1f%%）|三张同一把武器 %d（%.1f%%）|逐种子 单源/触发 %s" % [
+			label, triggers, non_none, pct_nn, same_source, pct_ss,
+			"/".join(seed_parts)])
 	if pat != null and not saved.is_empty():
 		pat.match_rule = saved
 		_check(JSON.stringify(pat.match_rule) == JSON.stringify(saved),
