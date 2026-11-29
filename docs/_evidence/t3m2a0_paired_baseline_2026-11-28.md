@@ -484,7 +484,21 @@ PATTERNSIG|RESULT DEVIATION (checks=2 in_band=1 out_of_band=1)
 焚世法杖 S 阶梯（官方 `pattern_sample_run_test`）：
 
 - S1 `[E,B,B]`：触发率 **12.3%**（8.16 回合/次；种子 12.3/12.1/12.8/12.6/10.3）。
-- S2′ `[E,B,F]`（仅 S1<15% 时测）：同读数 **12.3%**，五个种子逐项相同。
-- 两档均低于 15% 下沿 → 拒绝采用，`sig_flame_staff.tres` 已还原原规则
-  （`git diff` 空），未产生第三档。期间火焰剑签名保持 20.3% 入带、W01 26.9%
-  在官方 18%–33% 内、DEV 仍为 1，焚世法杖继续作为独立欠账。无 `feat(pattern)` 提交。
+  旧 S2′ 读数（与 S1 逐种子相同）**作废**，不能作为 S2′ 生效或拒绝的证据。
+- S2′ 复验（`tests/t3_s2_staff_rule_test.tscn`，2026-11-29）：
+  - 运行时规则（经 `DuelController._pattern_system.get_pattern` 读取，与实盘同一份
+    资源）为 `{"all":[E, B, {"any":true}]}`，第三条恰为 `{"any":true}`，
+    与磁盘 `match_rule` 行一致；文件 sha256 `08c9edb9…cf07f`（981 字节）。
+  - 决定性手牌 `[flame_special, flame_special, fire_slash]`：直接匹配
+    S1 false / S2′ true；真实 grid 牌卡同上。
+  - 实际牌谱链：该手牌**不匹配 W01 基础牌谱**（W01 要求两张火系伤害武器牌，
+    该手牌只有一张），`pattern_weapon` 为空，签名查询不会发生。
+    能过 W01 的样本 `[flame_special, fire_slash, fire_slash]` 在链上正常触发
+    `SIG_W01_FLAMESTAFF`，证明规则确已生效。
+  - 因此官方门禁域内 W01 已保证两张火伤，S1 与 S2′ 逻辑等价（都只取决于炎爆
+    是否在场），逐种子必然相同；这不是加载/还原链故障——原规则 8.6%→S1 12.3%
+    已证明规则改变确实被加载。复跑 S2′ 同读数 **12.3%**（种子与 S1 完全相同）。
+- 结论：S2′ 在官方门禁下与 S1 不可区分，读数 12.3% 仍 <15%，不满足采用条件；
+  `sig_flame_staff.tres` 已还原原规则（`git diff` 空），未提交 `feat(pattern)`。
+  若需给 S2′ 独立读数，必须另案调整验证口径（如非 W01 域直接测量或放宽 E），
+  本批不做。期间火焰剑 20.3% 入带、W01 26.9%、DEV 仍为 1，焚世法杖继续欠账。
