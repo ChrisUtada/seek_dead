@@ -304,18 +304,24 @@ static func _power_support(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 
 # T08/T09（2026-11-29）：按元素桶追加伤害与固定穿透。
 # 只读 acc["dmg_by_elem"][element]，不读具体武器或符号；默认倍率 1.0 + 0 穿透 = no-op。
+# 2026-11-29 修正：weapon_only=true 时改读 acc["weapon_dmg_by_elem"][element]，
+# 不再放大本回合技能牌自身造成的伤害（T08 的 radiant_lance、T09 的 shadow_bolt 都是同元素伤害牌）。
 static func _elem_strike(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
 	var elem := String(pattern.effect_params.get("element", "none"))
 	var mult := float(pattern.effect_params.get("damage_mult", 1.0))
 	var flat := float(pattern.effect_params.get("pierce_flat", 0.0))
+	var weapon_only := bool(pattern.effect_params.get("weapon_only", false))
 	var label := String(pattern.name)
-	var elem_dmg := float((acc["dmg_by_elem"] as Dictionary).get(elem, 0.0))
+	var ledger: Dictionary = acc["weapon_dmg_by_elem"] if weapon_only else acc["dmg_by_elem"]
+	var elem_dmg := float(ledger.get(elem, 0.0))
 	if elem_dmg > 0.0 and mult > 1.0:
 		var bonus := elem_dmg * (mult - 1.0)
 		acc["dmg"] = float(acc["dmg"]) + bonus
 		if acc.has("lines"):
-			acc["lines"].append("   ✦ %s：%s系伤害 +%d%%（+%d）" % [
-				label, ElementCounter.label(elem), int(round((mult - 1.0) * 100.0)), int(round(bonus))])
+			var elem_txt := "无元素" if elem == "none" else ElementCounter.label(elem) + "系"
+			var kind_txt := "武器伤害" if weapon_only else "伤害"
+			acc["lines"].append("   ✦ %s：%s%s +%d%%（+%d）" % [
+				label, elem_txt, kind_txt, int(round((mult - 1.0) * 100.0)), int(round(bonus))])
 	if flat > 0.0:
 		acc["pierce"] = float(acc["pierce"]) + flat
 		if acc.has("lines"):
