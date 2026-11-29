@@ -306,6 +306,7 @@ func _run() -> void:
 		"C3 source id 命中（真值表口径）")
 
 	_test_min_distinct_sources()
+	_test_w08_w09_rules()
 	_test_undeclared_zero_behavior()
 	await _test_scene_unchanged()
 
@@ -349,6 +350,54 @@ func _test_min_distinct_sources() -> void:
 	var n_y := _card("iron_slash", "none", "weapon", "none", "mace")
 	_check(MATCHER.solve_rule([n_x, n_x2, n_y], cont_rule),
 		"D5 首个完整解来源不足、换分配可满足 → 命中（回溯未提前剪枝）")
+
+
+# E/F：W08 冰火二重 / W09 坚壁协同——资源字段与规则正反例。
+func _test_w08_w09_rules() -> void:
+	var w08 = load(PATTERN_DIR + "/w08_frostfire.tres")
+	var w09 = load(PATTERN_DIR + "/w09_bulwark.tres")
+	_check(w08 != null and String(w08.id) == "W08", "W08 资源已注册")
+	_check(w09 != null and String(w09.id) == "W09", "W09 资源已注册")
+	if w08 == null or w09 == null:
+		return
+	_check(int(w08.priority) == 15 and String(w08.pattern_tier) == "build",
+		"W08 priority=15 / tier=build")
+	_check(String(w08.effect_id) == "frostfire_dual", "W08 复用 frostfire_dual")
+	_check((w08.unlock_paths as Array).has("res://resources/weapon_templates/fire_sword.tres")
+		and (w08.unlock_paths as Array).has("res://resources/weapon_templates/frost_dagger.tres"),
+		"W08 unlock_paths 含 fire_sword 与 frost_dagger")
+	_check(int(w09.priority) == 20 and String(w09.effect_id) == "bulwark_synergy",
+		"W09 priority=20 / effect=bulwark_synergy")
+	_check((w09.unlock_paths as Array) == ["res://resources/weapon_templates/mace.tres"],
+		"W09 unlock_paths 仅 mace")
+
+	var fire := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+	var ice := _card("ice_crystal", "ice", "weapon", "ice", "frost_dagger")
+	var fire2 := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+	var gold := _card("gold", "none", "resource", "none")
+	_check(MATCHER.solve_rule([fire, ice, fire2], w08.match_rule),
+		"W08 火伤＋冰伤＋任意武器 → 命中")
+	_check(not MATCHER.solve_rule([fire, fire2, gold], w08.match_rule),
+		"W08 缺冰伤 / 第三张非武器 → 不命中")
+
+	var iron_a := _card("iron_slash", "none", "weapon", "none", "mace")
+	var iron_b := _card("iron_slash", "none", "weapon", "none", "iron_sword")
+	var wall := _card("iron_wall", "none", "weapon", "none", "mace")
+	_check(MATCHER.solve_rule([iron_a, wall, iron_b], w09.match_rule),
+		"W09 铁斩＋铁壁＋任意武器 → 命中")
+	_check(MATCHER.solve_rule([iron_a, wall, gold], w09.match_rule) == false,
+		"W09 第三张非武器 → 不命中")
+	_check(not MATCHER.solve_rule([iron_a, iron_b, fire], w09.match_rule),
+		"W09 缺 iron_wall → 不命中")
+	_check(not MATCHER.solve_rule([wall, wall, fire], w09.match_rule),
+		"W09 缺 iron_slash → 不命中")
+
+	# SIG02 仍是缺 base_pattern_id 的死资源，未被 W08 冒充。
+	var sig02 = load(PATTERN_DIR + "/s02_frostfire_dual.tres")
+	_check(sig02 != null and String(sig02.id) == "SIG02"
+		and String(sig02.base_pattern_id) == "",
+		"SIG02 保持原 id 且 base_pattern_id 为空")
+
 
 
 # D1：未声明 min_distinct_sources 的 10 手 × 3 牌谱真值与改动前逐项一致

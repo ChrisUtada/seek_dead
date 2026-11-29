@@ -88,6 +88,9 @@ func _run() -> void:
 	print("=== J W02/W05/W06 效果 ===")
 	_test_w02_w05_w06()
 
+	print("=== J2 W08/W09 效果 ===")
+	_test_w08_w09_effects()
+
 	print("=== I 三轨隔离 ===")
 	_test_tracks()
 
@@ -947,6 +950,46 @@ func _test_w02_w05_w06() -> void:
 		"W06 无元素伤害 +20%%（+%.1f，期望 %.1f）" % [float(a6["dmg"]) - d6_before, none_dmg * 0.2])
 	_check(float(a6["dmg"]) > 0.0 and not (a6["status_stacks"] as Dictionary).has("gold"),
 		"W06 不提供金币或其它资源")
+
+
+# J2：W08 冰火二重 / W09 坚壁协同——固定手牌结算对账。
+func _test_w08_w09_effects() -> void:
+	var FROST_DAGGER := "res://resources/weapon_templates/frost_dagger.tres"
+	var IRON_SLASH := "res://resources/symbols/iron_slash.tres"
+	var IRON_WALL := "res://resources/symbols/iron_wall.tres"
+
+	# W08：火斩＋冰晶＋任意武器；火冰伤害 20% 转穿透，燃烧/霜冻各 +1。
+	_equip([FIRE_SWORD, FROST_DAGGER])
+	var a8: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_ICE_CRYSTAL, SYM_FIRE_SLASH],
+		["fire", "ice", "fire"], ["fire_sword", "frost_dagger", "fire_sword"])
+	var fire_ice := float((a8["dmg_bucket_by_elem"] as Dictionary).get("fire", 0.0)) \
+		+ float((a8["dmg_bucket_by_elem"] as Dictionary).get("ice", 0.0))
+	var pierce8_before := float(a8["pierce"])
+	_duel.combat._apply_patterns(a8)
+	_check(String(a8.get("pattern_equipment", "")) == "W08",
+		"W08 被判定生效（%s）" % String(a8.get("pattern_equipment", "")))
+	_check(absf((float(a8["pierce"]) - pierce8_before) - fire_ice * 0.2) < 0.01,
+		"W08 火冰伤害 20%% 转穿透（移入 %.1f，期望 %.1f）" % [
+			float(a8["pierce"]) - pierce8_before, fire_ice * 0.2])
+	_check(int((a8.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 1
+		and int((a8.get("pattern_status", {}) as Dictionary).get("frost", 0)) == 1,
+		"W08 燃烧/霜冻各 +1")
+
+	# W09：铁斩＋铁壁＋任意武器；铁斩伤害 ×1.25（追加差值），护盾 +2。
+	_equip(["res://resources/weapon_templates/mace.tres", "res://resources/weapon_templates/iron_sword.tres"])
+	var a9: Dictionary = _settle_cards([IRON_SLASH, IRON_WALL, IRON_SLASH],
+		["none", "none", "none"], ["mace", "mace", "iron_sword"])
+	var iron_dmg := float((a9["dmg_by_sym"] as Dictionary).get(IRON_SLASH, 0.0))
+	var dmg9_before := float(a9["dmg"])
+	var shield9_before := int(a9["shield"])
+	_duel.combat._apply_patterns(a9)
+	_check(String(a9.get("pattern_equipment", "")) == "W09",
+		"W09 被判定生效（%s）" % String(a9.get("pattern_equipment", "")))
+	_check(absf((float(a9["dmg"]) - dmg9_before) - iron_dmg * 0.25) < 0.01,
+		"W09 铁斩 ×1.25 追加差值（+%.1f，期望 %.1f）" % [
+			float(a9["dmg"]) - dmg9_before, iron_dmg * 0.25])
+	_check(int(a9["shield"]) - shield9_before == 2,
+		"W09 铁誓护盾 +2（实际 +%d）" % (int(a9["shield"]) - shield9_before))
 
 
 # I：三轨隔离——技能牌不能填武器牌谱，T 恰好 1 技能 + 2 武器，每轨各最多一条。
