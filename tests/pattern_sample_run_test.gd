@@ -639,6 +639,12 @@ const T_REPORT := [
 	{"id": "T04", "pattern": "T04", "weapons": [BATTLE_AXE, IRON_SWORD], "skills": [SKILL_IRON_WALL]},
 	{"id": "T06", "pattern": "T06", "weapons": [BATTLE_AXE, IRON_SWORD], "skills": [SKILL_AEGIS]},
 	{"id": "T05", "pattern": "T05", "weapons": [CINDER_SABER, BATTLE_AXE], "skills": [SKILL_FIRE_BREATH]},
+	{"id": "T07", "pattern": "T07", "weapons": [PLAGUE_REAPER, POISON_DAGGER],
+		"skills": ["res://resources/skills/venom_bolt.tres"]},
+	{"id": "T08", "pattern": "T08", "weapons": [HOLY_SWORD, DAWN_BOW],
+		"skills": ["res://resources/skills/radiant_lance.tres"]},
+	{"id": "T09", "pattern": "T09", "weapons": [NIGHT_SCYTHE, "res://resources/weapon_templates/shadow_dagger.tres"],
+		"skills": ["res://resources/skills/shadow_bolt.tres"]},
 ]
 
 
