@@ -91,6 +91,8 @@ func _run() -> void:
 	_test_t07_t09_effects()
 	_test_weapon_ledger()
 	_test_t10_t12_effects()
+	_test_anomaly_suppression()
+	_test_u01_u04_effects()
 
 	print("=== J W02/W05/W06 效果 ===")
 	_test_w02_w05_w06()
@@ -176,6 +178,8 @@ func _settle_cards(syms: Array, elems: Array, sources: Array) -> Dictionary:
 	_duel.enemy_element = "none"
 	_duel.enemy_armor = 0
 	_duel.charge_points = 0
+	# 意图固定为 attack：T02 对 heavy/charge 给 +12，不钉住意图会让 +8 断言随机翻车。
+	_duel.enemy_intent = {"data": null, "type": "attack", "value": 0}
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	acc["counts"] = _duel.combat._phase_symbols(acc)
@@ -1247,6 +1251,205 @@ func _test_t10_t12_effects() -> void:
 	refs.sort()
 	_check(refs == ["res://scripts/battle/pattern_effects.gd"],
 		"T12 金币只在牌谱结算入口发放（_stone_support 仅见于 %s）" % str(refs))
+
+
+# K6：异常赛道 U 的统一抑制（2026-11-29）。
+# U 先于 W/T 裁决；命中后 W/T/签名字段全空、无效果追加；未命中时 W 行为不变。
+# 两个真实 U 的手牌结构上无法同时凑出 W/T，因此另注册一条「与 W 手牌重叠」的
+# 合成异常牌谱，专门验证抑制分支真的在阻止 W 结算（不是恰好没命中）。
+func _test_anomaly_suppression() -> void:
+	var SYM_GOLD := "res://resources/symbols/gold.tres"
+	var SYM_MISS := "res://resources/symbols/miss.tres"
+	var SYM_TRASH := "res://resources/symbols/trash.tres"
+
+	# —— U01 命中：金币×2 + 武器伤害 ——
+	_equip([FIRE_SWORD], [])
+	var a: Dictionary = _settle_cards([SYM_GOLD, SYM_GOLD, SYM_FIRE_SLASH],
+		["none", "none", "fire"], ["", "", "fire_sword"])
+	_duel.combat._apply_patterns(a)
+	_check(String(a.get("pattern_anomaly", "")) == "U01",
+		"U01 局面结算异常牌谱（实际 %s）" % String(a.get("pattern_anomaly", "")))
+	_check(String(a.get("pattern_weapon", "")) == "" and String(a.get("pattern_skill", "")) == ""
+		and String(a.get("pattern_signature", "")) == "",
+		"U01 命中：W/T/签名字段全空（%s/%s/%s）" % [
+			String(a.get("pattern_weapon", "")), String(a.get("pattern_skill", "")),
+			String(a.get("pattern_signature", ""))])
+	var u01_line := false
+	for l in a.get("lines", []):
+		if String(l).contains("黄金弹"):
+			u01_line = true
+	_check(u01_line, "U01 命中：只有 U 效果行，无 W 牌谱行")
+
+	# —— U04 命中：MISS + 废铁 + 金币 ——
+	_equip([FIRE_SWORD], [])
+	var b: Dictionary = _settle_cards([SYM_MISS, SYM_TRASH, SYM_GOLD],
+		["none", "none", "none"], ["", "", ""])
+	_duel.combat._apply_patterns(b)
+	_check(String(b.get("pattern_anomaly", "")) == "U04",
+		"U04 局面结算异常牌谱（实际 %s）" % String(b.get("pattern_anomaly", "")))
+	_check(String(b.get("pattern_weapon", "")) == "" and String(b.get("pattern_skill", "")) == ""
+		and String(b.get("pattern_signature", "")) == "",
+		"U04 命中：W/T/签名字段全空")
+
+	# —— U 未命中：W 行为与改动前一致（固定手牌 fire_sword×3 → W01）——
+	# W01 解锁条件是 element:fire ×2，必须装两把火武器（与已有 W01 用例同口径）。
+	_equip([FIRE_SWORD, FLAME_STAFF], [])
+	var c: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
+		["fire", "fire", "fire"], ["fire_sword", "fire_sword", "fire_sword"])
+	_duel.combat._apply_patterns(c)
+	_check(String(c.get("pattern_anomaly", "")) == "",
+		"U 未命中：pattern_anomaly 为空（%s）" % String(c.get("pattern_anomaly", "")))
+	_check(String(c.get("pattern_weapon", "")) == "W01",
+		"U 未命中：W01 照常结算（实际 %s）" % String(c.get("pattern_weapon", "")))
+
+	# —— 合成异常牌谱：规则与 W01 手牌重叠，命中时必须压掉 W ——
+	var old_sys = _duel._pattern_system
+	var sys = PATTERN_SYSTEM.new()
+	for p in old_sys.all_patterns():
+		sys.register(p)
+	var syn = PATTERN_DATA.new()
+	syn.id = "U_SYN"; syn.name = "合成异常"; syn.track = "anomaly"
+	syn.priority = 99; syn.effect_id = ""
+	syn.match_rule = {"all": [{"source_kind": "weapon"}, {"source_kind": "weapon"},
+		{"source_kind": "weapon"}]}
+	sys.register(syn)
+	_duel._pattern_system = sys
+	var d: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
+		["fire", "fire", "fire"], ["fire_sword", "fire_sword", "fire_sword"])
+	_duel.combat._apply_patterns(d)
+	_duel._pattern_system = old_sys
+	_check(String(d.get("pattern_anomaly", "")) == "U_SYN",
+		"合成 U 命中（%s）" % String(d.get("pattern_anomaly", "")))
+	_check(String(d.get("pattern_weapon", "")) == ""
+		and String(d.get("pattern_signature", "")) == "",
+		"合成 U 命中：本会结算 W01 的手牌被抑制（weapon=%s sig=%s）" % [
+			String(d.get("pattern_weapon", "")), String(d.get("pattern_signature", ""))])
+	# 对照：同一手牌在原系统下确实会命中 W01（证明上一条不是「本来就不命中」）。
+	var e: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
+		["fire", "fire", "fire"], ["fire_sword", "fire_sword", "fire_sword"])
+	_duel.combat._apply_patterns(e)
+	_check(String(e.get("pattern_weapon", "")) == "W01",
+		"对照：同手牌原系统命中 W01（%s）" % String(e.get("pattern_weapon", "")))
+	# U 不改变基础符号结算：C 手牌（U 未命中）伤害与旧断言同源，仍 >0。
+	_check(_dmg(c) > 0.0, "U 未命中不影响基础符号伤害（%.1f）" % _dmg(c))
+
+
+# K7：U01 黄金弹 / U04 垃圾淘金——伤害与收益对账。
+# U01 定位：solve_rule_assignment 的条件 2 = 武器伤害牌；W 读该武器 source_dmg。
+# 提醒项已落断言：本手无符号级穿透时 source_dmg[wid] == 普通伤害合计。
+func _test_u01_u04_effects() -> void:
+	var SYM_GOLD := "res://resources/symbols/gold.tres"
+	var SYM_MISS := "res://resources/symbols/miss.tres"
+	var SYM_TRASH := "res://resources/symbols/trash.tres"
+	var u01 = load("res://resources/patterns/u01_gold_bullet.tres")
+	var u04 = load("res://resources/patterns/u04_scrap_gold.tres")
+
+	# —— U01：金币×2 + fire_sword 伤害（无符号级穿透）——
+	_equip([FIRE_SWORD], [])
+	var a: Dictionary = _settle_cards([SYM_GOLD, SYM_GOLD, SYM_FIRE_SLASH],
+		["none", "none", "fire"], ["", "", "fire_sword"])
+	var w := float((a["source_dmg"] as Dictionary).get("fire_sword", 0.0))
+	var normal_before := float(a["dmg"]) + float(a["special"])
+	_check(w > 0.0 and absf(w - normal_before) < 0.01,
+		"U01 前提：source_dmg[fire_sword] %.1f == 普通伤害合计 %.1f（本手无穿透）" % [
+			w, normal_before])
+	var dmg0 := float(a["dmg"])
+	var pierce0 := float(a["pierce"])
+	var bucket0 := float((a["dmg_bucket_by_elem"] as Dictionary).get("fire", 0.0))
+	_duel.combat._apply_patterns(a)
+	_check(String(a.get("pattern_anomaly", "")) == "U01", "U01 命中")
+	var dmg_delta := float(a["dmg"]) - dmg0
+	var pierce_delta := float(a["pierce"]) - pierce0
+	_check(absf(dmg_delta - w * 0.08) < 0.01,
+		"U01 普通伤害净增 W×8%%（+%.2f，期望 %.2f）" % [dmg_delta, w * 0.08])
+	_check(absf(pierce_delta - w * 0.12) < 0.01,
+		"U01 穿透增 W×12%%（+%.2f，期望 %.2f）" % [pierce_delta, w * 0.12])
+	_check(absf((dmg_delta + pierce_delta) - w * 0.20) < 0.01,
+		"U01 总伤害增 W×20%%（+%.2f，期望 %.2f）" % [dmg_delta + pierce_delta, w * 0.20])
+	_check(absf(float((a["dmg_bucket_by_elem"] as Dictionary).get("fire", 0.0))
+		- (bucket0 + w * 0.08)) < 0.01,
+		"U01 火元素桶净增 W×8%%（%.1f → %.1f）" % [
+			bucket0, float((a["dmg_bucket_by_elem"] as Dictionary).get("fire", 0.0))])
+	var ua: Array = MATCHER.solve_rule_assignment(MATCHER.cards_from_grid(_duel),
+		load("res://resources/patterns/u01_gold_bullet.tres").match_rule, true)
+	var ua_txt: Array[String] = []
+	for c in ua:
+		var cd: Dictionary = c
+		var src := String(cd.get("source", ""))
+		ua_txt.append((src if src != "" else String(cd["sym"].resource_path).get_file().get_basename()))
+	print("U01RECON|W=%.2f|dmg+%.2f|pierce+%.2f|total+%.2f|assign=%s" % [
+		w, dmg_delta, pierce_delta, dmg_delta + pierce_delta, " > ".join(ua_txt)])
+
+	# —— U01 只影响被分配的那把武器：合成两把武器账，另一把元素桶不变 ——
+	var acc2: Dictionary = _duel.combat._new_acc()
+	acc2["source_dmg"] = {"weapon_a": 60.0, "weapon_b": 40.0}
+	acc2["dmg"] = 100.0
+	acc2["dmg_bucket_by_elem"] = {"fire": 60.0, "ice": 40.0}
+	var card_a := {"sym": load(SYM_FIRE_SLASH), "element": "fire", "source": "weapon_a",
+		"source_kind": "weapon", "source_element": "fire", "valid": true}
+	var gold_card := {"sym": load(SYM_GOLD), "element": "none", "source": "",
+		"source_kind": "resource", "source_element": "none", "valid": true}
+	PATTERN_EFFECTS.apply(acc2, u01, {"ctrl": _duel,
+		"assignment": [gold_card, gold_card, card_a]})
+	_check(absf(float(acc2["pierce"]) - 7.2) < 0.01 and absf(float(acc2["dmg"]) - 104.8) < 0.01,
+		"U01 合成账：W=60 → 普通 +4.8 / 穿透 +7.2（dmg %.1f pierce %.1f）" % [
+			float(acc2["dmg"]), float(acc2["pierce"])])
+	_check(absf(float((acc2["dmg_bucket_by_elem"] as Dictionary).get("ice", 0.0)) - 40.0) < 0.01,
+		"U01 另一把武器（ice 桶）不受影响（%.1f）" % float(
+			(acc2["dmg_bucket_by_elem"] as Dictionary).get("ice", 0.0)))
+
+	# —— U04：金币 +4 / 护盾 +3 / 伤害账零变化 ——
+	_equip([FIRE_SWORD], [])
+	var b: Dictionary = _settle_cards([SYM_MISS, SYM_TRASH, SYM_GOLD],
+		["none", "none", "none"], ["", "", ""])
+	var gold_b := int(_duel.gold)
+	var gg_b := int(b.get("gold_gain", 0))
+	var bdmg := float(b["dmg"])
+	var bpierce := float(b["pierce"])
+	var bspecial := float(b["special"])
+	var bbucket := JSON.stringify(b["dmg_bucket_by_elem"])
+	var belem := JSON.stringify(b["dmg_by_elem"])
+	var bshield := int(b["shield"])
+	_duel.combat._apply_patterns(b)
+	_check(String(b.get("pattern_anomaly", "")) == "U04", "U04 命中")
+	_check(int(_duel.gold) == gold_b + 4, "U04 金币恰 +4（%d → %d）" % [gold_b, int(_duel.gold)])
+	_check(int(b.get("gold_gain", 0)) == gg_b + 4,
+		"U04 gold_gain 恰 +4（%d → %d）" % [gg_b, int(b.get("gold_gain", 0))])
+	_check(int(b["shield"]) == bshield + 3, "U04 护盾恰 +3（%d → %d）" % [bshield, int(b["shield"])])
+	_check(is_equal_approx(float(b["dmg"]), bdmg) and is_equal_approx(float(b["pierce"]), bpierce)
+		and is_equal_approx(float(b["special"]), bspecial),
+		"U04 不造成任何伤害（dmg/pierce/special 不变）")
+	_check(JSON.stringify(b["dmg_bucket_by_elem"]) == bbucket
+		and JSON.stringify(b["dmg_by_elem"]) == belem,
+		"U04 不写伤害桶 / 元素账（桶与元素账不变）")
+	print("U04RECON|gold+%d|shield+%d|dmg+%.1f|pierce+%.1f|bucket_same=%s" % [
+		int(_duel.gold) - gold_b, int(b["shield"]) - bshield,
+		float(b["dmg"]) - bdmg, float(b["pierce"]) - bpierce,
+		str(JSON.stringify(b["dmg_bucket_by_elem"]) == bbucket)])
+
+	# 位置互换仍命中（集合匹配）。
+	var b2: Dictionary = _settle_cards([SYM_TRASH, SYM_GOLD, SYM_MISS],
+		["none", "none", "none"], ["", "", ""])
+	var gold_b2 := int(_duel.gold)
+	_duel.combat._apply_patterns(b2)
+	_check(String(b2.get("pattern_anomaly", "")) == "U04"
+		and int(_duel.gold) == gold_b2 + 4,
+		"U04 MISS/废铁位置互换仍命中且 +4（金币 %d → %d）" % [gold_b2, int(_duel.gold)])
+
+	# 缺项不命中：MISS×2+金币 / 废铁+金币+武器。
+	var b3: Dictionary = _settle_cards([SYM_MISS, SYM_MISS, SYM_GOLD],
+		["none", "none", "none"], ["", "", ""])
+	var gold_b3 := int(_duel.gold)
+	_duel.combat._apply_patterns(b3)
+	_check(String(b3.get("pattern_anomaly", "")) != "U04" and int(_duel.gold) == gold_b3,
+		"U04 只有 MISS×2+金币 → 不命中、不发金币")
+	_equip([FIRE_SWORD], [])
+	var b4: Dictionary = _settle_cards([SYM_TRASH, SYM_GOLD, SYM_FIRE_SLASH],
+		["none", "none", "fire"], ["", "", "fire_sword"])
+	var gold_b4 := int(_duel.gold)
+	_duel.combat._apply_patterns(b4)
+	_check(String(b4.get("pattern_anomaly", "")) != "U04" and int(_duel.gold) == gold_b4,
+		"U04 缺 MISS（废铁+金币+武器）→ 不命中、不发金币")
 
 
 func _files_containing(needle: String, root: String = "res://scripts") -> Array:

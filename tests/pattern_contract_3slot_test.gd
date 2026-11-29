@@ -310,6 +310,8 @@ func _run() -> void:
 	_test_t04_t06_rules()
 	_test_t07_t09_rules()
 	_test_t10_t12_rules()
+	_test_anomaly_matching()
+	_test_anomaly_resources()
 	_test_undeclared_zero_behavior()
 	await _test_scene_unchanged()
 
@@ -643,6 +645,230 @@ func _test_t10_t12_rules() -> void:
 		var hit12 := MATCHER.solve_rule([sc, axe, iron], rules["T12"].match_rule)
 		_check(not hit10 and not hit11 and not hit12,
 			"改造技能 %s 不能触发 T10/T11/T12" % String(sid))
+
+
+# J：异常匹配能力——allow_invalid 入口 / 异常格硬限制 / 分配确定性。
+# 口径：allow_invalid=false 与旧入口逐字一致（trash 在入口过滤）；
+# allow_invalid=true 时异常格（trash/gold）只能被带精确 sym 的条件命中，
+# any / kind / source / source_kind / source_element / symbol_category / skill_role
+# 这类通配条件一律不命中；MISS 与废铁同为 kind=trash，只能靠 sym 区分。
+func _test_anomaly_matching() -> void:
+	var MISS := SYMBOL_DIR + "/miss.tres"
+	var TRASH := SYMBOL_DIR + "/trash.tres"
+	var GOLD := SYMBOL_DIR + "/gold.tres"
+	var miss := _card("miss", "none", "resource", "none")
+	var trash := _card("trash", "none", "resource", "none")
+	var gold := _card("gold", "none", "resource", "none")
+	var weapon := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+
+	# —— allow_invalid=false：与现在一致，MISS/废铁对任何条件都不命中 ——
+	_check(not MATCHER.solve_rule([miss], {"all": [{"sym": MISS}]}),
+		"J1 默认 false：精确 sym=miss 也不命中 MISS（入口过滤）")
+	_check(not MATCHER.solve_rule([trash], {"all": [{"sym": TRASH}]}),
+		"J1 默认 false：精确 sym=trash 也不命中废铁（入口过滤）")
+	_check(not MATCHER.solve_rule([miss], {"all": [{"any": true}]}),
+		"J1 默认 false：any 不命中 MISS")
+
+	# —— allow_invalid=true：精确 sym 区分 MISS / 废铁 ——
+	_check(MATCHER.solve_rule([miss], {"all": [{"sym": MISS}]}, true),
+		"J2 true：精确 sym=miss 命中 MISS")
+	_check(not MATCHER.solve_rule([trash], {"all": [{"sym": MISS}]}, true),
+		"J2 true：sym=miss 不命中废铁")
+	_check(MATCHER.solve_rule([trash], {"all": [{"sym": TRASH}]}, true),
+		"J2 true：精确 sym=trash 命中废铁")
+	_check(not MATCHER.solve_rule([miss], {"all": [{"sym": TRASH}]}, true),
+		"J2 true：sym=trash 不命中 MISS（同为 kind=trash 靠 sym 区分）")
+
+	# —— 硬限制：any / 各类通配条件都不得命中原生异常格 ——
+	_check(not MATCHER.solve_rule([miss], {"all": [{"any": true}]}, true),
+		"J3 true：any 不命中 MISS")
+	_check(not MATCHER.solve_rule([trash], {"all": [{"any": true}]}, true),
+		"J3 true：any 不命中废铁")
+	_check(not MATCHER.solve_rule([gold], {"all": [{"any": true}]}, true),
+		"J3 true：any 不命中金币")
+	_check(not MATCHER.solve_rule([miss], {"all": [{"kind": "trash"}]}, true),
+		"J3 true：kind=trash 不命中 MISS")
+	_check(not MATCHER.solve_rule([trash], {"all": [{"kind": "trash"}]}, true),
+		"J3 true：kind=trash 不命中废铁")
+	_check(not MATCHER.solve_rule([gold], {"all": [{"kind": "gold"}]}, true),
+		"J3 true：kind=gold 不命中金币")
+	_check(not MATCHER.solve_rule([gold], {"all": [{"source_kind": "resource"}]}, true),
+		"J3 true：source_kind 通配不命中金币")
+	_check(not MATCHER.solve_rule([gold], {"all": [{"source_element": "none"}]}, true),
+		"J3 true：source_element 通配不命中金币")
+	_check(not MATCHER.solve_rule([gold], {"all": [{"element": "none"}]}, true),
+		"J3 true：element 条件不命中金币")
+	_check(not MATCHER.solve_rule([miss], {"all": [{"skill_role": "power"}]}, true),
+		"J3 true：skill_role 通配不命中 MISS")
+	_check(not MATCHER.solve_rule([gold], {"all": [{"symbol_category": "none"}]}, true),
+		"J3 true：symbol_category 通配不命中金币")
+	# 精确 sym 之外再叠通配字段：sym 优先，仍按精确符号判定。
+	_check(MATCHER.solve_rule([gold], {"all": [{"sym": GOLD, "kind": "gold"}]}, true),
+		"J3 true：精确 sym + 相符字段可命中金币")
+
+	# 冻结列仍不参与（valid=false）。
+	var miss_frozen: Dictionary = miss.duplicate()
+	miss_frozen["valid"] = false
+	_check(not MATCHER.solve_rule([miss_frozen], {"all": [{"sym": MISS}]}, true),
+		"J4 true：valid=false 的 MISS（冻结列）不参与")
+
+	# —— solve_rule_assignment：按条件顺序、互不重复、确定性 ——
+	var u01 = load(PATTERN_DIR + "/u01_gold_bullet.tres")
+	if u01 == null:
+		_check(false, "J5 无法加载 U01 资源")
+		return
+	var gold_a := _card("gold", "none", "resource", "none")
+	var gold_b := _card("gold", "none", "resource", "none")
+	gold_a["tag"] = 0
+	gold_b["tag"] = 1
+	var weapon_t := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+	weapon_t["tag"] = 2
+	var assign: Array = MATCHER.solve_rule_assignment([weapon_t, gold_a, gold_b],
+		u01.match_rule, true)
+	_check(assign.size() == 3, "J5 U01 分配长度 = 条件数 3（实测 %d）" % assign.size())
+	if assign.size() == 3:
+		_check(String((assign[0] as Dictionary)["sym"].resource_path) == GOLD
+			and String((assign[1] as Dictionary)["sym"].resource_path) == GOLD,
+			"J5 分配按条件顺序：条件 0/1 都是金币")
+		_check(String((assign[2] as Dictionary).get("source", "")) == "fire_sword",
+			"J5 分配条件 2 = 武器牌（fire_sword）")
+		var tags := [int((assign[0] as Dictionary).get("tag", -1)),
+			int((assign[1] as Dictionary).get("tag", -1)),
+			int((assign[2] as Dictionary).get("tag", -1))]
+		tags.sort()
+		_check(tags == [0, 1, 2], "J5 分配的三张牌互不重复（tag %s）" % str(tags))
+	var assign2: Array = MATCHER.solve_rule_assignment([weapon_t, gold_a, gold_b],
+		u01.match_rule, true)
+	var same_sig := assign2.size() == 3
+	if same_sig:
+		for i in 3:
+			var t1 := int((assign[i] as Dictionary).get("tag", -1))
+			var t2 := int((assign2[i] as Dictionary).get("tag", -1))
+			if t1 != t2:
+				same_sig = false
+	_check(same_sig, "J5 分配确定性：同样输入两次调用返回同一组牌")
+	# 未命中返回空数组。
+	_check(MATCHER.solve_rule_assignment([gold, gold, gold], u01.match_rule, true).is_empty(),
+		"J5 未命中返回空数组（金币×3 缺武器伤害牌）")
+
+	# —— solve_rule(allow_invalid) 与 assignment 同源：命中 ⇔ 分配非空 ——
+	var probe := [[weapon, gold, gold], [gold, gold, gold], [miss, trash, gold]]
+	for i in probe.size():
+		var hit := MATCHER.solve_rule(probe[i], u01.match_rule, true)
+		var asg := MATCHER.solve_rule_assignment(probe[i], u01.match_rule, true)
+		_check(hit == not asg.is_empty(), "J6 组 %d：solve_rule 与 assignment 同源" % (i + 1))
+
+	# —— 默认入口逐字不变：10 组手牌 × 代表牌谱，默认 == 显式 false == true（无异常卡）——
+	var p_w01 = load(PATTERN_DIR + "/w01_flame_resonance.tres")
+	var p_w06 = load(PATTERN_DIR + "/w06_plain_grind.tres")
+	var p_w08 = load(PATTERN_DIR + "/w08_frostfire.tres")
+	var p_fs = load(PATTERN_DIR + "/sig_fire_sword.tres")
+	var p_staff = load(PATTERN_DIR + "/sig_flame_staff.tres")
+	var p_t01 = load(PATTERN_DIR + "/t01_power_support.tres")
+	var p_t10 = load(PATTERN_DIR + "/t10_rage.tres")
+	var rules := [p_w01.match_rule, p_w06.match_rule, p_w08.match_rule,
+		p_fs.match_rule, p_staff.match_rule, p_t01.match_rule, p_t10.match_rule]
+	var hands := [
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("flame_special", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "inferno_axe")],
+		[_card("ember_spark", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("ember_spark", "fire", "weapon", "fire", "inferno_axe")],
+		[_card("ice_crystal", "ice", "weapon", "ice", "frost_dagger"),
+			_card("fire_slash", "fire", "weapon", "fire", "cinder_saber"),
+			_card("iron_slash", "none", "weapon", "none", "mace")],
+		[_card("iron_slash", "none", "weapon", "none", "iron_sword"),
+			_card("iron_slash", "none", "weapon", "none", "mace"),
+			_card("axe_slash", "none", "weapon", "none", "battle_axe")],
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("ice_crystal", "ice", "weapon", "ice", "ice_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "ember_sword")],
+		[_skill_card("iron_wall"),
+			_card("axe_slash", "none", "weapon", "none", "battle_axe"),
+			_card("iron_slash", "none", "weapon", "none", "iron_sword")],
+		[_skill_card("rage"),
+			_card("axe_slash", "none", "weapon", "none", "battle_axe"),
+			_card("iron_slash", "none", "weapon", "none", "iron_sword")],
+		[_skill_card("guard"),
+			_card("fire_slash", "fire", "weapon", "fire", "cinder_saber"),
+			_card("axe_slash", "none", "weapon", "none", "battle_axe")],
+		[_card("venom_bite", "poison", "weapon", "poison", "poison_dagger"),
+			_card("venom_bite", "poison", "weapon", "poison", "plague_reaper"),
+			_card("axe_slash", "none", "weapon", "none", "battle_axe")],
+	]
+	var drift := 0
+	for h in hands:
+		for r in rules:
+			var d0: bool = MATCHER.solve_rule(h, r)
+			var d1: bool = MATCHER.solve_rule(h, r, false)
+			var d2: bool = MATCHER.solve_rule(h, r, true)
+			if d0 != d1 or d0 != d2:
+				drift += 1
+	_check(drift == 0,
+		"J7 W/T/签名 10 手 × 7 规则：默认 == 显式 false == true（无异常卡，漂移 %d）" % drift)
+
+
+# K：U01/U04 资源注册与规则真值（配对到此套，效果对账在 matcher 套）。
+func _test_anomaly_resources() -> void:
+	var u01 = load(PATTERN_DIR + "/u01_gold_bullet.tres")
+	var u04 = load(PATTERN_DIR + "/u04_scrap_gold.tres")
+	_check(u01 != null and String(u01.id) == "U01" and String(u01.name) == "黄金弹"
+		and String(u01.track) == "anomaly" and int(u01.priority) == 30
+		and String(u01.effect_id) == "gold_bullet",
+		"K1 U01 注册：anomaly / priority30 / gold_bullet")
+	_check(u04 != null and String(u04.id) == "U04" and String(u04.name) == "垃圾淘金"
+		and String(u04.track) == "anomaly" and int(u04.priority) == 30
+		and String(u04.effect_id) == "scrap_gold",
+		"K1 U04 注册：anomaly / priority30 / scrap_gold")
+	if u01 == null or u04 == null:
+		return
+	var c01: Array = (u01.match_rule as Dictionary).get("all", [])
+	var c04: Array = (u04.match_rule as Dictionary).get("all", [])
+	_check(c01.size() == 3 and c04.size() == 3, "K2 两条 U 都是 3 条件（三格上限）")
+	_check(String((c01[0] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/gold.tres"
+		and String((c01[1] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/gold.tres"
+		and String((c01[2] as Dictionary).get("kind", "")) == "damage"
+		and String((c01[2] as Dictionary).get("source_kind", "")) == "weapon",
+		"K2 U01 条件 = 金币×2 + 武器伤害牌")
+	var all_sym := true
+	for cond in c04:
+		if not (cond as Dictionary).has("sym"):
+			all_sym = false
+	_check(all_sym and String((c04[0] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/miss.tres"
+		and String((c04[1] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/trash.tres"
+		and String((c04[2] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/gold.tres",
+		"K2 U04 条件 = MISS + 废铁 + 金币（全部精确 sym）")
+
+	var gold := _card("gold", "none", "resource", "none")
+	var miss := _card("miss", "none", "resource", "none")
+	var trash := _card("trash", "none", "resource", "none")
+	var weapon := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+
+	# U01：金币×2 + 武器伤害；金币×3 或只有 1 金币不命中。
+	_check(MATCHER.solve_rule([gold, gold, weapon], u01.match_rule, true),
+		"K3 U01 金币×2＋武器伤害 → 命中")
+	_check(not MATCHER.solve_rule([gold, gold, gold], u01.match_rule, true),
+		"K3 U01 金币×3 缺武器伤害 → 不命中")
+	_check(not MATCHER.solve_rule([gold, weapon, weapon], u01.match_rule, true),
+		"K3 U01 只有 1 金币 → 不命中")
+	_check(not MATCHER.solve_rule([miss, trash, gold], u01.match_rule, true),
+		"K3 U01 缺两枚金币 → 不命中")
+
+	# U04：MISS+废铁+金币；集合匹配不要求顺序；缺任一项不命中；默认 false 不命中。
+	_check(MATCHER.solve_rule([miss, trash, gold], u04.match_rule, true),
+		"K4 U04 MISS＋废铁＋金币 → 命中")
+	_check(MATCHER.solve_rule([trash, gold, miss], u04.match_rule, true),
+		"K4 U04 位置互换（集合匹配）仍命中")
+	_check(not MATCHER.solve_rule([miss, miss, gold], u04.match_rule, true),
+		"K4 U04 只有 MISS×2 + 金币 → 不命中")
+	_check(not MATCHER.solve_rule([trash, gold, weapon], u04.match_rule, true),
+		"K4 U04 缺 MISS（废铁+金币+武器）→ 不命中")
+	_check(not MATCHER.solve_rule([miss, trash, gold], u04.match_rule),
+		"K4 U04 默认入口（false）过滤 MISS/废铁 → 不命中")
 
 
 # 技能卡：来源 id 一律 "skill:<资源名>"，source_kind=skill。

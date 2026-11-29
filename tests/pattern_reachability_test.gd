@@ -442,15 +442,21 @@ func _test_negatives() -> void:
 				dark_dmg += 1
 	_check(dark_dmg > 0, "暗系伤害符号存在（%d）——W05 可达" % dark_dmg)
 
-	# 金币不是牌面组件
+	# 金币不是 G/W/T/签名的牌面组件；只有异常轨道 U 可显式读取金币（2026-11-30）。
 	var gold_cond := false
+	var anomaly_gold := 0
 	for f in DirAccess.get_files_at(PATTERN_DIR):
 		if not f.ends_with(".tres"):
 			continue
 		var pd = load(PATTERN_DIR + "/" + f)
-		if pd != null and JSON.stringify(pd.match_rule).find("gold") >= 0:
+		if pd == null or JSON.stringify(pd.match_rule).find("gold") < 0:
+			continue
+		if String(pd.track) == "anomaly":
+			anomaly_gold += 1
+		else:
 			gold_cond = true
-	_check(not gold_cond, "没有牌谱把金币当作组件")
+	_check(not gold_cond, "G/W/T/签名没有牌谱把金币当作组件")
+	_check(anomaly_gold >= 2, "金币只出现在异常轨道（%d 条 U）" % anomaly_gold)
 
 	# 三武器 / 三来源不可能出现（双武器槽上限为 2）
 	_check(_weapons.size() > 2, "武器总数远大于槽位上限（%d > 2），但单局只能装 2 把" % _weapons.size())
