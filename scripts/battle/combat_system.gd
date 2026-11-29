@@ -233,6 +233,8 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 			var e_key: String = elem if elem != "" else "none"
 			var s_key: String = source_id if source_id != "" else sym.resource_path
 			acc["dmg_by_elem"][e_key] = float(acc["dmg_by_elem"].get(e_key, 0.0)) + dv
+			# 只读账（2026-11-29 W09）：按符号资源路径累计本轮伤害，供牌谱按符号取数。
+			acc["dmg_by_sym"][String(sym.resource_path)] = float(acc["dmg_by_sym"].get(String(sym.resource_path), 0.0)) + dv
 			acc["source_dmg"][s_key] = float(acc["source_dmg"].get(s_key, 0.0)) + dv
 			if sym.pierce_armor or randf() < pierce_p:
 				acc["pierce"] += dv
@@ -277,6 +279,7 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 			var e_key2: String = elem if elem != "" else "none"
 			var s_key2: String = source_id if source_id != "" else sym.resource_path
 			acc["dmg_by_elem"][e_key2] = float(acc["dmg_by_elem"].get(e_key2, 0.0)) + sv
+			acc["dmg_by_sym"][String(sym.resource_path)] = float(acc["dmg_by_sym"].get(String(sym.resource_path), 0.0)) + sv
 			acc["source_dmg"][s_key2] = float(acc["source_dmg"].get(s_key2, 0.0)) + sv
 			if sym.pierce_armor or randf() < pierce_p:
 				acc["pierce"] += sv
@@ -391,6 +394,9 @@ func _new_acc() -> Dictionary:
 		# dmg_by_elem      = 该元素本轮造成的总伤害（含穿透），用于「某元素伤害 +X%」
 		# dmg_bucket_by_elem = 其中真正进了 acc["dmg"] 的部分，用于「某元素伤害转穿透」
 		"dmg_by_elem": {}, "dmg_bucket_by_elem": {}, "source_dmg": {},
+		# 2026-11-29 W09：按符号资源路径的只读账（含穿透），仅供 band 效果按符号取数，
+		# 不参与其它结算；现有聚合字段口径不变。
+		"dmg_by_sym": {},
 		# 2026-11-16 顺序优化：按来源记账，供「按格子从左到右」逐格播报。
 		# 只用于表现分配，不参与任何结算；聚合字段（shield/heal/dmg）仍是唯一口径。
 		"source_heal": {}, "source_shield": {},

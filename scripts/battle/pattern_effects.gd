@@ -19,6 +19,7 @@ const EFFECT_LABELS := {
 	"holy_volley": "黎明圣辉",
 	"shadow_execution": "暗影处刑",
 	"plain_grind": "无锋磨砺",
+	"bulwark_synergy": "坚壁协同",
 	"frostfire_dual": "冰火二重（签名候选）",
 	"power_support": "增伤术式",
 	"defense_support": "防御术式",
@@ -79,6 +80,8 @@ static func apply(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 			_shadow_execution(acc, pattern, ctx)
 		"plain_grind":
 			_plain_grind(acc, pattern, ctx)
+		"bulwark_synergy":
+			_bulwark_synergy(acc, pattern, ctx)
 		"power_support":
 			_power_support(acc, pattern, ctx)
 		"defense_support":
@@ -201,6 +204,25 @@ static func _plain_grind(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
 	if acc.has("lines"):
 		acc["lines"].append("   ⚔ 无锋磨砺：无元素伤害 +%d%%（+%d）" % [
 			int(round((mult - 1.0) * 100.0)), int(round(bonus))])
+
+
+# W09 坚壁协同：铁斩伤害 ×1.25（只追加差值），铁誓护盾 +2。
+# 铁斩伤害从只读账 acc["dmg_by_sym"] 按符号资源路径读取；不读取其它牌谱账本。
+static func _bulwark_synergy(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
+	var mult := float(pattern.effect_params.get("damage_mult", 1.25))
+	var shield_extra := int(pattern.effect_params.get("shield_extra", 2))
+	var iron := float((acc["dmg_by_sym"] as Dictionary).get("res://resources/symbols/iron_slash.tres", 0.0))
+	if iron > 0.0 and mult > 1.0:
+		var bonus := iron * (mult - 1.0)
+		acc["dmg"] = float(acc["dmg"]) + bonus
+		if acc.has("lines"):
+			acc["lines"].append("   🛡 坚壁协同：铁斩伤害 ×%d%%（+%d）" % [
+				int(round(mult * 100.0)), int(round(bonus))])
+	if shield_extra > 0:
+		acc["shield"] = int(acc["shield"]) + shield_extra
+		if acc.has("lines"):
+			acc["lines"].append("   🛡 坚壁协同：铁誓护盾 +%d" % shield_extra)
+
 
 
 # S04：中毒 +2 层；立即造成一次相当于标准毒结算 50% 的伤害，不消耗毒层。

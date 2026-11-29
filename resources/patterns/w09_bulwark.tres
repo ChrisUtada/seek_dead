@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "W09"
+name = "坚壁协同"
+icon = "🛡"
+desc = "持钉锤：铁斩＋铁壁＋任意武器牌 → 铁斩伤害 ×1.25，铁誓护盾 +2"
+kind = "equipment"
+track = "weapon_attack"
+pattern_tier = "build"
+priority = 20
+unlock_paths = Array[String](["res://resources/weapon_templates/mace.tres"])
+match_rule = {"all": [{"sym": "res://resources/symbols/iron_slash.tres"}, {"sym": "res://resources/symbols/iron_wall.tres"}, {"source_kind": "weapon"}]}
+effect_id = "bulwark_synergy"
+effect_params = {"damage_mult": 1.25, "shield_extra": 2}
+assist_allowed = true
+sequence_id = ""
