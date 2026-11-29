@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "U04"
+name = "垃圾淘金"
+icon = "🗑️"
+desc = "未命中＋废铁＋金币 → 金币 +4（固定值），护盾 +3，不造成任何伤害"
+kind = "equipment"
+track = "anomaly"
+priority = 30
+unlock_paths = Array[String]([])
+unlock_tags = Array[String]([])
+unlock_count = 0
+match_rule = {"all": [{"sym": "res://resources/symbols/miss.tres"}, {"sym": "res://resources/symbols/trash.tres"}, {"sym": "res://resources/symbols/gold.tres"}]}
+effect_id = "scrap_gold"
+effect_params = {"gold_flat": 4, "shield_flat": 3}
+assist_allowed = false
+sequence_id = ""

@@ -27,6 +27,8 @@ const EFFECT_LABELS := {
 	"power_support": "增伤术式",
 	"defense_support": "防御术式",
 	"recovery_support": "恢复术式",
+	"gold_bullet": "黄金弹",
+	"scrap_gold": "垃圾淘金",
 }
 
 
@@ -97,6 +99,10 @@ static func apply(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 			_defense_support(acc, pattern, ctx)
 		"recovery_support":
 			_recovery_support(acc, pattern, ctx)
+		"gold_bullet":
+			_gold_bullet(acc, pattern, ctx)
+		"scrap_gold":
+			_scrap_gold(acc, pattern, ctx)
 		_:
 			return
 	if acc.has("lines"):
@@ -393,6 +399,75 @@ static func _stone_support(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 	if acc.has("lines"):
 		acc["lines"].append("   🪨 %s：金币 +%d（固定值，不受金币倍率影响）" % [
 			String(pattern.name), flat])
+
+
+# U01 黄金弹（2026-11-29，异常赛道）：
+# 用 solve_rule_assignment 的分配结果定位武器牌（不是「第一张 weapon 卡」的猜测）。
+#   W = source_dmg[wid]（U 在 W/T 之前结算，此时尚未发生牌谱级转穿透）
+#   1) 追加 W×20% 普通伤害，并补进该武器元素桶；
+#   2) 把加成后的 W×1.2 的 10%（= W×12%）从普通伤害搬到穿透：
+#      同步扣 acc["dmg"] 与该元素桶，同额加 acc["pierce"]。
+# 净结果：总伤害 +20%W，普通 +8%W，穿透 +12%W；其它武器、技能伤害、已有穿透不参与。
+static func _gold_bullet(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var ctrl = ctx.get("ctrl")
+	if ctrl == null:
+		return
+	var assignment: Array = ctx.get("assignment", [])
+	var conds: Array = (pattern.match_rule as Dictionary).get("all", [])
+	if conds.is_empty() or assignment.size() != conds.size():
+		return
+	# 条件侧定位：U01 的武器条件是 kind=damage + source_kind=weapon。
+	var weapon_card: Dictionary = {}
+	for i in range(conds.size()):
+		var cond: Dictionary = conds[i]
+		if String(cond.get("kind", "")) == "damage" \
+				and String(cond.get("source_kind", "")) == "weapon":
+			weapon_card = assignment[i]
+			break
+	if weapon_card.is_empty():
+		return
+	var wid := String(weapon_card.get("source", ""))
+	if wid == "":
+		return
+	var w := float((acc["source_dmg"] as Dictionary).get(wid, 0.0))
+	if w <= 0.0:
+		return
+	var elem := String(weapon_card.get("element", "none"))
+	if elem == "":
+		elem = "none"
+	var bonus_ratio := float(pattern.effect_params.get("bonus_ratio", 0.2))
+	var pierce_ratio := float(pattern.effect_params.get("pierce_ratio", 0.1))
+	var bucket: Dictionary = acc["dmg_bucket_by_elem"]
+	var bonus := w * bonus_ratio
+	acc["dmg"] = float(acc["dmg"]) + bonus
+	bucket[elem] = float(bucket.get(elem, 0.0)) + bonus
+	var moved := w * (1.0 + bonus_ratio) * pierce_ratio
+	acc["dmg"] = float(acc["dmg"]) - moved
+	bucket[elem] = float(bucket.get(elem, 0.0)) - moved
+	acc["pierce"] = float(acc["pierce"]) + moved
+	if acc.has("lines"):
+		acc["lines"].append("   🟡 %s：%s 普通伤害 +%d%%（+%d）；W×%d%%×%d%% 转穿透（%d）" % [
+			String(pattern.name), wid, int(round(bonus_ratio * 100.0)), int(round(bonus)),
+			int(round((1.0 + bonus_ratio) * 100.0)), int(round(pierce_ratio * 100.0)),
+			int(round(moved))])
+
+
+# U04 垃圾淘金（2026-11-29，异常赛道）：固定金币 +4、护盾 +3，不造成任何伤害。
+# 固定值，不乘金币倍率；不写 acc["dmg"] / pierce / dmg_by_elem。
+static func _scrap_gold(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var ctrl = ctx.get("ctrl")
+	if ctrl == null:
+		return
+	var gold_flat := int(pattern.effect_params.get("gold_flat", 4))
+	var shield_flat := int(pattern.effect_params.get("shield_flat", 3))
+	if gold_flat > 0:
+		ctrl.gold += gold_flat
+		acc["gold_gain"] = int(acc.get("gold_gain", 0)) + gold_flat
+	if shield_flat > 0:
+		acc["shield"] = int(acc["shield"]) + shield_flat
+	if acc.has("lines"):
+		acc["lines"].append("   🗑️ %s：金币 +%d（固定值），护盾 +%d，不造成伤害" % [
+			String(pattern.name), gold_flat, shield_flat])
 
 
 # T02 防御术式：额外护盾；敌方当前是蓄力/重击意图时给更高的值。

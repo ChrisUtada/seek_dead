@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "U01"
+name = "黄金弹"
+icon = "🟡"
+desc = "金币×2＋武器伤害牌 → 该武器普通伤害 +20%，并把加成后的 10% 转穿透（总伤害 +20%，普通 +8%，穿透 +12%）"
+kind = "equipment"
+track = "anomaly"
+priority = 30
+unlock_paths = Array[String]([])
+unlock_tags = Array[String]([])
+unlock_count = 0
+match_rule = {"all": [{"sym": "res://resources/symbols/gold.tres"}, {"sym": "res://resources/symbols/gold.tres"}, {"kind": "damage", "source_kind": "weapon"}]}
+effect_id = "gold_bullet"
+effect_params = {"bonus_ratio": 0.2, "pierce_ratio": 0.1}
+assist_allowed = false
+sequence_id = ""
