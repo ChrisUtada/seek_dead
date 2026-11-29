@@ -870,11 +870,127 @@ func _test_anomaly_resources() -> void:
 	_check(not MATCHER.solve_rule([miss, trash, gold], u04.match_rule),
 		"K4 U04 默认入口（false）过滤 MISS/废铁 → 不命中")
 
+	# —— K5/K6/K7：U02 / U03 / U05 资源注册与规则真值（2026-11-30）——
+	var u02 = load(PATTERN_DIR + "/u02_missed_shield.tres")
+	var u03 = load(PATTERN_DIR + "/u03_scrap_bulwark.tres")
+	var u05 = load(PATTERN_DIR + "/u05_last_stand.tres")
+	_check(u02 != null and String(u02.id) == "U02" and String(u02.name) == "漏网之盾"
+		and String(u02.track) == "anomaly" and int(u02.priority) == 30
+		and String(u02.effect_id) == "missed_shield",
+		"K5 U02 注册：anomaly / priority30 / missed_shield")
+	_check(u03 != null and String(u03.id) == "U03" and String(u03.name) == "废铁壁垒"
+		and String(u03.track) == "anomaly" and int(u03.priority) == 30
+		and String(u03.effect_id) == "scrap_bulwark",
+		"K6 U03 注册：anomaly / priority30 / scrap_bulwark")
+	_check(u05 != null and String(u05.id) == "U05" and String(u05.name) == "绝地反击"
+		and String(u05.track) == "anomaly" and int(u05.priority) == 30
+		and String(u05.effect_id) == "last_stand",
+		"K7 U05 注册：anomaly / priority30 / last_stand")
+	if u02 == null or u03 == null or u05 == null:
+		return
+
+	var c02: Array = (u02.match_rule as Dictionary).get("all", [])
+	var c03: Array = (u03.match_rule as Dictionary).get("all", [])
+	var c05: Array = (u05.match_rule as Dictionary).get("all", [])
+	_check(c02.size() == 3 and c03.size() == 3 and c05.size() == 3,
+		"K5–K7 三条 U 都是 3 条件")
+	_check(String((c02[0] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/miss.tres"
+		and String((c02[1] as Dictionary).get("source_kind", "")) == "skill"
+		and String((c02[1] as Dictionary).get("skill_role", "")) == "shield"
+		and String((c02[2] as Dictionary).get("source_kind", "")) == "weapon",
+		"K5 U02 条件 = MISS + 护盾技能 + 武器")
+	_check(String((c03[0] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/trash.tres"
+		and String((c03[1] as Dictionary).get("source_kind", "")) == "skill"
+		and String((c03[1] as Dictionary).get("skill_role", "")) == "shield"
+		and String((c03[2] as Dictionary).get("source_kind", "")) == "weapon",
+		"K6 U03 条件 = 废铁 + 护盾技能 + 武器")
+	_check(String((c05[0] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/miss.tres"
+		and String((c05[1] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/miss.tres"
+		and String((c05[2] as Dictionary).get("source_kind", "")) == "skill"
+		and String((c05[2] as Dictionary).get("kind", "")) == "damage",
+		"K7 U05 条件 = MISS×2 + 攻击技能牌")
+
+	var shield_card := _skill_card("guard", "shield")
+	var power_card := _skill_card("fire_breath", "power")
+	var heal_card := _skill_card("mend", "heal")
+	var atk_card := _skill_card("magic_bolt")
+	var miss2 := _card("miss", "none", "resource", "none")
+	var trash2 := _card("trash", "none", "resource", "none")
+	var weapon2 := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+
+	# U02：miss + 护盾技能 + 武器；换废铁只属于 U03；换 power/heal 不命中。
+	_check(MATCHER.solve_rule([miss2, shield_card, weapon2], u02.match_rule, true),
+		"K5 U02 MISS＋护盾技能＋武器 → 命中")
+	_check(not MATCHER.solve_rule([trash2, shield_card, weapon2], u02.match_rule, true),
+		"K5 U02 同位置换废铁 → 不命中（MISS/废铁不混淆）")
+	_check(MATCHER.solve_rule([trash2, shield_card, weapon2], u03.match_rule, true),
+		"K6 U03 废铁＋护盾技能＋武器 → 命中")
+	_check(not MATCHER.solve_rule([miss2, shield_card, weapon2], u03.match_rule, true),
+		"K6 U03 同位置换 MISS → 不命中")
+	_check(not MATCHER.solve_rule([miss2, power_card, weapon2], u02.match_rule, true),
+		"K5 U02 换 power 技能 → 不命中")
+	_check(not MATCHER.solve_rule([miss2, heal_card, weapon2], u02.match_rule, true),
+		"K5 U02 换 heal 技能 → 不命中")
+	_check(not MATCHER.solve_rule([miss2, shield_card, miss2], u02.match_rule, true),
+		"K5 U02 缺武器 → 不命中")
+	_check(not MATCHER.solve_rule([trash2, power_card, weapon2], u03.match_rule, true),
+		"K6 U03 换 power 技能 → 不命中")
+	_check(MATCHER.solve_rule([weapon2, shield_card, trash2], u03.match_rule, true),
+		"K6 U03 集合匹配不要求顺序")
+	_check(not MATCHER.solve_rule([miss2, shield_card, weapon2], u02.match_rule),
+		"K5 U02 默认入口（false）过滤 MISS → 不命中")
+	_check(not MATCHER.solve_rule([trash2, shield_card, weapon2], u03.match_rule),
+		"K6 U03 默认入口（false）过滤废铁 → 不命中")
+
+	# U05：miss×2 + 攻击技能；MISS/废铁互换、护盾技能、金币存在都不误判。
+	_check(MATCHER.solve_rule([miss2, miss2, atk_card], u05.match_rule, true),
+		"K7 U05 MISS×2＋攻击技能 → 命中")
+	_check(not MATCHER.solve_rule([miss2, trash2, atk_card], u05.match_rule, true),
+		"K7 U05 MISS＋废铁＋攻击技能 → 不命中")
+	_check(not MATCHER.solve_rule([miss2, miss2, shield_card], u05.match_rule, true),
+		"K7 U05 MISS×2＋护盾技能 → 不命中")
+	_check(not MATCHER.solve_rule([miss2, miss2, power_card], u05.match_rule, true),
+		"K7 U05 MISS×2＋power 技能 → 不命中（须 kind=damage）")
+	_check(not MATCHER.solve_rule([gold, miss2, atk_card], u05.match_rule, true),
+		"K7 U05 金币不在条件里，存在也不误判")
+	_check(not MATCHER.solve_rule([miss2, trash2, weapon2], u05.match_rule, true),
+		"K7 U05 废铁不在条件里，存在也不误判")
+	_check(not MATCHER.solve_rule([miss2, miss2, atk_card], u05.match_rule),
+		"K7 U05 默认入口（false）过滤 MISS → 不命中")
+
+	# U05 分配：按条件顺序定位第三张技能牌，互不重复、确定性。
+	var miss_a := _card("miss", "none", "resource", "none")
+	var miss_b := _card("miss", "none", "resource", "none")
+	miss_a["tag"] = 10
+	miss_b["tag"] = 11
+	var atk_t := _skill_card("magic_bolt")
+	atk_t["tag"] = 12
+	var asg: Array = MATCHER.solve_rule_assignment([atk_t, miss_a, miss_b], u05.match_rule, true)
+	_check(asg.size() == 3, "K7 U05 分配长度 = 3（实测 %d）" % asg.size())
+	if asg.size() == 3:
+		_check(String((asg[0] as Dictionary)["sym"].resource_path) == SYMBOL_DIR + "/miss.tres"
+			and String((asg[1] as Dictionary)["sym"].resource_path) == SYMBOL_DIR + "/miss.tres"
+			and String((asg[2] as Dictionary).get("source", "")) == "skill:magic_bolt",
+			"K7 分配按条件顺序：两张 MISS + 攻击技能牌")
+		var tags := [int((asg[0] as Dictionary).get("tag", -1)),
+			int((asg[1] as Dictionary).get("tag", -1)),
+			int((asg[2] as Dictionary).get("tag", -1))]
+		tags.sort()
+		_check(tags == [10, 11, 12], "K7 分配互不重复（tag %s）" % str(tags))
+	var asg2: Array = MATCHER.solve_rule_assignment([atk_t, miss_a, miss_b], u05.match_rule, true)
+	var same := asg2.size() == 3
+	if same:
+		for i in 3:
+			if int((asg[i] as Dictionary).get("tag", -1)) != int((asg2[i] as Dictionary).get("tag", -1)):
+				same = false
+	_check(same, "K7 分配确定性：同输入两次返回同一组牌")
+
 
 # 技能卡：来源 id 一律 "skill:<资源名>"，source_kind=skill。
-func _skill_card(skill_id: String) -> Dictionary:
+# skill_role 由实盘 card_meta 从符号推导；测试里显式传入以避免复制那份推导规则。
+func _skill_card(skill_id: String, skill_role := "") -> Dictionary:
 	var sd = load("res://resources/skills/%s.tres" % skill_id)
-	return {
+	var out := {
 		"sym": sd.symbol,
 		"element": String(sd.symbol.element),
 		"source": "skill:" + skill_id,
@@ -882,6 +998,9 @@ func _skill_card(skill_id: String) -> Dictionary:
 		"source_element": String(sd.symbol.element),
 		"valid": true,
 	}
+	if skill_role != "":
+		out["skill_role"] = skill_role
+	return out
 
 
 

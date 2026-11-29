@@ -93,6 +93,7 @@ func _run() -> void:
 	_test_t10_t12_effects()
 	_test_anomaly_suppression()
 	_test_u01_u04_effects()
+	_test_u02_u03_u05_effects()
 
 	print("=== J W02/W05/W06 效果 ===")
 	_test_w02_w05_w06()
@@ -1291,6 +1292,39 @@ func _test_anomaly_suppression() -> void:
 		and String(b.get("pattern_signature", "")) == "",
 		"U04 命中：W/T/签名字段全空")
 
+	# —— U02 / U03 / U05 命中同样清空 W/T/签名（2026-11-30）——
+	var SYM_GUARD := "res://resources/symbols/guard.tres"
+	var SYM_ARCANE_BOLT := "res://resources/symbols/arcane_bolt.tres"
+	_equip([FIRE_SWORD], [SKILL_GUARD])
+	var u2: Dictionary = _settle_cards([SYM_MISS, SYM_GUARD, SYM_FIRE_SLASH],
+		["none", "none", "fire"], ["", "skill:guard", "fire_sword"])
+	_duel.combat._apply_patterns(u2)
+	_check(String(u2.get("pattern_anomaly", "")) == "U02",
+		"U02 局面结算异常牌谱（实际 %s）" % String(u2.get("pattern_anomaly", "")))
+	_check(String(u2.get("pattern_weapon", "")) == "" and String(u2.get("pattern_skill", "")) == ""
+		and String(u2.get("pattern_signature", "")) == "",
+		"U02 命中：W/T/签名字段全空")
+
+	_equip([FIRE_SWORD], [SKILL_GUARD])
+	var u3: Dictionary = _settle_cards([SYM_TRASH, SYM_GUARD, SYM_FIRE_SLASH],
+		["none", "none", "fire"], ["", "skill:guard", "fire_sword"])
+	_duel.combat._apply_patterns(u3)
+	_check(String(u3.get("pattern_anomaly", "")) == "U03",
+		"U03 局面结算异常牌谱（实际 %s）" % String(u3.get("pattern_anomaly", "")))
+	_check(String(u3.get("pattern_weapon", "")) == "" and String(u3.get("pattern_skill", "")) == ""
+		and String(u3.get("pattern_signature", "")) == "",
+		"U03 命中：W/T/签名字段全空")
+
+	_equip([FIRE_SWORD], [])
+	var u5: Dictionary = _settle_cards([SYM_MISS, SYM_MISS, SYM_ARCANE_BOLT],
+		["none", "none", "light"], ["", "", "skill:magic_bolt"])
+	_duel.combat._apply_patterns(u5)
+	_check(String(u5.get("pattern_anomaly", "")) == "U05",
+		"U05 局面结算异常牌谱（实际 %s）" % String(u5.get("pattern_anomaly", "")))
+	_check(String(u5.get("pattern_weapon", "")) == "" and String(u5.get("pattern_skill", "")) == ""
+		and String(u5.get("pattern_signature", "")) == "",
+		"U05 命中：W/T/签名字段全空")
+
 	# —— U 未命中：W 行为与改动前一致（固定手牌 fire_sword×3 → W01）——
 	# W01 解锁条件是 element:fire ×2，必须装两把火武器（与已有 W01 用例同口径）。
 	_equip([FIRE_SWORD, FLAME_STAFF], [])
@@ -1301,6 +1335,17 @@ func _test_anomaly_suppression() -> void:
 		"U 未命中：pattern_anomaly 为空（%s）" % String(c.get("pattern_anomaly", "")))
 	_check(String(c.get("pattern_weapon", "")) == "W01",
 		"U 未命中：W01 照常结算（实际 %s）" % String(c.get("pattern_weapon", "")))
+
+	# —— U 未命中：T 行为与改动前一致（guard + 两武器 → T02）——
+	_equip([FIRE_SWORD, FLAME_STAFF], [SKILL_GUARD])
+	var t_miss: Dictionary = _settle_cards(
+		["res://resources/symbols/guard.tres", SYM_FIRE_SLASH, SYM_FIRE_SLASH],
+		["none", "fire", "fire"], ["skill:guard", "fire_sword", "flame_staff"])
+	_duel.combat._apply_patterns(t_miss)
+	_check(String(t_miss.get("pattern_anomaly", "")) == ""
+		and String(t_miss.get("pattern_skill", "")) == "T02",
+		"U 未命中：T02 照常结算（anomaly=%s skill=%s）" % [
+			String(t_miss.get("pattern_anomaly", "")), String(t_miss.get("pattern_skill", ""))])
 
 	# —— 合成异常牌谱：规则与 W01 手牌重叠，命中时必须压掉 W ——
 	var old_sys = _duel._pattern_system
@@ -1450,6 +1495,146 @@ func _test_u01_u04_effects() -> void:
 	_duel.combat._apply_patterns(b4)
 	_check(String(b4.get("pattern_anomaly", "")) != "U04" and int(_duel.gold) == gold_b4,
 		"U04 缺 MISS（废铁+金币+武器）→ 不命中、不发金币")
+
+
+# K8：U02 漏网之盾 / U03 废铁壁垒 / U05 绝地反击——收益与伤害对账（2026-11-30）。
+# U05 定位：solve_rule_assignment 条件 3 = 攻击技能牌；D 只读 source_dmg["skill:<id>"]，
+# 不是同回合技能伤害总和，也不给武器加成。
+func _test_u02_u03_u05_effects() -> void:
+	var SYM_MISS := "res://resources/symbols/miss.tres"
+	var SYM_TRASH := "res://resources/symbols/trash.tres"
+	var SYM_GOLD := "res://resources/symbols/gold.tres"
+	var SYM_GUARD := "res://resources/symbols/guard.tres"
+	var SYM_ARCANE_BOLT := "res://resources/symbols/arcane_bolt.tres"
+	var SYM_FIRE_BREATH := "res://resources/symbols/buff_fire_breath.tres"
+	var u05 = load("res://resources/patterns/u05_last_stand.tres")
+
+	# —— U02：MISS + 护盾技能 + 武器 → 护盾恰 +10，伤害账零变化 ——
+	_equip([FIRE_SWORD], [SKILL_GUARD])
+	var a: Dictionary = _settle_cards([SYM_MISS, SYM_GUARD, SYM_FIRE_SLASH],
+		["none", "none", "fire"], ["", "skill:guard", "fire_sword"])
+	var sh_a := int(a["shield"])
+	var dmg_a := float(a["dmg"])
+	var pierce_a := float(a["pierce"])
+	var gold_a := int(_duel.gold)
+	var gg_a := int(a.get("gold_gain", 0))
+	_duel.combat._apply_patterns(a)
+	_check(String(a.get("pattern_anomaly", "")) == "U02", "U02 命中")
+	_check(int(a["shield"]) == sh_a + 10,
+		"U02 护盾恰 +10（%d → %d）" % [sh_a, int(a["shield"])])
+	_check(is_equal_approx(float(a["dmg"]), dmg_a) and is_equal_approx(float(a["pierce"]), pierce_a)
+		and int(_duel.gold) == gold_a and int(a.get("gold_gain", 0)) == gg_a,
+		"U02 不造成伤害、不发金币")
+	print("U02RECON|shield+%d|dmg+%.1f|pierce+%.1f|gold+%d" % [
+		int(a["shield"]) - sh_a, float(a["dmg"]) - dmg_a, float(a["pierce"]) - pierce_a,
+		int(_duel.gold) - gold_a])
+
+	# —— U03：废铁 + 护盾技能 + 武器 → 护盾 +8、金币 +1，伤害账零变化 ——
+	_equip([FIRE_SWORD], [SKILL_GUARD])
+	var b: Dictionary = _settle_cards([SYM_TRASH, SYM_GUARD, SYM_FIRE_SLASH],
+		["none", "none", "fire"], ["", "skill:guard", "fire_sword"])
+	var sh_b := int(b["shield"])
+	var gold_b := int(_duel.gold)
+	var gg_b := int(b.get("gold_gain", 0))
+	var bdmg := float(b["dmg"])
+	var bpierce := float(b["pierce"])
+	var bspecial := float(b["special"])
+	var bbucket := JSON.stringify(b["dmg_bucket_by_elem"])
+	var belem := JSON.stringify(b["dmg_by_elem"])
+	_duel.combat._apply_patterns(b)
+	_check(String(b.get("pattern_anomaly", "")) == "U03", "U03 命中")
+	_check(int(b["shield"]) == sh_b + 8, "U03 护盾恰 +8（%d → %d）" % [sh_b, int(b["shield"])])
+	_check(int(_duel.gold) == gold_b + 1, "U03 金币恰 +1（%d → %d）" % [gold_b, int(_duel.gold)])
+	_check(int(b.get("gold_gain", 0)) == gg_b + 1,
+		"U03 gold_gain 恰 +1（%d → %d）" % [gg_b, int(b.get("gold_gain", 0))])
+	_check(is_equal_approx(float(b["dmg"]), bdmg) and is_equal_approx(float(b["pierce"]), bpierce)
+		and is_equal_approx(float(b["special"]), bspecial)
+		and JSON.stringify(b["dmg_bucket_by_elem"]) == bbucket
+		and JSON.stringify(b["dmg_by_elem"]) == belem,
+		"U03 不造成任何伤害（dmg/pierce/special/桶/元素账不变）")
+	print("U03RECON|shield+%d|gold+%d|gold_gain+%d|dmg+%.1f|pierce+%.1f" % [
+		int(b["shield"]) - sh_b, int(_duel.gold) - gold_b, int(b.get("gold_gain", 0)) - gg_b,
+		float(b["dmg"]) - bdmg, float(b["pierce"]) - bpierce])
+
+	# —— U05：MISS×2 + 攻击技能 → 该技能伤害 +50%，只进普通伤害与该元素桶 ——
+	_equip([FIRE_SWORD], ["res://resources/skills/magic_bolt.tres"])
+	var c: Dictionary = _settle_cards([SYM_MISS, SYM_MISS, SYM_ARCANE_BOLT],
+		["none", "none", "light"], ["", "", "skill:magic_bolt"])
+	var d_skill := float((c["source_dmg"] as Dictionary).get("skill:magic_bolt", 0.0))
+	_check(d_skill > 0.0, "U05 前提：技能牌已入账伤害 D=%.1f" % d_skill)
+	var dmg_c := float(c["dmg"])
+	var pierce_c := float(c["pierce"])
+	var light_c := float((c["dmg_bucket_by_elem"] as Dictionary).get("light", 0.0))
+	_duel.combat._apply_patterns(c)
+	_check(String(c.get("pattern_anomaly", "")) == "U05", "U05 命中")
+	var dmg_delta := float(c["dmg"]) - dmg_c
+	_check(absf(dmg_delta - d_skill * 0.5) < 0.01,
+		"U05 指定技能伤害 +50%%（+%.2f，期望 %.2f）" % [dmg_delta, d_skill * 0.5])
+	_check(absf(float((c["dmg_bucket_by_elem"] as Dictionary).get("light", 0.0))
+		- (light_c + d_skill * 0.5)) < 0.01,
+		"U05 补进该技能元素桶（light %.1f → %.1f）" % [
+			light_c, float((c["dmg_bucket_by_elem"] as Dictionary).get("light", 0.0))])
+	_check(is_equal_approx(float(c["pierce"]), pierce_c),
+		"U05 不追加穿透（pierce %.1f → %.1f）" % [pierce_c, float(c["pierce"])])
+	var ua: Array = MATCHER.solve_rule_assignment(MATCHER.cards_from_grid(_duel),
+		u05.match_rule, true)
+	var ua_txt: Array[String] = []
+	for card in ua:
+		var cd: Dictionary = card
+		var src := String(cd.get("source", ""))
+		ua_txt.append(src if src != "" else String(cd["sym"].resource_path).get_file().get_basename())
+	print("U05RECON|D=%.2f|dmg+%.2f|pierce+%.2f|assign=%s" % [
+		d_skill, dmg_delta, float(c["pierce"]) - pierce_c, " > ".join(ua_txt)])
+
+	# —— U05 白盒：同回合另一技能与武器都不放大（只读分配到的 skill:<id>）——
+	var acc2: Dictionary = _duel.combat._new_acc()
+	acc2["source_dmg"] = {"skill:magic_bolt": 20.0, "skill:frost_shard": 30.0, "fire_sword": 100.0}
+	acc2["dmg"] = 150.0
+	acc2["dmg_bucket_by_elem"] = {"light": 20.0, "ice": 30.0, "fire": 100.0}
+	var bolt_card := {"sym": load(SYM_ARCANE_BOLT), "element": "light",
+		"source": "skill:magic_bolt", "source_kind": "skill",
+		"source_element": "light", "valid": true}
+	var miss_card := {"sym": load(SYM_MISS), "element": "none", "source": "",
+		"source_kind": "resource", "source_element": "none", "valid": true}
+	var src_before := JSON.stringify(acc2["source_dmg"])
+	PATTERN_EFFECTS.apply(acc2, u05, {"ctrl": _duel,
+		"assignment": [miss_card, miss_card, bolt_card]})
+	_check(is_equal_approx(float(acc2["dmg"]), 160.0),
+		"U05 白盒：D=20 → dmg 150→160（%.1f）" % float(acc2["dmg"]))
+	_check(is_equal_approx(float((acc2["dmg_bucket_by_elem"] as Dictionary).get("light", 0.0)), 30.0)
+		and is_equal_approx(float((acc2["dmg_bucket_by_elem"] as Dictionary).get("ice", 0.0)), 30.0)
+		and is_equal_approx(float((acc2["dmg_bucket_by_elem"] as Dictionary).get("fire", 0.0)), 100.0),
+		"U05 白盒：其它技能（ice 30）与武器（fire 100）桶不变")
+	_check(JSON.stringify(acc2["source_dmg"]) == src_before,
+		"U05 白盒：source_dmg 账不被改写")
+
+	# —— 反例：缺项不命中，且不产生 U 收益 ——
+	_equip([FIRE_SWORD], [])
+	var n1: Dictionary = _settle_cards([SYM_MISS, SYM_TRASH, SYM_ARCANE_BOLT],
+		["none", "none", "light"], ["", "", "skill:magic_bolt"])
+	_duel.combat._apply_patterns(n1)
+	_check(String(n1.get("pattern_anomaly", "")) == "",
+		"U05 MISS＋废铁＋攻击技能 → 无 U（实际 %s）" % String(n1.get("pattern_anomaly", "")))
+	_equip([FIRE_SWORD], [SKILL_GUARD])
+	var n2: Dictionary = _settle_cards([SYM_MISS, SYM_MISS, SYM_GUARD],
+		["none", "none", "none"], ["", "", "skill:guard"])
+	_duel.combat._apply_patterns(n2)
+	_check(String(n2.get("pattern_anomaly", "")) == "",
+		"U05 MISS×2＋护盾技能 → 无 U（实际 %s）" % String(n2.get("pattern_anomaly", "")))
+	_equip([FIRE_SWORD], ["res://resources/skills/fire_breath.tres"])
+	var n3: Dictionary = _settle_cards([SYM_MISS, SYM_FIRE_BREATH, SYM_FIRE_SLASH],
+		["none", "none", "fire"], ["", "skill:fire_breath", "fire_sword"])
+	var gold_n3 := int(_duel.gold)
+	_duel.combat._apply_patterns(n3)
+	_check(String(n3.get("pattern_anomaly", "")) == ""
+		and int(_duel.gold) == gold_n3,
+		"U02 power 技能 → 无 U（实际 %s）" % String(n3.get("pattern_anomaly", "")))
+	_equip([FIRE_SWORD], [SKILL_GUARD])
+	var n4: Dictionary = _settle_cards([SYM_MISS, SYM_GUARD, SYM_GOLD],
+		["none", "none", "none"], ["", "skill:guard", ""])
+	_duel.combat._apply_patterns(n4)
+	_check(String(n4.get("pattern_anomaly", "")) == "",
+		"U02 缺武器（MISS+护盾技能+金币）→ 无 U（实际 %s）" % String(n4.get("pattern_anomaly", "")))
 
 
 func _files_containing(needle: String, root: String = "res://scripts") -> Array:
