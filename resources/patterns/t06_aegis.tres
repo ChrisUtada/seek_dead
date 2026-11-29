@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "T06"
+name = "圣盾协同"
+icon = "⚜"
+desc = "守护祷言技能牌＋任意两张武器牌 → 本轮武器伤害 +5%，额外获得 6 护盾"
+kind = "equipment"
+track = "skill_support"
+priority = 20
+unlock_paths = Array[String]([])
+unlock_tags = Array[String]([])
+unlock_count = 0
+match_rule = {"all": [{"source": "skill:aegis", "source_kind": "skill"}, {"kind": "damage", "source_kind": "weapon"}, {"source_kind": "weapon"}]}
+effect_id = "power_support"
+effect_params = {"weapon_damage_mult": 1.05, "shield_extra": 6}
+assist_allowed = false
+sequence_id = ""

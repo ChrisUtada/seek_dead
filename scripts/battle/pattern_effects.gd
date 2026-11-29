@@ -265,10 +265,13 @@ static func _venom_burst(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 # T01 增伤术式：本轮**武器**伤害 +15%；不强化技能伤害，不复制武器牌谱。
 # 技能伤害的 source_dmg 键自 T3 阶段 2 Q5 起为 "skill:<技能名>"，按前缀筛出扣掉；
 # 旧的无来源符号路径键仍按 _skill_sym_kind 兜底识别。
+# 2026-11-29 T04/T06：复用本效果，可选的 shield_extra（追加护盾）与 T05 的
+# burn_extra（追加燃烧层数）。两者默认 0，T01 的伤害/护盾/状态输出逐字不变。
 static func _power_support(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 	var ctrl = ctx.get("ctrl")
 	if ctrl == null:
 		return
+	var label := String(pattern.name)
 	var total := 0.0
 	for e in (acc["dmg_by_elem"] as Dictionary):
 		total += float(acc["dmg_by_elem"][e])
@@ -282,13 +285,18 @@ static func _power_support(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 			skill_sum += float(acc["source_dmg"][k])
 	var weapon_dmg := maxf(0.0, total - skill_sum)
 	var mult := float(pattern.effect_params.get("weapon_damage_mult", 1.15))
-	if weapon_dmg <= 0.0 or mult <= 1.0:
-		return
-	var bonus := weapon_dmg * (mult - 1.0)
-	acc["dmg"] = float(acc["dmg"]) + bonus
-	if acc.has("lines"):
-		acc["lines"].append("   ✦ 增伤术式：武器伤害 +%d%%（+%d，技能伤害不计入）" % [
-			int(round((mult - 1.0) * 100.0)), int(round(bonus))])
+	if weapon_dmg > 0.0 and mult > 1.0:
+		var bonus := weapon_dmg * (mult - 1.0)
+		acc["dmg"] = float(acc["dmg"]) + bonus
+		if acc.has("lines"):
+			acc["lines"].append("   ✦ %s：武器伤害 +%d%%（+%d，技能伤害不计入）" % [
+				label, int(round((mult - 1.0) * 100.0)), int(round(bonus))])
+	var shield_extra := int(pattern.effect_params.get("shield_extra", 0))
+	if shield_extra > 0:
+		acc["shield"] = float(acc["shield"]) + float(shield_extra)
+		if acc.has("lines"):
+			acc["lines"].append("   🛡 %s：护盾 +%d" % [label, shield_extra])
+	_add_status(acc, "burn", int(pattern.effect_params.get("burn_extra", 0)))
 
 
 # T02 防御术式：额外护盾；敌方当前是蓄力/重击意图时给更高的值。
