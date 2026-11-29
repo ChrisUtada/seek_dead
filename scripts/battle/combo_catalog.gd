@@ -81,7 +81,11 @@ static func _condition_text(pattern) -> String:
 		var text: String = MATCHER.describe_condition(c as Dictionary)
 		var cat: String = String((c as Dictionary).get("symbol_category", ""))
 		if cat != "":
-			parts.append(cat)
+			# 仅两处类别中文化（2026-11-29）：flame/blade；其余类别保持原文，不做通用本地化。
+			match cat:
+				"flame": parts.append("火焰")
+				"blade": parts.append("刀刃")
+				_: parts.append(cat)
 		elif text != "":
 			parts.append(text)
 	# 相邻相同描述折叠为「描述×N」；没有重复时保留原描述（W01 三条不同描述用 " + " 拼接）。

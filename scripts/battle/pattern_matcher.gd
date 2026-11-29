@@ -247,6 +247,23 @@ static func describe_condition(cond: Dictionary) -> String:
 		if cond.has("kind") and String(cond["kind"]) == "damage":
 			return "%s系伤害" % label
 		return "%s系武器牌" % label
+	# source 只认来源 id：武器 = 资源名（fire_sword），技能 = "skill:<资源名>"。
+	# 仅用于卡面显示，不影响匹配；解析失败必须落「指定来源牌」，不得回退成「任意牌」。
+	if cond.has("source"):
+		var src_id := String(cond["source"])
+		var want_damage := cond.has("kind") and String(cond["kind"]) == "damage"
+		if src_id.begins_with("skill:"):
+			var skill_res = load("res://resources/skills/%s.tres" % src_id.substr(6))
+			if skill_res != null and String(skill_res.get("buff_name")) != "":
+				return "%s%s" % [String(skill_res.get("buff_name")),
+					"伤害技能牌" if want_damage else "技能牌"]
+			return "指定来源牌"
+		if src_id != "":
+			var wpn_res = load("res://resources/weapon_templates/%s.tres" % src_id)
+			if wpn_res != null and String(wpn_res.get("weapon_name")) != "":
+				return "%s%s" % [String(wpn_res.get("weapon_name")),
+					"伤害牌" if want_damage else "牌"]
+		return "指定来源牌"
 	if cond.has("source_kind") and String(cond["source_kind"]) == "weapon":
 		return "任意武器牌"
 	return "任意牌"
