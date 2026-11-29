@@ -509,11 +509,23 @@ static func _scrap_bulwark(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 			String(pattern.name), shield_flat, gold_flat])
 
 
+# 卡片 symbol 的 kind：兼容实盘 SymbolData 与测试里的 Dictionary 替身。
+static func _symbol_kind(sym) -> String:
+	if sym == null:
+		return ""
+	if sym is Dictionary:
+		return String((sym as Dictionary).get("kind", ""))
+	return String(sym.kind)
+
+
 # U05 绝地反击（2026-11-30，异常赛道）：MISS×2 + 攻击技能牌 → 该技能伤害 +50%。
 # 用 solve_rule_assignment 的分配结果定位那张技能牌，D 只读
 # source_dmg["skill:<id>"]（不是「技能伤害总和」，同回合多技能时不会放大别的技能）。
 # 追加部分进 acc["dmg"] 并补进该技能元素桶；武器与其它技能、金币、护盾一律不动
 #（武器伤害不获得组合加成：U 已在牌谱层抑制 W/T）。
+# 技能条件自 2026-11-30 起用 kinds 白名单 [damage, special]（19 个攻击技能）；
+# 这里按「条件声明 source_kind=skill 且 kind=damage 或 kinds 含当前 kind」定位，
+# 不再写死 kind=="damage"。
 static func _last_stand(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 	var ctrl = ctx.get("ctrl")
 	if ctrl == null:
@@ -522,13 +534,21 @@ static func _last_stand(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 	var conds: Array = (pattern.match_rule as Dictionary).get("all", [])
 	if conds.is_empty() or assignment.size() != conds.size():
 		return
-	# 条件侧定位：U05 的技能条件是 source_kind=skill + kind=damage。
 	var skill_card: Dictionary = {}
 	for i in range(conds.size()):
 		var cond: Dictionary = conds[i]
-		if String(cond.get("source_kind", "")) == "skill" \
-				and String(cond.get("kind", "")) == "damage":
-			skill_card = assignment[i]
+		if String(cond.get("source_kind", "")) != "skill":
+			continue
+		var card: Dictionary = assignment[i]
+		var ck := _symbol_kind(card.get("sym"))
+		var wanted := false
+		if String(cond.get("kind", "")) == "damage":
+			wanted = ck == "damage"
+		elif cond.has("kinds"):
+			var ks = cond["kinds"]
+			wanted = (ks is Array) and (ks as Array).has(ck)
+		if wanted:
+			skill_card = card
 			break
 	if skill_card.is_empty():
 		return
