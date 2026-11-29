@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "W08"
+name = "冰火二重"
+icon = "❄"
+desc = "火、冰武器各一把：火系伤害牌＋冰系伤害牌＋任意武器牌 → 火冰伤害的 20% 转穿透；燃烧与霜冻各 +1 层"
+kind = "equipment"
+track = "weapon_attack"
+pattern_tier = "build"
+priority = 15
+unlock_paths = Array[String](["res://resources/weapon_templates/fire_sword.tres", "res://resources/weapon_templates/frost_dagger.tres"])
+match_rule = {"all": [{"kind": "damage", "source_element": "fire", "source_kind": "weapon"}, {"kind": "damage", "source_element": "ice", "source_kind": "weapon"}, {"source_kind": "weapon"}]}
+effect_id = "frostfire_dual"
+effect_params = {"pierce_ratio": 0.2, "burn_extra": 1, "frost_extra": 1}
+assist_allowed = true
+sequence_id = ""
