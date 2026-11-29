@@ -587,3 +587,34 @@ W02 23.5%、W04 15.8%、W07 20.4%，`PH3FREQ_AB|RESULT PASS (checks=14 fails=0)`
   构筑（13 对），B2 逐种子不变。无生存退化。
 - DEV 由 1 收口为 0。全量 smoke：`[smoke] RESULT: ALL GREEN`、
   `LOGCHECK: OK (66 files)`、`[smoke] DEV: 0 (signature out-of-band)`。
+
+### 8.8 2026-11-29 焚世法杖签名文案修正（纯展示）
+
+只改 `sig_flame_staff.tres` 的两个展示字段：
+
+```text
+desc      = "焚世法杖签名：火斩＋余烬迸发＋火系伤害展开；需搭配提供火斩的武器"
+card_desc = "火斩＋余烬迸发＋火系伤害"
+```
+
+`match_rule` / effect_id / effect_params / name / priority / tier 未动。规则行文本
+（不含 `match_rule = ` 前缀）sha256 改前改后均为
+`405ebfb589117b1bb53f2ef55c3d38cab00f3cc497875667c1f369ff95cdf2f1`。
+
+面板（真实 `ComboCatalog._condition_text`，card_desc 优先）：
+`火斩＋余烬迸发＋火系伤害`，不含「无属性」「任意牌」「炎爆」；
+`PAT3SLOT|RESULT PASS (checks=49 fails=0)`。
+
+官方门禁与改前逐字一致：
+
+```text
+PATTERNSIG|SIG_W01_FIRESWORD|触发率 20.3%|每 4.92 回合|种子 21.6%/19.3%/18.8%/20.3%/20.8%
+PATTERNSIG|SIG_W01_FLAMESTAFF|触发率 15.3%|每 6.52 回合|种子 15.3%/16.6%/15.3%/15.1%/15.8%
+PATTERNSIG|RESULT PASS (checks=2 in_band=2 out_of_band=0)   → DEV 0
+```
+
+PH3FREQ 两模式不变（W01 26.8 / W02 23.5 / W04 15.8 / W05 37.3 / W07 20.4，
+`RESULT PASS (14/0)`）；全量 smoke ALL GREEN、LOGCHECK OK、DEV 0。
+
+- 风险：STAFF 15.3% 仅高于 15% 下沿 0.3pp。后续任何火系武器/符号/命中/牌谱
+  改动都必须重新官方复测两条火签名。
