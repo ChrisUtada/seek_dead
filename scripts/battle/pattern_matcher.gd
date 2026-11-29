@@ -17,6 +17,9 @@ extends RefCounted
 
 # 不参与牌型的符号类型：MISS 与废铁同为 trash
 const INVALID_KINDS := ["trash"]
+# 2026-11-29 异常赛道：金币/废铁/MISS 这类「异常格」。
+# allow_invalid=true 时才进匹配池，且只能被带精确 sym 的条件命中（见 _card_satisfies）。
+const ANOMALY_KINDS := ["trash", "gold"]
 # 通用牌型 id
 const G_SOURCE := "G01"    # 同源刻
 const G_FAMILY := "G02"    # 同族刻
@@ -100,23 +103,48 @@ static func match(cards: Array) -> Dictionary:
 # 不是通配；已打标 blade/flame/frost/guard/projectile，arcane 尚未打标（写进来会永不命中）。
 # 规则级可选字段：same_symbol_min / same_symbol_cross_source / min_distinct_sources。
 # min_distinct_sources 默认 0；>0 时要求「分配到条件的牌」至少有 N 个不同非空来源。
-static func solve_rule(cards: Array, rule: Dictionary) -> bool:
+#
+# allow_invalid（2026-11-29 异常赛道）：默认 false，入口过滤 kind=="trash"，
+# 与旧行为逐字一致；true 时把金币/废铁/MISS 一并纳入，但异常格只能被带精确
+# sym 的条件命中（见 _card_satisfies），any / kind / source 等通配条件仍不得命中原生异常格。
+static func solve_rule(cards: Array, rule: Dictionary, allow_invalid := false) -> bool:
+	return not solve_rule_assignment(cards, rule, allow_invalid).is_empty()
+
+
+# 与 solve_rule 同一套回溯，但返回「按条件顺序排列的卡片数组」：
+# 下标 k 的卡片满足 conds[k]，且互不重复；未命中返回空数组。
+# 同一输入同一输出（分配确定性）：条件顺序固定、候选按下标升序、命中即返回第一组完整解。
+static func solve_rule_assignment(cards: Array, rule: Dictionary,
+		allow_invalid := false) -> Array:
 	var conds: Array = rule.get("all", [])
 	if conds.is_empty():
-		return false
+		return []
 	var valid: Array = []
 	for c in cards:
 		if not bool(c.get("valid", true)):
 			continue
 		var sym = c.get("sym")
-		if sym == null or String(sym.kind) in INVALID_KINDS:
+		if sym == null:
+			continue
+		if not allow_invalid and String(sym.kind) in INVALID_KINDS:
 			continue
 		valid.append(c)
 	if valid.size() < conds.size():
-		return false
-	return _solve(valid, conds, 0, {}, int(rule.get("same_symbol_min", 0)),
+		return []
+	var used := {}
+	var out := {}
+	var ok := _solve(valid, conds, 0, used, out, allow_invalid,
+		int(rule.get("same_symbol_min", 0)),
 		bool(rule.get("same_symbol_cross_source", false)),
 		int(rule.get("min_distinct_sources", 0)))
+	if not ok:
+		return []
+	var assigned: Array = []
+	for k in range(conds.size()):
+		if not out.has(k):
+			return []
+		assigned.append(valid[int(out[k])])
+	return assigned
 
 
 # 回溯分配；分配完成后若 same_min > 0，再校验「至少 N 张牌共享同一符号」。
@@ -125,51 +153,75 @@ static func solve_rule(cards: Array, rule: Dictionary) -> bool:
 # min_sources > 0 时，再校验「已分配到条件的牌」里至少 N 个不同非空来源
 # （空 source 不计；未占用牌不计）。两种校验都只在完整分配后判定，
 # 不满足时继续回溯（不能提前剪枝，否则会漏解）。
-static func _solve(valid: Array, conds: Array, idx: int, used: Dictionary,
-		same_min: int = 0, cross_source: bool = false,
+# out：条件下标 → valid 下标；回溯失败的分支会被覆盖/清除。
+static func _solve(valid: Array, conds: Array, idx: int, used: Dictionary, out: Dictionary,
+		allow_invalid: bool = false, same_min: int = 0, cross_source: bool = false,
 		min_sources: int = 0) -> bool:
 	if idx >= conds.size():
-		if same_min > 0:
-			var counts := {}
-			var sym_srcs := {}
-			var best := 0
-			var best_srcs := 0
-			for i in used:
-				var card: Dictionary = valid[int(i)]
-				var path := String(card["sym"].resource_path)
-				counts[path] = int(counts.get(path, 0)) + 1
-				best = maxi(best, int(counts[path]))
-				if not sym_srcs.has(path):
-					sym_srcs[path] = {}
-				(sym_srcs[path] as Dictionary)[String(card.get("source", ""))] = true
-				best_srcs = maxi(best_srcs, (sym_srcs[path] as Dictionary).size())
-			if best < same_min:
-				return false
-			if cross_source and best_srcs < same_min:
-				return false
-		if min_sources > 0:
-			var distinct := {}
-			for i in used:
-				var src := String((valid[int(i)] as Dictionary).get("source", ""))
-				if src != "":
-					distinct[src] = true
-			if distinct.size() < min_sources:
-				return false
-		return true
+		return _post_checks(valid, used, same_min, cross_source, min_sources)
 	var cond: Dictionary = conds[idx]
 	for i in range(valid.size()):
 		if used.has(i):
 			continue
-		if not _card_satisfies(valid[i], cond):
+		if not _card_satisfies(valid[i], cond, allow_invalid):
 			continue
 		used[i] = true
-		if _solve(valid, conds, idx + 1, used, same_min, cross_source, min_sources):
+		out[idx] = i
+		if _solve(valid, conds, idx + 1, used, out, allow_invalid,
+				same_min, cross_source, min_sources):
 			return true
 		used.erase(i)
+		out.erase(idx)
 	return false
 
 
-static func _card_satisfies(card: Dictionary, cond: Dictionary) -> bool:
+# 完整分配后的两条规则级校验（same_symbol_min / min_distinct_sources）。
+static func _post_checks(valid: Array, used: Dictionary, same_min: int,
+		cross_source: bool, min_sources: int) -> bool:
+	if same_min > 0:
+		var counts := {}
+		var sym_srcs := {}
+		var best := 0
+		var best_srcs := 0
+		for i in used:
+			var card: Dictionary = valid[int(i)]
+			var path := String(card["sym"].resource_path)
+			counts[path] = int(counts.get(path, 0)) + 1
+			best = maxi(best, int(counts[path]))
+			if not sym_srcs.has(path):
+				sym_srcs[path] = {}
+			(sym_srcs[path] as Dictionary)[String(card.get("source", ""))] = true
+			best_srcs = maxi(best_srcs, (sym_srcs[path] as Dictionary).size())
+		if best < same_min:
+			return false
+		if cross_source and best_srcs < same_min:
+			return false
+	if min_sources > 0:
+		var distinct := {}
+		for i in used:
+			var src := String((valid[int(i)] as Dictionary).get("source", ""))
+			if src != "":
+				distinct[src] = true
+		if distinct.size() < min_sources:
+			return false
+	return true
+
+
+# 单卡是否满足单条件。
+# allow_invalid=true（异常赛道）时额外硬限制：异常格（kind=trash/gold）只能被
+# 带精确 sym 且符号路径相等的条件命中；any / kind / source / source_kind /
+# source_element / symbol_category / skill_role 这类通配条件一律不得命中原生异常格。
+# 限制落在「条件侧」判定：不是先把异常卡放进来再靠其它字段兜底。
+static func _card_satisfies(card: Dictionary, cond: Dictionary,
+		allow_invalid: bool = false) -> bool:
+	var sym_obj = card.get("sym")
+	if sym_obj == null:
+		return false
+	if allow_invalid and String(sym_obj.kind) in ANOMALY_KINDS:
+		if not cond.has("sym"):
+			return false
+		if String(sym_obj.resource_path) != String(cond["sym"]):
+			return false
 	if cond.has("sym") and String(card["sym"].resource_path) != String(cond["sym"]):
 		return false
 	if cond.has("element") and String(card.get("element", "none")) != String(cond["element"]):
@@ -186,9 +238,6 @@ static func _card_satisfies(card: Dictionary, cond: Dictionary) -> bool:
 		return false
 	if cond.has("symbol_category"):
 		# T3-3 B 轮：类别相等才命中；sym 为空或未知类别不回退成「任意」。
-		var sym_obj = card.get("sym")
-		if sym_obj == null:
-			return false
 		var cat: String = ""
 		if sym_obj is Dictionary:
 			cat = String((sym_obj as Dictionary).get("symbol_category", "none"))
@@ -284,12 +333,13 @@ static func describe_condition(cond: Dictionary) -> String:
 
 
 # 返回命中 match_rule 的牌谱 id 列表（顺序与传入一致）。
-static func match_rules(cards: Array, patterns: Array) -> Array:
+# allow_invalid 透传给 solve_rule：异常赛道（track=anomaly）传 true，其余轨保持默认 false。
+static func match_rules(cards: Array, patterns: Array, allow_invalid := false) -> Array:
 	var out: Array = []
 	for p in patterns:
 		if bool(p.is_universal()):
 			continue
-		if solve_rule(cards, p.match_rule):
+		if solve_rule(cards, p.match_rule, allow_invalid):
 			out.append(String(p.id))
 	return out
 
