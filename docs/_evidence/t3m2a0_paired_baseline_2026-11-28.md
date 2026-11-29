@@ -534,3 +534,56 @@ PATTERNSIG|SIG_W01_FLAMESTAFF|越界-既有偏差（15%–25%）
   （基线已在改动前确认与入库一致），不把未测写成通过。
 - 结论：焚世法杖负债未收口；两条火签名仍只有火焰剑在带内。焚世法杖后续方案
   （B 4:3 / C 保留欠账 / 其它）须按本轮实测另案裁决，不得自动执行。
+
+### 8.7 2026-11-29 焚世法杖签名 E 条件改为余烬迸发（采用）
+
+改动：仅 `resources/patterns/sig_flame_staff.tres`，精确符号条件
+`flame_special.tres` → `ember_spark.tres`，其余两条件与 effect/绑定/优先级冻结：
+
+```text
+{"all":[{"symbol_category":"flame","kind":"damage"},
+        {"sym":"res://resources/symbols/ember_spark.tres"},
+        {"kind":"damage","source_element":"fire"}]}
+name = "烈焰共鸣·余烬展开"
+desc = "焚世法杖签名：余烬迸发＋另一张火系伤害牌展开；余烬迸发不进其它牌谱"
+card_desc 保持为空（由 describe_condition 渲染）
+```
+
+官方 `pattern_sample_run_test` 试算（改动后）：
+
+```text
+PATTERNSIG|SIG_W01_FIRESWORD|触发率 20.3%|每 4.92 回合|种子 21.6%/19.3%/18.8%/20.3%/20.8%
+PATTERNSIG|SIG_W01_FIRESWORD|入带（15%–25%）
+PATTERNSIG|SIG_W01_FLAMESTAFF|触发率 15.3%|每 6.52 回合|种子 15.3%/16.6%/15.3%/15.1%/15.8%
+PATTERNSIG|SIG_W01_FLAMESTAFF|入带（15%–25%）
+PATTERNSAMPLE|RESULT PASS (checks=48 fails=0)
+PATTERNSAMPLE_B|RESULT PASS (checks=6 fails=0)
+PATTERNSIG|RESULT PASS (checks=2 in_band=2 out_of_band=0)
+```
+
+改动前同 HEAD 基线：W01 26.9 / FS 20.3 / STAFF 8.6，`PATTERNSIG|RESULT DEVIATION
+(in_band=1 out_of_band=1)`。W01 组成率 26.9%（26.4/27.8/26.9/30.4/25.1），内容门禁
+Δ0pp；W02 22.8 / W03 22.8 / W03b 20.3 / W04 17.2 不变。
+
+PH3FREQ 两模式（默认 / `SD_MIGRATION_GUARD=1`）读数一致：W01 26.8%、
+W02 23.5%、W04 15.8%、W07 20.4%，`PH3FREQ_AB|RESULT PASS (checks=14 fails=0)`。
+
+契约与回归：
+
+- `pattern_contract_3slot_test`：`PAT3SLOT|RESULT PASS (checks=47 fails=0)`，
+  面板文案「火焰 + 余烬迸发 + 火系伤害」；新规则真值表 6 组写死：
+  双 ember_spark true、ember_spark+fire_slash true、无 ember_spark false、
+  含余烬壁垒 false、含 flame_special false、三张 ember_spark false。
+- `pattern_matcher_test`：`PATTERNMATCH|RESULT PASS (checks=166 fails=0)`；
+  焚世法杖优先签名的样板手牌改用 ember_spark。
+- `t3_s2_staff_rule_test`：`T3S2|RESULT PASS (checks=14 fails=0)`；正面链按运行时
+  精确符号构造（现为 ember_spark），S1/S2′ 直接匹配历史断言保留。
+- 36 跑局：202 行中仅 8 行差异（4 对，全部在 B1 火系构筑的房间伤害/回合）：
+  seed 20261211 房2 dmg 146→153、房5 turns 2→3/dmg 76→142、房6 taken 84→49/
+  turns 3→2，seed 20261212 房1 dmg 88→78；胜负、已胜房、死亡房、死亡房号
+  36/36 全同（已胜房均值 4.75 不变，死亡房均值 5.75 不变，死亡房 Δ 全部为 0）。
+- ACT2 54 场：胜负 49/54 不变；配对剩余 HP 中位 0（−33…+17），击杀回合中位 0
+  （−8…+2），整体回合中位 8→7、剩余 HP 中位 72 不变；变化全部来自 F1 火系
+  构筑（13 对），B2 逐种子不变。无生存退化。
+- DEV 由 1 收口为 0。全量 smoke：`[smoke] RESULT: ALL GREEN`、
+  `LOGCHECK: OK (66 files)`、`[smoke] DEV: 0 (signature out-of-band)`。
