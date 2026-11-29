@@ -84,6 +84,7 @@ func _run() -> void:
 
 	print("=== K T01/T03 术式 ===")
 	_test_t01_t03()
+	_test_t04_t06_priority()
 
 	print("=== J W02/W05/W06 效果 ===")
 	_test_w02_w05_w06()
@@ -121,6 +122,8 @@ func _boot():
 
 
 const SKILL_AEGIS := "res://resources/skills/aegis.tres"
+# 2026-11-29：aegis 现在属于 T06（priority 20），通用 T02 的对照技能改用 guard。
+const SKILL_GUARD := "res://resources/skills/guard.tres"
 
 
 func _equip(paths: Array, skills: Array = []) -> void:
@@ -810,6 +813,8 @@ func _test_t01_t03() -> void:
 	var a1: Dictionary = _settle_cards([power_sym, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
 		["none", "none", "none"], ["skill:focus", "fire_sword", "flame_staff"])
 	var dmg_before1: float = float(a1["dmg"]) + float(a1["special"])
+	var shield_before1 := float(a1["shield"])
+	var status_before1 := JSON.stringify(a1.get("pattern_status", {}))
 	var total1 := 0.0
 	for e in (a1["dmg_by_elem"] as Dictionary):
 		total1 += float(a1["dmg_by_elem"][e])
@@ -819,6 +824,11 @@ func _test_t01_t03() -> void:
 	var bonus1: float = (float(a1["dmg"]) + float(a1["special"])) - dmg_before1
 	_check(absf(bonus1 - total1 * 0.15) < 1.0,
 		"T01 武器伤害 +15%%（+%.1f，期望 %.1f）" % [bonus1, total1 * 0.15])
+	# A2（2026-11-29 power_support 扩参后）：默认参数下护盾与状态逐项不变。
+	_check(is_equal_approx(float(a1["shield"]), shield_before1),
+		"T01 默认参数不改护盾（%.1f → %.1f）" % [shield_before1, float(a1["shield"])])
+	_check(JSON.stringify(a1.get("pattern_status", {})) == status_before1,
+		"T01 默认参数不追加状态（%s）" % JSON.stringify(a1.get("pattern_status", {})))
 
 	# —— T03：未满血时激活，治疗 +25% ——
 	_equip([DAGGER, FIRE_SWORD], [SKILL_HEAL])
@@ -858,6 +868,102 @@ func _test_t01_t03() -> void:
 	_duel.combat._apply_patterns(a3b)
 	_check(String(a3b.get("pattern_skill", "")) == "",
 		"满血时 T03 不激活（实际 %s）" % String(a3b.get("pattern_skill", "")))
+
+
+# K2：T04/T05/T06 ——「具体压通用」：同一手牌里通用 T 也能命中，但只结算具体那条。
+func _test_t04_t06_priority() -> void:
+	var SKILL_IRON := "res://resources/skills/iron_wall.tres"     # kind=shield → T02 也可命中
+	var SKILL_AEGIS := "res://resources/skills/aegis.tres"        # kind=shield → T02 也可命中
+	var SKILL_GUARD := "res://resources/skills/guard.tres"        # kind=shield，仅 T02
+	var SKILL_FIRE := "res://resources/skills/fire_breath.tres"   # buff_effect=damage_mult → T01 也可命中
+	var W_AXE := "res://resources/weapon_templates/battle_axe.tres"
+	var W_IRON := "res://resources/weapon_templates/iron_sword.tres"
+	var W_CINDER := "res://resources/weapon_templates/cinder_saber.tres"
+	var SYM_AXE := "res://resources/symbols/axe_slash.tres"
+	var SYM_IRON := "res://resources/symbols/iron_slash.tres"
+
+	var iron_sym := String((load(SKILL_IRON) as SkillData).symbol.resource_path)
+	var aegis_sym := String((load(SKILL_AEGIS) as SkillData).symbol.resource_path)
+	var guard_sym := String((load(SKILL_GUARD) as SkillData).symbol.resource_path)
+	var fire_sym := String((load(SKILL_FIRE) as SkillData).symbol.resource_path)
+
+	# —— T04 压过 T02：iron_wall 本身就是 shield 技能，T02 本来满足 ——
+	_equip([W_AXE, W_IRON], [SKILL_IRON])
+	var a4: Dictionary = _settle_cards([iron_sym, SYM_AXE, SYM_IRON],
+		["none", "none", "none"], ["skill:iron_wall", "battle_axe", "iron_sword"])
+	var shield4_before := float(a4["shield"])
+	var hits4 := _skill_hits()
+	_duel.combat._apply_patterns(a4)
+	var lines4 := "\n".join(a4.get("lines", []))
+	_check(String(a4.get("pattern_skill", "")) == "T04",
+		"iron_wall 局面结算 T04（实际 %s）" % String(a4.get("pattern_skill", "")))
+	_check(hits4.has("T04") and hits4.has("T02"),
+		"T04 局面 T02 本可命中、被优先级抑制（候选 %s）" % str(hits4))
+	_check(absf((float(a4["shield"]) - shield4_before) - 4.0) < 0.01,
+		"T04 护盾增量恰为 +4（不是 8+4/12+4；实际 +%.1f）" % [float(a4["shield"]) - shield4_before])
+	_check(not lines4.contains("防御术式") and lines4.contains("铁壁协同"),
+		"T04 生效效果行只有具体牌谱（无 T02 残留）")
+
+	# —— 对照：只有 T02 时护盾 +8（证明上面测的是抑制，不是 T02 本来不满足） ——
+	_equip([W_AXE, W_IRON], [SKILL_GUARD])
+	var a2: Dictionary = _settle_cards([guard_sym, SYM_AXE, SYM_IRON],
+		["none", "none", "none"], ["skill:guard", "battle_axe", "iron_sword"])
+	var shield2_before := float(a2["shield"])
+	_duel.combat._apply_patterns(a2)
+	_check(String(a2.get("pattern_skill", "")) == "T02",
+		"guard 局面结算 T02（实际 %s）" % String(a2.get("pattern_skill", "")))
+	_check(absf((float(a2["shield"]) - shield2_before) - 8.0) < 0.01,
+		"T02 单独结算护盾 +8（实际 +%.1f）" % [float(a2["shield"]) - shield2_before])
+
+	# —— T06 压过 T02：aegis 同样是 shield 技能 ——
+	_equip([W_AXE, W_IRON], [SKILL_AEGIS])
+	var a6: Dictionary = _settle_cards([aegis_sym, SYM_AXE, SYM_IRON],
+		["none", "none", "none"], ["skill:aegis", "battle_axe", "iron_sword"])
+	var shield6_before := float(a6["shield"])
+	var hits6 := _skill_hits()
+	_duel.combat._apply_patterns(a6)
+	var lines6 := "\n".join(a6.get("lines", []))
+	_check(String(a6.get("pattern_skill", "")) == "T06",
+		"aegis 局面结算 T06（实际 %s）" % String(a6.get("pattern_skill", "")))
+	_check(hits6.has("T06") and hits6.has("T02"),
+		"T06 局面 T02 本可命中、被优先级抑制（候选 %s）" % str(hits6))
+	_check(absf((float(a6["shield"]) - shield6_before) - 6.0) < 0.01,
+		"T06 护盾增量恰为 +6（不是 8+6/12+6；实际 +%.1f）" % [float(a6["shield"]) - shield6_before])
+	_check(not lines6.contains("防御术式") and lines6.contains("圣盾协同"),
+		"T06 生效效果行只有具体牌谱（无 T02 残留）")
+
+	# —— T05 压过 T01：fire_breath 的 skill_role 是 power，T01 本来满足 ——
+	_equip([W_CINDER, W_AXE], [SKILL_FIRE])
+	var a5: Dictionary = _settle_cards([fire_sym, SYM_FIRE_SLASH, SYM_AXE],
+		["none", "fire", "none"], ["skill:fire_breath", "cinder_saber", "battle_axe"])
+	var dmg5_before := float(a5["dmg"]) + float(a5["special"])
+	var total5 := 0.0
+	for e in (a5["dmg_by_elem"] as Dictionary):
+		total5 += float(a5["dmg_by_elem"][e])
+	var hits5 := _skill_hits()
+	_duel.combat._apply_patterns(a5)
+	var bonus5: float = (float(a5["dmg"]) + float(a5["special"])) - dmg5_before
+	_check(String(a5.get("pattern_skill", "")) == "T05",
+		"fire_breath 局面结算 T05（实际 %s）" % String(a5.get("pattern_skill", "")))
+	_check(hits5.has("T05") and hits5.has("T01"),
+		"T05 局面 T01 本可命中、被优先级抑制（候选 %s）" % str(hits5))
+	_check(total5 > 0.0 and absf(bonus5 - total5 * 0.15) < 1.0,
+		"T05 武器伤害 ×1.15（+%.1f，期望 %.1f）" % [bonus5, total5 * 0.15])
+	_check(absf(bonus5 - total5 * 0.3225) > 1.0,
+		"T05 不是 1.15×1.15 叠加（+%.1f，叠加会是 %.1f）" % [bonus5, total5 * 0.3225])
+	_check(int((a5.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 2,
+		"T05 燃烧 +2 层（实际 %d）" % int((a5.get("pattern_status", {}) as Dictionary).get("burn", 0)))
+
+
+# 当前装备下技能轨全部候选 id（用真实 match_rules 判定，不读结算结果）。
+func _skill_hits() -> Array:
+	var load_skill: Array = _duel.selected_skills.duplicate()
+	var unlocked: Array = _duel._pattern_system.unlocked_patterns(load_skill, _duel._pattern_tag_of)
+	var pool: Array = []
+	for p in unlocked:
+		if String(p.track) == "skill_support":
+			pool.append(p)
+	return MATCHER.match_rules(MATCHER.cards_from_grid(_duel), pool)
 
 
 # J：W02 霜封 / W05 暗影处刑 / W06 无锋磨砺 的效果与结算口径。
@@ -1028,6 +1134,8 @@ func _test_w08_w09_effects() -> void:
 func _test_tracks() -> void:
 	var aegis = load(SKILL_AEGIS)
 	var aegis_sym := String(aegis.symbol.resource_path)
+	var guard = load(SKILL_GUARD)
+	var guard_sym := String(guard.symbol.resource_path)
 
 	# ① 2 张武器牌 + 1 张技能牌 → W01 不能触发（「任意武器牌」不接受技能牌）
 	_equip([FIRE_SWORD, FLAME_STAFF], [SKILL_AEGIS])
@@ -1042,9 +1150,10 @@ func _test_tracks() -> void:
 	_check(kinds.count("skill") == 1 and kinds.count("weapon") == 2,
 		"来源类别判定正确（%s）" % str(kinds))
 
-	# ② 1 技能 + 2 武器触发真实 T02（aegis 是 shield 技能）
-	var acc2: Dictionary = _settle_cards([aegis_sym, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["none", "none", "none"], ["skill:aegis", "fire_sword", "fire_sword"])
+	# ② 1 技能 + 2 武器触发真实 T02（guard 是通用 shield 技能，不归 T04/T06）
+	_equip([FIRE_SWORD, FLAME_STAFF], [SKILL_GUARD])
+	var acc2: Dictionary = _settle_cards([guard_sym, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
+		["none", "none", "none"], ["skill:guard", "fire_sword", "fire_sword"])
 	var shield_before2: float = float(acc2["shield"])
 	_duel.combat._apply_patterns(acc2)
 	_check(String(acc2.get("pattern_skill", "")) == "T02",
@@ -1060,11 +1169,11 @@ func _test_tracks() -> void:
 		"两张技能牌不触发术式（实际 %s）" % String(acc3.get("pattern_skill", "")))
 
 	# ④ 同一回合 W 与 T 可以各触发一条（不同轨互不挤占）
-	var acc4: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_BURN, aegis_sym],
-		["none", "fire", "none"], ["fire_sword", "fire_sword", "skill:aegis"])
-	_equip([FIRE_SWORD, FLAME_STAFF], [SKILL_AEGIS])
+	var acc4: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_BURN, guard_sym],
+		["none", "fire", "none"], ["fire_sword", "fire_sword", "skill:guard"])
+	_equip([FIRE_SWORD, FLAME_STAFF], [SKILL_GUARD])
 	_duel.combat._apply_patterns(acc4)
-	# 这里只有 2 张武器牌，W01 不触发；但 T 需要 shield 技能，aegis 是 shield → 可触发
+	# 这里只有 2 张武器牌，W01 不触发；但 T 需要 shield 技能，guard 是 shield → 可触发
 	_check(String(acc4.get("pattern_skill", "")) == "T02",
 		"W 不成立时技能轨仍独立触发（实际 %s）" % String(acc4.get("pattern_skill", "")))
 

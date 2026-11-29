@@ -307,6 +307,7 @@ func _run() -> void:
 
 	_test_min_distinct_sources()
 	_test_w08_w09_rules()
+	_test_t04_t06_rules()
 	_test_undeclared_zero_behavior()
 	await _test_scene_unchanged()
 
@@ -427,6 +428,90 @@ func _test_w08_w09_rules() -> void:
 	_check(sig02 != null and String(sig02.id) == "SIG02"
 		and String(sig02.base_pattern_id) == "",
 		"SIG02 保持原 id 且 base_pattern_id 为空")
+
+
+# G：T04 铁壁协同 / T05 烈焰吐息 / T06 圣盾协同——具体技能来源与正反例。
+# 三条都复用 power_support，按 priority 20 压过 T01/T02（priority 10）。
+func _test_t04_t06_rules() -> void:
+	var cases := [
+		["T04", "iron_wall", "t04_iron_wall.tres"],
+		["T05", "fire_breath", "t05_fire_breath.tres"],
+		["T06", "aegis", "t06_aegis.tres"],
+	]
+	var rules := {}
+	for c in cases:
+		var pid := String(c[0])
+		var skill_id := String(c[1])
+		var p = load(PATTERN_DIR + "/" + String(c[2]))
+		rules[pid] = p
+		_check(p != null and String(p.id) == pid and String(p.track) == "skill_support"
+			and int(p.priority) == 20 and String(p.effect_id) == "power_support",
+			"%s 注册：track=skill_support / priority=20 / power_support" % pid)
+		if p == null:
+			continue
+		var conds: Array = (p.match_rule as Dictionary).get("all", [])
+		var src_ok := conds.size() == 3 \
+			and String((conds[0] as Dictionary).get("source", "")) == "skill:" + skill_id \
+			and String((conds[0] as Dictionary).get("source_kind", "")) == "skill"
+		var no_forbidden := true
+		for cond in conds:
+			if (cond as Dictionary).has("sym") or (cond as Dictionary).has("skill_role"):
+				no_forbidden = false
+		_check(src_ok and no_forbidden,
+			"%s 只用具体来源 skill:%s，无 sym / skill_role" % [pid, skill_id])
+
+	var axe := _card("axe_slash", "none", "weapon", "none", "battle_axe")
+	var iron := _card("iron_slash", "none", "weapon", "none", "iron_sword")
+	var fire_w := _card("fire_slash", "fire", "weapon", "fire", "cinder_saber")
+
+	# E1：只装目标技能时命中；未装该技能时不命中。
+	_check(MATCHER.solve_rule([_skill_card("iron_wall"), axe, iron], rules["T04"].match_rule),
+		"T04 铁誓技能牌＋两张武器牌 → 命中")
+	_check(not MATCHER.solve_rule([_skill_card("guard"), axe, iron], rules["T04"].match_rule),
+		"T04 未装 iron_wall（guard 技能牌）→ 不命中")
+	_check(MATCHER.solve_rule([_skill_card("aegis"), axe, iron], rules["T06"].match_rule),
+		"T06 守护祷言技能牌＋两张武器牌 → 命中")
+	_check(not MATCHER.solve_rule([_skill_card("guard"), axe, iron], rules["T06"].match_rule),
+		"T06 未装 aegis（guard 技能牌）→ 不命中")
+	_check(MATCHER.solve_rule([_skill_card("fire_breath"), fire_w, axe], rules["T05"].match_rule),
+		"T05 炎息技能牌＋火系武器伤害牌＋武器牌 → 命中")
+	_check(not MATCHER.solve_rule([_skill_card("focus"), fire_w, axe], rules["T05"].match_rule),
+		"T05 未装 fire_breath（focus 技能牌）→ 不命中")
+
+	# E2：六个改造技能（卡）不得触发 T04–T06。
+	var converted := ["holy_sear", "shadow_curse", "blight", "chill", "ember", "ignite"]
+	for sid in converted:
+		var sc := _skill_card(String(sid))
+		var hit04 := MATCHER.solve_rule([sc, axe, iron], rules["T04"].match_rule)
+		var hit06 := MATCHER.solve_rule([sc, axe, iron], rules["T06"].match_rule)
+		var hit05 := MATCHER.solve_rule([sc, fire_w, axe], rules["T05"].match_rule)
+		_check(not hit04 and not hit06 and not hit05,
+			"E2 改造技能 %s 不能触发 T04/T05/T06" % String(sid))
+
+	# E3：T05 非火系武器攻击牌 → 不命中。
+	_check(not MATCHER.solve_rule([_skill_card("fire_breath"), iron, axe], rules["T05"].match_rule),
+		"T05 非火系武器伤害牌（iron_slash）→ 不命中")
+
+	# E4：T04/T06 无武器攻击牌（技能牌 + 护符/资源牌）→ 不命中。
+	var gold := _card("gold", "none", "resource", "none")
+	var essence := _card("essence_fire", "fire", "resource", "none")
+	_check(not MATCHER.solve_rule([_skill_card("iron_wall"), gold, essence], rules["T04"].match_rule),
+		"T04 只有技能牌 + 资源牌 → 不命中")
+	_check(not MATCHER.solve_rule([_skill_card("aegis"), gold, essence], rules["T06"].match_rule),
+		"T06 只有技能牌 + 资源牌 → 不命中")
+
+
+# 技能卡：来源 id 一律 "skill:<资源名>"，source_kind=skill。
+func _skill_card(skill_id: String) -> Dictionary:
+	var sd = load("res://resources/skills/%s.tres" % skill_id)
+	return {
+		"sym": sd.symbol,
+		"element": String(sd.symbol.element),
+		"source": "skill:" + skill_id,
+		"source_kind": "skill",
+		"source_element": String(sd.symbol.element),
+		"valid": true,
+	}
 
 
 
