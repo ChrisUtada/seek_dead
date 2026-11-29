@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "T08"
+name = "光耀连击"
+icon = "✦"
+desc = "辉耀裁决技能牌＋光系武器伤害牌＋任意武器牌 → 本轮光系伤害 +10%，额外穿透 +5"
+kind = "equipment"
+track = "skill_support"
+priority = 20
+unlock_paths = Array[String]([])
+unlock_tags = Array[String]([])
+unlock_count = 0
+match_rule = {"all": [{"source": "skill:radiant_lance", "source_kind": "skill"}, {"kind": "damage", "source_element": "light", "source_kind": "weapon"}, {"source_kind": "weapon"}]}
+effect_id = "elem_strike"
+effect_params = {"element": "light", "damage_mult": 1.10, "pierce_flat": 5}
+assist_allowed = false
+sequence_id = ""

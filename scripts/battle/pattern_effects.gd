@@ -21,6 +21,7 @@ const EFFECT_LABELS := {
 	"plain_grind": "无锋磨砺",
 	"bulwark_synergy": "坚壁协同",
 	"frostfire_dual": "冰火二重（签名候选）",
+	"elem_strike": "元素追击",
 	"power_support": "增伤术式",
 	"defense_support": "防御术式",
 	"recovery_support": "恢复术式",
@@ -84,6 +85,8 @@ static func apply(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 			_bulwark_synergy(acc, pattern, ctx)
 		"power_support":
 			_power_support(acc, pattern, ctx)
+		"elem_strike":
+			_elem_strike(acc, pattern, ctx)
 		"defense_support":
 			_defense_support(acc, pattern, ctx)
 		"recovery_support":
@@ -297,6 +300,26 @@ static func _power_support(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 		if acc.has("lines"):
 			acc["lines"].append("   🛡 %s：护盾 +%d" % [label, shield_extra])
 	_add_status(acc, "burn", int(pattern.effect_params.get("burn_extra", 0)))
+
+
+# T08/T09（2026-11-29）：按元素桶追加伤害与固定穿透。
+# 只读 acc["dmg_by_elem"][element]，不读具体武器或符号；默认倍率 1.0 + 0 穿透 = no-op。
+static func _elem_strike(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
+	var elem := String(pattern.effect_params.get("element", "none"))
+	var mult := float(pattern.effect_params.get("damage_mult", 1.0))
+	var flat := float(pattern.effect_params.get("pierce_flat", 0.0))
+	var label := String(pattern.name)
+	var elem_dmg := float((acc["dmg_by_elem"] as Dictionary).get(elem, 0.0))
+	if elem_dmg > 0.0 and mult > 1.0:
+		var bonus := elem_dmg * (mult - 1.0)
+		acc["dmg"] = float(acc["dmg"]) + bonus
+		if acc.has("lines"):
+			acc["lines"].append("   ✦ %s：%s系伤害 +%d%%（+%d）" % [
+				label, ElementCounter.label(elem), int(round((mult - 1.0) * 100.0)), int(round(bonus))])
+	if flat > 0.0:
+		acc["pierce"] = float(acc["pierce"]) + flat
+		if acc.has("lines"):
+			acc["lines"].append("   ✦ %s：穿透 +%d" % [label, int(round(flat))])
 
 
 # T02 防御术式：额外护盾；敌方当前是蓄力/重击意图时给更高的值。
