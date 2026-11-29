@@ -122,6 +122,8 @@ func _run() -> void:
 	_test_signatures()
 	# F：W05/W06 只报基线，放在最后，不影响上面任何读数。
 	_report_extra_lines()
+	# G：T04–T06 只报两组种子读数（不设带宽、不计 DEV），追加在所有既有用例之后。
+	_report_t_lines()
 
 	for line in _report:
 		print("  [样板] " + String(line))
@@ -626,6 +628,49 @@ func _report_extra_lines() -> void:
 		else:
 			print("PATTERNSAMPLE|%s|%s|组成率 %.1f%%（18%%–33%%；仅报告，不计入 DEV/退出码）" % [
 				id, "DEVIATION-越界" if out else "在带内", med_rate])
+
+
+# G（2026-11-29）：T04 铁壁协同 / T05 烈焰吐息 / T06 圣盾协同。
+# T 系列本批只报告：两组固定种子各 1200 轮，输出 PATTERNT 行；
+# 不打印 PASS/DEVIATION、不计入 DEV、不设带宽断言（带宽待两组数据齐后单独评审）。
+const SKILL_IRON_WALL := "res://resources/skills/iron_wall.tres"
+const SKILL_FIRE_BREATH := "res://resources/skills/fire_breath.tres"
+const T_REPORT := [
+	{"id": "T04", "pattern": "T04", "weapons": [BATTLE_AXE, IRON_SWORD], "skills": [SKILL_IRON_WALL]},
+	{"id": "T06", "pattern": "T06", "weapons": [BATTLE_AXE, IRON_SWORD], "skills": [SKILL_AEGIS]},
+	{"id": "T05", "pattern": "T05", "weapons": [CINDER_SABER, BATTLE_AXE], "skills": [SKILL_FIRE_BREATH]},
+]
+
+
+func _report_t_lines() -> void:
+	print("=== G：T04–T06 具体技能牌谱（两组种子×1200 轮；仅报告，不设带宽）===")
+	for entry in T_REPORT:
+		var id := String(entry["id"])
+		var pat = _duel._pattern_system.get_pattern(String(entry["pattern"]))
+		if pat == null:
+			print("PATTERNT|%s|MISSING（牌谱未注册）" % id)
+			continue
+		_equip(entry["weapons"], [], entry["skills"])
+		for group in [["种子组A", FREQ_SEEDS], ["种子组B", FREQ_SEEDS_B]]:
+			var rates: Array = []
+			var evens: Array = []
+			for s in group[1]:
+				_rng.seed = int(s)
+				var hit := 0
+				for i in range(STATS_ROUNDS):
+					_draw_from_strips()
+					_duel.enemy_element = "none"
+					_duel.enemy_armor = 0
+					var acc: Dictionary = _duel.combat._new_acc()
+					_duel.combat._reset_turn_state()
+					acc["counts"] = _duel.combat._phase_symbols(acc)
+					_duel.combat._apply_patterns(acc)
+					if MATCHER.solve_rule(MATCHER.cards_from_grid(_duel), pat.match_rule):
+						hit += 1
+				rates.append(100.0 * float(hit) / float(STATS_ROUNDS))
+				evens.append(float(STATS_ROUNDS) / maxf(1.0, float(hit)))
+			print("PATTERNT|%s|%s|组成率 %.1f%%|每 %.2f 回合|种子 %s" % [
+				id, String(group[0]), _median(rates), _median(evens), _join_floats(rates)])
 
 
 func _all_same_source(cards: Array) -> bool:
