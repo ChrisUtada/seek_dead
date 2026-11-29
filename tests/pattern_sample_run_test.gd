@@ -299,10 +299,13 @@ const ABYSS_STAFF := "res://resources/weapon_templates/abyss_staff.tres"
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const MACE := "res://resources/weapon_templates/mace.tres"
 const BATTLE_AXE := "res://resources/weapon_templates/battle_axe.tres"
+const FROST_DAGGER := "res://resources/weapon_templates/frost_dagger.tres"
 const EXTRA_LINES := [
 	{"id": "W05", "pattern": "W05", "weapons": [NIGHT_SCYTHE, ABYSS_STAFF], "assert_band": true},
 	{"id": "W06-A", "pattern": "W06", "weapons": [IRON_SWORD, MACE], "assert_band": true},
 	{"id": "W06-B", "pattern": "W06", "weapons": [IRON_SWORD, BATTLE_AXE], "assert_band": true},
+	{"id": "W08", "pattern": "W08", "weapons": [FIRE_SWORD, FROST_DAGGER], "assert_band": false},
+	{"id": "W09", "pattern": "W09", "weapons": [MACE, IRON_SWORD], "assert_band": true},
 ]
 
 
