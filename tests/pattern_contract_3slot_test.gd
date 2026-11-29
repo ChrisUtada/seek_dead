@@ -23,7 +23,7 @@ const SYMBOL_DIR := "res://resources/symbols"
 const RULE_KEYS := ["all", "same_symbol_min", "same_symbol_cross_source", "min_distinct_sources"]
 const COND_KEYS := [
 	"sym", "element", "source", "kind", "source_kind",
-	"source_element", "skill_role", "symbol_category", "any",
+	"source_element", "skill_role", "symbol_category", "any", "kinds",
 ]
 
 var _checks := 0
@@ -70,6 +70,7 @@ func _run() -> void:
 	var over_cap: Array[String] = []
 	var dead_resources: Array[String] = []
 	var bad_keys: Array[String] = []
+	var illegal_kinds: Array[String] = []
 	var dir := DirAccess.open(PATTERN_DIR)
 	var files: Array[String] = []
 	if dir != null:
@@ -99,6 +100,9 @@ func _run() -> void:
 			if not (c is Dictionary):
 				bad_keys.append("%s.cond=<非字典>" % f.get_basename())
 				continue
+			# A2 静态检查：同一条件不得同时写 kind 与 kinds（运行时也会拒，但不能静默写错）。
+			if (c as Dictionary).has("kind") and (c as Dictionary).has("kinds"):
+				illegal_kinds.append("%s.cond[%d]" % [f.get_basename(), conds.find(c)])
 			for k in (c as Dictionary).keys():
 				if not (String(k) in COND_KEYS):
 					bad_keys.append("%s.cond.%s" % [f.get_basename(), String(k)])
@@ -112,6 +116,8 @@ func _run() -> void:
 			% str(dead_resources))
 	_check(bad_keys.is_empty(),
 		"A4 条件/规则键均在白名单内（异常 %s）" % str(bad_keys))
+	_check(illegal_kinds.is_empty(),
+		"A2 全仓 match_rule 无「同条件 kind+kinds」非法组合（异常 %s）" % str(illegal_kinds))
 
 	# A2：4 条件反例。
 	# 注意：条件 B 要求 kind=damage，故 B 卡必须用伤害符号。
@@ -312,6 +318,7 @@ func _run() -> void:
 	_test_t10_t12_rules()
 	_test_anomaly_matching()
 	_test_anomaly_resources()
+	_test_kinds_key()
 	_test_undeclared_zero_behavior()
 	await _test_scene_unchanged()
 
@@ -907,8 +914,12 @@ func _test_anomaly_resources() -> void:
 	_check(String((c05[0] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/miss.tres"
 		and String((c05[1] as Dictionary).get("sym", "")) == SYMBOL_DIR + "/miss.tres"
 		and String((c05[2] as Dictionary).get("source_kind", "")) == "skill"
-		and String((c05[2] as Dictionary).get("kind", "")) == "damage",
-		"K7 U05 条件 = MISS×2 + 攻击技能牌")
+		and not (c05[2] as Dictionary).has("kind")
+		and (c05[2] as Dictionary).has("kinds"),
+		"K7 U05 条件 = MISS×2 + 攻击技能牌（kinds 白名单）")
+	var c05_kinds: Array = (c05[2] as Dictionary).get("kinds", [])
+	_check(c05_kinds.has("damage") and c05_kinds.has("special"),
+		"K7 U05 kinds = [damage, special]")
 
 	var shield_card := _skill_card("guard", "shield")
 	var power_card := _skill_card("fire_breath", "power")
@@ -983,7 +994,142 @@ func _test_anomaly_resources() -> void:
 		for i in 3:
 			if int((asg[i] as Dictionary).get("tag", -1)) != int((asg2[i] as Dictionary).get("tag", -1)):
 				same = false
+	# —— B3/B4/B5：U05 技能覆盖与 special 护栏（2026-11-30）——
+	var special_fixture := _card("holy_verdict", "light", "resource", "none")
+	_check(not MATCHER.solve_rule([miss2, miss2, special_fixture], u05.match_rule, true),
+		"B4 非技能 special 卡不命中 U05（source_kind=skill 门槛；技能 special 由 B5 护栏把关）")
+	var skill_ids: Array[String] = []
+	var special_skills: Array[String] = []
+	var skill_dir := DirAccess.open("res://resources/skills")
+	if skill_dir != null:
+		var skill_files: Array[String] = []
+		for f in skill_dir.get_files():
+			if f.ends_with(".tres"):
+				skill_files.append(f)
+		skill_files.sort()
+		for f in skill_files:
+			var sd = load("res://resources/skills/" + f)
+			if sd == null or sd.symbol == null:
+				continue
+			var sc := _skill_card(f.get_basename())
+			if MATCHER.solve_rule([miss2, miss2, sc], u05.match_rule, true):
+				skill_ids.append(f.get_basename())
+			if String(sd.symbol.kind) == "special":
+				special_skills.append(f.get_basename())
+	_check(skill_ids.size() == 19,
+		"B3 U05 覆盖攻击技能恰 19 个（实测 %d）" % skill_ids.size())
+	print("U05SKILLS|count=%d|%s" % [skill_ids.size(), ",".join(skill_ids)])
+	var expect_19 := ["abyssal_nova", "blight", "chill", "ember", "ember_spark",
+		"flame_mark", "frost_shard", "glacier_spear", "holy_sear", "holy_verdict",
+		"ignite", "magic_bolt", "meteor_judgment", "plague_orb", "radiant_lance",
+		"shadow_bolt", "shadow_curse", "stone_shot", "venom_bolt"]
+	var missing_skills: Array[String] = []
+	for e in expect_19:
+		if not skill_ids.has(e):
+			missing_skills.append(e)
+	var extra_skills: Array[String] = []
+	for i in skill_ids:
+		if not expect_19.has(i):
+			extra_skills.append(i)
+	_check(missing_skills.is_empty() and extra_skills.is_empty(),
+		"B3 U05 清单与预期一致（缺 %s；多 %s）" % [str(missing_skills), str(extra_skills)])
+	_check(special_skills == ["holy_verdict"],
+		"B5 special 技能护栏：当前恰为 {holy_verdict}（实测 %s）；新增 special 必须重审 U05 口径"
+			% str(special_skills))
+
 	_check(same, "K7 分配确定性：同输入两次返回同一组牌")
+
+
+# A3：条件级 kinds 白名单（2026-11-30）。
+# kinds = 卡片 symbol.kind ∈ 数组；同条件 kind+kinds 非法（运行时 false + A2 静态拦截）。
+# 未声明 kinds 的规则必须逐项保持改动前结果：10 手 × 3 条牌谱的真值表见 KINDTABLE 常量。
+func _test_kinds_key() -> void:
+	var damage_card := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+	var special_card := _card("flame_special", "fire", "weapon", "fire", "flame_staff")
+	var buff_card := _skill_card("rage", "power")
+	var heal_card := _skill_card("mend", "heal")
+	var shield_card := _skill_card("guard", "shield")
+
+	var kinds_rule := {"all": [{"kinds": ["damage", "special"]}]}
+	_check(MATCHER.solve_rule([damage_card], kinds_rule),
+		"K8 kinds=[damage,special] 命中 damage 牌")
+	_check(MATCHER.solve_rule([special_card], kinds_rule),
+		"K8 kinds=[damage,special] 命中 special 牌")
+	_check(not MATCHER.solve_rule([buff_card], kinds_rule),
+		"K8 kinds=[damage,special] 不命中 buff 牌")
+	_check(not MATCHER.solve_rule([heal_card], kinds_rule),
+		"K8 kinds=[damage,special] 不命中 heal 牌")
+	_check(not MATCHER.solve_rule([shield_card], kinds_rule),
+		"K8 kinds=[damage,special] 不命中 shield 牌")
+	# 空数组 / 非数组：不命中，不静默当成「任意」。
+	_check(not MATCHER.solve_rule([damage_card], {"all": [{"kinds": []}]}),
+		"K8 空 kinds 不命中")
+	_check(not MATCHER.solve_rule([damage_card], {"all": [{"kinds": "damage"}]}),
+		"K8 非数组 kinds 不命中")
+	# kind 行为不变。
+	_check(MATCHER.solve_rule([damage_card], {"all": [{"kind": "damage"}]}),
+		"K8 原 kind=damage 行为不变（命中）")
+	_check(not MATCHER.solve_rule([special_card], {"all": [{"kind": "damage"}]}),
+		"K8 原 kind=damage 行为不变（special 不命中）")
+	# 非法组合：同条件 kind + kinds → 不命中（不是接受 kind 或 kinds 之一）。
+	_check(not MATCHER.solve_rule([damage_card],
+		{"all": [{"kind": "damage", "kinds": ["damage"]}]}),
+		"K8 kind+kinds 同条件 → 非法，不命中")
+	_check(not MATCHER.solve_rule([damage_card],
+		{"all": [{"kind": "special", "kinds": ["damage"]}]}),
+		"K8 kind+kinds 非法组合不按 kind 兜底")
+
+	# 10 手 × 3 牌谱：未声明 kinds，结果必须与改动前一致（真值表锁定）。
+	var p_w01 = load(PATTERN_DIR + "/w01_flame_resonance.tres")
+	var p_w06 = load(PATTERN_DIR + "/w06_plain_grind.tres")
+	var p_t01 = load(PATTERN_DIR + "/t01_power_support.tres")
+	var rules := [p_w01.match_rule, p_w06.match_rule, p_t01.match_rule]
+	var hands := [
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("flame_special", "fire", "weapon", "fire", "flame_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "inferno_axe")],
+		[_card("ice_crystal", "ice", "weapon", "ice", "frost_dagger"),
+			_card("fire_slash", "fire", "weapon", "fire", "cinder_saber"),
+			_card("iron_slash", "none", "weapon", "none", "mace")],
+		[_card("iron_slash", "none", "weapon", "none", "iron_sword"),
+			_card("iron_slash", "none", "weapon", "none", "mace"),
+			_card("axe_slash", "none", "weapon", "none", "battle_axe")],
+		[_skill_card("guard", "shield"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("axe_slash", "none", "weapon", "none", "battle_axe")],
+		[_skill_card("fire_breath", "power"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "flame_staff")],
+		[_skill_card("rage", "power"),
+			_card("axe_slash", "none", "weapon", "none", "battle_axe"),
+			_card("iron_slash", "none", "weapon", "none", "iron_sword")],
+		[_skill_card("mend", "heal"),
+			_card("holy_slash", "light", "weapon", "light", "holy_sword"),
+			_card("fire_slash", "fire", "weapon", "fire", "cinder_saber")],
+		[_card("fire_slash", "fire", "weapon", "fire", "fire_sword"),
+			_card("ice_crystal", "ice", "weapon", "ice", "ice_staff"),
+			_card("fire_slash", "fire", "weapon", "fire", "ember_sword")],
+		[_card("miss", "none", "resource", "none"),
+			_card("gold", "none", "resource", "none"),
+			_card("fire_slash", "fire", "weapon", "fire", "fire_sword")],
+	]
+	var results: Array = []
+	for h in hands:
+		for r in rules:
+			results.append(MATCHER.solve_rule(h, r))
+	print("KINDTABLE|" + JSON.stringify(results))
+	var expect := [true, false, false, true, false, false, false, false, false, false,
+		true, false, false, false, false, false, false, true, false, false,
+		true, false, false, false, true, false, false, false, false, false]
+	var drift := 0
+	for i in results.size():
+		if bool(results[i]) != bool(expect[i]):
+			drift += 1
+	_check(drift == 0,
+		"A3 10 手 × 3 牌谱真值与改动前一致（漂移 %d）" % drift)
 
 
 # 技能卡：来源 id 一律 "skill:<资源名>"，source_kind=skill。

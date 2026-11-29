@@ -1608,6 +1608,38 @@ func _test_u02_u03_u05_effects() -> void:
 	_check(JSON.stringify(acc2["source_dmg"]) == src_before,
 		"U05 白盒：source_dmg 账不被改写")
 
+	# —— U05 覆盖 special 攻击技能：holy_verdict + MISS×2 → 只放大圣裁自身 ——
+	var SYM_HOLY_VERDICT := "res://resources/symbols/holy_verdict.tres"
+	_equip([FIRE_SWORD], ["res://resources/skills/holy_verdict.tres"])
+	var hv: Dictionary = _settle_cards([SYM_MISS, SYM_MISS, SYM_HOLY_VERDICT],
+		["none", "none", "light"], ["", "", "skill:holy_verdict"])
+	var hv_d := float((hv["source_dmg"] as Dictionary).get("skill:holy_verdict", 0.0))
+	var hv_dmg0 := float(hv["dmg"])
+	_duel.combat._apply_patterns(hv)
+	_check(String(hv.get("pattern_anomaly", "")) == "U05",
+		"U05 special 局面结算异常牌谱（实际 %s）" % String(hv.get("pattern_anomaly", "")))
+	_check(hv_d > 0.0 and absf((float(hv["dmg"]) - hv_dmg0) - hv_d * 0.5) < 0.01,
+		"U05 holy_verdict 伤害 +50%%（D=%.1f，+%.2f）" % [hv_d, float(hv["dmg"]) - hv_dmg0])
+	print("U05HOLY|D=%.2f|dmg+%.2f|anomaly=%s" % [
+		hv_d, float(hv["dmg"]) - hv_dmg0, String(hv.get("pattern_anomaly", ""))])
+
+	var acc3: Dictionary = _duel.combat._new_acc()
+	acc3["source_dmg"] = {"skill:holy_verdict": 20.0, "skill:magic_bolt": 30.0,
+		"fire_sword": 100.0}
+	acc3["dmg"] = 150.0
+	acc3["dmg_bucket_by_elem"] = {"light": 20.0, "ice": 30.0, "fire": 100.0}
+	var hv_card := {"sym": load(SYM_HOLY_VERDICT), "element": "light",
+		"source": "skill:holy_verdict", "source_kind": "skill",
+		"source_element": "light", "valid": true}
+	PATTERN_EFFECTS.apply(acc3, u05, {"ctrl": _duel,
+		"assignment": [miss_card, miss_card, hv_card]})
+	_check(is_equal_approx(float(acc3["dmg"]), 160.0),
+		"U05 白盒 holy_verdict：D=20 → dmg 150→160（%.1f）" % float(acc3["dmg"]))
+	_check(is_equal_approx(float((acc3["dmg_bucket_by_elem"] as Dictionary).get("light", 0.0)), 30.0)
+		and is_equal_approx(float((acc3["dmg_bucket_by_elem"] as Dictionary).get("ice", 0.0)), 30.0)
+		and is_equal_approx(float((acc3["dmg_bucket_by_elem"] as Dictionary).get("fire", 0.0)), 100.0),
+		"U05 白盒 holy_verdict：其它技能（ice 30）与武器（fire 100）桶不变")
+
 	# —— 反例：缺项不命中，且不产生 U 收益 ——
 	_equip([FIRE_SWORD], [])
 	var n1: Dictionary = _settle_cards([SYM_MISS, SYM_TRASH, SYM_ARCANE_BOLT],
