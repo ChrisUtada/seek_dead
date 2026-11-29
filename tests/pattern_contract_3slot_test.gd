@@ -363,9 +363,11 @@ func _test_w08_w09_rules() -> void:
 	_check(int(w08.priority) == 15 and String(w08.pattern_tier) == "build",
 		"W08 priority=15 / tier=build")
 	_check(String(w08.effect_id) == "frostfire_dual", "W08 复用 frostfire_dual")
-	_check((w08.unlock_paths as Array).has("res://resources/weapon_templates/fire_sword.tres")
-		and (w08.unlock_paths as Array).has("res://resources/weapon_templates/frost_dagger.tres"),
-		"W08 unlock_paths 含 fire_sword 与 frost_dagger")
+	_check((w08.unlock_paths as Array).is_empty()
+		and (w08.unlock_tags as Array) == ["element:fire", "element:ice"]
+		and int(w08.unlock_count) == 1,
+		"W08 解锁改为通用火冰 tags=%s count=1（paths=%s）" % [
+			str(w08.unlock_tags), str(w08.unlock_paths)])
 	_check(int(w09.priority) == 20 and String(w09.effect_id) == "bulwark_synergy",
 		"W09 priority=20 / effect=bulwark_synergy")
 	_check((w09.unlock_paths as Array) == ["res://resources/weapon_templates/mace.tres"],
@@ -391,6 +393,34 @@ func _test_w08_w09_rules() -> void:
 		"W09 缺 iron_wall → 不命中")
 	_check(not MATCHER.solve_rule([wall, wall, fire], w09.match_rule),
 		"W09 缺 iron_slash → 不命中")
+
+	# A2/A3：解锁四组正反例——走真实 PatternData.unlocked + DuelController._pattern_tag_of。
+	# unlock_count=1 的语义是「每个标签各需 ≥1 件」，不是「总共 1 件」。
+	var ctrl := DuelController.new()
+	var tag_of := Callable(ctrl, "_pattern_tag_of")
+	var CS := "res://resources/weapon_templates/cinder_saber.tres"
+	var FD := "res://resources/weapon_templates/frost_dagger.tres"
+	var IA := "res://resources/weapon_templates/inferno_axe.tres"
+	var BA := "res://resources/weapon_templates/battle_axe.tres"
+	var MACE_T := "res://resources/weapon_templates/mace.tres"
+	_check(not bool(w08.unlocked([CS, BA], tag_of)),
+		"W08 解锁组1 只带火武器（cinder_saber + battle_axe）→ 不解锁")
+	_check(not bool(w08.unlocked([FD, BA], tag_of)),
+		"W08 解锁组2 只带冰武器（frost_dagger + battle_axe）→ 不解锁")
+	_check(bool(w08.unlocked([CS, FD], tag_of)),
+		"W08 解锁组3 火 + 冰各一把（cinder_saber + frost_dagger）→ 解锁")
+	_check(not bool(w08.unlocked([MACE_T, CS], tag_of)),
+		"W08 解锁组4 无元素 + 火（mace + cinder_saber）→ 不解锁")
+	# 两把火武器合计 2 件，但冰标签 0 件 → 仍不解锁；若把 count 读成「总共 N 件」就会错判通过。
+	_check(not bool(w08.unlocked([CS, IA], tag_of)),
+		"W08 两把火武器（共 2 件）不解锁：count=1 是每标签各 1 件")
+	var w08_c2 = w08.duplicate()
+	w08_c2.unlock_count = 2
+	_check(not bool(w08_c2.unlocked([CS, FD], tag_of)),
+		"W08 count=2 反证：火冰各 1 件（共 2 件）→ 不解锁（count 按标签计）")
+	_check(not bool(w08_c2.unlocked([CS, IA, FD], tag_of)),
+		"W08 count=2 反证：火 2 件 + 冰 1 件 → 仍不解锁（冰 1 < 2）")
+	ctrl.free()
 
 	# SIG02 仍是缺 base_pattern_id 的死资源，未被 W08 冒充。
 	var sig02 = load(PATTERN_DIR + "/s02_frostfire_dual.tres")

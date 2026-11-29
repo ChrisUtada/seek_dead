@@ -974,6 +974,38 @@ func _test_w08_w09_effects() -> void:
 	_check(int((a8.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 1
 		and int((a8.get("pattern_status", {}) as Dictionary).get("frost", 0)) == 1,
 		"W08 燃烧/霜冻各 +1")
+	print("W08RECON|fire_sword|火冰 %.1f|移入穿透 %.1f|期望 %.1f|燃烧 %d|霜冻 %d" % [
+		fire_ice, float(a8["pierce"]) - pierce8_before, fire_ice * 0.2,
+		int((a8.get("pattern_status", {}) as Dictionary).get("burn", 0)),
+		int((a8.get("pattern_status", {}) as Dictionary).get("frost", 0))])
+
+	# C1/C2：换武器不改效果。W08 只读 dmg_bucket_by_elem 的 fire/ice 桶，不绑定具体武器；
+	# 主门禁构筑 cinder_saber + frost_dagger 与第二复核 inferno_axe + frost_dagger 必须
+	# 与 fire_sword 构筑给出同一套结算（20% 转穿透、燃烧 +1、霜冻 +1）。
+	for pair in [
+		["res://resources/weapon_templates/cinder_saber.tres", "cinder_saber"],
+		["res://resources/weapon_templates/inferno_axe.tres", "inferno_axe"],
+	]:
+		_equip([String(pair[0]), FROST_DAGGER])
+		var src_id := String(pair[1])
+		var ax: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_ICE_CRYSTAL, SYM_FIRE_SLASH],
+			["fire", "ice", "fire"], [src_id, "frost_dagger", src_id])
+		var fi := float((ax["dmg_bucket_by_elem"] as Dictionary).get("fire", 0.0)) \
+			+ float((ax["dmg_bucket_by_elem"] as Dictionary).get("ice", 0.0))
+		var pierce_x := float(ax["pierce"])
+		_duel.combat._apply_patterns(ax)
+		_check(String(ax.get("pattern_equipment", "")) == "W08",
+			"W08（%s 构筑）被判定生效（%s）" % [src_id, String(ax.get("pattern_equipment", ""))])
+		_check(absf((float(ax["pierce"]) - pierce_x) - fi * 0.2) < 0.01,
+			"W08（%s 构筑）火冰伤害 20%% 转穿透（移入 %.1f，期望 %.1f）" % [
+				src_id, float(ax["pierce"]) - pierce_x, fi * 0.2])
+		_check(int((ax.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 1
+			and int((ax.get("pattern_status", {}) as Dictionary).get("frost", 0)) == 1,
+			"W08（%s 构筑）燃烧/霜冻各 +1" % src_id)
+		print("W08RECON|%s|火冰 %.1f|移入穿透 %.1f|期望 %.1f|燃烧 %d|霜冻 %d" % [
+			src_id, fi, float(ax["pierce"]) - pierce_x, fi * 0.2,
+			int((ax.get("pattern_status", {}) as Dictionary).get("burn", 0)),
+			int((ax.get("pattern_status", {}) as Dictionary).get("frost", 0))])
 
 	# W09：铁斩＋铁壁＋任意武器；铁斩伤害 ×1.25（追加差值），护盾 +2。
 	_equip(["res://resources/weapon_templates/mace.tres", "res://resources/weapon_templates/iron_sword.tres"])
