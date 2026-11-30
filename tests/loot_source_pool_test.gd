@@ -25,6 +25,7 @@ func _ready() -> void:
 	_test_source_table()
 	_test_distribution()
 	_test_candidates_legality()
+	_test_archived_candidate_layer()
 	_test_same_tier_rolls()
 	_test_rng_isolation()
 	_test_shop_ladder()
@@ -172,6 +173,44 @@ func _kind_of(path: String) -> String:
 	if res is ItemData:
 		return String(res.category)
 	return ""
+
+
+# D1（2026-11-30）：归档过滤——上游过滤保留，候选层必须自己再拒一次。
+# 做法：直接用既有归档武器资源构造索引条目注入 _index，证明 candidates() 仍拒绝；
+# 再用同路径的「未归档」对照条目证明拦截来自 archived 字段，而不是来源/类别/幕次。
+func _test_archived_candidate_layer() -> void:
+	var pool := LootPool.new()
+	var base: Dictionary = pool.candidates("normal", 1, {"category": "weapon"})
+	if not bool(base["ok"]) or (base["items"] as Array).is_empty():
+		_check(false, "D1 无法取得正常武器候选基线")
+		return
+	var archived_path := ""
+	for p in ResourceScan.scan_paths("res://resources/weapon_templates"):
+		var res: Resource = load(p)
+		if res != null and res.get("archived") == true:
+			archived_path = String(p)
+			break
+	if archived_path == "":
+		_check(false, "D1 找不到既有归档武器资源")
+		return
+	_check(bool(pool.entry_of(archived_path).get("archived", false)),
+		"D1 索引对既有归档资源标记 archived（%s）" % archived_path.get_file())
+	var entry := {
+		"path": archived_path, "kind": "weapon", "rarity": "common",
+		"tags": ["normal"], "archived": true, "unique_group": "",
+		"family_tags": [], "act_min": 1, "act_max": 99, "relic": false,
+	}
+	pool._index.append(entry.duplicate(true))
+	var rejected: Dictionary = pool.candidates("normal", 1, {"category": "weapon"})
+	_check(not (rejected["items"] as Array).has(archived_path),
+		"D1 归档资源注入 _index 后仍被候选层拒绝（%s）" % archived_path.get_file())
+	# 对照：同一条目去掉 archived 标记后必须能进候选。
+	var control := entry.duplicate(true)
+	control["archived"] = false
+	pool._index.append(control)
+	var accepted: Dictionary = pool.candidates("normal", 1, {"category": "weapon"})
+	_check((accepted["items"] as Array).has(archived_path),
+		"D1 同路径未归档对照进入候选（证明是 archived 字段在拦截）")
 
 
 # ---------------------------------------------------------------------------

@@ -35,6 +35,7 @@ func _ready() -> void:
 	_test_c1_item_fields()
 	_test_c2_semantics()
 	_test_c3_settlement()
+	_test_d2_circuit_full_slots()
 	_finish()
 
 
@@ -290,6 +291,42 @@ func _test_c3_settlement() -> void:
 	var again2: Dictionary = rs.settle_loot_skip()
 	_check(not bool(again2.get("ok", true)) and String(again2.get("reason", "")) == "already_settled",
 		"C3 跳过同样只结算一次")
+
+
+# D2（2026-11-30）：回路满 2 槽的观察。只观察现状并报告，不修改替换系统。
+func _test_d2_circuit_full_slots() -> void:
+	_reset_equip([FIRE_SWORD, IRON_SWORD])
+	var c = _duel.circuit_system
+	var ids: Array = CircuitSystem.DEFINITIONS.keys()
+	c.inventory.clear()
+	c.equipped.clear()
+	var e1 := String(ids[0])
+	var e2 := String(ids[1])
+	var incoming := String(ids[2])
+	c.inventory.append(e1)
+	c.inventory.append(e2)
+	c.equipped.append(e1)
+	c.equipped.append(e2)
+	var def: RewardDefinition = null
+	for d in RewardRegistry.load_valid():
+		if String(d.id) == incoming:
+			def = d
+			break
+	if def == null:
+		_gap("D2 找不到回路候选定义（%s）" % incoming)
+		return
+	_check(c.equipped.size() == CircuitSystem.MAX_SLOTS, "D2 构造满 2 槽样本")
+	var o: Dictionary = RewardPresentation.definition_to_option(def, _duel)
+	_check(String(o.get("category", "")) == "rule_mod", "D2 满 2 槽时回路候选仍可出现")
+	if not bool(o.get("needs_replace", false)) and not o.has("replace_target"):
+		_gap("D2 回路满 2 槽未标记替换候选：候选结算为直接进仓库，装备替换在构筑界面另行完成"
+			+ "（缺陷观察，按要求未改替换系统）")
+	else:
+		_check(true, "D2 回路满 2 槽标记为替换候选")
+	var res = _duel._reward_system._draft_resolver.resolve(def)
+	_check(bool(res.ok) and c.inventory.has(incoming)
+		and c.equipped.size() == CircuitSystem.MAX_SLOTS and not c.equipped.has(incoming),
+		"D2 结算实际路径：直接进仓库、不改装备（装备数 %d）" % c.equipped.size())
 
 
 func _finish() -> void:
