@@ -463,6 +463,9 @@ func _ready() -> void:
 	_pattern_system = _load_pattern_system()
 	# G4-2：本局回路系统（装备牌谱之外的第二层，最多2槽，按事件触发）
 	circuit_system = CircuitSystem.new(self)
+	# I7 GAP2（2026-11-30）：回路仓库/装备随 lobby_data.json 持久化；读档只修正非法状态，不写生产数值。
+	circuit_system.load_from_lobby()
+	circuit_system.persist_enabled = true
 	# G7-4：统一机器摘要（纯查询，需在子系统注入后创建）
 	machine_summary = MachineSummary.new(self)
 	# G7-5：新手引导与辅助选项

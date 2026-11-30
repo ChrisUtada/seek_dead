@@ -298,6 +298,9 @@ func apply_charms() -> void:
 # M-04：线性 RoomData 流程是唯一正式入口，按 3 幕 × 8 房建立本局房间序列。
 func full_reset() -> void:
 	_ctrl._reset_run_state()   # 包含遥测/P1 统计清零；避免只重置局内状态而漏掉每局计数器
+	# I7 GAP2：回路仓库/装备跨局持久化——reset_run 清运行态后，从大厅存档恢复已拥有/已装备。
+	if _ctrl.circuit_system != null:
+		_ctrl.circuit_system.restore_for_run()
 	# G2-1：开局携带武器自动加入本局仓库（三态：当前已装备 ⊆ 本局已拥有）。
 	# 必须在 _reset_run_state（清空仓库）之后填充，否则会被清掉。
 	for wpath in _ctrl.selected_loadout:

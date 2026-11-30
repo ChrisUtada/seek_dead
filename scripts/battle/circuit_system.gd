@@ -52,9 +52,15 @@ const DEFINITIONS: Dictionary = {
 	},
 }
 
+const SAVE_KEY_INVENTORY := "circuit_inventory"   # lobby_data.json：全部拥有
+const SAVE_KEY_EQUIPPED := "circuit_equipped"      # lobby_data.json：当前装备（≤2）
+
 var _ctrl: DuelController
 var inventory: Array[String] = []        # 本局拥有的回路 id（仓库）
 var equipped: Array[String] = []         # 当前装备（最多 MAX_SLOTS）
+# 存档持久化开关：由 DuelController 读档后打开；打开后 acquire/equip/unequip 自动写回 lobby_data。
+# 关闭时（默认）只改运行态，供纯逻辑测试与候选表导出使用。
+var persist_enabled := false
 var log: Array[Dictionary] = []           # 来源日志：每次触发记录 {id, event, spin, turn, room, acked}
 var _count_spin: Dictionary = {}          # id → 本SPIN触发次数
 var _count_turn: Dictionary = {}          # id → 本回合触发次数
@@ -74,6 +80,7 @@ func acquire(id: String) -> bool:
 	if not DEFINITIONS.has(id) or inventory.has(id):
 		return false
 	inventory.append(id)
+	_persist()
 	return true
 
 
@@ -86,10 +93,12 @@ func equip(id: String, replace_id: String = "") -> Dictionary:
 		return _fail("already_equipped")
 	if equipped.size() < MAX_SLOTS:
 		equipped.append(id)
+		_persist()
 		return _ok()
 	if replace_id.is_empty() or not equipped.has(replace_id):
 		return _fail("need_replace")
 	equipped[equipped.find(replace_id)] = id
+	_persist()
 	return _ok()
 
 
@@ -97,6 +106,7 @@ func unequip(id: String) -> bool:
 	if not equipped.has(id):
 		return false
 	equipped.erase(id)
+	_persist()
 	return true
 
 
@@ -175,6 +185,103 @@ func reset_run() -> void:
 	equipped.clear()
 	log.clear()
 	reset_room()
+
+
+# ---------------------------------------------------------------------------
+# 存档持久化（I7 GAP2，2026-11-30）
+# ---------------------------------------------------------------------------
+# lobby_data.json 只追加两个字段，不覆盖其它大厅数据；旧档缺字段按空处理。
+# 读档校验：id 合法、去重、equipped ⊆ inventory、equipped ≤ MAX_SLOTS；
+# 损坏项被丢弃并记录（Debug.warn），修正后的状态写回磁盘。
+
+func to_save() -> Dictionary:
+	return {
+		"inventory": _valid_ids(inventory),
+		"equipped": _valid_ids(equipped),
+	}
+
+
+# 新一局开始：清运行态（触发计数/日志），再从大厅存档恢复仓库与装备。
+# 与 reset_run 的区别：后者是纯清零（供测试/导出），本方法保留跨局持久化的回路。
+func restore_for_run() -> Dictionary:
+	log.clear()
+	reset_room()
+	return load_from_lobby()
+
+
+func save_to_lobby(flush: bool = true) -> Dictionary:
+	var lb: Dictionary = SaveSystem.load_lobby_data()
+	var snap := to_save()
+	lb[SAVE_KEY_INVENTORY] = snap["inventory"]
+	lb[SAVE_KEY_EQUIPPED] = snap["equipped"]
+	SaveSystem.save_lobby_data(lb)
+	if flush:
+		SaveSystem.flush_lobby_data()
+	return snap
+
+
+func load_from_lobby() -> Dictionary:
+	return load_from_save(SaveSystem.load_lobby_data())
+
+
+# 从任意存档字典恢复（dictionary 可为空/缺字段/损坏）；返回 {ok, repaired, repairs}。
+func load_from_save(data: Dictionary) -> Dictionary:
+	var repairs: Array[String] = []
+	var had_inv: bool = data.has(SAVE_KEY_INVENTORY)
+	var had_eq: bool = data.has(SAVE_KEY_EQUIPPED)
+	var inv: Array[String] = _sanitize_ids(data.get(SAVE_KEY_INVENTORY, []), "inventory", repairs)
+	var eq_raw: Array[String] = _sanitize_ids(data.get(SAVE_KEY_EQUIPPED, []), "equipped", repairs)
+	var eq: Array[String] = []
+	for id in eq_raw:
+		if not inv.has(id):
+			repairs.append("equipped_not_in_inventory:" + id)
+			continue
+		eq.append(id)
+	if eq.size() > MAX_SLOTS:
+		repairs.append("equipped_over_cap:%d" % eq.size())
+		while eq.size() > MAX_SLOTS:
+			eq.remove_at(eq.size() - 1)
+	inventory.clear()
+	inventory.assign(inv)
+	equipped.clear()
+	equipped.assign(eq)
+	if not repairs.is_empty():
+		Debug.warn("CircuitSystem: 回路存档已修正 - " + "; ".join(repairs))
+		# 有原始字段才写回；旧档完全缺字段时保持“空”且不新增键。
+		if had_inv or had_eq:
+			save_to_lobby(true)
+	return {"ok": true, "repaired": not repairs.is_empty(), "repairs": repairs}
+
+
+func _persist() -> void:
+	if persist_enabled:
+		save_to_lobby(true)
+
+
+func _valid_ids(src: Array) -> Array:
+	var out: Array = []
+	for v in src:
+		var id := String(v)
+		if DEFINITIONS.has(id) and not out.has(id):
+			out.append(id)
+	return out
+
+
+func _sanitize_ids(raw, field: String, repairs: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	if not (raw is Array):
+		repairs.append("%s_not_array" % field)
+		return out
+	for v in raw:
+		var id := String(v)
+		if not DEFINITIONS.has(id):
+			repairs.append("%s_unknown:%s" % [field, id])
+			continue
+		if out.has(id):
+			repairs.append("%s_duplicate:%s" % [field, id])
+			continue
+		out.append(id)
+	return out
 
 
 # ---------------------------------------------------------------------------
