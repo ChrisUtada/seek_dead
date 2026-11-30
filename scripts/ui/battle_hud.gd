@@ -2272,6 +2272,108 @@ func _refresh_meta() -> void:
 	enemy_intent_label.add_theme_font_size_override("font_size", TypeScale.BODY)
 	enemy_stage_intent.visible = is_boss and stage_intent_txt != ""
 	enemy_stage_intent_label.text = stage_intent_txt
+	_refresh_legal_intents()
+
+
+# T3-K K4（2026-11-30）：当前意图下方「本幕可能行动」标签——数据唯一来源
+# StatusSystem.legal_intent_profile（经 controller.intent_share_rows 归一化为百分比）。
+# 只读展示：不改抽取、不改数值；弱化配色 + 无图标，避免伪装成“本回合已确定”。
+func _refresh_legal_intents() -> void:
+	_ensure_legal_intent_ui()
+	# 只有敌人战斗房才展示“本幕可能行动”；宝箱/事件/营地不冒充敌人池。
+	var room: RoomData = controller.current_room
+	var combat_room: bool = room != null \
+		and (String(room.kind) == "normal" or String(room.kind) == "elite" or String(room.kind) == "boss")
+	var rows: Array = controller.intent_share_rows(room) if combat_room else []
+	var sig := ""
+	for r in rows:
+		sig += "%s:%d|" % [String(r.get("id", "")), int(r.get("pct", 0))]
+	var multi: bool = rows.size() > 1   # B4：只有一种合法行动时不堆叠标签
+	_legal_intent_head.visible = multi
+	_legal_intent_flow.visible = multi and _legal_intent_expanded
+	_legal_intent_rows_cache = rows.duplicate(true)
+	if not multi:
+		_legal_intent_sig = ""
+		return
+	if sig != _legal_intent_sig:
+		_legal_intent_sig = sig
+		for c in _legal_intent_flow.get_children():
+			_legal_intent_flow.remove_child(c)
+			c.queue_free()
+		for i in range(rows.size()):
+			var r: Dictionary = rows[i]
+			if i > 0:
+				var sep = _label("", TypeScale.TINY)
+				sep.text = " / "
+				sep.add_theme_color_override("font_color", Palette.MUTED_DIM)
+				_legal_intent_flow.add_child(sep)
+			var lbl = _label("", TypeScale.TINY)
+			lbl.text = "%s %d%%" % [String(r.get("name", "")), int(r.get("pct", 0))]
+			lbl.tooltip_text = "%s（本幕可能，不承诺下一次）\n%s" % [
+				String(r.get("name", "")), String(r.get("desc", ""))]
+			lbl.add_theme_color_override("font_color", Palette.MUTED)
+			_legal_intent_flow.add_child(lbl)
+	_legal_intent_head.text = "可行动 ▾" if _legal_intent_expanded else "可行动 ▸"
+
+
+# 懒构建：敌情按钮（再次查看导览）+ 可收起的可能行动标签区，挂在敌人面板当前意图下方。
+func _ensure_legal_intent_ui() -> void:
+	if _legal_intent_head != null:
+		return
+	if enemy_intent_label == null:
+		return
+	var vbox = enemy_intent_label.get_parent().get_parent()   # EnemyPanel/VBox
+	_enemy_info_btn = Button.new()
+	_enemy_info_btn.text = "敌情"
+	_enemy_info_btn.flat = true
+	_enemy_info_btn.tooltip_text = "敌人详情：名称/元素/HP/攻击/行为族/本幕可能意图"
+	_enemy_info_btn.add_theme_font_size_override("font_size", TypeScale.TINY)
+	_enemy_info_btn.pressed.connect(func() -> void:
+		if controller.has_method("open_enemy_tour"):
+			controller.open_enemy_tour())
+	vbox.add_child(_enemy_info_btn)
+	_legal_intent_head = Button.new()
+	_legal_intent_head.flat = true
+	_legal_intent_head.text = "可行动 ▾"
+	_legal_intent_head.add_theme_font_size_override("font_size", TypeScale.TINY)
+	_legal_intent_head.add_theme_color_override("font_color", Palette.MUTED)
+	_legal_intent_head.tooltip_text = "本幕可能出现的行为与比例（只读信息，不承诺下一回合）"
+	_legal_intent_head.pressed.connect(func() -> void:
+		_legal_intent_expanded = not _legal_intent_expanded
+		_legal_intent_head.text = "可行动 ▾" if _legal_intent_expanded else "可行动 ▸"
+		_legal_intent_flow.visible = _legal_intent_expanded and _legal_intent_rows_cache.size() > 1)
+	vbox.add_child(_legal_intent_head)
+	_legal_intent_flow = HFlowContainer.new()
+	_legal_intent_flow.add_theme_constant_override("h_separation", 0)
+	_legal_intent_flow.add_theme_constant_override("v_separation", 0)
+	vbox.add_child(_legal_intent_flow)
+
+
+# --- 测试/取证只读接口（不改变 UI 状态）---
+func legal_intent_rows_ui() -> Array:
+	return _legal_intent_rows_cache.duplicate(true)
+
+
+func legal_intent_ui_text() -> String:
+	var parts: Array = []
+	for r in _legal_intent_rows_cache:
+		parts.append("%s %d%%" % [String(r.get("name", "")), int(r.get("pct", 0))])
+	return " / ".join(parts)
+
+
+func set_legal_intent_expanded(v: bool) -> void:
+	_legal_intent_expanded = v
+	if _legal_intent_head != null:
+		_legal_intent_head.text = "可行动 ▾" if v else "可行动 ▸"
+		_legal_intent_flow.visible = v and _legal_intent_rows_cache.size() > 1
+
+
+func is_legal_intent_expanded() -> bool:
+	return _legal_intent_expanded
+
+
+func is_legal_intent_visible() -> bool:
+	return _legal_intent_head != null and _legal_intent_head.visible
 
 
 func _intent_display_name(t: String) -> String:
@@ -2292,6 +2394,13 @@ var _replace_vbox: VBoxContainer = null
 var _replace_scroll: ScrollContainer = null   # 2026-11-08：内容超过屏幕时可滚动，避免底部按钮被裁掉
 var _replace_cb: Callable = Callable()
 var _replace_cancel_cb: Callable = Callable()   # M2：棋盘武器格取消时回到棋盘（默认空 = 旧行为）
+# T3-K K4/K5（2026-11-30）：可能行动标签区 + 首遇导览卡（纯信息展示）
+var _legal_intent_head: Button = null
+var _legal_intent_flow: HFlowContainer = null
+var _legal_intent_rows_cache: Array = []
+var _legal_intent_sig := ""
+var _legal_intent_expanded := true
+var _enemy_info_btn: Button = null
 var _camp_dialog: PanelContainer = null
 var _camp_vbox: VBoxContainer = null
 var _camp_buy_cb: Callable = Callable()
