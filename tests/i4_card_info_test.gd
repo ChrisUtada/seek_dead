@@ -36,6 +36,7 @@ func _ready() -> void:
 	_test_c2_semantics()
 	_test_c3_settlement()
 	_test_d2_circuit_full_slots()
+	_test_b9_reroll_cap()
 	_finish()
 
 
@@ -293,9 +294,10 @@ func _test_c3_settlement() -> void:
 		"C3 跳过同样只结算一次")
 
 
-# D2（2026-11-30）：回路满 2 槽的观察。只观察现状并报告，不修改替换系统。
+# D2（2026-11-30）：回路满 2 槽的替换流——候选标注、真实替换、取消、幂等、未满槽直接获得。
 func _test_d2_circuit_full_slots() -> void:
 	_reset_equip([FIRE_SWORD, IRON_SWORD])
+	var rs = _duel._reward_system
 	var c = _duel.circuit_system
 	var ids: Array = CircuitSystem.DEFINITIONS.keys()
 	c.inventory.clear()
@@ -307,26 +309,163 @@ func _test_d2_circuit_full_slots() -> void:
 	c.inventory.append(e2)
 	c.equipped.append(e1)
 	c.equipped.append(e2)
-	var def: RewardDefinition = null
-	for d in RewardRegistry.load_valid():
-		if String(d.id) == incoming:
-			def = d
-			break
+	var def := _circuit_def(incoming)
 	if def == null:
 		_gap("D2 找不到回路候选定义（%s）" % incoming)
 		return
 	_check(c.equipped.size() == CircuitSystem.MAX_SLOTS, "D2 构造满 2 槽样本")
+
+	# D1 契约：满槽候选必须带 needs_replace + 两个真实替换对象（id + name）。
 	var o: Dictionary = RewardPresentation.definition_to_option(def, _duel)
-	_check(String(o.get("category", "")) == "rule_mod", "D2 满 2 槽时回路候选仍可出现")
-	if not bool(o.get("needs_replace", false)) and not o.has("replace_target"):
-		_gap("D2 回路满 2 槽未标记替换候选：候选结算为直接进仓库，装备替换在构筑界面另行完成"
-			+ "（缺陷观察，按要求未改替换系统）")
-	else:
-		_check(true, "D2 回路满 2 槽标记为替换候选")
-	var res = _duel._reward_system._draft_resolver.resolve(def)
-	_check(bool(res.ok) and c.inventory.has(incoming)
-		and c.equipped.size() == CircuitSystem.MAX_SLOTS and not c.equipped.has(incoming),
-		"D2 结算实际路径：直接进仓库、不改装备（装备数 %d）" % c.equipped.size())
+	_check(String(o.get("category", "")) == "rule_mod" and bool(o.get("needs_replace", false)),
+		"D2 满 2 槽回路候选标记 needs_replace")
+	var targets: Array = o.get("replace_target", [])
+	var targets_ok: bool = targets.size() == 2
+	if targets_ok:
+		for i in range(2):
+			var t: Dictionary = targets[i]
+			var tid := String(t.get("id", ""))
+			var defd: Dictionary = CircuitSystem.DEFINITIONS.get(tid, {})
+			if tid != String(c.equipped[i]) or String(t.get("name", "")) != String(defd.get("name", "")):
+				targets_ok = false
+	_check(targets_ok, "D2 replace_target 为两个真实已装备回路（%s）" % str(targets))
+	var names_ok := String(o.get("replace_text", "")).begins_with("将替换：") \
+		and String(o.get("replace_text", "")).contains(String(CircuitSystem.DEFINITIONS[e1]["name"])) \
+		and String(o.get("replace_text", "")).contains(String(CircuitSystem.DEFINITIONS[e2]["name"]))
+	_check(names_ok and String(o.get("result", "")).contains("将替换："),
+		"D2 卡面文案写出「将替换：X 或 Y」")
+
+	# 满槽缺 replace_id / 非法目标：拒绝且不消耗结算机会、不改状态。
+	_stage_circuit_draft(def, o)
+	var inv0: Array = c.inventory.duplicate()
+	var eq0: Array = c.equipped.duplicate()
+	var rej: Dictionary = rs.settle_loot_circuit_replace(0, "")
+	_check(not bool(rej.get("ok", true)) and String(rej.get("reason", "")) == "replace_required"
+		and not rs._loot_settled and c.inventory == inv0 and c.equipped == eq0,
+		"D2 满槽未选替换对象被拒且不消耗结算机会（%s）" % String(rej.get("reason", "")))
+	var rej2: Dictionary = rs.settle_loot_circuit_replace(0, "circuit_not_equipped")
+	_check(not bool(rej2.get("ok", true)) and String(rej2.get("reason", "")) == "invalid_replace_target"
+		and not rs._loot_settled and c.inventory == inv0 and c.equipped == eq0,
+		"D2 非法替换目标被拒且不消耗结算机会（%s）" % String(rej2.get("reason", "")))
+
+	# D3 取消：弹层关闭，不结算、不推进房间、不改仓库/装备。
+	var room0 := int(_duel.room_index)
+	var settle_called := [false]
+	_duel.hud.request_circuit_replace("战利品：替换回路", "新回路：%s" % def.name,
+		targets, func(_old_id: String) -> void: settle_called[0] = true)
+	_duel.hud._on_replace_cancelled()
+	_check(not settle_called[0] and not rs._loot_settled and int(_duel.room_index) == room0
+		and c.inventory == inv0 and c.equipped == eq0 and not _duel.hud._replace_dialog.visible,
+		"D3 取消替换不结算、不推进房间、仓库/装备不变")
+
+	# D2 真实替换：先 acquire 再 equip；被换下的回路由仓库保留。
+	var res: Dictionary = rs.settle_loot_circuit_replace(0, e1)
+	var eq_expect: Array = [incoming, e2]
+	_check(bool(res.get("ok", false)) and c.equipped == eq_expect,
+		"D2 替换后装备为 [%s, %s]（实际 %s）" % [incoming, e2, str(c.equipped)])
+	_check(c.inventory.has(incoming) and c.inventory.has(e1)
+		and c.equipped.size() <= CircuitSystem.MAX_SLOTS,
+		"D2 新回路进仓库、被换下的 %s 仍在仓库、装备数 ≤2（仓库 %s）" % [e1, str(c.inventory)])
+	# D4 幂等：同一 Draft 重复提交只结算一次。
+	var again: Dictionary = rs.settle_loot_circuit_replace(0, e2)
+	_check(not bool(again.get("ok", true)) and String(again.get("reason", "")) == "already_settled"
+		and c.equipped == eq_expect, "D4 同一 Draft 重复提交只结算一次")
+
+	# D5 未满槽：候选不带 needs_replace，选择即直接获得（进仓库，不自动装备）。
+	c.inventory.clear()
+	c.equipped.clear()
+	var o2: Dictionary = RewardPresentation.definition_to_option(def, _duel)
+	_check(not bool(o2.get("needs_replace", false)) and not o2.has("replace_target"),
+		"D5 未满槽回路候选不带 needs_replace")
+	var res2 = rs._draft_resolver.resolve(def)
+	_check(bool(res2.ok) and c.inventory.has(incoming) and c.equipped.is_empty(),
+		"D5 未满槽选择直接获得进仓库（不自动装备）")
+
+
+func _circuit_def(circuit_id: String) -> RewardDefinition:
+	for d in RewardRegistry.load_valid():
+		if String(d.id) == circuit_id:
+			return d
+	return null
+
+
+func _stage_circuit_draft(def: RewardDefinition, opt: Dictionary) -> void:
+	var rs = _duel._reward_system
+	rs._draft_active = true
+	rs._draft_result = DraftResult.new([def], "i4_circuit_probe")
+	rs._loot_view = {"options": [opt], "draft_id": "i4_circuit_probe", "growth_only": true}
+	rs._loot_settled = false
+
+
+# B9（2026-11-30）：每 Draft 最多 3 次重抽；失败不计次；重开同 Draft 不回退；新 Draft 重置。
+func _test_b9_reroll_cap() -> void:
+	_reset_equip([FIRE_SWORD, IRON_SWORD])
+	var rs = _duel._reward_system
+	var screen = _duel.hud.reward_screen
+	_duel.gold = 1000
+	var v: Dictionary = rs.build_loot_offer("normal", 1, {"growth_only": true}, "common")
+	_check(int(v.get("rerolls_left", -1)) == 3
+		and String(v.get("reroll_disabled_reason", "x")) == "",
+		"B9 新 Draft 剩余 3 次重抽且未禁用")
+	var gold0 := int(_duel.gold)
+	for i in range(3):
+		var r: Dictionary = rs.reroll_loot_offer()
+		_check(bool(r.get("ok", false)) and int(r.get("reroll_paid", -1)) == 5 + 5 * i
+			and int(r.get("rerolls_left", -1)) == 2 - i,
+			"B9 第 %d 次重抽成功并真实扣费 %d 金（剩余 %d）" % [i + 1, 5 + 5 * i, 2 - i])
+	_check(int(_duel.gold) == gold0 - 30, "B9 三次成功重抽共扣 30 金")
+	var v3: Dictionary = rs.loot_offer_view()
+	_check(int(v3.get("rerolls_left", -1)) == 0
+		and String(v3.get("reroll_disabled_reason", "")) == "reroll_limit",
+		"B9 第 3 次后 view 标记 rerolls_left=0 / reroll_limit")
+	screen.show_loot_offer(v3)
+	_check(screen._reroll_btn.disabled and screen._reroll_btn.text == "重抽次数已用完",
+		"B9 按钮禁用并显示「重抽次数已用完」（%s）" % screen._reroll_btn.text)
+	screen.hide_screen()
+	var ids3 := _opt_ids(v3)
+	var r4: Dictionary = rs.reroll_loot_offer()
+	_check(not bool(r4.get("ok", true)) and String(r4.get("reason", "")) == "reroll_limit"
+		and int(r4.get("rerolls_left", -1)) == 0 and int(_duel.gold) == gold0 - 30
+		and _opt_ids(rs.loot_offer_view()) == ids3,
+		"B9 第 4 次重抽被拒、不扣费、候选不变")
+
+	# F2 金币不足：不计次、不扣费、候选不变。
+	_duel.gold = 3
+	var v4: Dictionary = rs.build_loot_offer("normal", 1, {"growth_only": true}, "common")
+	var ids4 := _opt_ids(v4)
+	var r5: Dictionary = rs.reroll_loot_offer()
+	_check(not bool(r5.get("ok", true)) and String(r5.get("reason", "")) == "insufficient_gold"
+		and rs._draft_composer.paid_rerolls_used == 0 and int(_duel.gold) == 3
+		and _opt_ids(rs.loot_offer_view()) == ids4,
+		"B9 金币不足不计次、不扣费、候选不变")
+	# F3 补足金币后可继续；只对成功重抽计数。
+	_duel.gold = 100
+	var r6: Dictionary = rs.reroll_loot_offer()
+	_check(bool(r6.get("ok", false)) and rs._draft_composer.paid_rerolls_used == 1
+		and int(_duel.gold) == 95, "B9 补足金币后可继续且只计成功次数")
+	# F4 重开同一 Draft（不重建）：计数/费用不回退，下一次费用为 10。
+	var reopened: Dictionary = rs.loot_offer_view()
+	screen.show_loot_offer(reopened)
+	screen.hide_screen()
+	_check(rs._draft_composer.paid_rerolls_used == 1
+		and int(reopened.get("reroll_cost", -1)) == 10 and int(reopened.get("rerolls_left", -1)) == 2,
+		"B9 重开同一 Draft 计数/费用不回退（费用 %d）" % int(reopened.get("reroll_cost", -1)))
+	var r7: Dictionary = rs.reroll_loot_offer()
+	_check(bool(r7.get("ok", false)) and int(r7.get("reroll_paid", -1)) == 10
+		and rs._draft_composer.paid_rerolls_used == 2,
+		"B9 重开后继续重抽按第 2 次计费 10 金")
+	# F5 房间切换/新 Draft：计数与费用重置。
+	var v5: Dictionary = rs.build_loot_offer("normal", 1, {"growth_only": true}, "common")
+	_check(rs._draft_composer.paid_rerolls_used == 0 and int(v5.get("reroll_cost", -1)) == 5
+		and int(v5.get("rerolls_left", -1)) == 3,
+		"B9 新 Draft 重置计数与费用（费用 5，剩余 3）")
+
+
+func _opt_ids(view: Dictionary) -> Array:
+	var out: Array = []
+	for o in view.get("options", []):
+		out.append(String((o as Dictionary).get("id", "")))
+	return out
 
 
 func _finish() -> void:
