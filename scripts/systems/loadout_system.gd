@@ -106,6 +106,19 @@ func can_grow_slot(cat: String) -> bool:
 	return ceiling == _ctrl.UNCAPPED or cat_max(cat) < ceiling
 
 
+# I7 GAP1（2026-11-30）：技能满槽替换的真实候选——当前已装备技能的 id / 名称 / 资源路径。
+# 与推演/结算同源：直接读本局 selected_skills，不做展示侧平行表。
+func skill_replace_targets() -> Array:
+	var out: Array = []
+	for p in _ctrl.selected_skills:
+		var path := String(p)
+		var sd: SkillData = load(path) if path != "" else null
+		var id: String = String(sd.buff_id) if sd != null and sd.buff_id != "" else path.get_file().get_basename()
+		var nm: String = String(sd.buff_name) if sd != null and sd.buff_name != "" else id
+		out.append({"id": id, "name": nm, "path": path})
+	return out
+
+
 # 天花板的显示文本（无天花板显示 ∞），供日志与 UI 复用
 func cap_text(cat: String) -> String:
 	var ceiling = cat_cap(cat)

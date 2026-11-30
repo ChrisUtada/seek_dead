@@ -1396,7 +1396,9 @@ func _apply_conversion(opt: Dictionary) -> Dictionary:
 
 
 # 正常授予（重复 / 满槽已在 payload 层转成 gold / mastery，正常不会走到失败分支）。
-func _grant_loot_item(path: String, category: String) -> Dictionary:
+# I7 GAP1：技能类支持满槽替换——缺 replace_id 返回 needs_replace + 真实目标（不消耗），
+# 非法目标拒绝；未满槽直接获得（必要时按既有「买即开槽」逻辑扩 1 格）。
+func _grant_loot_item(path: String, category: String, replace_id: String = "") -> Dictionary:
 	var loot_source := _loot_offer.source if _loot_offer != null else ""
 	match category:
 		"weapon":
@@ -1442,6 +1444,36 @@ func _grant_loot_item(path: String, category: String) -> Dictionary:
 			_ctrl._refresh_consumable_panel()
 			_ctrl.hud._log("战利品：获得消耗品 %s（入腰带）" % item.item_name)
 			_ctrl.hud._popup("🎁 获得 %s" % item.item_name, Palette.POP_GOLD, _ctrl.hud._player_sprite_anchor())
+		"skill":
+			if _ctrl.selected_skills.has(path):
+				return {"ok": false, "reason": "duplicate_skill"}
+			var ls = _ctrl._loadout_system
+			var full: bool = _ctrl.selected_skills.size() >= ls.cat_max("skill") and not ls.can_grow_slot("skill")
+			if full:
+				if replace_id.is_empty():
+					return {"ok": false, "reason": "needs_replace",
+						"replace_target": ls.skill_replace_targets()}
+				if replace_id == path or not _ctrl.selected_skills.has(replace_id):
+					return {"ok": false, "reason": "invalid_replace_target"}
+				var backup: Array = _ctrl.selected_skills.duplicate()
+				_ctrl.selected_skills[_ctrl.selected_skills.find(replace_id)] = path
+				if _ctrl.selected_skills.size() > ls.cat_max("skill") \
+						or _ctrl.selected_skills.size() > ls.cat_cap("skill"):
+					_ctrl.selected_skills.assign(backup)
+					return {"ok": false, "reason": "slot_overflow"}
+			else:
+				if _ctrl.selected_skills.size() >= ls.cat_max("skill"):
+					ls.grow_slot("skill")
+				_ctrl.selected_skills.append(path)
+			if not _ctrl.meta["owned_skills"].has(path):
+				_ctrl.meta["owned_skills"].append(path)
+			if not _ctrl.meta["owned_skills"].has(replace_id) and replace_id != "":
+				_ctrl.meta["owned_skills"].append(replace_id)
+			_ctrl._build_pool(_ctrl.selected_loadout)
+			var sd: SkillData = load(path)
+			var sn := String(sd.buff_name) if sd != null else path.get_file().get_basename()
+			_ctrl.hud._log("战利品：获得技能 %s（已装入技能槽）" % sn)
+			_ctrl.hud._popup("✨ 获得 %s" % sn, Palette.ACCENT_GOLD, _ctrl.hud._player_sprite_anchor())
 		_:
 			return {"ok": false, "reason": "bad_category"}
 	_ctrl.invalidate_state()

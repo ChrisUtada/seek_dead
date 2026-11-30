@@ -335,6 +335,10 @@ func shop_card(offer: Dictionary) -> Button:
 	var weapon_replace: bool = (offer["kind"] == "weapon" and cur >= cap and not can_grow_slot)
 	if weapon_replace:
 		slot_full = false
+	# I7 GAP1（2026-11-30）：技能槽满时可点——弹替换层（先选卸下哪个技能），卡面写真实目标。
+	var skill_replace: bool = (offer["kind"] == "skill" and cur >= cap and not can_grow_slot)
+	if skill_replace:
+		slot_full = false
 	# F-16（2026-11-22 修正）：唯一类只看「本局持有」——当前装备 + 本局仓库；
 	# 局外解锁（meta.owned_*）≠ 本局持有，不在此判据内。判据统一走 loadout_system.is_held_this_run，
 	# 与购买函数同源，避免卡面/购买不一致。消耗品不走此判断。
@@ -349,6 +353,12 @@ func shop_card(offer: Dictionary) -> Button:
 		status = "金币不足"
 	elif weapon_replace:
 		status = "替换 %d 金" % price   # 槽满 2：点击弹替换选择（旧武器回收藏库）
+	elif skill_replace:
+		status = "替换 %d 金" % price   # 槽满 3：点击弹替换选择（旧技能回收藏池）
+		if String(offer.get("replace_text", "")) != "":
+			card.configure("%s%s · %s" % [source_tag(offer["kind"]), kind_name, offer["name"]],
+				String(offer["replace_text"]), TypeScale.TITLE, 0.0, 2)
+			(card.get_node("Center/VBox/TitleLabel") as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	elif slot_full:
 		var cap_txt = _ctrl.state.CONSUMABLE_CAP if is_active else _ctrl._loadout_system.cap_text(offer["kind"])
 		status = "槽位已满 %d/%s" % [cur, cap_txt]

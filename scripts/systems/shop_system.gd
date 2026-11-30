@@ -54,26 +54,30 @@ func reset_run() -> void:
 
 # 2026-08-07 替换购买：武器槽上限 2 后的换装——旧武器回 owned 图鉴（本局卸下），新武器进槽
 # source: "shop"（默认）/ "camp"（营地补给复用同一购买路径，仅用于自动记录的来源区分）。
-func on_shop_buy_replace_pressed(offer: Dictionary, old_path: String, source: String = "shop") -> void:
+# I7 GAP1（2026-11-30）：技能槽满时同走替换——先记录选择、替换 selected_skills、校验数量，
+# 失败回滚金币与技能列表；成功才扣款/入收藏/重建符号池。返回 {ok, reason, ...} 供契约测试。
+func on_shop_buy_replace_pressed(offer: Dictionary, old_path: String, source: String = "shop") -> Dictionary:
+	if String(offer.get("kind", "")) == "skill":
+		return _buy_skill_replace(offer, old_path, source)
 	if offer["sold"]:
-		return
+		return {"ok": false, "reason": "sold"}
 	var arr = _ctrl._loadout_system.sel_arr("weapon")
 	if arr.has(offer["path"]):
 		_ctrl.hud._log("已拥有 %s，无法重复购买" % offer["name"])
-		return
+		return {"ok": false, "reason": "duplicate_weapon"}
 	if not arr.has(old_path):
-		return
+		return {"ok": false, "reason": "invalid_replace_target"}
 	var buy_price: int = offer.get("price", shop_price("weapon", -1, offer["path"]))   # 2026-08-10 fix：读货架锁定报价
 	if _ctrl.gold < buy_price:
 		_ctrl.hud._log("金币不足（需 %d）" % buy_price)
-		return
+		return {"ok": false, "reason": "insufficient_gold"}
 	_ctrl.gold -= buy_price
 	var old_name = _ctrl._shop_name(old_path, "weapon")
 	# 唯一替换入口：原位替换，槽位通用成长不变（不能 erase+append，否则旧武器被挪到末尾）。
 	var slot: int = _ctrl.selected_loadout.find(old_path)
 	if slot < 0 or not _ctrl.replace_weapon_at_slot(slot, String(offer["path"])):
 		_ctrl.hud._log("替换失败：目标槽位无效")
-		return
+		return {"ok": false, "reason": "invalid_slot"}
 	if not _ctrl.meta["owned_weapons"].has(offer["path"]):
 		_ctrl.meta["owned_weapons"].append(offer["path"])
 		_ctrl._career.check_collection_milestones()
@@ -89,6 +93,80 @@ func on_shop_buy_replace_pressed(offer: Dictionary, old_path: String, source: St
 	_ctrl.hud._log("替换：%s → %s（-%d 金，余 %d）" % [old_name, offer["name"], buy_price, _ctrl.gold])
 	# 2026-11-24 M-05：移除换装后强制补货，精简剪改由自然货架与营地整理提供；此处不再覆盖货架。
 	_ctrl.invalidate_state()
+	return {"ok": true, "kind": "weapon_replace", "path": String(offer["path"]), "old_path": old_path}
+
+
+# 技能槽是否“满且无法再开槽”（与商店购买、卡面同一判据）。
+func skill_slots_full() -> bool:
+	var ls = _ctrl._loadout_system
+	return _ctrl.selected_skills.size() >= ls.cat_max("skill") and not ls.can_grow_slot("skill")
+
+
+# 在候选上冻结替换信息（真实目标来自当前 selected_skills）。
+func decorate_offer(offer: Dictionary) -> Dictionary:
+	if String(offer.get("kind", "")) == "skill" and skill_slots_full():
+		var targets: Array = _ctrl._loadout_system.skill_replace_targets()
+		var names: Array = []
+		for t in targets:
+			names.append(String((t as Dictionary).get("name", "")))
+		offer["needs_replace"] = true
+		offer["replace_kind"] = "skill"
+		offer["replace_target"] = targets
+		offer["replace_text"] = "将替换：%s" % " 或 ".join(names)
+	else:
+		offer.erase("needs_replace")
+		offer.erase("replace_kind")
+		offer.erase("replace_target")
+		offer.erase("replace_text")
+	return offer
+
+
+func decorate_offers() -> void:
+	for o in shop_offers:
+		decorate_offer(o)
+
+
+func _buy_skill_replace(offer: Dictionary, old_path: String, source: String) -> Dictionary:
+	if bool(offer.get("sold", false)):
+		return {"ok": false, "reason": "sold"}
+	var new_path := String(offer.get("path", ""))
+	var arr: Array = _ctrl.selected_skills
+	if old_path.is_empty() or not arr.has(old_path):
+		return {"ok": false, "reason": "invalid_replace_target"}
+	if new_path == "" or arr.has(new_path):
+		return {"ok": false, "reason": "duplicate_skill"}
+	if not skill_slots_full():
+		return {"ok": false, "reason": "not_full"}
+	var buy_price: int = offer.get("price", shop_price("skill", -1, new_path))
+	if _ctrl.gold < buy_price:
+		_ctrl.hud._log("金币不足（需 %d）" % buy_price)
+		return {"ok": false, "reason": "insufficient_gold"}
+	# A3：先记录选择 → 替换 → 校验数量；失败按快照回滚，不扣款。
+	var backup: Array = arr.duplicate()
+	var gold_before: int = _ctrl.gold
+	var idx: int = arr.find(old_path)
+	arr[idx] = new_path
+	var cap: int = _ctrl._loadout_system.cat_max("skill")
+	var ceiling: int = _ctrl._loadout_system.cat_cap("skill")
+	if arr.size() > cap or arr.size() > ceiling:
+		arr.assign(backup)
+		_ctrl.gold = gold_before
+		return {"ok": false, "reason": "slot_overflow"}
+	_ctrl.gold -= buy_price
+	# 新技能入局外收藏；被卸下的技能保留在收藏池（不销毁，可回整备重新装备）。
+	for p in [new_path, old_path]:
+		if not _ctrl.meta["owned_skills"].has(p):
+			_ctrl.meta["owned_skills"].append(p)
+	_ctrl._meta_store.record_source(new_path, _ctrl._item_source())
+	paid_price[new_path] = buy_price
+	offer["sold"] = true
+	if _ctrl._journal != null:
+		_journal_shop_note(offer, buy_price, source)
+	_ctrl._build_pool(_ctrl.selected_loadout)   # 技能符号来源变化 → 重建池
+	_ctrl.hud._log("替换技能：%s → %s（-%d 金，余 %d；被卸技能回收藏池）" % [
+		_ctrl._shop_name(old_path, "skill"), String(offer.get("name", "")), buy_price, _ctrl.gold])
+	_ctrl.invalidate_state()
+	return {"ok": true, "kind": "skill_replace", "path": new_path, "old_path": old_path}
 
 
 # G5 工具：自动记录购买（source 只区分商店/营地，不改变购买逻辑）。
@@ -207,6 +285,7 @@ func roll_shop(keep_weapons: bool = false) -> void:
 	while frozen_idx < frozen_weapons.size():
 		shop_offers.append(frozen_weapons[frozen_idx])
 		frozen_idx += 1
+	decorate_offers()   # I7 GAP1：技能满槽时给候选冻结 needs_replace/真实目标/替换文案
 	_ctrl.invalidate_state()
 
 

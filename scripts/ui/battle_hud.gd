@@ -2512,6 +2512,51 @@ func request_circuit_replace(title: String, new_circuit_info: String, candidates
 	_fit_replace_dialog()
 
 
+# I7 GAP1（2026-11-30）：技能满槽替换弹层——列出当前已装备技能（真实 id/名称），先选卸下哪个。
+# 取消走 _on_replace_cancelled：只关层并回调（默认空），不结算、不推进房间。
+func request_skill_replace(title: String, new_skill_info: String, candidates: Array,
+		on_chosen: Callable, on_cancel: Callable = Callable()) -> void:
+	_replace_cb = on_chosen
+	_replace_cancel_cb = on_cancel
+	_ensure_replace_dialog()
+	for c in _replace_vbox.get_children():
+		_replace_vbox.remove_child(c)
+		c.queue_free()
+	var title_lbl = _label("", TypeScale.OVERLAY)
+	title_lbl.text = title
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_replace_vbox.add_child(title_lbl)
+	var new_lbl = _label("", TypeScale.MEDIUM)
+	new_lbl.text = new_skill_info
+	new_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	new_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	new_lbl.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
+	_replace_vbox.add_child(new_lbl)
+	var hint = _label("", TypeScale.TINY)
+	hint.text = "点击要替换（卸下）的技能："
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_replace_vbox.add_child(hint)
+	for cand in candidates:
+		var p := String((cand as Dictionary).get("path", ""))
+		if p.is_empty():
+			continue
+		var nm := String((cand as Dictionary).get("name", p.get_file().get_basename()))
+		var btn = UI_BUTTON.instantiate()
+		btn.text = "替换「%s」" % nm
+		btn.custom_minimum_size = Vector2(220, 34)
+		btn.pressed.connect(_on_replace_chosen.bind(p))
+		_replace_vbox.add_child(btn)
+	var cancel = UI_BUTTON.instantiate()
+	cancel.text = "取消"
+	cancel.custom_minimum_size = Vector2(120, 30)
+	cancel.pressed.connect(_on_replace_cancelled)
+	_replace_vbox.add_child(cancel)
+	_replace_dialog.visible = true
+	_replace_dialog.modulate.a = 0.0
+	_fit_replace_dialog()
+
+
 # 2026-11-08：替换弹层限高——内容超过 HUD 高度时压缩到可滚动高度，保证按钮不会被裁掉。
 # 不超屏时保持「按内容大小居中」的旧外观；每次打开都回到顶部。
 func _fit_replace_dialog() -> void:

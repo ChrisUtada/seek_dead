@@ -42,11 +42,13 @@ func configure(ctrl, h: BattleHud) -> void:
 
 
 # 商店卡片点击：武器且已带满 2 把 → 弹替换面板（换装，battle_hud 通用弹层）；否则正常购买
+# I7 GAP1：技能槽满时同样弹替换面板（先选卸下哪个技能，再走替换购买）。
 func _on_shop_card_pressed(offer: Dictionary) -> void:
 	if bool(offer.get("sold", false)):
 		hud._log("%s 已售出" % String(offer.get("name", "")))
 		return
-	if offer.get("kind", "") == "weapon" and controller._loadout_system.sel_arr("weapon").size() >= 2:
+	var kind := String(offer.get("kind", ""))
+	if kind == "weapon" and controller._loadout_system.sel_arr("weapon").size() >= 2:
 		# G2-01：买不起就不弹替换层，避免“选完旧武器才被告知金币不足”。
 		var price: int = int(offer.get("price", 0))
 		if controller.gold < price:
@@ -57,8 +59,22 @@ func _on_shop_card_pressed(offer: Dictionary) -> void:
 		var info: String = controller._weapon_info(String(offer.get("path", "")))
 		hud.request_weapon_replace("替换武器", info, func(old_path: String):
 			hud.buy_replace_requested.emit(_pending_offer, old_path), String(offer.get("path", "")))
-	else:
-		hud.buy_requested.emit(offer)
+		return
+	if kind == "skill" and controller._shop_system.skill_slots_full():
+		var price: int = int(offer.get("price", 0))
+		if controller.gold < price:
+			hud._log("金币不足（需 %d）" % price)
+			return
+		controller._shop_system.decorate_offer(offer)
+		_pending_offer = offer
+		var sd: SkillData = load(String(offer.get("path", "")))
+		var info := "%s" % String(offer.get("name", ""))
+		if sd != null and sd.description != "":
+			info += "：" + sd.description
+		hud.request_skill_replace("替换技能", info, offer.get("replace_target", []),
+			func(old_path: String): hud.buy_replace_requested.emit(_pending_offer, old_path))
+		return
+	hud.buy_requested.emit(offer)
 
 func show_screen() -> void:
 	# 货架由 controller 在进入房间歇态时生成一次（_enter_interroom → _roll_shop），
@@ -81,6 +97,7 @@ func is_shown() -> bool:
 func refresh() -> void:
 	gold_label.text = "金币: %d" % controller.state.gold
 	_refresh_reroll_btn()
+	controller._shop_system.decorate_offers()   # 技能槽满 → 候选带需要替换的目标
 	for c in shop_grid.get_children():
 		shop_grid.remove_child(c)
 		c.queue_free()
