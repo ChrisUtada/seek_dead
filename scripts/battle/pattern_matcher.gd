@@ -20,6 +20,8 @@ const INVALID_KINDS := ["trash"]
 # 2026-11-29 异常赛道：金币/废铁/MISS 这类「异常格」。
 # allow_invalid=true 时才进匹配池，且只能被带精确 sym 的条件命中（见 _card_satisfies）。
 const ANOMALY_KINDS := ["trash", "gold"]
+# 武器稀有度序（阶段5 D7 门槛用）。未知/空稀有度秩为 -1，不能通过任何显式门槛。
+const RARITY_RANK := {"common": 0, "uncommon": 1, "rare": 2, "epic": 3}
 # 通用牌型 id
 const G_SOURCE := "G01"    # 同源刻
 const G_FAMILY := "G02"    # 同族刻
@@ -101,8 +103,13 @@ static func match(cards: Array) -> Dictionary:
 #   {"symbol_category": "flame"}  符号类别（SymbolData.symbol_category，默认 none 不误命中）
 # 条件值必须与 SymbolData.symbol_category 严格相等；"none" 是可匹配类别（命中未分类符号），
 # 不是通配；已打标 blade/flame/frost/guard/projectile，arcane 尚未打标（写进来会永不命中）。
-# 规则级可选字段：same_symbol_min / same_symbol_cross_source / min_distinct_sources。
+# 规则级可选字段：same_symbol_min / same_symbol_cross_source / min_distinct_sources /
+# min_weapon_rarity。
 # min_distinct_sources 默认 0；>0 时要求「分配到条件的牌」至少有 N 个不同非空来源。
+# min_weapon_rarity 默认 ""（不检查）；非空时只看本场**已装备武器**的稀有度：
+# 至少一把达到阈值才算命中。装备稀有度由 card_meta 从 ctrl._weapon_data_by_id 填充到
+# 每张牌的 equipped_weapon_rarities；技能、精华、异常格与手牌分配都不参与判定。
+# 合成牌卡不填该字段时视为「没有可用装备信息」，显式门槛一律不通过（fail-closed）。
 #
 # allow_invalid（2026-11-29 异常赛道）：默认 false，入口过滤 kind=="trash"，
 # 与旧行为逐字一致；true 时把金币/废铁/MISS 一并纳入，但异常格只能被带精确
@@ -136,7 +143,8 @@ static func solve_rule_assignment(cards: Array, rule: Dictionary,
 	var ok := _solve(valid, conds, 0, used, out, allow_invalid,
 		int(rule.get("same_symbol_min", 0)),
 		bool(rule.get("same_symbol_cross_source", false)),
-		int(rule.get("min_distinct_sources", 0)))
+		int(rule.get("min_distinct_sources", 0)),
+		String(rule.get("min_weapon_rarity", "")))
 	if not ok:
 		return []
 	var assigned: Array = []
@@ -156,9 +164,9 @@ static func solve_rule_assignment(cards: Array, rule: Dictionary,
 # out：条件下标 → valid 下标；回溯失败的分支会被覆盖/清除。
 static func _solve(valid: Array, conds: Array, idx: int, used: Dictionary, out: Dictionary,
 		allow_invalid: bool = false, same_min: int = 0, cross_source: bool = false,
-		min_sources: int = 0) -> bool:
+		min_sources: int = 0, min_rarity: String = "") -> bool:
 	if idx >= conds.size():
-		return _post_checks(valid, used, same_min, cross_source, min_sources)
+		return _post_checks(valid, used, same_min, cross_source, min_sources, min_rarity)
 	var cond: Dictionary = conds[idx]
 	for i in range(valid.size()):
 		if used.has(i):
@@ -168,16 +176,16 @@ static func _solve(valid: Array, conds: Array, idx: int, used: Dictionary, out: 
 		used[i] = true
 		out[idx] = i
 		if _solve(valid, conds, idx + 1, used, out, allow_invalid,
-				same_min, cross_source, min_sources):
+				same_min, cross_source, min_sources, min_rarity):
 			return true
 		used.erase(i)
 		out.erase(idx)
 	return false
 
 
-# 完整分配后的两条规则级校验（same_symbol_min / min_distinct_sources）。
+# 完整分配后的规则级校验（same_symbol_min / min_distinct_sources / min_weapon_rarity）。
 static func _post_checks(valid: Array, used: Dictionary, same_min: int,
-		cross_source: bool, min_sources: int) -> bool:
+		cross_source: bool, min_sources: int, min_rarity: String = "") -> bool:
 	if same_min > 0:
 		var counts := {}
 		var sym_srcs := {}
@@ -203,6 +211,27 @@ static func _post_checks(valid: Array, used: Dictionary, same_min: int,
 			if src != "":
 				distinct[src] = true
 		if distinct.size() < min_sources:
+			return false
+	if min_rarity != "":
+		var need := int(RARITY_RANK.get(min_rarity, -1))
+		# 阈值本身拼错/未知时不能放行：否则会把「门槛写错」静默变成无门槛。
+		if need < 0:
+			return false
+		# 装备位口径（2026-11-30 修订）：只看本场已装备武器的稀有度。
+		# 每张牌携带同一份 equipped_weapon_rarities（card_meta 从 _weapon_data_by_id 取），
+		# 技能、精华、异常格不参与；没有装备信息时 fail-closed。
+		var qualified := false
+		for i in used:
+			var rarities = (valid[int(i)] as Dictionary).get("equipped_weapon_rarities", [])
+			if not (rarities is Array):
+				continue
+			for r in rarities:
+				if int(RARITY_RANK.get(String(r), -1)) >= need:
+					qualified = true
+					break
+			if qualified:
+				break
+		if not qualified:
 			return false
 	return true
 
@@ -375,8 +404,18 @@ static func card_meta(ctrl, sym, elem: String, src: String) -> Dictionary:
 		"source_kind": "resource",
 		"source_element": "none",
 		"skill_role": "",
+		"weapon_rarity": "",
+		"equipped_weapon_rarities": [],
 		"valid": true,
 	}
+	# 阶段5 D7（装备位口径）：每张牌携带本场已装备武器的稀有度列表。
+	# _weapon_data_by_id 只包含 selected_loadout 里的武器，且每次池重建时刷新；
+	# 技能 / 精华 / 异常格不进入该表，因此天然不参与门槛。
+	if ctrl != null and ctrl._weapon_data_by_id != null:
+		for wid in ctrl._weapon_data_by_id:
+			var wd = ctrl._weapon_data_by_id[wid]
+			if wd != null:
+				(entry["equipped_weapon_rarities"] as Array).append(String(wd.rarity))
 	if sym != null:
 		var src_id := String(entry["source"])
 		# T3 阶段 2 Q5 方案 A：只按来源前缀判定。
@@ -403,6 +442,8 @@ static func card_meta(ctrl, sym, elem: String, src: String) -> Dictionary:
 			# T3-0A Q1：武器牌同时记录完整资源路径（"基础攻击和"按此去重并读 weapon_power）。
 			if ctrl._weapon_data_by_id != null and ctrl._weapon_data_by_id.has(src_id):
 				entry["source_path"] = String(ctrl._weapon_data_by_id[src_id].resource_path)
+				# 阶段5 D7：规则级 min_weapon_rarity 只读这个字段（WeaponData.rarity）。
+				entry["weapon_rarity"] = String(ctrl._weapon_data_by_id[src_id].rarity)
 	return entry
 
 

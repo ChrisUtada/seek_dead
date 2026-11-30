@@ -20,7 +20,8 @@ const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
 const PATTERN_DIR := "res://resources/patterns"
 const SYMBOL_DIR := "res://resources/symbols"
 
-const RULE_KEYS := ["all", "same_symbol_min", "same_symbol_cross_source", "min_distinct_sources"]
+const RULE_KEYS := ["all", "same_symbol_min", "same_symbol_cross_source",
+	"min_distinct_sources", "min_weapon_rarity"]
 const COND_KEYS := [
 	"sym", "element", "source", "kind", "source_kind",
 	"source_element", "skill_role", "symbol_category", "any", "kinds",
@@ -1313,13 +1314,23 @@ func _pattern_with(rule: Dictionary):
 
 
 # 构造最小牌卡：只填 _card_satisfies / solve_rule 会读的字段。
+# 阶段5 D7（装备位口径）：合成牌卡没有 DuelController，用本卡武器稀有度充当
+# 「本手可见的已装备武器稀有度」；资源不存在（夹具占位武器）时留空，
+# 等价于「没有装备信息」，不通过显式门槛（fail-closed）。
 func _card(sym_id: String, elem: String, src_kind: String, src_elem: String,
 		src_id: String = "") -> Dictionary:
+	var rarity := ""
+	if src_kind == "weapon" and src_id != "":
+		var wpn = load("res://resources/weapon_templates/" + src_id + ".tres")
+		if wpn != null:
+			rarity = String(wpn.rarity)
 	return {
 		"sym": load(SYMBOL_DIR + "/" + sym_id + ".tres"),
 		"element": elem,
 		"source": src_id,
 		"source_kind": src_kind,
 		"source_element": src_elem,
+		"weapon_rarity": rarity,
+		"equipped_weapon_rarities": [rarity] if rarity != "" else [],
 		"valid": true,
 	}
