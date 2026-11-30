@@ -60,6 +60,7 @@ func _ready() -> void:
 	await _test_c6_consumable_slot()
 	await _test_c7_combined()
 	await _test_c8_old_save_and_continue()
+	await _test_c8_terminal_pipeline()
 	_test_c8_freeze_zero_diff()
 	_test_c8_export_presets()
 	_finish()
@@ -309,21 +310,61 @@ func _test_c6_weapon_slot() -> void:
 		"C6-1 武器 2 槽原位替换、旧熟练保留、重复替换幂等")
 
 
-# C6-2 技能槽：满 3 时无自动插入/静默转化；正式替换入口缺失，记 GAP。
+# C6-2 技能槽：满 3 时候选带 needs_replace/真实目标；替换后旧技能回收藏池；
+# 缺目标/非法目标拒绝且不扣款；重复购买幂等；未满槽直接获得。
 func _test_c6_skill_slot() -> void:
 	if not await _prepare("normal"):
 		return
-	var skills := _first_scan("res://resources/skills", 4)
+	var skills := _first_scan("res://resources/skills", 5)
 	_duel.skill_max = 3
 	_duel.selected_skills.assign(skills.slice(0, 3))
+	for p in _duel.selected_skills:
+		if not _duel.meta["owned_skills"].has(p):
+			_duel.meta["owned_skills"].append(p)
 	var before: Array = _duel.selected_skills.duplicate()
-	var grant: Dictionary = _duel._reward_system._grant_loot_item(String(skills[3]), "skill")
-	var offer := {"kind": "skill", "path": String(skills[3]), "name": "测试技能", "price": 10, "sold": false}
-	_duel._shop_system.on_shop_buy_pressed(offer)
-	var refused := _duel.selected_skills == before and not bool(offer["sold"])
-	_gap("技能满槽无替换入口：奖励侧 %s，商店满槽仅拒绝；当前只能放弃" % String(grant.get("reason", "")))
-	_check(String(grant.get("reason", "")) == "bad_category" and refused,
-		"C6-2 技能满 3 不自动插入、不静默转化；替换入口缺失已记 GAP")
+	var gold0: int = _duel.gold
+	var new_path := String(skills[3])
+	var offer := {"kind": "skill", "path": new_path, "name": "测试技能", "price": 10, "sold": false}
+	_duel._shop_system.decorate_offer(offer)
+	var targets: Array = offer.get("replace_target", [])
+	var decorated: bool = bool(offer.get("needs_replace", false)) \
+		and String(offer.get("replace_kind", "")) == "skill" and targets.size() == 3 \
+		and String(offer.get("replace_text", "")).begins_with("将替换：")
+	for t in targets:
+		if String((t as Dictionary).get("id", "")) == "" or String((t as Dictionary).get("name", "")) == "":
+			decorated = false
+	# 奖励侧：满槽缺 replace_id → 拒绝并返回真实目标，状态与金币不变。
+	var grant: Dictionary = _duel._reward_system._grant_loot_item(new_path, "skill")
+	var no_arg_ok: bool = String(grant.get("reason", "")) == "needs_replace" \
+		and (grant.get("replace_target", []) as Array).size() == 3 \
+		and _duel.selected_skills == before and int(_duel.gold) == gold0
+	# 非法目标 → 拒绝，不扣款。
+	var bad: Dictionary = _duel._shop_system.on_shop_buy_replace_pressed(offer, "res://resources/skills/nope.tres")
+	var bad_ok: bool = String(bad.get("reason", "")) == "invalid_replace_target" \
+		and _duel.selected_skills == before and int(_duel.gold) == gold0
+	# 正例：真实替换，原位装入新技能；旧技能留在 owned_skills（可回整备重装）。
+	var good: Dictionary = _duel._shop_system.on_shop_buy_replace_pressed(offer, String(before[0]))
+	var after: Array = _duel.selected_skills.duplicate()
+	var good_ok: bool = bool(good.get("ok", false)) and after.size() == 3 \
+		and after.has(new_path) and not after.has(String(before[0])) \
+		and _duel.meta["owned_skills"].has(String(before[0])) \
+		and _duel.meta["owned_skills"].has(new_path) and int(_duel.gold) == gold0 - 10
+	# 重复点击/重进：已售出 + 旧目标已不在槽 → 拒绝且不再扣款。
+	var gold1: int = _duel.gold
+	var rep: Dictionary = _duel._shop_system.on_shop_buy_replace_pressed(offer, String(before[0]))
+	var rep2: Dictionary = _duel._shop_system.on_shop_buy_replace_pressed(offer, String(before[1]))
+	var idem_ok: bool = not bool(rep.get("ok", true)) and not bool(rep2.get("ok", true)) \
+		and int(_duel.gold) == gold1 and _duel.selected_skills == after
+	# 未满槽：直接获得，不带 needs_replace。
+	_duel.skill_max = 3
+	_duel.selected_skills.assign(skills.slice(0, 1))
+	var free_offer := {"kind": "skill", "path": String(skills[4]), "name": "第二技能", "price": 10, "sold": false}
+	_duel._shop_system.decorate_offer(free_offer)
+	var direct: Dictionary = _duel._reward_system._grant_loot_item(String(skills[4]), "skill")
+	var direct_ok: bool = not bool(free_offer.get("needs_replace", false)) and bool(direct.get("ok", false)) \
+		and _duel.selected_skills.size() == 2 and _duel.selected_skills.has(String(skills[4]))
+	_check(decorated and no_arg_ok and bad_ok and good_ok and idem_ok and direct_ok,
+		"C6-2 技能满槽 needs_replace/真实目标、替换回池、缺/非法目标拒绝、幂等、未满直接获得")
 
 
 # C6-3 回路 2 槽：needs_replace + 真实替换 + 重复结算幂等。
@@ -413,9 +454,10 @@ func _test_c7_combined() -> void:
 		"C7 失败无奖励、金币不足不能重抽、换装真实扣 50 金且旧熟练保留")
 
 
-# C8 老档六改造技能加载并续跑；回路仅运行时装备（存档不持久化，记 GAP）。
+# C8 老档六改造技能加载并续跑；旧档缺回路字段按空处理不报错；
+# 回路装备经 lobby_data.json 持久化，新实例读档恢复；其它大厅字段不被覆盖。
 func _test_c8_old_save_and_continue() -> void:
-	SaveSystem.save_lobby_data({"anvil_meta": {"owned_skills": SIX_CONTROL.duplicate()}})
+	SaveSystem.save_lobby_data({"anvil_meta": {"owned_skills": SIX_CONTROL.duplicate()}, "keep_me": 7})
 	SaveSystem.flush_lobby_data()
 	var d2: DuelController = await _boot()
 	if d2 == null:
@@ -426,24 +468,134 @@ func _test_c8_old_save_and_continue() -> void:
 	for p in SIX_CONTROL:
 		if not owned.has(p):
 			owned_ok = false
+	var old_empty: bool = d2.circuit_system.inventory.is_empty() and d2.circuit_system.equipped.is_empty()
 	d2.selected_loadout.assign([FIRE_SWORD, IRON_SWORD])
 	d2._confirm_loadout()
 	await get_tree().process_frame
 	d2.selected_skills.assign(SIX_CONTROL)
-	d2.circuit_system.inventory.assign(["circuit_pair", "circuit_tri_color"])
-	d2.circuit_system.equipped.assign(["circuit_pair", "circuit_tri_color"])
 	d2._build_pool(d2.selected_loadout)
 	d2._start_room(0)
 	await get_tree().process_frame
 	var cont_ok: bool = d2.game_state == DuelController.FlowState.PLAYING \
-		and d2.selected_skills.size() == 6 and d2.circuit_system.equipped.size() == 2
-	_gap("回路装备不入 lobby_data.json：老档只能加载六技能；两回路为运行时装备后继续（存档层无回路字段）")
-	_check(owned_ok and cont_ok,
-		"C8 老档六改造技能加载并续跑（技能 %d，回路 %d）" % [
-			d2.meta.get("owned_skills", []).size(), d2.circuit_system.equipped.size()])
+		and d2.selected_skills.size() == 6
+	# 回路持久化：装备 2 个（persist_enabled 自动落盘）→ 清缓存重读 → 新实例恢复。
+	d2.circuit_system.acquire("circuit_pair")
+	d2.circuit_system.acquire("circuit_tri_color")
+	d2.circuit_system.equip("circuit_pair")
+	d2.circuit_system.equip("circuit_tri_color")
+	SaveSystem.flush_lobby_data()
+	var lb: Dictionary = SaveSystem.load_lobby_data()
+	var saved_ok: bool = (lb.get("circuit_inventory", []) as Array).size() == 2 \
+		and (lb.get("circuit_equipped", []) as Array).size() == 2 and int(lb.get("keep_me", 0)) == 7
+	SaveSystem._lobby_cache = {}
+	SaveSystem._lobby_loaded = false
+	var d3: DuelController = await _boot()
+	var restored_ok: bool = d3 != null and d3.circuit_system.equipped.size() == 2 \
+		and d3.circuit_system.equipped.has("circuit_pair") and d3.circuit_system.equipped.has("circuit_tri_color") \
+		and d3.circuit_system.inventory.size() == 2
+	_check(owned_ok and old_empty and cont_ok and saved_ok and restored_ok,
+		"C8 老档六技能加载续跑、旧档回路按空、回路两槽随存档恢复、其它字段不变")
+	if d3 != null:
+		d3.queue_free()
 	d2.queue_free()
 	await get_tree().process_frame
 	SaveSystem.reset_lobby_data()
+
+
+# C8 终局管道（与胜负解耦）：合法 ACT3 最终 Boss 前状态 → 胜利路径走完结算/元进度/回整备；
+# 失败路径走完战败结算/弹层/回整备；重复触发不二次结算、不卡死。
+func _test_c8_terminal_pipeline() -> void:
+	var win_ok := await _terminal_win_path()
+	var loss_ok := await _terminal_loss_path()
+	_check(win_ok and loss_ok, "C8 终局管道：最终 Boss 胜/负两条路径均走完结算与结束流程，重复触发幂等")
+
+
+func _setup_final_boss(duel: DuelController) -> int:
+	duel.room_flow.reset_flow()
+	duel.ROOMS = _run_rooms.duplicate()
+	var idx := -1
+	for i in range(duel.ROOMS.size() - 1, -1, -1):
+		if duel.ROOMS[i] != null and bool(duel.ROOMS[i].final_boss):
+			idx = i
+			break
+	if idx < 0:
+		idx = duel.ROOMS.size() - 1
+	duel.selected_loadout.assign([FIRE_SWORD, IRON_SWORD])
+	duel.skill_max = 3
+	duel.selected_skills.assign([String(SIX_CONTROL[0])])
+	duel.selected_charms.clear()
+	duel.selected_consumables.clear()
+	duel.consumable_slots.clear()
+	duel.gold = 100
+	duel.player_hp_max = 100
+	duel.player_hp = 100
+	duel.player_shield = 0
+	duel.peaceful_win = false
+	duel._build_pool(duel.selected_loadout)
+	duel._start_room(idx)
+	return idx
+
+
+func _terminal_win_path() -> bool:
+	var idx := _setup_final_boss(_duel)
+	await get_tree().process_frame
+	if idx < 0 or _duel.current_room == null or not bool(_duel.current_room.final_boss):
+		return false
+	_duel.enemy_hp = 0
+	_duel.game_state = DuelController.FlowState.PLAYING
+	await _duel.turn_flow._settle_kill_async("I7 终局管道：胜利")
+	await get_tree().process_frame
+	var reward_shown: bool = _duel.hud.reward_screen.visible and _duel.game_state == DuelController.FlowState.WON
+	if not reward_shown or _duel.reward_choices.is_empty():
+		return false
+	_duel._on_boss_reward_chosen(_duel.reward_choices[0])
+	await get_tree().process_frame
+	if _duel.hud._replace_dialog != null and _duel.hud._replace_dialog.visible:
+		_duel.hud._on_replace_chosen(String(_duel.selected_loadout[0]))
+		await get_tree().process_frame
+	await get_tree().process_frame
+	var meta_ok: bool = _duel.hud.meta_screen.visible \
+		and _duel.game_state == DuelController.FlowState.WON
+	if not meta_ok:
+		return false
+	var gold_before: int = int(_duel.gold)
+	await _duel.turn_flow._settle_kill_async("I7 终局管道：重复胜利不应二次结算")
+	await get_tree().process_frame
+	var idem_ok: bool = _duel.hud.meta_screen.visible and int(_duel.gold) == gold_before
+	_duel.room_flow.return_to_loadout()
+	await get_tree().process_frame
+	var back_ok: bool = _duel.hud.loadout_screen.visible \
+		and _duel.game_state == DuelController.FlowState.PLAYING
+	return idem_ok and back_ok
+
+
+func _terminal_loss_path() -> bool:
+	var d4: DuelController = await _boot()
+	if d4 == null:
+		return false
+	d4.selected_loadout.assign([FIRE_SWORD, IRON_SWORD])
+	d4._confirm_loadout()
+	await get_tree().process_frame
+	_setup_final_boss(d4)
+	await get_tree().process_frame
+	d4.player_hp = 0
+	d4.game_state = DuelController.FlowState.PLAYING
+	d4.turn_flow.begin_player_turn()
+	await get_tree().process_frame
+	var lost_ok: bool = d4.game_state == DuelController.FlowState.LOST and d4.hud.overlay.visible
+	if not lost_ok:
+		d4.queue_free()
+		return false
+	d4.turn_flow.begin_player_turn()   # 重复触发：已终态直接返回，不二次收口
+	await get_tree().process_frame
+	var idem_ok: bool = d4.game_state == DuelController.FlowState.LOST and d4.hud.overlay.visible
+	d4.room_flow.on_overlay_button_pressed()
+	await get_tree().process_frame
+	var back_ok: bool = d4.hud.loadout_screen.visible \
+		and d4.game_state == DuelController.FlowState.PLAYING
+	d4.queue_free()
+	await get_tree().process_frame
+	return idem_ok and back_ok
 
 
 # C8 冻结表再生成零差异（与提交文件逐字节一致）。
