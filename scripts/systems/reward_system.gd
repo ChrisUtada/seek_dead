@@ -41,6 +41,13 @@ var _draft_resolver                     # RewardResolver 实例
 var _draft_result                       # 最近一次 DraftResult
 var draft_debug := false                # P4：开发时置 true，输出 Draft 候选/评分/过滤可解释日志
 
+# T3-L L4（2026-11-30）：精英克制武器候选「每幕至多一次」+ 候选冻结。
+# 状态按 act 记录（不是整局一次）：进入新幕自然恢复一次机会，新局 reset_run 清空。
+# 已展示过的幕号；克制候选被跳过/放弃也算用掉本幕这一次。
+var elite_counter_offered_acts: Array[int] = []
+# "<act>_<room_index>" -> 冻结的候选数组；重进/关闭重开直接复用，不再抽取、不消耗 RNG。
+var _elite_draft_cache: Dictionary = {}
+
 # 2026-11-19 P0.3：技艺保底状态（V1.1 §21/§23 定案，单一权威来源在本系统）。
 # 一次性：前 SKILL_PITY_ROOMS 个有效普通奖励房至少展示一次技艺候选，之后不再保底。
 const SKILL_PITY_ROOMS := 3
@@ -70,6 +77,9 @@ func reset_run() -> void:
 	_loot_view = {}
 	_draft_active = false
 	_draft_result = null
+	# T3-L L4：克制候选每幕一次的状态与冻结缓存随新局清零（跨幕不继承、跨局不残留）
+	elite_counter_offered_acts.clear()
+	_elite_draft_cache.clear()
 	# P0.3：技艺保底状态归本系统，随新局清零
 	skill_pity_rooms = 0
 	skill_offer_guarantee_satisfied = false
@@ -197,15 +207,36 @@ func _make_elite_counter_weapon_def() -> Array[RewardDefinition]:
 # 克制武器已是当前敌人答案 → 机会成本 = 放弃一次强化；不再自动发放武器（T1.4 自动护符已移除）。
 # 直接构造 DraftResult 保证三张合法候选，不走普通池类别权重抽取；武器已持有/重复时由
 # _make_elite_counter_weapon_def 跳过，强化卡补足到 3 张，不产生无效候选。
+# T3-L L4：
+#  - 克制候选每幕至多展示一次（按 act 记录，新幕恢复一次；本幕第二次精英该位为普通强化候选）；
+#  - 候选按 "<act>_<room>" 冻结：重进 / 关闭重开 / 再次调用 build 都返回同一组候选，
+#    不再抽克制池、不消耗 RNG（重抽本就被 reroll_loot_offer 拒绝）。
 func build_elite_draft_view() -> Dictionary:
 	_loot_settled = false
 	_loot_rerolls = 0
+	var act: int = int(_ctrl.current_act)
+	var cache_key: String = "%d_%d" % [act, int(_ctrl.room_index)]
 	var defs: Array[RewardDefinition] = []
-	defs.append_array(_make_elite_counter_weapon_def())
-	for d in _make_elite_power_defs():
-		if defs.size() >= 3:
+	if _elite_draft_cache.has(cache_key):
+		# 冻结命中：候选内容与首次展示逐项一致，不重新抽取。
+		defs.assign(_elite_draft_cache[cache_key])
+	else:
+		if not elite_counter_offered_acts.has(act):
+			var counter_defs: Array[RewardDefinition] = _make_elite_counter_weapon_def()
+			if not counter_defs.is_empty():
+				defs.append_array(counter_defs)
+				# 本幕这一次已用掉：选中、跳过、离开都算；第二个精英不再出现克制候选。
+				elite_counter_offered_acts.append(act)
+		for d in _make_elite_power_defs():
+			if defs.size() >= 3:
+				break
+			defs.append(d)
+		_elite_draft_cache[cache_key] = defs.duplicate()
+	var has_counter := false
+	for d in defs:
+		if String(d.id) == "elite_counter_weapon":
+			has_counter = true
 			break
-		defs.append(d)
 	# 独立确定性 ID，不调用 composer._make_draft_id()（避免消耗 composer RNG 影响后续重抽）
 	var draft := DraftResult.new(defs, "elite_draft_%d_%d" % [int(_ctrl.current_act), int(_ctrl.room_index)])
 	_draft_result = draft
@@ -214,6 +245,8 @@ func build_elite_draft_view() -> Dictionary:
 	_loot_view["reroll_cost"] = _draft_composer.paid_reroll_cost if _draft_composer != null else 5
 	_loot_view["reroll_paid"] = 0
 	_loot_view["elite_draft"] = true
+	_loot_view["elite_counter_present"] = has_counter
+	_loot_view["elite_counter_act"] = act if has_counter else 0
 	if _ctrl._telemetry != null:
 		var ids: Array = []
 		for d in defs:
