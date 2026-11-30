@@ -371,33 +371,9 @@ func _test_l6_boss_info() -> void:
 	var boss: RoomData = bi.get("boss")
 	_check(boss != null and String(bi.get("boss_name", "")) == String(boss.name),
 		"C1 首领名称取自本局 RoomData")
-	var pub: Dictionary = _d.boss_public_info(boss)
-	_check(String(pub.get("element_label", "")) == String(bi.get("boss_element_label", "")),
-		"C1 首领元素公开且与 ChapterInfo 一致")
-	_check(_same_set(pub.get("weakness", []), bi.get("weakness", [])),
-		"C1 首领弱点公开且与元素表一致")
-	_check(_same_set(pub.get("resistance", []), bi.get("resistance", [])),
-		"C1 首领抗性公开且与元素表一致")
-	_check(String(pub.get("mechanic", "")) == String(boss.mechanic_summary),
-		"C1 核心机制文案 = RoomData.mechanic_summary（唯一源）")
-	# Boss 敌情导览可见弱点/机制
-	_d.enemy_name = String(boss.name)
-	_d.enemy_element = String(boss.element)
-	var info: Dictionary = _d.enemy_tour_info(boss)
-	var binfo: Dictionary = info.get("boss", {})
-	_check(_same_set(binfo.get("weakness", []), bi.get("weakness", [])),
-		"C1 Boss 敌情导览携带弱点")
-	_d.hud.show_enemy_tour(info, false)
-	var txt := ""
-	for c in _d.hud._enemy_tour_vbox.get_children():
-		if c is Label:
-			txt += String((c as Label).text) + "\n"
-	_check(txt.contains("弱点：") and txt.contains("抗性："), "C1 导览面板显示弱点/抗性行")
-	if String(boss.mechanic_summary) != "":
-		_check(txt.contains("核心机制："), "C1 导览面板显示核心机制")
-	_check(not txt.contains("推荐") and not txt.contains("最优") and not txt.contains("建议"),
-		"C3 首领信息不含推荐/最优/建议")
-	_d.hud.hide_enemy_tour()
+	_check(not _d.has_method("boss_public_info") and not _d.has_method("enemy_tour_info"),
+		"C1 首领机制公开接口已移除（2026-12-01 起不在战前公布核心机制）")
+	_check(not _d.hud.has_method("show_enemy_tour"), "C1 首遇/敌情导览已移除")
 
 
 # ---------------------------------------------------------------------------

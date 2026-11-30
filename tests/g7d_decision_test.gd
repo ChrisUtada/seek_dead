@@ -163,20 +163,10 @@ func _test_output(duel: DuelController) -> void:
 	var rd = duel.readability
 	_check(rd.situation == "输出窗口", "输出窗口局势（实际 %s）" % rd.situation)
 	_check(_has_kind(rd, "symbol_damage"), "输出窗口列出带内输出符号")
-	_check(String(duel.hud.p1_target_label.text).contains("对策"), "目标行使用「局势 + 对策」结构")
-	_check(not String(duel.hud.p1_target_label.text).begins_with("🎯"), "标准模式不再显示唯一目标")
-	_check(duel.hud.p1_target_label.clip_text, "局势行开启裁切，长文本不撑宽 UI")
-	_check(duel.hud.p1_target_label.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS,
-		"局势行超长时用省略号收口")
-	_check(not String(duel.hud.p1_target_label.text).contains("control"),
-		"主栏不再拼接预设名（预设名过长）")
-	_check(String(duel.hud.p1_target_label.tooltip_text).split("\n").size() == rd.counters.size() + 1,
-		"tooltip 每条对策一行")
-	# 长文本回归：裁切开启后，超长局势行不能把状态行撑到屏幕宽（480 逻辑分辨率）之外。
-	duel.hud.p1_target_label.text = "⚖ " + "超长局势".repeat(40)
-	_check(duel.hud.p1_status_row.get_combined_minimum_size().x < 480.0,
-		"超长局势文本不撑宽状态行（最小宽 %.0f）" % duel.hud.p1_status_row.get_combined_minimum_size().x)
-	duel.readability.update_turn_target()
+	# 2026-12-01：目标/对策推荐行已从界面移除；内部计算保留给遥测与对照。
+	_check(String(duel.hud.p1_target_label.text) == "", "目标/对策推荐行已移除")
+	_check(String(duel.hud.p1_target_label.tooltip_text) == "", "对策 tooltip 已移除")
+	# 长文本回归：超长反馈不能把 ReelDock 撑到屏幕宽（480 逻辑分辨率）之外。
 	duel.hud.feedback_label.text = "超长反馈".repeat(60)
 	_check(duel.hud.feedback_label.get_combined_minimum_size().x < 480.0,
 		"超长反馈文本不撑宽 ReelDock（最小宽 %.0f）" % duel.hud.feedback_label.get_combined_minimum_size().x)
@@ -221,9 +211,10 @@ func _test_heavy(duel: DuelController) -> void:
 	duel.player_hp = 50
 	duel.enemy_intent = {"data": null, "type": "heavy", "value": 30}
 	duel.readability.update_turn_target()
-	var row_txt := String(duel.hud.p1_target_label.text)
-	_check(row_txt.contains("…"), "对策超过 2 条时主栏用省略号收口（实际 %s）" % row_txt)
-	_check(not row_txt.contains("硬吃"), "第 3 条对策只进 tooltip")
+	rd = duel.readability
+	# 2026-12-01：主栏不再输出对策；内部仍按真实资源计算（遥测/对照用）
+	var internal_count: int = rd.counters.size()
+	_check(internal_count >= 1, "内部对策仍按真实资源计算（%d 条）" % internal_count)
 
 	# 无任何资源：只剩硬吃
 	_clear_situation(duel)
@@ -232,7 +223,7 @@ func _test_heavy(duel: DuelController) -> void:
 	duel.readability.update_turn_target()
 	rd = duel.readability
 	_check(rd.counters.size() == 1 and _has_label(rd, "硬吃 52"), "无资源时只保留可计算的硬吃选项")
-	_check(String(duel.hud.p1_target_label.tooltip_text).contains("预计承受 52"), "硬吃 tooltip 给出预计伤害")
+	_check(String(duel.hud.p1_target_label.tooltip_text) == "", "硬吃提示不再输出到 tooltip")
 
 
 func _test_low_hp(duel: DuelController) -> void:
@@ -399,8 +390,7 @@ func _test_fixed_target(duel: DuelController) -> void:
 	duel.readability.update_turn_target()
 	var rd = duel.readability
 	_check(rd.target_symbol_path == BLOCK, "固定目标对照仍钉住指定符号")
-	_check(String(duel.hud.p1_target_label.text).begins_with("🎯"), "固定对照模式保留单目标行")
-	_check(String(duel.hud.p1_target_label.text).contains("指定目标"), "固定对照模式显示指定目标理由")
+	_check(String(duel.hud.p1_target_label.text) == "", "固定对照模式也不再显示目标行")
 	duel.readability._forced_target = ""
 	duel.readability.update_turn_target()
 

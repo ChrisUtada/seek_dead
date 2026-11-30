@@ -145,7 +145,6 @@ func _start_battle(loadout: Array, room: RoomData, seed_v: int) -> void:
 	_d.start_room_data(room, idx, 0, false)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_d.hud.hide_enemy_tour()
 	_tap.all_events.clear()
 
 

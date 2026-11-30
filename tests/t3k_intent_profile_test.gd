@@ -48,9 +48,7 @@ func _ready() -> void:
 	_test_act_gating()
 	_test_explicit_escape_hatch()
 	_test_distribution_consistency()
-	await _test_hud_tags()
-	await _test_first_encounter()
-	await _test_battle_equality()
+	await _test_ui_removed()
 	await _test_k6_boundaries()
 	_test_enemy_snapshot()
 	_finish()
@@ -205,117 +203,35 @@ func _test_distribution_consistency() -> void:
 # ---------------------------------------------------------------------------
 # B · K4 可能行动标签
 # ---------------------------------------------------------------------------
-func _test_hud_tags() -> void:
+func _test_ui_removed() -> void:
+	# 2026-12-01：用户裁定删除全部攻略式 UI——首遇导览、可行动比例、机制 tooltip、
+	# 重击/净化提示、🎯 目标建议、局末建议。这里用真实实例 + 源码反证确认它们不存在。
 	var d: DuelController = await _boot(777)
+	_check(d != null, "F 可启动战斗实例")
 	if d == null:
-		_check(false, "B 可启动战斗实例")
 		return
-	# 显式取一个多意图普通房（Act2 默认表 5 种），避免首房恰好是单一意图行为族（如 swarmer）。
-	var multi_room := _synthetic("normal", 2)
-	multi_room.hp = 60
-	multi_room.atk = 8
-	d.start_room_data(multi_room, d.room_index)
-	await get_tree().process_frame
-	var rows: Array = d.hud.legal_intent_rows_ui()
-	var expect: Array = d.intent_share_rows(d.current_room)
-	var same := rows.size() == expect.size() and rows.size() >= 2
-	for i in range(mini(rows.size(), expect.size())):
-		if String(rows[i].get("id", "")) != String(expect[i].get("id", "")) \
-				or int(rows[i].get("pct", 0)) != int(expect[i].get("pct", 0)):
-			same = false
-	var text: String = d.hud.legal_intent_ui_text()
-	print("T3K|TAGS|%s" % text)
-	_check(same and d.hud.is_legal_intent_visible(),
-		"B2/B5 HUD 标签集合与 legal_intent_profile 完全一致（id+百分比），多行动时可见")
-	# B3：每个标签的悬浮说明读取对应 IntentData.desc（当前资源未填则用实际效果兜底）
-	var tips: Array = []
-	for c in d.hud._legal_intent_flow.get_children():
-		if c is Label and String((c as Label).tooltip_text) != "":
-			tips.append(String((c as Label).tooltip_text))
-	var tips_ok: bool = tips.size() == expect.size()
-	var tip_detail := ""
-	for i in range(tips.size()):
-		var desc := String(expect[i].get("desc", ""))
-		if desc == "" or not String(tips[i]).contains(desc):
-			tips_ok = false
-			tip_detail += "%s|" % String(expect[i].get("id", ""))
-	print("T3K|TAGS_TIP|n=%d|bad=%s" % [tips.size(), tip_detail])
-	_check(tips_ok, "B3 每个可能行动标签的悬浮说明来自对应意图条目（%d 个）" % tips.size())
-	# 收起/展开只影响显示，标签数据不变
-	d.hud.set_legal_intent_expanded(false)
-	var collapsed_ok: bool = not d.hud.is_legal_intent_expanded() \
-		and d.hud.legal_intent_rows_ui().size() == rows.size()
-	d.hud.set_legal_intent_expanded(true)
-	var expanded_ok: bool = d.hud.is_legal_intent_expanded()
-	_check(collapsed_ok and expanded_ok, "B4 信息面板可收起/展开，标签数据不随显示状态变化")
-	# B4 单一合法行动：真实开始一个只有 attack 的合成房，标签区隐藏
-	var single := _synthetic("normal", 1)
-	single.hp = 30
-	single.atk = 5
-	var atk_def: IntentData = (load("res://resources/intents/attack.tres") as IntentData).duplicate()
-	atk_def.weight = 1.0
-	single.intents.append(atk_def)
-	d.start_room_data(single, d.room_index)
-	await get_tree().process_frame
-	var single_hidden: bool = not d.hud.is_legal_intent_visible() and d.hud.legal_intent_rows_ui().size() == 1
-	_check(single_hidden, "B4 只有一种合法行动时不堆叠标签（标签区隐藏）")
+	var hud = d.hud
+	_check(not hud.has_method("show_enemy_tour") and not hud.has_method("is_enemy_tour_visible"),
+		"F1 首遇导览 API 已移除")
+	_check(not hud.has_method("legal_intent_rows_ui") and not hud.has_method("legal_intent_ui_text"),
+		"F2 可行动比例标签 API 已移除")
+	_check(not hud.has_method("set_legal_intent_expanded"), "F3 可行动面板展开状态已移除")
+	_check(not d.has_method("open_enemy_tour") and not d.has_method("enemy_tour_info"),
+		"F4 敌情按钮与导览内容接口已移除")
+	_check(not d.has_method("intent_share_rows"), "F5 意图比例归一化接口已移除")
+	_check(not ("seen_enemy_profiles" in d), "F6 seen_enemy_profiles 持久化已移除")
+	_check(String(hud.enemy_mechanic_label.tooltip_text) == "", "F7 敌人机制说明 tooltip 为空")
+	_check(String(hud.enemy_intent_label.tooltip_text) == "", "F8 下一意图不再附对策提示")
+	_check(String(hud.p1_target_label.text) == "" and String(hud.p1_target_label.tooltip_text) == "",
+		"F9 目标推荐行不输出任何建议")
+	var rs_src := FileAccess.get_file_as_string("res://scripts/systems/run_summary.gd")
+	_check(not rs_src.contains("下一局建议"), "F10 局末不再给下一局建议")
+	var ob_src := FileAccess.get_file_as_string("res://scripts/systems/onboarding_assist.gd")
+	_check(not ob_src.contains("hint(") and not ob_src.contains("STEPS"), "F11 首局四条教学已移除")
+	var sf_src := FileAccess.get_file_as_string("res://scripts/battle/room_flow.gd")
+	_check(not sf_src.contains("boss_public_info"), "F12 清房后不再公开首领机制")
 	d.queue_free()
 	await get_tree().process_frame
-
-
-# ---------------------------------------------------------------------------
-# C · K5 首遇导览
-# ---------------------------------------------------------------------------
-func _test_first_encounter() -> void:
-	SaveSystem.reset_lobby_data()
-	var d: DuelController = await _boot(888)
-	if d == null:
-		_check(false, "C 可启动战斗实例")
-		return
-	var pid: String = d.enemy_profile_id(d.current_room)
-	var popped: bool = d.hud.is_enemy_tour_visible()
-	var marked: bool = saw_seen(d, pid)
-	SaveSystem.flush_lobby_data()
-	var lb: Dictionary = SaveSystem.load_lobby_data()
-	var persisted: bool = ((lb.get("seen_enemy_profiles", {}) as Dictionary).has(pid))
-	print("T3K|FIRST|id=%s|popped=%s|marked=%s" % [pid, str(popped), str(marked)])
-	var card: String = ""
-	if d.hud._enemy_tour_vbox != null and d.hud._enemy_tour_vbox.get_child_count() > 0:
-		var title_lbl := d.hud._enemy_tour_vbox.get_child(0) as Label
-		if title_lbl != null:
-			card = String(title_lbl.text)
-	_check(popped and marked and persisted and card.begins_with("首次遭遇："),
-		"C2/C6 首遇弹出导览卡并写入 seen_enemy_profiles（lobby_data.json 持久化）")
-	d.hud.hide_enemy_tour()
-	var closed: bool = not d.hud.is_enemy_tour_visible()
-	# 再次进入同一配置：不自动弹
-	d._start_room(d.room_index)
-	await get_tree().process_frame
-	var no_second_pop: bool = not d.hud.is_enemy_tour_visible()
-	# 可从敌人信息区再次查看
-	d.open_enemy_tour()
-	var manual_open: bool = d.hud.is_enemy_tour_visible()
-	d.hud.hide_enemy_tour()
-	_check(closed and no_second_pop and manual_open,
-		"C3/C4 跳过只关面板；第二次同配置不自动弹；可手动再次查看")
-	d.queue_free()
-	await get_tree().process_frame
-	# 旧档：缺字段按空、不新增键、其它字段原样（bootstrap 不自动确认整备，避免首遇写入）
-	SaveSystem.reset_lobby_data()
-	SaveSystem.save_lobby_data({"keep_me": 13})
-	SaveSystem.flush_lobby_data()
-	var d2: DuelController = await _boot(889, [], false)
-	var empty: bool = d2 != null and d2.seen_enemy_profiles.is_empty()
-	var lb2: Dictionary = SaveSystem.load_lobby_data()
-	var old_ok: bool = empty and int(lb2.get("keep_me", 0)) == 13 and not lb2.has("seen_enemy_profiles")
-	_check(old_ok, "C6 旧档缺 seen_enemy_profiles：加载正常、集合为空、不新增键、其它字段不变")
-	if d2 != null:
-		d2.queue_free()
-	await get_tree().process_frame
-
-
-func saw_seen(d: DuelController, pid: String) -> bool:
-	return d.seen_enemy_profiles.has(pid)
 
 
 # ---------------------------------------------------------------------------
@@ -332,127 +248,6 @@ func _start_equal_room(d: DuelController) -> void:
 	tank.atk = 3
 	d.start_room_data(tank, d.room_index)
 	await get_tree().process_frame
-
-
-func _test_battle_equality() -> void:
-	SaveSystem.reset_lobby_data()
-	var dA: DuelController = await _boot(4242, [TANK_PID])   # 首遇：跳过
-	var popA: bool = dA.hud.is_enemy_tour_visible()
-	var pid: String = dA.enemy_profile_id(dA.current_room)
-	dA.hud.hide_enemy_tour()
-	await _start_equal_room(dA)
-	var logA: Array = await _play_turns(dA, 6)
-	dA.queue_free()
-	await get_tree().process_frame
-
-	SaveSystem.reset_lobby_data()   # 复制“首遇”现场：B 也必须弹出导览
-	var dB: DuelController = await _boot(4242, [TANK_PID])   # 首遇：先看一会儿再关
-	var popB: bool = dB.hud.is_enemy_tour_visible()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	dB.hud.hide_enemy_tour()
-	await _start_equal_room(dB)
-	var logB: Array = await _play_turns(dB, 6)
-	dB.queue_free()
-	await get_tree().process_frame
-
-	var dC: DuelController = await _boot(4242, [pid, TANK_PID])   # 已看过：不弹
-	var popC: bool = dC.hud.is_enemy_tour_visible()
-	await _start_equal_room(dC)
-	var logC: Array = await _play_turns(dC, 6)
-	dC.queue_free()
-	await get_tree().process_frame
-
-	var dD: DuelController = await _boot(4242, [pid, TANK_PID])   # 已看过 + 面板收起
-	dD.hud.set_legal_intent_expanded(false)
-	await _start_equal_room(dD)
-	var logD: Array = await _play_turns(dD, 6)
-	dD.queue_free()
-	await get_tree().process_frame
-
-	var eq_skip_view: bool = _logs_equal(logA, logB)
-	var eq_no_pop: bool = _logs_equal(logA, logC)
-	var eq_collapsed: bool = _logs_equal(logA, logD)
-	print("T3K|EQL|turns=%d|skip_vs_view=%s|skip_vs_seen=%s|expanded_vs_collapsed=%s" % [
-		logA.size(), str(eq_skip_view), str(eq_no_pop), str(eq_collapsed)])
-	print("T3K|EQL_SAMPLE|" + JSON.stringify(logA.slice(0, 2)))
-	_check(popA and popB and not popC and eq_skip_view and eq_no_pop and eq_collapsed,
-		"C7/B5 跳过 vs 查看 vs 已看过 vs 收起面板：6 回合逐字段一致（意图/数值/HP/护甲/金币/干扰标记）")
-	# D2 首遇额外奖励反证：同种子首遇（跳过）与已看过分别打掉 1 HP 房，金币/结算状态一致
-	var w1: DuelController = await _boot(5150)
-	w1.hud.hide_enemy_tour()
-	var win1: Dictionary = await _win_low_hp_room(w1)
-	w1.queue_free()
-	await get_tree().process_frame
-	var w2: DuelController = await _boot(5150, [w1_pid_seen])
-	var win2: Dictionary = await _win_low_hp_room(w2)
-	w2.queue_free()
-	await get_tree().process_frame
-	print("T3K|WIN|first=%s|seen=%s" % [JSON.stringify(win1), JSON.stringify(win2)])
-	_check(win1 == win2 and not win1.is_empty(),
-		"D2 首遇与已看过在胜利结算上逐字段一致（无首遇奖励/补偿/血锁）")
-
-
-var w1_pid_seen := ""
-
-
-func _win_low_hp_room(d: DuelController) -> Dictionary:
-	var r: RoomData = d.current_room.duplicate() as RoomData
-	r.hp = 1
-	r.armor = 0
-	var before_gold: int = d.gold
-	d.start_room_data(r, d.room_index)
-	await get_tree().process_frame
-	var hp_before: int = d.player_hp
-	var res: String = await _one_turn(d)
-	var out := {
-		"turn": res, "won": d.game_state == DuelController.FlowState.WON,
-		"gold_delta": int(d.gold) - before_gold, "hp_same": d.player_hp == hp_before,
-		"enemy_dead": d.enemy_hp <= 0,
-		"reward_visible": bool(d.hud.reward_screen.visible),
-		"reward_count": int(d.reward_choices.size()) if d.reward_choices != null else 0,
-	}
-	w1_pid_seen = d.enemy_profile_id(d.current_room)
-	return out
-
-
-func _logs_equal(a: Array, b: Array) -> bool:
-	if a.size() != b.size():
-		return false
-	for i in range(a.size()):
-		if a[i] != b[i]:
-			return false
-	return true
-
-
-func _play_turns(d: DuelController, n: int) -> Array:
-	var out: Array = []
-	for i in range(n):
-		if d.game_state != DuelController.FlowState.PLAYING:
-			break
-		var r: String = await _one_turn(d)
-		if r != "OK":
-			out.append({"error": r})
-			break
-		out.append({
-			"turn": int(d.turn_count),
-			"intent": String(d.enemy_intent.get("type", "")),
-			"value": int(d.enemy_intent.get("value", 0)),
-			"hp": int(d.player_hp),
-			"shield": int(d.player_shield),
-			"enemy_hp": int(d.enemy_hp),
-			"enemy_hp_max": int(d.enemy_hp_max),
-			"enemy_armor": int(d.enemy_armor),
-			"gold": int(d.gold),
-			"jam": int(d.pending_jam_reel),
-			"lock": int(d.pending_lock_reel),
-			"chaos": bool(d.pending_chaos),
-			"auto_stop": bool(d.pending_auto_stop),
-		})
-	return out
-
-
-# 与 I7 驱动同口径的完美目押（既有 readability 目标），不改伤害/数值。
 func _one_turn(d: DuelController) -> String:
 	d._on_spin_pressed()
 	var frames := 0
@@ -488,16 +283,12 @@ func _next_reel(d: DuelController) -> int:
 	return -1
 
 
-# ---------------------------------------------------------------------------
-# D · K6 边界（保留项 + 禁止项反证）
-# ---------------------------------------------------------------------------
 func _test_k6_boundaries() -> void:
 	SaveSystem.reset_lobby_data()
 	var d: DuelController = await _boot(6060)
 	if d == null:
 		_check(false, "D 可启动战斗实例")
 		return
-	d.hud.hide_enemy_tour()
 	# D1①④：低血普通怪一回合击杀；玩家先结算、敌人死亡中断本回合
 	var r: RoomData = d.current_room.duplicate() as RoomData
 	r.hp = 1
@@ -541,7 +332,7 @@ func _test_k6_boundaries() -> void:
 	if boss != null:
 		d2.start_room_data(boss, d2.room_index)
 		await get_tree().process_frame
-		boss_rows = d2.intent_share_rows(boss).size()
+		boss_rows = d2.status_system.legal_intent_profile(boss).size()
 		pressure_ok = pressure_ok and d2.current_gimmick != null and d2.enemy_hp_max > 0 \
 			and d2.enemy_atk > 0 and boss_rows >= 1
 	print("T3K|K6_PRESSURE|boss_gimmick=%s|hp=%d|atk=%d|rows=%d" % [
@@ -549,25 +340,9 @@ func _test_k6_boundaries() -> void:
 	_check(pressure_ok, "D1 精英/Boss 压力保留（Boss 机制仍实例化、HP/攻击/合法意图非空）")
 	d2.queue_free()
 	await get_tree().process_frame
-	# D2 禁止项静态反证：seen_enemy_profiles 只在首遇/图鉴 UI 路径出现，伤害/奖励路径不得引用
+	# D2：2026-12-01 删除首遇集合——控制器源码不得再出现 seen_enemy_profiles
 	var src := FileAccess.get_file_as_string("res://scripts/battle/duel_controller.gd")
-	var hits := 0
-	for line in src.split("\n"):
-		if line.contains("seen_enemy_profiles"):
-			hits += 1
-	var forbidden_refs: bool = false
-	for bad in ["_deal_damage", "apply_damage", "award_gold", "_settle_kill", "on_reward"]:
-		var idx := src.find(bad)
-		while idx >= 0:
-			var line_start: int = src.rfind("\n", idx)
-			var line_end: int = src.find("\n", idx)
-			var chunk := src.substr(line_start + 1, line_end - line_start - 1)
-			if chunk.contains("seen_enemy_profiles"):
-				forbidden_refs = true
-			idx = src.find(bad, idx + 1)
-	print("T3K|K6_FORBID|seen_refs=%d|forbidden_refs=%s" % [hits, str(forbidden_refs)])
-	_check(hits > 0 and not forbidden_refs,
-		"D2 反证：seen 集合只用于首遇/UI；伤害/结算/奖励路径无引用（无血锁/无首遇减伤/无额外奖励）")
+	_check(not src.contains("seen_enemy_profiles"), "D2 首遇集合与持久化已从控制器移除")
 
 
 # ---------------------------------------------------------------------------
@@ -691,15 +466,7 @@ func _has_all(p: Dictionary, keys: Array) -> bool:
 # ---------------------------------------------------------------------------
 # 启动/收尾
 # ---------------------------------------------------------------------------
-func _boot(s: int, seen_ids: Array = [], confirm: bool = true) -> DuelController:
-	if not seen_ids.is_empty():
-		var lb: Dictionary = SaveSystem.load_lobby_data()
-		var m: Dictionary = (lb.get("seen_enemy_profiles", {}) as Dictionary).duplicate()
-		for id in seen_ids:
-			m[String(id)] = true
-		lb["seen_enemy_profiles"] = m
-		SaveSystem.save_lobby_data(lb)
-		SaveSystem.flush_lobby_data()
+func _boot(s: int, confirm: bool = true) -> DuelController:
 	seed(s)
 	var d: DuelController = DUEL_SCENE.instantiate() as DuelController
 	add_child(d)

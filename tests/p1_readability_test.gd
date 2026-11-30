@@ -97,7 +97,7 @@ func _run() -> void:
 	rd.apply_preset("readable")
 	_check(is_equal_approx(rd.min_wait, 1.0 / ReadabilityScript.READABLE_MAX_CPS) and is_equal_approx(rd.accel, ReadabilityScript.READABLE_ACCEL), "readable 速度")
 	_check(rd.preview_slots == 2 and rd.visual_stop and rd.buffer_enabled and rd.feedback_enabled, "readable 预览/落点/缓冲/反馈")
-	_check(hud.p1_target_label != null and String(hud.p1_target_label.tooltip_text).contains("readable"), "预设名移入目标行 tooltip（主栏不再拼长预设名）")
+	_check(hud.p1_target_label != null and String(hud.p1_target_label.tooltip_text) == "", "目标行与 tooltip 已清空（2026-12-01 删除推荐文案）")
 	rd.apply_preset("control")
 	rd.cycle_preset()
 	_check(rd.preset == "readable", "F8 循环 control→readable")
@@ -120,9 +120,9 @@ func _run() -> void:
 	var heavy_target: SymbolData = load(rd.target_symbol_path)
 	_check(heavy_target != null and String(heavy_target.kind) == "shield",
 		"重击回合优先推荐护盾（实际 %s）" % rd.target_symbol_path.get_file())
-	_check(hud.p1_target_label.text.contains("重击 46"), "目标行显示重击局势")
-	_check(hud.p1_target_label.text.contains("护盾"), "目标行列出护盾对策")
-	_check(hud.p1_target_label.tooltip_text.contains("46"), "悬浮说明包含真实重击数值")
+	_check(String(hud.p1_target_label.text) == "", "目标行不再显示重击局势")
+	_check(rd.counters.size() >= 1, "内部对策仍按真实资源计算")
+	_check(String(hud.p1_target_label.tooltip_text) == "", "悬浮说明不再输出对策文本")
 	rs.reel_strips[1].append([load("res://resources/symbols/heal.tres"), "none"])
 	duel.enemy_intent = {}
 	duel.player_hp = 30
@@ -141,7 +141,7 @@ func _run() -> void:
 	duel.current_gimmick = rust
 	rd.update_turn_target()
 	_check(rd.target_reason == "间隙·输出", "熔铸间隙推荐集中输出")
-	_check(hud.p1_target_label.text.contains("熔铸间隙"), "目标行显示间隙局势")
+	_check(String(hud.p1_target_label.text) == "", "目标行不再显示间隙局势")
 	duel.current_gimmick = null
 	duel.enemy_intent = {}
 	duel.player_frost = 0
@@ -269,7 +269,7 @@ func _run() -> void:
 	_check(rd.target_hits == 0, "新局清零 readability 统计")
 	_check(int(duel._telemetry.target_hits) == 0 and int(duel._telemetry.stop_total) == 0, "新局清零遥测统计")
 	_check(duel._telemetry.target_symbol == TARGET_PATH, "新局重新声明目标")
-	_check(hud.p1_target_label.text.contains("火斩"), "新局目标行刷新")
+	_check(String(hud.p1_target_label.text) == "", "新局目标行同样为空")
 
 	duel.queue_free()
 	await get_tree().process_frame

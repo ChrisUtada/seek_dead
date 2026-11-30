@@ -11,7 +11,7 @@ extends Node
 # ④ 同素/异素配装判定；破甲、状态伤害、格挡、历史棋盘成就只读兼容、和解；
 # ⑤ 解锁跨局落盘（新 CareerSystem 从同一 meta 载入）；新解锁队列只取一次；
 # ⑥ 整备页生涯面板可构建并列出全部条目；
-# ⑦ G6-03 局末路线总结：路线 / 成长 / 新收藏 / 下一局建议与元进度屏集成。
+# ⑦ G6-03 局末路线总结：路线 / 成长 / 新收藏与元进度屏集成（2026-12-01 起不含建议）。
 # 测试结束还原 meta（不污染玩家真实存档）。
 # ============================================================================
 
@@ -311,17 +311,18 @@ func _test_run_summary(duel: DuelController) -> void:
 	_check(ll.contains("终局") and ll.contains("BOSS"), "局末总结显示终局 BOSS")
 	_check(not ll.contains("棋盘") and not ll.contains("14×9"), "局末总结不再输出棋盘结构")
 
-	# 下一局建议：生涯目标 + 剩余解锁机会。
+	# 2026-12-01：局末建议已删除——总结只报事实，不再提示解锁机会或玩法建议。
 	duel._career._directed_balance = 1
-	_check(rs.next_line().contains("定向解锁"), "下一局建议提示剩余解锁机会")
+	_check(not rs.has_method("next_line") and not "".join(rs.lines()).contains("定向解锁"),
+		"局末总结不再给下一局建议")
 	duel._career._directed_balance = 0
 
 	# 元进度屏集成：四行摘要都进入副标题。
 	duel.hud.meta_screen.show_choice()
 	var sub: String = duel.hud.meta_screen.sub_label.text
 	_check(sub.contains("路线：") and sub.contains("成长："), "局末屏展示路线与成长")
-	_check(sub.contains("新收藏：") and sub.contains("下一局建议："), "局末屏展示新收藏与建议")
-	_check(rs.lines().size() == 4, "局末总结固定四行")
+	_check(sub.contains("新收藏：") and not sub.contains("建议："), "局末屏展示新收藏、不再给建议")
+	_check(rs.lines().size() == 3, "局末总结固定三行（路线/成长/新收藏）")
 	duel.hud.meta_screen.hide_screen()
 
 

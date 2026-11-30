@@ -64,7 +64,7 @@ func _run() -> void:
 	_check(String(_intro.ambience_label.text) != "", "章节层含氛围描述")
 	_check(String(_intro.flow_label.text).contains("→"), "章节层含本幕流程摘要")
 
-	# Boss 层文本：名称/元素/弱抗/机制（从 boss_info 聚合）
+	# Boss 层文本：名称/元素/弱抗（机制文案已移除）
 	var boss_text := ""
 	if _intro.boss_info != null:
 		for c in _intro.boss_info.get_children():
@@ -72,9 +72,8 @@ func _run() -> void:
 				boss_text += String(c.text) + "\n"
 	_check(boss_text.contains(String(d1["boss_name"])), "Boss 层含名称")
 	_check(boss_text.contains(String(d1["boss_element_label"])), "Boss 层含元素")
-	_check(boss_text.contains("核心机制"), "Boss 层含核心机制标题")
-	var mech := String(d1["mechanic_summary"])
-	_check(boss_text.contains(mech.substr(0, mini(8, mech.length()))), "Boss 层机制文案来自 mechanic_summary")
+	# 2026-12-01：删除核心机制文案——幕前不再用文字讲解首领机制
+	_check(not boss_text.contains("核心机制"), "Boss 层不含核心机制文案")
 	# 不含答案性措辞
 	for w in ["推荐", "建议", "应该带", "准备方向", "带什么", "攻略"]:
 		_check(not boss_text.contains(w), "UI 文案无答案性措辞：%s" % w)
