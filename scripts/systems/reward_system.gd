@@ -139,6 +139,7 @@ func _make_elite_power_defs() -> Array[RewardDefinition]:
 	power.effects = [{"effect_id": "run_power_bonus", "params": {"amount": 3}}]
 	power.category = "symbol_mod"
 	power.effect_family = "run_power_bonus"
+	power.unique_group = "run_power"
 	out.append(power)
 	# 兜底：不足 3 张时用 run_power_bonus 变体（无 path 依赖，绝对合法，明确空池处理）
 	var fallback_idx: int = 0
@@ -154,6 +155,7 @@ func _make_elite_power_defs() -> Array[RewardDefinition]:
 		fb.effects = [{"effect_id": "run_power_bonus", "params": {"amount": 2}}]
 		fb.category = "symbol_mod"
 		fb.effect_family = "run_power_bonus"
+		fb.unique_group = "run_power"
 		out.append(fb)
 		fallback_idx += 1
 	return out.slice(0, 3)
@@ -183,6 +185,7 @@ func _make_elite_counter_weapon_def() -> Array[RewardDefinition]:
 	def.effects = [{"effect_id": "weapon_acquire", "params": {"weapon_path": path}}]
 	def.category = "weapon"
 	def.effect_family = "weapon_acquire"
+	def.unique_group = "weapon_acquire"
 	out.append(def)
 	return out
 
@@ -550,6 +553,7 @@ func _make_perk_def(c: Dictionary) -> RewardDefinition:
 	# 2026-11-19 P0.1：新字段（V1.1 §20），供类别生成与同质化检查使用
 	def.category = "skill"
 	def.effect_family = "perk"
+	def.unique_group = "perk"
 	return def
 
 
@@ -606,6 +610,7 @@ func _make_mastery_defs() -> Array:
 			"path": p, "amount": amount}}]
 		def.category = "symbol_mod"
 		def.effect_family = "mastery_gain"
+		def.unique_group = "mastery_gain"
 		out.append(def)
 	return out
 
@@ -652,6 +657,7 @@ func _make_symbol_weight_defs() -> Array:
 				"path": path, "weight": SYMBOL_WEIGHT_STEP}}]
 			def.category = "symbol_mod"
 			def.effect_family = "symbol_weight"
+			def.unique_group = "symbol_weight"
 			out.append(def)
 	return out
 
@@ -714,6 +720,7 @@ func _make_symbol_effect_defs() -> Array:
 				"symbol_path": path, "effect": effect_id, "delta": delta}}]
 			def.category = "symbol_mod"
 			def.effect_family = "symbol_effect"
+			def.unique_group = "symbol_effect"
 			out.append(def)
 	return out
 
@@ -748,6 +755,7 @@ func _make_weapon_defs() -> Array:
 		def.effects = [{"effect_id": "weapon_replace", "params": {"weapon_path": p}}]
 		def.category = "weapon"
 		def.effect_family = "weapon_replace"
+		def.unique_group = "weapon_replace"
 		out.append(def)
 		if out.size() >= 4:   # 限制候选数，避免池膨胀
 			break
@@ -783,6 +791,7 @@ func _make_weapon_swap_defs() -> Array:
 		def.effects = [{"effect_id": "weapon_swap", "params": {"weapon_path": p}}]
 		def.category = "weapon"
 		def.effect_family = "weapon_swap"
+		def.unique_group = "weapon_swap"
 		out.append(def)
 		if out.size() >= 3:
 			break
@@ -817,6 +826,7 @@ func _make_weapon_acquire_defs() -> Array:
 		def.effects = [{"effect_id": "weapon_acquire", "params": {"weapon_path": p}}]
 		def.category = "weapon"
 		def.effect_family = "weapon_acquire"
+		def.unique_group = "weapon_acquire"
 		out.append(def)
 		if out.size() >= 1:   # acquire 低频：每池最多 1 张
 			break

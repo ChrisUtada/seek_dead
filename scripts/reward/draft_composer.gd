@@ -93,7 +93,7 @@ func compose(snap: RunSnapshot, count: int = 3, debug: bool = false,
 		var exclude := {}
 		for d in picked:
 			exclude[String(d.id)] = true
-		var refill := _pick_distinct(eligible, need, snap, exclude)
+		var refill := _pick_distinct(eligible, need, snap, exclude, picked)
 		refill_count = refill.size()
 		for d in refill:
 			picked.append(d)
@@ -297,14 +297,19 @@ func _draw_skill(groups: Dictionary, used_ids: Dictionary) -> RewardDefinition:
 
 
 # 最终复核：去重、同类数、保留 count 张
+# B3（2026-11-30）：同屏依次禁止重复 id / 重复真实路径 / 非空同 unique_group /
+# 非空同 effect_family；空字段不互相排斥。去重失败时由 compose 的现有补位逻辑补足，
+# 合法池耗尽才缩卡，不为凑满三张放宽约束。
 func _final_validate(picked: Array, count: int, snap: RunSnapshot) -> Array[RewardDefinition]:
 	var out: Array[RewardDefinition] = []
-	var seen := {}
+	var seen_keys := {}
 	var cat_count := {}
 	for d in picked:
 		if out.size() >= count:
 			break
-		if not (d is RewardDefinition) or seen.has(d.id):
+		if not (d is RewardDefinition):
+			continue
+		if _signature_conflicts(d, seen_keys):
 			continue
 		# 满血治疗二次过滤（状态可能在生成中变化）
 		if d.first_effect_id() == "heal" and snap.hp_ratio() >= 0.999:
@@ -313,9 +318,35 @@ func _final_validate(picked: Array, count: int, snap: RunSnapshot) -> Array[Rewa
 		if int(cat_count.get(cat, 0)) >= MAX_SAME_CATEGORY:
 			continue
 		out.append(d)
-		seen[d.id] = true
+		_mark_signature(d, seen_keys)
 		cat_count[cat] = int(cat_count.get(cat, 0)) + 1
 	return out
+
+
+# B3：一张卡参与同屏去重的键。非空字段才加入，空字段不排斥其它空字段。
+func _signature_keys(d: RewardDefinition) -> Array[String]:
+	var keys: Array[String] = ["id:" + String(d.id)]
+	var p: String = d.target_path()
+	if not p.is_empty():
+		keys.append("path:" + p)
+	if not d.unique_group.is_empty():
+		keys.append("group:" + d.unique_group)
+	var f: String = d.effective_effect_family()
+	if not f.is_empty():
+		keys.append("family:" + f)
+	return keys
+
+
+func _signature_conflicts(d: RewardDefinition, seen_keys: Dictionary) -> bool:
+	for k in _signature_keys(d):
+		if seen_keys.has(k):
+			return true
+	return false
+
+
+func _mark_signature(d: RewardDefinition, seen_keys: Dictionary) -> void:
+	for k in _signature_keys(d):
+		seen_keys[k] = true
 
 
 func _has_id(arr: Array, id: String) -> bool:
@@ -435,17 +466,24 @@ func _fallback(snap: RunSnapshot, count: int, reason: String) -> DraftResult:
 # 输入必须已经过 _eligible，本函数不再重复 enabled/owned/validate/eligibility 检查，
 # 但保留满血治疗与同类上限这两项「生成中状态可能变化」的防御。
 func _pick_distinct(eligible: Array, count: int, snap: RunSnapshot,
-		exclude_ids: Dictionary = {}) -> Array[RewardDefinition]:
+		exclude_ids: Dictionary = {}, seed_defs: Array = []) -> Array[RewardDefinition]:
 	var out: Array[RewardDefinition] = []
-	var seen := {}
+	var seen_keys := {}
 	var cat_count := {}
+	# 补位沿用已入选卡的 id/路径/unique_group/effect_family 约束（B3），
+	# 不能因为进入补位就放宽同屏去重。
+	for sd in seed_defs:
+		if sd is RewardDefinition:
+			_mark_signature(sd, seen_keys)
 	for def in eligible:
 		if out.size() >= count:
 			break
 		if not (def is RewardDefinition):
 			continue
 		var id := String(def.id)
-		if seen.has(id) or exclude_ids.has(id):
+		if exclude_ids.has(id):
+			continue
+		if _signature_conflicts(def, seen_keys):
 			continue
 		if def.first_effect_id() == "heal" and snap.hp_ratio() >= 0.999:
 			continue
@@ -453,7 +491,7 @@ func _pick_distinct(eligible: Array, count: int, snap: RunSnapshot,
 		if int(cat_count.get(cat, 0)) >= MAX_SAME_CATEGORY:
 			continue
 		out.append(def)
-		seen[id] = true
+		_mark_signature(def, seen_keys)
 		cat_count[cat] = int(cat_count.get(cat, 0)) + 1
 	return out
 

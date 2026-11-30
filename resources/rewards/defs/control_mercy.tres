@@ -14,5 +14,6 @@ base_value = 1.5
 effects = [{"effect_id": "reel_control", "params": {"control_id": "mercy"}}]
 category = "reel_control"
 effect_family = "reel_control"
+unique_group = "reel_control"
 stack_rule = 0
 max_stack = -1

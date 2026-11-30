@@ -452,6 +452,11 @@ func _test_mastery_all_full_fallback() -> void:
 
 
 # C2：同一批种子，「无熟练候选」与「含熟练候选」的类别层结果一致。
+# B3（2026-11-30）后同屏去重会因「熟练卡与获取卡指向同一武器路径」触发补位，
+# 补位会再抽一张卡，于是最终卡面类别可能变化。因此 C2 拆两层验证：
+#   ① 类别层（槽位抽类别）逐种子一致——CATEGORY_WEIGHT 与槽位倾向未被熟练候选改动；
+#   ② 两边都未触发补位时，最终类别必须一致——证明类别差异只来自 B3 去重补位，
+#      不是熟练候选择优挤占。
 func _test_mastery_category_distribution() -> void:
 	var rs = _duel._reward_system
 	_equip([FIRE_SWORD, IRON_SWORD])
@@ -467,30 +472,57 @@ func _test_mastery_category_distribution() -> void:
 	var snap = RunStateAnalyzer.capture(_duel)
 	var before := {}
 	var after := {}
+	var slot_mismatch := 0
+	var clean_mismatch := 0
+	var refill_seeds := 0
 	for seed in range(1000, 1120):
 		rs._draft_composer._rng.seed = seed
-		var db: DraftResult = rs._draft_composer.compose(snap, 3, false, base_extra, false)
+		var db: DraftResult = rs._draft_composer.compose(snap, 3, true, base_extra, false)
 		rs._draft_composer._rng.seed = seed
-		var da: DraftResult = rs._draft_composer.compose(snap, 3, false, all_extra, false)
+		var da: DraftResult = rs._draft_composer.compose(snap, 3, true, all_extra, false)
+		var sb: Array = _slot_cats(db.debug_metadata.get("slot_trace", []))
+		var sa: Array = _slot_cats(da.debug_metadata.get("slot_trace", []))
+		if sb != sa:
+			slot_mismatch += 1
+		var cb: Array = []
 		for r in db.rewards:
 			var c := r.effective_category()
 			before[c] = int(before.get(c, 0)) + 1
+			cb.append(c)
+		var ca: Array = []
 		for r in da.rewards:
 			var c2 := r.effective_category()
 			after[c2] = int(after.get(c2, 0)) + 1
-	var same := true
-	var keys := {}
-	for k in before:
-		keys[k] = true
-	for k in after:
-		keys[k] = true
-	for k in keys:
-		if int(before.get(k, 0)) != int(after.get(k, 0)):
-			same = false
-	_check(same, "C2 类别分布逐种子一致（前 %s / 后 %s）" % [str(before), str(after)])
+			ca.append(c2)
+		var rb := int(db.debug_metadata.get("refilled", 0))
+		var ra := int(da.debug_metadata.get("refilled", 0))
+		if rb > 0 or ra > 0:
+			refill_seeds += 1
+		elif cb != ca:
+			clean_mismatch += 1
+	_check(slot_mismatch == 0, "C2 类别层逐种子一致（槽位类别不一致种子 %d）" % slot_mismatch)
+	_check(clean_mismatch == 0, "C2 未触发补位时最终类别逐种子一致（不一致 %d）" % clean_mismatch)
+	_check(refill_seeds > 0,
+		"C2 B3 去重补位确有发生（%d 种子）——差异归因于补位而非熟练挤占" % refill_seeds)
 	_check(int(after.get("symbol_mod", 0)) == int(before.get("symbol_mod", 0)),
 		"C2 symbol_mod 类别层占比不变（前 %d / 后 %d）" % [
 			int(before.get("symbol_mod", 0)), int(after.get("symbol_mod", 0))])
+
+
+# 从 slot_trace 取每槽抽到的类别（不含具体卡 id）；fallback 等无类别条目记 "?"。
+func _slot_cats(trace: Array) -> Array:
+	var out: Array = []
+	for e in trace:
+		var s := String(e)
+		if s.begins_with("force_skill_replace"):
+			continue
+		var colon := s.find(":")
+		if colon < 0:
+			continue
+		var body := s.substr(colon + 1)
+		var slash := body.find("/")
+		out.append(body.substr(0, slash) if slash >= 0 else body)
+	return out
 
 
 # B4：旧按 Draft 品质取值的路径已删除且不可达。

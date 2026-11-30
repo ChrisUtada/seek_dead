@@ -35,6 +35,9 @@ extends Resource
 # category 为空时由 derive_category() 从 tags/effect_id 推断，保证旧资源仍参与新类别生成。
 @export var category: String = ""                # symbol_mod/rule_mod/reel_control/weapon/skill/survival_resource/signature
 @export var effect_family: String = ""           # 同组去重用的效果族（如 symbol_weight/heal/shield）
+# B3（2026-11-30）：同屏互斥组。由生成侧按真实内容填写；空串 = 不参与组去重。
+# 与 effect_family 的区别：family 描述“同一种效果”，unique_group 描述“同一份可选内容/同一槽位决策”。
+@export var unique_group: String = ""
 @export var enabled: bool = true                 # 是否参与生成；缺省 true 兼容旧资源
 
 # 效果列表：每项 {"effect_id": String, "params": Dictionary}
@@ -94,6 +97,23 @@ func first_effect_id() -> String:
 	if effects.is_empty():
 		return ""
 	return String(effects[0].get("effect_id", ""))
+
+
+# B3：本卡真实指向的资源路径（武器/符号等），用于同屏路径去重。
+# 按 effect 参数读取，不在 composer 里为每种 effect 另写平行映射。
+# 空串 = 本卡不指向具体资源（回路/操控/技艺等由 id/unique_group/effect_family 约束）。
+func target_path() -> String:
+	for e in effects:
+		if not (e is Dictionary):
+			continue
+		var params: Variant = (e as Dictionary).get("params", {})
+		if not (params is Dictionary):
+			continue
+		for key in ["weapon_path", "symbol_path", "path"]:
+			var v := String((params as Dictionary).get(key, ""))
+			if not v.is_empty():
+				return v
+	return ""
 
 
 func has_tag(tag: String) -> bool:

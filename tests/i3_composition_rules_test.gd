@@ -73,18 +73,43 @@ func _snap():
 
 
 func _make_def(id: String, path: String, family: String, category: String = "symbol_mod",
-		purpose: String = "damage") -> RewardDefinition:
+		purpose: String = "damage", group: String = "",
+		effect_id: String = "run_power_bonus") -> RewardDefinition:
 	var d := RewardDefinition.new()
 	d.id = id
 	d.name = id
 	d.desc = id
 	d.category = category
 	d.effect_family = family
+	d.unique_group = group
 	d.tags = ["purpose." + purpose, "weapon"]
 	d.base_weight = 1.0
 	d.rarity = "common"
-	d.effects = [{"effect_id": "run_power_bonus", "params": {"amount": 1, "path": path}}]
+	d.effects = [{"effect_id": effect_id, "params": {"amount": 1, "path": path}}]
 	return d
+
+
+func _sig(d: RewardDefinition) -> Array:
+	var out: Array = ["id:" + String(d.id)]
+	var p: String = d.target_path()
+	if p != "":
+		out.append("path:" + p)
+	if d.unique_group != "":
+		out.append("group:" + d.unique_group)
+	var f: String = d.effective_effect_family()
+	if f != "":
+		out.append("family:" + f)
+	return out
+
+
+func _has_sig_conflict(rewards: Array) -> bool:
+	var seen := {}
+	for d in rewards:
+		for k in _sig(d as RewardDefinition):
+			if seen.has(k):
+				return true
+			seen[k] = true
+	return false
 
 
 # B1：品质只抽一次；重抽前后同一组品质层不变。
@@ -151,27 +176,89 @@ func _test_b2_validity() -> void:
 		_gap("B2 无回路定义，无法验证已拥有回路过滤")
 
 
-# B3：同屏去重（路径 / unique_group / effect_family）。用真实 composer 的最终复核证明行为。
+# B3：同屏去重（id / 真实路径 / unique_group / effect_family）。
+# 先逐条证明最终复核的交叉拒绝，再用完整 composer 证明补位仍能凑满三张且不放宽约束。
 func _test_b3_same_screen_dedupe() -> void:
 	var c = _duel._reward_system._draft_composer
 	var snap = _snap()
-	var d1 := _make_def("probe_a", FIRE_SWORD, "same_family")
-	var d2 := _make_def("probe_b", IRON_SWORD, "same_family")
-	d1.set_meta("unique_group", "same_group")
-	d2.set_meta("unique_group", "same_group")
-	var kept: Array = c._final_validate([d1, d2], 3, snap)
-	if kept.size() >= 2:
-		_gap("B3 未按 effect_family/unique_group 交叉去重（同 family 两张同时保留）")
-	else:
-		_check(kept.size() < 2, "B3 effect_family/unique_group 去重生效")
-	# 同路径不同 id：composer 只按 id 去重，路径重复未被拦截。
-	var p1 := _make_def("probe_path_a", FIRE_SWORD, "family_a")
-	var p2 := _make_def("probe_path_b", FIRE_SWORD, "family_b")
-	var kept_path: Array = c._final_validate([p1, p2], 3, snap)
-	if kept_path.size() >= 2:
-		_gap("B3 同一路径不同 id 可同屏重复（仅 id 去重，无 path 去重）")
-	else:
-		_check(true, "B3 同路径不会同屏重复")
+
+	# ① 重复 id。
+	var same_id := [
+		_make_def("probe_same_id", FIRE_SWORD, "id_a"),
+		_make_def("probe_same_id", IRON_SWORD, "id_b"),
+	]
+	_check(c._final_validate(same_id, 3, snap).size() == 1, "B3 重复 id 只留一张")
+
+	# ② 同一真实路径、不同 id / family / group。
+	var same_path := [
+		_make_def("probe_path_a", FIRE_SWORD, "path_fam_a", "symbol_mod", "damage", "path_grp_a"),
+		_make_def("probe_path_b", FIRE_SWORD, "path_fam_b", "rule_mod", "damage", "path_grp_b"),
+	]
+	_check(c._final_validate(same_path, 3, snap).size() == 1, "B3 同一路径不同 id 只留一张")
+
+	# ③ 同一 unique_group、不同路径 / family。
+	var same_group := [
+		_make_def("probe_group_a", FIRE_SWORD, "group_fam_a", "symbol_mod", "damage", "probe_group"),
+		_make_def("probe_group_b", IRON_SWORD, "group_fam_b", "rule_mod", "damage", "probe_group"),
+	]
+	_check(c._final_validate(same_group, 3, snap).size() == 1,
+		"B3 同 unique_group 不同路径只留一张")
+
+	# ④ 同一 effect_family、不同路径 / group。
+	var same_family := [
+		_make_def("probe_family_a", FIRE_SWORD, "probe_family", "symbol_mod", "damage", "family_grp_a"),
+		_make_def("probe_family_b", IRON_SWORD, "probe_family", "rule_mod", "damage", "family_grp_b"),
+	]
+	_check(c._final_validate(same_family, 3, snap).size() == 1,
+		"B3 同 effect_family 不同路径只留一张")
+
+	# ⑤ 空 unique_group 不互相排斥：不同路径、不同 family 可同屏。
+	var empty_group := [
+		_make_def("probe_empty_a", FIRE_SWORD, "empty_fam_a", "symbol_mod", "damage", ""),
+		_make_def("probe_empty_b", IRON_SWORD, "empty_fam_b", "rule_mod", "damage", ""),
+	]
+	_check(c._final_validate(empty_group, 3, snap).size() == 2,
+		"B3 空 unique_group 不互相排斥")
+
+	# ⑥ 空 effect_family 字段回落到真实 effect_id，不同效果仍可同屏。
+	var empty_family := [
+		_make_def("probe_ef_a", FIRE_SWORD, "", "symbol_mod", "damage", "ef_grp_a", "run_power_bonus"),
+		_make_def("probe_ef_b", IRON_SWORD, "", "rule_mod", "damage", "ef_grp_b", "flame_affinity"),
+	]
+	_check(c._final_validate(empty_family, 3, snap).size() == 2,
+		"B3 空 effect_family 且效果不同可同屏")
+
+	# ⑦ 补位逻辑：足够大的合法池仍凑满三张，且四类签名两两不冲突。
+	var cats := ["symbol_mod", "rule_mod", "weapon", "symbol_mod", "rule_mod", "weapon"]
+	var big: Array = []
+	for i in range(6):
+		big.append(_make_def("probe_big_%d" % i, "res://probe/big_%d.tres" % i,
+			"big_fam_%d" % i, String(cats[i]), "damage", "big_grp_%d" % i))
+	var big_pick: Array = c._pick_distinct(big, 3, snap)
+	_check(big_pick.size() == 3 and not _has_sig_conflict(big_pick),
+		"B3 大池补位仍凑满三张且无重复签名（%d 张）" % big_pick.size())
+
+	# ⑧ 冲突池：三张同 family + 三张独立，补位后仍三张且同 family 最多一张。
+	var conflict: Array = []
+	for i in range(3):
+		conflict.append(_make_def("probe_conflict_%d" % i, "res://probe/conflict_%d.tres" % i,
+			"conflict_family", String(cats[i]), "damage", "conflict_grp_%d" % i))
+	for i in range(3):
+		conflict.append(_make_def("probe_free_%d" % i, "res://probe/free_%d.tres" % i,
+			"free_fam_%d" % i, String(cats[i]), "damage", "free_grp_%d" % i))
+	var conflict_pick: Array = c._pick_distinct(conflict, 3, snap)
+	var family_count := 0
+	for d in conflict_pick:
+		if d.effective_effect_family() == "conflict_family":
+			family_count += 1
+	_check(conflict_pick.size() == 3 and family_count <= 1 and not _has_sig_conflict(conflict_pick),
+		"B3 冲突池补位后三张合法且同 family 不重复（%d 张，family=%d）" % [
+			conflict_pick.size(), family_count])
+
+	# ⑨ 真实合法池：完整 compose 仍出三张且无重复签名。
+	var real_draft: DraftResult = c.compose(snap, 3, false, [], false)
+	_check(real_draft.rewards.size() == 3 and not _has_sig_conflict(real_draft.rewards),
+		"B3 真实合法池 compose 出三张且无重复签名（%d 张）" % real_draft.rewards.size())
 
 
 # B4：至少两种用途。Draft composer 是否有 purpose 层守卫？
