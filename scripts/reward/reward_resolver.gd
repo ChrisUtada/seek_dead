@@ -105,7 +105,7 @@ func _preflight_effect(eid: String, params: Dictionary) -> String:
 				return "invalid_params"
 			if ResourceLoader.load(path) == null:
 				return "invalid_symbol"
-			if int(rs.run_symbol_bonus.get(path, 0)) >= int(RewardSystem.SYMBOL_WEIGHT_MAX):
+			if int(rs.run_symbol_bonus.get(path, 0)) + weight > int(RewardSystem.SYMBOL_WEIGHT_MAX):
 				return "symbol_weight_maxed"
 			# G3-3 合法性规则：no_cell_change 只读镜像——灌注后格数必须真实增加。
 			# 旧版写死"当前 ≥4 格"，G3-2 真实格数模型上限已升到 MAX_SYMBOL_CELLS=8，
@@ -282,7 +282,7 @@ func _apply_existing_symbol_weight(reward_id: String, params: Dictionary) -> Dra
 	# 该符号已被另一张卡灌满（重抽/延迟结算/重复点选），提交前必须再次拦截，
 	# 否则会突破 SYMBOL_WEIGHT_MAX。此处只读不写，符合「预检禁写状态」。
 	var rs = _ctrl._reward_system
-	if int(rs.run_symbol_bonus.get(path, 0)) >= int(RewardSystem.SYMBOL_WEIGHT_MAX):
+	if int(rs.run_symbol_bonus.get(path, 0)) + weight > int(RewardSystem.SYMBOL_WEIGHT_MAX):
 		return DraftResult.RewardApplyResult.failure(reward_id, "run_symbol_bonus", "symbol_weight_maxed")
 	var res: Dictionary = _ctrl._reward_system._apply_loot_option({
 		"kind": "symbol", "path": path, "weight": weight

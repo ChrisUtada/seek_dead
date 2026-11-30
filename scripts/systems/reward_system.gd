@@ -442,6 +442,9 @@ func symbol_infusions() -> Array:
 			if seen.has(sym.resource_path):
 				continue
 			seen[sym.resource_path] = true
+			# 上限与 _make_symbol_weight_defs / Resolver 同口径：本次 +3 会越界即不再出候选。
+			if int(run_symbol_bonus.get(sym.resource_path, 0)) + _symbol_bonus_value() > SYMBOL_WEIGHT_MAX:
+				continue
 			var before: int = _symbol_cells(sym, 0.0)
 			var after: int = _symbol_cells(sym, bonus)
 			if after > before:
@@ -484,7 +487,7 @@ func _symbol_payload() -> Dictionary:
 	return {
 		"kind": "symbol", "path": sym.resource_path,
 		"title": "符号 · %s 权重+%d" % [sym.label, _symbol_bonus_value()],
-		"desc": "转轮带 %d 格 → %d 格（本局生效）" % [int(pick["before"]), int(pick["after"])],
+		"desc": "转轮带 %d 格 → %d 格（本局生效）；同符号共享该加成" % [int(pick["before"]), int(pick["after"])],
 	}
 
 
@@ -578,7 +581,7 @@ func _make_symbol_weight_defs() -> Array:
 			var path: String = sym.resource_path
 			if path.is_empty() or seen.has(path):
 				continue
-			if int(run_symbol_bonus.get(path, 0)) >= SYMBOL_WEIGHT_MAX:
+			if int(run_symbol_bonus.get(path, 0)) + SYMBOL_WEIGHT_STEP > SYMBOL_WEIGHT_MAX:
 				continue
 			# G3-3：灌注后无真实格数变化的符号跳过（旧版写死 4 格上限，
 			# G3-2 真实格数模型上限已升到 MAX_SYMBOL_CELLS，改为动态判定实际变化）
@@ -588,8 +591,12 @@ func _make_symbol_weight_defs() -> Array:
 			var def := RewardDefinition.new()
 			def.id = "sym_weight_" + path.get_file().get_basename()
 			def.name = "符号强化 · %s" % String(sym.name)
-			def.desc = "提升「%s」的转轮权重（当前灌注 %d/%d）" % [
-				String(sym.name), int(run_symbol_bonus.get(path, 0)), SYMBOL_WEIGHT_MAX]
+			# C4/C6：展示真实聚合带子 before→after，并写明同符号共享；权重+3≠格数+3。
+			var cells_before: int = _symbol_cells(sym, 0.0)
+			var cells_after: int = _symbol_cells(sym, float(SYMBOL_WEIGHT_STEP))
+			def.desc = "「%s」本局转轮带 %d 格 → %d 格；同符号共享该加成（灌注 %d/%d，不改武器/符号原始权重）" % [
+				String(sym.name), cells_before, cells_after,
+				int(run_symbol_bonus.get(path, 0)), SYMBOL_WEIGHT_MAX]
 			def.rarity = "common"
 			def.base_weight = 1.0
 			def.base_value = 1.0
@@ -1169,6 +1176,8 @@ func _apply_growth_option(opt: Dictionary) -> Dictionary:
 				return {"ok": false, "reason": "invalid_symbol"}
 			var before: int = _symbol_cells(sym, 0.0)
 			var prev_bonus: int = int(run_symbol_bonus.get(path, 0))
+			if prev_bonus + weight > SYMBOL_WEIGHT_MAX:
+				return {"ok": false, "reason": "symbol_weight_maxed"}
 			run_symbol_bonus[path] = prev_bonus + weight
 			var after: int = _symbol_cells(sym, 0.0)
 			if after <= before:
