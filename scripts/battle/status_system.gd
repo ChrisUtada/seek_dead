@@ -72,31 +72,44 @@ func intent_def(id: String) -> IntentData:
 # T20：加权抽取意图（优先级：房间 RoomData.intents（IntentData.weight，显式覆盖不受按幕限制）
 # → 行为族 EnemyArchetype.intent_weights（按幕过滤）→ kind 默认表（按幕分档 ACT_INTENT_WEIGHTS）；
 # 抗扰（_interf_resist_rf）对可净化（干扰类）意图权重打折）
-func roll_intent(room: RoomData) -> Dictionary:
-	var wtable := {}
-	if room != null and room.intents.size() > 0:
-		for it in room.intents:
-			if it != null:
-				wtable[it.id] = it.weight   # 房间显式表：BOSS/特殊怪逃生口，不做幕过滤
-	else:
-		var kind: String = room.kind if room != null else "normal"
-		var act: int = int(room.act) if room != null else 1
-		if room != null and room.archetype != null and room.archetype.intent_weights.size() > 0:
-			wtable = room.archetype.intent_weights.duplicate()
-			_gate_by_act(wtable, act)   # 行为族剖面同样按幕过滤（Act1 干扰系怪也不出干扰意图）
-			if wtable.is_empty():
-				wtable = _default_wtable(kind, act)   # 全被锁空（如纯干扰剖面遇 Act1）→ 回落默认表
-		else:
-			wtable = _default_wtable(kind, act)
-	var total := 0.0
+# T3-K K3（2026-11-30）：合法意图池单一真源——只读返回最终权重表（房间显式表 → 行为族（按幕过滤）
+# → kind 默认表；可净化意图按抗扰系数打折）。不消耗 RNG；roll_intent 与 HUD 都必须经由此函数。
+func legal_intent_profile(room: RoomData) -> Dictionary:
+	var wtable := _base_intent_weights(room)
 	var interf_rf: float = 1.0 if _ctrl.deprived_level >= 1 else _ctrl._interf_resist_rf   # 无名虚空：抗扰护符剥离
 	for k in wtable:
-		var w: float = wtable[k]
 		var sd: IntentData = intent_def(k)
 		if sd != null and sd.purifiable:
-			w *= interf_rf   # 抗扰：干扰类意图权重打折
-		wtable[k] = w
-		total += w
+			wtable[k] = float(wtable[k]) * interf_rf   # 抗扰：干扰类意图权重打折
+	return wtable
+
+
+# 基础权重表（不含抗扰）：房间显式表（逃生口，不做幕过滤）→ 行为族剖面（按幕过滤，空则回落默认）
+# → kind 默认表。返回新字典，调用方可安全修改。
+func _base_intent_weights(room: RoomData) -> Dictionary:
+	if room != null and room.intents.size() > 0:
+		var explicit := {}
+		for it in room.intents:
+			if it != null:
+				explicit[it.id] = it.weight   # 房间显式表：BOSS/特殊怪逃生口，不做幕过滤
+		return explicit
+	var kind: String = room.kind if room != null else "normal"
+	var act: int = int(room.act) if room != null else 1
+	if room != null and room.archetype != null and room.archetype.intent_weights.size() > 0:
+		var wtable: Dictionary = room.archetype.intent_weights.duplicate()
+		_gate_by_act(wtable, act)   # 行为族剖面同样按幕过滤（Act1 干扰系怪也不出干扰意图）
+		if wtable.is_empty():
+			return _default_wtable(kind, act)   # 全被锁空（如纯干扰剖面遇 Act1）→ 回落默认表
+		return wtable
+	return _default_wtable(kind, act)
+
+
+# T20：加权抽取意图（权重来源唯一走 legal_intent_profile；本函数只负责消费随机与数值）
+func roll_intent(room: RoomData) -> Dictionary:
+	var wtable := legal_intent_profile(room)
+	var total := 0.0
+	for k in wtable:
+		total += wtable[k]
 	var r := randf() * total
 	var tid := "attack"
 	for k in wtable:
@@ -110,6 +123,7 @@ func roll_intent(room: RoomData) -> Dictionary:
 		"heavy":  value = int(_ctrl.enemy_atk * sd2.value_mult) if sd2 != null else _ctrl.enemy_atk * 2
 		"attack": value = _ctrl.enemy_atk
 	return {"data": sd2, "type": tid, "value": value}
+
 
 
 # P0-A 按幕分档默认表：boss 不分档；未知 act 收拢进 1~3；未知 kind 回落 normal。
@@ -126,6 +140,22 @@ func _gate_by_act(wtable: Dictionary, act: int) -> void:
 	for k in wtable.keys():
 		if act < int(INTENT_UNLOCK_ACT.get(k, 1)):
 			wtable.erase(k)
+
+
+# T3-K K4/K5：UI 用意图说明——优先 IntentData.desc；空则回落与执行分支一致的一句实际效果。
+# 纯文案，只读：不参与抽取/数值/战斗结算。
+func intent_desc(id: String) -> String:
+	var sd: IntentData = intent_def(id)
+	if sd != null and String(sd.desc) != "":
+		return String(sd.desc)
+	match id:
+		"attack": return "本回合直接造成一次攻击伤害。"
+		"heavy":  return "本回合造成两倍攻击伤害。"
+		"jam":    return "注入废铁：下一轮有一列落点变为废铁（净化药剂可解）。"
+		"lock":   return "锁轮：下一轮有一列按停后保持旋转前符号（净化药剂可解）。"
+		"chaos":  return "乱权：下一轮削弱优势符号的权重（净化药剂可解）。"
+		"auto_stop": return "夺轮：下一轮转轮自动停止并注入一列废铁（净化药剂可解）。"
+	return ""
 
 
 func intent_name(t: String) -> String:
