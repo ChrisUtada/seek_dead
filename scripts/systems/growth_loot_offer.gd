@@ -58,21 +58,7 @@ func _growth_candidates() -> Array:
 	var out: Array = []
 	if _ctrl == null:
 		return out
-	for path in _ctrl.selected_loadout:
-		var wd: WeaponData = load(path)
-		if wd == null:
-			continue
-		# 方案 §4.6：R4 满级后再加熟练不产生任何解锁，不再占候选位（避免「+熟练但无收益」的死卡）。
-		if int(_ctrl.mastery.r_level(String(path))) >= 4:
-			continue
-		var amount := _mastery_amount()
-		out.append(_option("mastery", "mastery_" + String(path), "damage", {
-			"path": String(path), "amount": amount,
-			"title": "武器训练 · %s 熟练 +%d" % [wd.weapon_name, amount],
-			"desc": "提升 %s 的熟练，达到门槛后解锁铭印" % wd.weapon_name,
-			"result": "%s 熟练 +%d" % [wd.weapon_name, amount],
-			"mechanism": "只强化当前已装备武器，不授予新武器。",
-		}))
+	# 2026-11-30 方案 B：武器熟练已接入正式 Draft（mastery_gain），旧成长路径不再生产熟练卡。
 	var infusions: Array = _ctrl._reward_system.symbol_infusions()
 	for entry in infusions:
 		var sym: SymbolData = entry["sym"]
@@ -136,10 +122,6 @@ func _purpose_icon(purpose: String) -> String:
 		"defense": return "🛡"
 		"special": return "✦"
 	return "🎁"
-
-
-func _mastery_amount() -> int:
-	return int(BALANCE.loot_duplicate_mastery.get(quality, 1))
 
 
 func _maxhp_amount() -> int:
