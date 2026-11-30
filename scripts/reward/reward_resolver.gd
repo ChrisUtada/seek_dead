@@ -118,6 +118,24 @@ func _preflight_effect(eid: String, params: Dictionary) -> String:
 			if int(params.get("amount", 0)) <= 0:
 				return "invalid_amount"
 			return ""
+		"mastery_gain":
+			# 方案 B：只允许对当前已装备、未满 R4 的武器加熟练；数值 1..4。
+			var path := String(params.get("path", ""))
+			var amount := int(params.get("amount", 0))
+			var wd: Resource = ResourceLoader.load(path) if not path.is_empty() else null
+			if wd == null or not (wd is WeaponData):
+				return "invalid_weapon"
+			if bool(wd.get("archived")):
+				return "mastery_archived"
+			if amount < 1 or amount > 4:
+				return "invalid_amount"
+			if _ctrl.mastery == null:
+				return "mastery_missing"
+			if not _ctrl.selected_loadout.has(path):
+				return "mastery_not_equipped"
+			if int(_ctrl.mastery.r_level(path)) >= 4:
+				return "mastery_maxed"
+			return ""
 		"pattern_bonus":
 			var pid := String(params.get("pattern_id", ""))
 			var param_key := String(params.get("param", ""))
@@ -197,6 +215,8 @@ func _dispatch(reward_id: String, effect_id: String, params: Dictionary) -> Draf
 			return _apply_existing_symbol_weight(reward_id, params)
 		"gold_add":
 			return _apply_existing_gold(reward_id, params)
+		"mastery_gain":
+			return _apply_mastery_gain(reward_id, params)
 		"pattern_bonus":
 			return _apply_pattern_bonus(reward_id, params)
 		"reel_control":
@@ -295,6 +315,43 @@ func _apply_existing_symbol_weight(reward_id: String, params: Dictionary) -> Dra
 		reward_id, "run_symbol_bonus", "符号权重 +%d（%d→%d 格）" % [weight, before, after])
 	r.state_updates["symbol_path"] = path
 	r.state_updates["symbol_cells"] = [before, after]
+	return r
+
+
+func _apply_mastery_gain(reward_id: String, params: Dictionary) -> DraftResult.RewardApplyResult:
+	# 方案 B：复用 WeaponMastery.grant_points，只写熟练账本；跨 R 的欠铭印由该接口统一处理。
+	var path := String(params.get("path", ""))
+	var amount := int(params.get("amount", 0))
+	if path.is_empty() or amount < 1 or amount > 4:
+		return DraftResult.RewardApplyResult.failure(reward_id, "mastery_gain", "invalid_params")
+	var wd: Resource = ResourceLoader.load(path) if not path.is_empty() else null
+	if wd == null or not (wd is WeaponData):
+		return DraftResult.RewardApplyResult.failure(reward_id, "mastery_gain", "invalid_weapon")
+	if bool(wd.get("archived")):
+		return DraftResult.RewardApplyResult.failure(reward_id, "mastery_gain", "mastery_archived")
+	if _ctrl.mastery == null:
+		return DraftResult.RewardApplyResult.failure(reward_id, "mastery_gain", "mastery_missing")
+	if not _ctrl.selected_loadout.has(path):
+		return DraftResult.RewardApplyResult.failure(reward_id, "mastery_gain", "mastery_not_equipped")
+	if int(_ctrl.mastery.r_level(path)) >= 4:
+		return DraftResult.RewardApplyResult.failure(reward_id, "mastery_gain", "mastery_maxed")
+	var before_r: int = int(_ctrl.mastery.r_level(path))
+	var got: int = int(_ctrl.mastery.grant_points(path, amount, "战后熟练"))
+	if got <= 0:
+		return DraftResult.RewardApplyResult.failure(reward_id, "mastery_gain", "mastery_gain_failed")
+	_ctrl.invalidate_state()
+	var after_r: int = int(_ctrl.mastery.r_level(path))
+	var summary := ""
+	if after_r > before_r:
+		summary = "%s 熟练 R%d→R%d（+%d）" % [
+			_ctrl.mastery.display_name(path), before_r, after_r, got]
+	else:
+		summary = "%s 熟练 +%d（R%d）" % [
+			_ctrl.mastery.display_name(path), got, after_r]
+	var r := DraftResult.RewardApplyResult.success(reward_id, "mastery_gain", summary)
+	r.state_updates["mastery_path"] = path
+	r.state_updates["mastery_granted"] = got
+	r.state_updates["mastery_level"] = after_r
 	return r
 
 

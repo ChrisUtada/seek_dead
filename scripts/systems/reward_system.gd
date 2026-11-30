@@ -224,6 +224,7 @@ func _draft_extra() -> Array:
 		for c in growth.roll_choices():
 			extra.append(_make_perk_def(c))
 	# 全部合法动态候选一次性并入，交由 composer 统一过滤/抽取
+	extra.append_array(_make_mastery_defs())
 	extra.append_array(_make_symbol_weight_defs())
 	extra.append_array(_make_symbol_effect_defs())
 	# G2-2：普通池两类都出。swap 为本局仓库换装（最多 3），acquire 为新武器获取（低频 1）。
@@ -559,9 +560,55 @@ func _make_perk_def(c: Dictionary) -> RewardDefinition:
 # +1 不跨阈值会被 _apply_loot_option 的 no_cell_change 过滤。
 const SYMBOL_WEIGHT_STEP := 3        # 每次灌注的权重增量
 const SYMBOL_WEIGHT_MAX := 6         # 单符号本局灌注上限（最多 2 次，防单一符号无限放大）
+# 方案 B（2026-11-30）：正式 Draft 的武器熟练卡。数值只按武器稀有度，不读 Draft 品质。
+const MASTERY_BY_RARITY := {"common": 1, "uncommon": 2, "rare": 3, "epic": 4}
 # F-16：符号效果改造同样可叠加但需上限。按"次数"计（每次固定 delta），
 # 用累计 delta / delta 推次数，复用 symbol_effect_overrides 账本，不建平行账本。
 const SYMBOL_EFFECT_MAX_STACKS := 3
+
+
+# 方案 B：为每把「当前已装备且未满 R4」的武器生成一张熟练卡。
+# 与符号灌注同属 symbol_mod 类别；数值按武器稀有度，展示区分「跨 R」与「仅加点」。
+func _make_mastery_defs() -> Array:
+	var out: Array = []
+	if _ctrl.mastery == null:
+		return out
+	var seen := {}
+	for path in _ctrl.selected_loadout:
+		var p := String(path)
+		if p.is_empty() or seen.has(p):
+			continue
+		seen[p] = true
+		var wd := load(p) as WeaponData
+		if wd == null or bool(wd.get("archived")):
+			continue
+		var r: int = int(_ctrl.mastery.r_level(p))
+		if r >= 4:
+			continue
+		var amount: int = int(MASTERY_BY_RARITY.get(String(wd.rarity), 1))
+		var points: int = int(_ctrl.mastery.mastery.get(p, 0))
+		var next_threshold: int = int(_ctrl.mastery._next_threshold(r))
+		var crosses: bool = points + amount >= next_threshold
+		var def := RewardDefinition.new()
+		def.id = "mastery_gain_" + p.get_file().get_basename()
+		def.name = "武器训练 · %s" % wd.weapon_name
+		if crosses:
+			def.desc = "%s 熟练 R%d→R%d（+%d，%d/%d）" % [
+				wd.weapon_name, r, r + 1, amount, points, next_threshold]
+		else:
+			def.desc = "%s 熟练 +%d（R%d，%d/%d）" % [
+				wd.weapon_name, amount, r, points, next_threshold]
+		def.rarity = String(wd.rarity) if RewardDefinition.VALID_RARITIES.has(String(wd.rarity)) else "common"
+		def.base_weight = 1.0
+		def.base_value = float(amount)
+		def.tags = ["weapon", "mastery", "core_growth"]
+		def.effects = [{"effect_id": "mastery_gain", "params": {
+			"path": p, "amount": amount}}]
+		def.category = "symbol_mod"
+		def.effect_family = "mastery_gain"
+		out.append(def)
+	return out
+
 
 func _make_symbol_weight_defs() -> Array:
 	var out: Array = []
@@ -1120,7 +1167,7 @@ func _apply_loot_option(opt: Dictionary) -> Dictionary:
 		"skip":
 			_ctrl.hud._log("跳过本次战利品：未获得物品或资源")
 			return {"ok": true, "kind": "skip", "gold": 0, "power": 0}
-		"mastery", "symbol", "perk", "maxhp", "shield", "heal":
+		"symbol", "perk", "maxhp", "shield", "heal":
 			return _apply_growth_option(opt)
 		"conversion":
 			return _apply_conversion(opt)
@@ -1160,14 +1207,6 @@ func _note_heal_gain(before_hp: int, source: String) -> void:
 func _apply_growth_option(opt: Dictionary) -> Dictionary:
 	var kind := String(opt.get("kind", ""))
 	match kind:
-		"mastery":
-			var path := String(opt.get("path", ""))
-			var amount := int(opt.get("amount", 0))
-			var got: int = _ctrl.mastery.grant_points(path, amount, "武器训练")
-			if got <= 0:
-				return {"ok": false, "reason": "mastery_failed"}
-			_ctrl.invalidate_state()
-			return {"ok": true, "kind": kind, "path": path, "mastery": got}
 		"symbol":
 			var path := String(opt.get("path", ""))
 			var sym: SymbolData = load(path) if path != "" else null

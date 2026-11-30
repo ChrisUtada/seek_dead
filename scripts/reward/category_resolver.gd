@@ -23,7 +23,7 @@ const RARITY_DRAW_MULT := {
 # 2026-11-20 G5-3：rule_mod 重新启用——6 个回路卡（circuit_*.tres）提供候选。
 # 权重仍是过渡值（V1.2 目标 12%），待全局权重重构时再统一调整。
 const CATEGORY_WEIGHT := {
-	"symbol_mod": 25.0,
+	"symbol_mod": 25.0,    # 同时承载符号灌注与武器熟练（组内候选增减不改变类别层权重）
 	"rule_mod": 25.0,
 	"reel_control": 15.0,
 	"weapon": 12.0,
