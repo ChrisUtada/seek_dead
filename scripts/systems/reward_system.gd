@@ -888,6 +888,7 @@ func build_loot_offer(source: String, act: int, opts: Dictionary = {}, forced_qu
 		# 重抽费用走 composer 的付费递增档（5 + 5×次数）
 		_loot_view["reroll_cost"] = _draft_composer.paid_reroll_cost
 		_loot_view["reroll_paid"] = 0
+		_apply_reroll_state(_loot_view)
 		if _ctrl._telemetry != null:
 			var ids: Array = []
 			var candidates: Array = []
@@ -914,6 +915,13 @@ func build_loot_offer(source: String, act: int, opts: Dictionary = {}, forced_qu
 	return _loot_view
 
 
+# B9：把本 Draft 的剩余重抽次数与禁用原因写进 view，UI 据此禁用并给出明确文案。
+func _apply_reroll_state(view: Dictionary) -> void:
+	var left: int = _draft_composer.rerolls_left() if _draft_composer != null else 0
+	view["rerolls_left"] = left
+	view["reroll_disabled_reason"] = "reroll_limit" if left <= 0 else ""
+
+
 func loot_reroll_cost() -> int:
 	return int(BALANCE.loot_reroll_base_cost) + int(BALANCE.loot_reroll_cost_step) * _loot_rerolls
 
@@ -930,11 +938,17 @@ func reroll_loot_offer() -> Dictionary:
 
 	# P2 新路径：免费重抽优先于扣费（契约 §2.4）
 	if _draft_active:
+		# B9：每个 Draft 最多 3 次成功付费重抽。达到上限后直接拒绝，不生成候选、不扣费。
+		var left: int = _draft_composer.rerolls_left()
+		if left <= 0:
+			_loot_view["rerolls_left"] = 0
+			_loot_view["reroll_disabled_reason"] = "reroll_limit"
+			return {"ok": false, "reason": "reroll_limit", "rerolls_left": 0,
+				"quality": "", "options": [], "skip": {}}
 		var cost: int = _draft_composer.paid_reroll_cost
 		if _ctrl.gold < cost:
-			return {"ok": false, "reason": "insufficient_gold", "cost": cost}
-		_ctrl.gold -= cost
-		_draft_composer.note_paid_reroll()
+			return {"ok": false, "reason": "insufficient_gold", "cost": cost,
+				"rerolls_left": left, "quality": "", "options": [], "skip": {}}
 		# G1-D：记录当前展示组 id，供去同组比较（权威 §6.5「存在其他合法组合时不得返回完全相同三张」）
 		var prev_ids: Array = []
 		if _draft_result != null and _draft_result is DraftResult:
@@ -945,7 +959,14 @@ func reroll_loot_offer() -> Dictionary:
 		var snap = RunStateAnalyzer.capture(_ctrl)
 		var force_skill: bool = should_force_skill()
 		_draft_composer.set_owned_ids(_owned_reward_ids())
-		_draft_result = _draft_composer.compose_reroll(snap, prev_ids, 3, draft_debug, _draft_extra(), force_skill)
+		var next_draft = _draft_composer.compose_reroll(snap, prev_ids, 3, draft_debug, _draft_extra(), force_skill)
+		# B9 E2：只有成功生成新候选才计次/扣费；失败时保留原候选与原计数。
+		if next_draft == null or next_draft.rewards.is_empty():
+			return {"ok": false, "reason": "reroll_failed", "rerolls_left": left,
+				"quality": "", "options": [], "skip": {}}
+		_ctrl.gold -= cost
+		_draft_composer.note_paid_reroll()
+		_draft_result = next_draft
 		var same_group: bool = _draft_composer.last_reroll_same_group
 		# 保底 Draft 重抽后仍强制含技艺；不在此 mark（等结算时）
 		_loot_view = RewardPresentation.draft_to_view(_draft_result, LootSourceTable.source_label("normal"), _ctrl)
@@ -953,6 +974,7 @@ func reroll_loot_offer() -> Dictionary:
 		_loot_view["reroll_cost"] = _draft_composer.paid_reroll_cost
 		_loot_view["reroll_paid"] = cost
 		_loot_view["reroll_same_group"] = same_group   # §6.5 相同组率遥测（展示侧亦可见）
+		_apply_reroll_state(_loot_view)
 		if _ctrl._telemetry != null:
 			_ctrl._telemetry.on_reward_rerolled(_draft_result.draft_id, false, cost, same_group)
 			# S3-2a：重抽后的新组合也是一次展示，计入展示分母（跳过同样计展示不计选择）
@@ -964,7 +986,8 @@ func reroll_loot_offer() -> Dictionary:
 					"rarity": String(d.rarity), "target": String(d.effect_family)})
 			_ctrl._telemetry.on_reward_draft_shown(_draft_result.draft_id, reroll_ids, snap.hp_ratio(),
 				[], int(_ctrl.room_index), int(_ctrl.current_act), "reroll", reroll_candidates)
-		_ctrl.hud._log("战利品重抽：金币 -%d（下次 %d）" % [cost, _draft_composer.paid_reroll_cost])
+		_ctrl.hud._log("战利品重抽：金币 -%d（下次 %d，剩余 %d 次）" % [
+			cost, _draft_composer.paid_reroll_cost, _draft_composer.rerolls_left()])
 		_ctrl.invalidate_state()
 		return _loot_view
 

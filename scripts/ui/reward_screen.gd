@@ -198,10 +198,16 @@ func _refresh_loot_actions(view: Dictionary) -> void:
 			var cost := int(view.get("reroll_cost", 5))
 			var is_draft := not String(view.get("draft_id", "")).is_empty()
 			_reroll_btn.visible = true
-			_reroll_btn.text = "重抽 · %d金" % cost
-			_reroll_btn.disabled = controller.gold < cost
-			_reroll_btn.tooltip_text = ("重新生成三选一，品质由新 Draft 决定" if is_draft
-				else "支付 %d 金币，更换同层候选；不会提高品质" % cost)
+			if String(view.get("reroll_disabled_reason", "")) == "reroll_limit":
+				# B9：次数用尽——禁用并明说原因，不留下无解释的灰按钮。
+				_reroll_btn.disabled = true
+				_reroll_btn.text = "重抽次数已用完"
+				_reroll_btn.tooltip_text = "本 Draft 最多重抽 3 次，已全部用完；请从当前三张中选择或跳过"
+			else:
+				_reroll_btn.text = "重抽 · %d金" % cost
+				_reroll_btn.disabled = controller.gold < cost
+				_reroll_btn.tooltip_text = ("重新生成三选一，品质由新 Draft 决定" if is_draft
+					else "支付 %d 金币，更换同层候选；不会提高品质" % cost)
 	if _skip_btn != null:
 		_skip_btn.text = "跳过 · 免费"
 

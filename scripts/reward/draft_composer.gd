@@ -37,6 +37,9 @@ var _rng := RandomNumberGenerator.new()
 var _resolver: CategoryResolver
 
 # 付费重抽递增状态（每次新奖励界面重置）
+# B9（2026-11-30）：每个 Draft 最多 3 次成功付费重抽；只在生成新候选成功后计数。
+# 常量放在 composer（计数/费用的唯一持有者），reward_system 只读。
+const MAX_PAID_REROLLS := 3
 var paid_rerolls_used: int = 0
 var paid_reroll_cost: int = BASE_PAID_REROLL_COST
 
@@ -189,6 +192,11 @@ func pick_index(size: int) -> int:
 func reset_reroll_state() -> void:
 	paid_rerolls_used = 0
 	paid_reroll_cost = BASE_PAID_REROLL_COST
+
+
+# B9：本 Draft 剩余付费重抽次数（0 表示按钮应禁用）。
+func rerolls_left() -> int:
+	return maxi(0, MAX_PAID_REROLLS - paid_rerolls_used)
 
 
 # 记一次付费重抽：递增下次价格（实际扣费由 reward_system 负责）
