@@ -914,6 +914,16 @@ func _on_loot_offer_chosen(index: int) -> void:
 		room_flow.after_loot_settled()
 		return
 	if bool(opt.get("needs_replace", false)):
+		# D2：回路满 2 槽先选卸下哪一张，再走回路替换结算；取消不做任何改动。
+		if String(opt.get("replace_kind", "")) == "circuit":
+			var cid := String(opt.get("circuit_id", ""))
+			if cid == "":
+				return
+			hud.request_circuit_replace("战利品：替换回路",
+				"新回路：%s" % String(opt.get("title", "")),
+				opt.get("replace_target", []),
+				func(old_id: String) -> void: _on_loot_circuit_replace_chosen(index, old_id))
+			return
 		var p := String(opt.get("path", ""))
 		if p == "" or selected_loadout.has(p):
 			return
@@ -934,6 +944,15 @@ func _on_loot_replace_chosen(index: int, old_path: String) -> void:
 	var res: Dictionary = _reward_system.settle_loot_replace(index, old_path)
 	if not bool(res.get("ok", false)):
 		hud._log("战利品替换失败：%s" % String(res.get("reason", "")))
+		return
+	room_flow.after_loot_settled()
+
+
+# D2：替换弹层选定旧回路 → 统一结算；失败（含非法目标）不消耗本次结算机会。
+func _on_loot_circuit_replace_chosen(index: int, old_id: String) -> void:
+	var res: Dictionary = _reward_system.settle_loot_circuit_replace(index, old_id)
+	if not bool(res.get("ok", false)):
+		hud._log("战利品回路替换失败：%s" % String(res.get("reason", "")))
 		return
 	room_flow.after_loot_settled()
 

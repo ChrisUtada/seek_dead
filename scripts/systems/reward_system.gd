@@ -1192,6 +1192,51 @@ func settle_loot_replace(index: int, old_path: String) -> Dictionary:
 	return {"ok": true, "kind": "replace", "path": p, "old_path": old_path}
 
 
+# D2（2026-11-30）：回路 2 槽满的替换结算——玩家在替换弹层选定要卸下的旧回路后调用。
+# 与 settle_loot_replace 同一「只结算一次」纪律：成功才置位；缺 replace_id / 非法目标 /
+# 取消都不消耗本次结算机会，仓库与装备保持不变。
+func settle_loot_circuit_replace(index: int, replace_id: String) -> Dictionary:
+	if _loot_settled:
+		_note_already_settled()
+		return {"ok": false, "reason": "already_settled"}
+	if not _draft_active:
+		return {"ok": false, "reason": "not_draft"}
+	if _draft_result == null or index < 0 or index >= _draft_result.rewards.size():
+		return {"ok": false, "reason": "invalid_index"}
+	if _ctrl.circuit_system == null:
+		return {"ok": false, "reason": "no_circuit_system"}
+	var def = _draft_result.rewards[index]
+	var circuit_id := ""
+	for e in (def.effects as Array):
+		if String((e as Dictionary).get("effect_id", "")) == "circuit_acquire":
+			circuit_id = String(((e as Dictionary).get("params", {}) as Dictionary).get("circuit_id", ""))
+			break
+	if circuit_id.is_empty():
+		return {"ok": false, "reason": "not_circuit"}
+	var apply_res = _draft_resolver.resolve_circuit_replace(def, replace_id)
+	if not apply_res.ok:
+		if _ctrl._telemetry != null:
+			_ctrl._telemetry.on_reward_apply_failed(def.id, apply_res.effect_id, apply_res.reason)
+		return {"ok": false, "reason": apply_res.reason, "effect_id": apply_res.effect_id}
+	_loot_settled = true
+	if _draft_has_skill(_draft_result):
+		mark_skill_offer_satisfied()
+	_ctrl._post_battle.clear_pending_choices()
+	if _ctrl._telemetry != null:
+		var snap = RunStateAnalyzer.capture(_ctrl)
+		var snap_d := {}
+		snap_d["hp"] = int(_ctrl.player_hp)
+		snap_d["gold"] = int(_ctrl.gold)
+		snap_d["weapons"] = (_ctrl.selected_loadout.duplicate() if _ctrl.selected_loadout is Array else [])
+		snap_d["circuits"] = (_ctrl.circuit_system.inventory.duplicate() if _ctrl.circuit_system != null else [])
+		_ctrl._telemetry.on_reward_selected(_draft_result.draft_id, def.id, apply_res.effect_id, snap.hp_ratio(), snap_d)
+		_ctrl._telemetry.on_reward_applied(def.id, apply_res.effect_id, apply_res.summary)
+	_ctrl.hud._log("战利品回路替换：%s" % String(apply_res.summary))
+	_ctrl.invalidate_state()
+	return {"ok": true, "kind": "circuit_replace", "circuit_id": circuit_id,
+		"replace_id": replace_id, "summary": apply_res.summary}
+
+
 func _apply_loot_option(opt: Dictionary) -> Dictionary:
 	match String(opt.get("kind", "")):
 		"skip":

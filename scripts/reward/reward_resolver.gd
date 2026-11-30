@@ -56,6 +56,30 @@ func resolve(reward: RewardDefinition) -> DraftResult.RewardApplyResult:
 	return last if last != null else DraftResult.RewardApplyResult.failure(reward.id, "", "no_effects")
 
 
+# D2（2026-11-30）：回路满 2 槽替换入口——玩家在替换弹层选定旧回路后调用。
+# 与 resolve() 同一预检/提交纪律：replace_id 由调用方注入冻结 plan，不改写 reward.effects。
+# 满槽缺 replace_id / 目标不在 equipped 由 _apply_circuit_acquire 防御性拒绝，
+# 失败不置位 _loot_settled（不消耗结算机会）。
+func resolve_circuit_replace(reward: RewardDefinition, replace_id: String) -> DraftResult.RewardApplyResult:
+	var pf := preflight(reward)
+	if not bool(pf.get("ok", false)):
+		return DraftResult.RewardApplyResult.failure(
+			reward.id if reward != null else "",
+			String(pf.get("effect_id", "")),
+			String(pf.get("reason", "preflight_failed")))
+	var plan: Array = pf.get("plan", [])
+	var last: DraftResult.RewardApplyResult = null
+	for entry in plan:
+		var eid := String(entry.get("effect_id", ""))
+		var params: Dictionary = entry.get("params", {})
+		if eid == "circuit_acquire":
+			params["replace_id"] = replace_id
+		last = _dispatch(reward.id, eid, params)
+		if last == null or not last.ok:
+			return last if last != null else DraftResult.RewardApplyResult.failure(reward.id, eid, "dispatch_null")
+	return last if last != null else DraftResult.RewardApplyResult.failure(reward.id, "", "no_effects")
+
+
 # 只读预检：返回 {ok: bool, reason: String, effect_id: String, plan: Array}。
 # 纯只读，绝不修改任何状态。plan 为冻结的 effects 深拷贝的引用列表。
 func preflight(reward: RewardDefinition) -> Dictionary:
@@ -407,20 +431,45 @@ func _apply_reel_control(reward_id: String, params: Dictionary) -> DraftResult.R
 	return r
 
 
-# G5-3：回路卡结算——写入 circuit_system 仓库（不自动装备，2 槽由玩家在构筑界面选择）。
-# params: {"circuit_id": "circuit_xxx"}
+# G5-3 / D2：回路卡结算。
+# 未满槽：params 不需要 replace_id，acquire 进仓库即可（既有语义）。
+# 满槽：必须带 replace_id 且属于当前 equipped；先把新回路 acquire 进仓库，再 equip 换槽。
+# 回滚顺序写死（D2 B2）：acquire 成功而 equip 失败时，从 inventory 移除刚 acquire 的 id，
+# 避免「已装备但不在仓库」的非法状态。
+# params: {"circuit_id": "circuit_xxx", "replace_id": "circuit_yyy"(满槽必填)}
 func _apply_circuit_acquire(reward_id: String, params: Dictionary) -> DraftResult.RewardApplyResult:
 	var circuit_id := String(params.get("circuit_id", ""))
 	if circuit_id.is_empty() or not CircuitSystem.DEFINITIONS.has(circuit_id):
 		return DraftResult.RewardApplyResult.failure(reward_id, "circuit_acquire", "invalid_circuit_id")
 	if _ctrl.circuit_system == null:
 		return DraftResult.RewardApplyResult.failure(reward_id, "circuit_acquire", "no_circuit_system")
-	if not _ctrl.circuit_system.acquire(circuit_id):
+	var cs = _ctrl.circuit_system
+	var replace_id := String(params.get("replace_id", ""))
+	var full: bool = (cs.equipped as Array).size() >= CircuitSystem.MAX_SLOTS
+	if full:
+		if replace_id.is_empty():
+			return DraftResult.RewardApplyResult.failure(reward_id, "circuit_acquire", "replace_required")
+		if not (cs.equipped as Array).has(replace_id):
+			return DraftResult.RewardApplyResult.failure(reward_id, "circuit_acquire", "invalid_replace_target")
+	if not cs.acquire(circuit_id):
 		return DraftResult.RewardApplyResult.failure(reward_id, "circuit_acquire", "already_owned")
-	var def: Dictionary = CircuitSystem.DEFINITIONS[circuit_id]
-	var r := DraftResult.RewardApplyResult.success(reward_id, "circuit_acquire",
-		"获得回路「%s」（本局仓库，可在构筑界面装备）" % String(def.get("name", circuit_id)))
-	r.state_updates["circuit_inventory"] = _ctrl.circuit_system.inventory.duplicate(true)
+	var summary := ""
+	if full:
+		var eq: Dictionary = cs.equip(circuit_id, replace_id)
+		if not bool(eq.get("ok", false)):
+			# B2 回滚：只撤销本次刚加入仓库的新回路，已装备集合未被 equip 修改。
+			(cs.inventory as Array).erase(circuit_id)
+			return DraftResult.RewardApplyResult.failure(reward_id, "circuit_acquire",
+				String(eq.get("reason", "equip_failed")))
+		var new_name := String((CircuitSystem.DEFINITIONS.get(circuit_id, {}) as Dictionary).get("name", circuit_id))
+		var old_name := String((CircuitSystem.DEFINITIONS.get(replace_id, {}) as Dictionary).get("name", replace_id))
+		summary = "获得回路「%s」，已替换「%s」（被换下回路留在仓库，可重新装备）" % [new_name, old_name]
+	else:
+		var def: Dictionary = CircuitSystem.DEFINITIONS[circuit_id]
+		summary = "获得回路「%s」（本局仓库，可在构筑界面装备）" % String(def.get("name", circuit_id))
+	var r := DraftResult.RewardApplyResult.success(reward_id, "circuit_acquire", summary)
+	r.state_updates["circuit_inventory"] = cs.inventory.duplicate(true)
+	r.state_updates["circuit_equipped"] = cs.equipped.duplicate(true)
 	return r
 
 

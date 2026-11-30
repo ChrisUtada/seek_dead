@@ -78,6 +78,22 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 			out["needs_replace"] = true
 			# I4：满槽时写出真实替换对象（当前已装备武器名，玩家在替换层选定）。
 			out["replace_target"] = weapon_replace_target(ctrl, String(out["path"]))
+	# D2（2026-11-30）：回路 2 槽满时同样是替换候选——先选卸下哪一张，再结算。
+	# 未满槽保持既有语义（直接进仓库，之后在构筑界面装备），不带 needs_replace。
+	if effect_id == "circuit_acquire":
+		var cid := String(params.get("circuit_id", ""))
+		out["circuit_id"] = cid
+		var cs = ctrl.circuit_system if ctrl != null else null
+		if cs != null and (cs.equipped as Array).size() >= CircuitSystem.MAX_SLOTS:
+			var targets := circuit_replace_target(ctrl)
+			var names: Array = []
+			for t in targets:
+				names.append(String((t as Dictionary).get("name", "")))
+			out["needs_replace"] = true
+			out["replace_kind"] = "circuit"
+			out["replace_target"] = targets
+			out["replace_text"] = "将替换：%s" % " 或 ".join(names)
+			out["result"] = String(out.get("result", "")) + "（%s）" % String(out["replace_text"])
 	return out
 
 
@@ -158,6 +174,18 @@ static func weapon_replace_target(ctrl, incoming_path: String = "") -> Dictionar
 			var path := String(p)
 			candidates.append({"path": path, "name": ctrl._shop_name(path, "weapon")})
 	return {"kind": "weapon", "incoming_path": incoming_path, "candidates": candidates}
+
+
+# D2：回路满 2 槽时的真实替换对象——当前 equipped 的两个回路 [{id, name}]。
+static func circuit_replace_target(ctrl) -> Array:
+	var out: Array = []
+	if ctrl == null or ctrl.circuit_system == null:
+		return out
+	for cid in ctrl.circuit_system.equipped:
+		var id := String(cid)
+		var d: Dictionary = CircuitSystem.DEFINITIONS.get(id, {})
+		out.append({"id": id, "name": String(d.get("name", id))})
+	return out
 
 
 # I4：符号是否已落在当前转轮带上（真实读 pool_items，而不是假设）。

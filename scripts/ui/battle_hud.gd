@@ -2314,35 +2314,7 @@ func hide_growth_picker() -> void:
 func request_weapon_replace(title: String, new_weapon_info: String, on_chosen: Callable, new_path: String = "", on_cancel: Callable = Callable()) -> void:
 	_replace_cb = on_chosen
 	_replace_cancel_cb = on_cancel
-	if _replace_dialog == null:
-		_replace_dialog = PanelContainer.new()
-		_replace_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_replace_dialog.z_index = 95   # 高于商店/覆盖层（90）、低于掌机外壳（100）
-		var sb = StyleBoxFlat.new()
-		sb.bg_color = Palette.BG_OVERLAY
-		_replace_dialog.add_theme_stylebox_override("panel", sb)
-		var center = CenterContainer.new()
-		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var dlg = PanelContainer.new()
-		var sb2 = StyleBoxFlat.new()
-		sb2.bg_color = Palette.PANEL_BG
-		sb2.border_color = Palette.ACCENT_GOLD
-		sb2.set_border_width_all(2)
-		dlg.add_theme_stylebox_override("panel", sb2)
-		# 2026-11-08 修复：两把旧武器 + 替换预览 + 新武器详情在 480×270 下最高可到 ~300px，
-		# 居中面板会上下溢出，底部「取消 / 替换」按钮被裁到屏幕外。改为限高滚动：
-		# 内容不超屏时仍按内容高度（外观不变），超屏时出滚动条，所有按钮都能滚到。
-		_replace_scroll = ScrollContainer.new()
-		_replace_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_replace_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-		_replace_vbox = VBoxContainer.new()
-		_replace_vbox.add_theme_constant_override("separation", 4)
-		_replace_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_replace_scroll.add_child(_replace_vbox)
-		dlg.add_child(_replace_scroll)
-		center.add_child(dlg)
-		_replace_dialog.add_child(center)
-		add_child(_replace_dialog)
+	_ensure_replace_dialog()
 	for c in _replace_vbox.get_children():
 		_replace_vbox.remove_child(c)
 		c.queue_free()
@@ -2459,6 +2431,84 @@ func request_weapon_replace(title: String, new_weapon_info: String, on_chosen: C
 	_replace_vbox.add_child(cancel)
 	_replace_dialog.visible = true
 	_replace_dialog.modulate.a = 0.0   # 量高度期间先不显示，避免「先塌成一条再撑开」的闪动
+	_fit_replace_dialog()
+
+
+# 懒构建武器/回路共用的替换弹层骨架（2026-11-08 限高滚动修复保留）。
+func _ensure_replace_dialog() -> void:
+	if _replace_dialog != null:
+		return
+	_replace_dialog = PanelContainer.new()
+	_replace_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_replace_dialog.z_index = 95   # 高于商店/覆盖层（90）、低于掌机外壳（100）
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Palette.BG_OVERLAY
+	_replace_dialog.add_theme_stylebox_override("panel", sb)
+	var center = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dlg = PanelContainer.new()
+	var sb2 = StyleBoxFlat.new()
+	sb2.bg_color = Palette.PANEL_BG
+	sb2.border_color = Palette.ACCENT_GOLD
+	sb2.set_border_width_all(2)
+	dlg.add_theme_stylebox_override("panel", sb2)
+	# 2026-11-08 修复：两把旧武器 + 替换预览 + 新武器详情在 480×270 下最高可到 ~300px，
+	# 居中面板会上下溢出，底部「取消 / 替换」按钮被裁到屏幕外。改为限高滚动：
+	# 内容不超屏时仍按内容高度（外观不变），超屏时出滚动条，所有按钮都能滚到。
+	_replace_scroll = ScrollContainer.new()
+	_replace_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_replace_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_replace_vbox = VBoxContainer.new()
+	_replace_vbox.add_theme_constant_override("separation", 4)
+	_replace_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_replace_scroll.add_child(_replace_vbox)
+	dlg.add_child(_replace_scroll)
+	center.add_child(dlg)
+	_replace_dialog.add_child(center)
+	add_child(_replace_dialog)
+
+
+# D2（2026-11-30）：回路满 2 槽的最小替换弹层——只列当前两个已装备回路，先选卸下哪一张。
+# 取消走 _on_replace_cancelled：只关层并回调（默认空），不做任何结算/房间推进。
+func request_circuit_replace(title: String, new_circuit_info: String, candidates: Array,
+		on_chosen: Callable, on_cancel: Callable = Callable()) -> void:
+	_replace_cb = on_chosen
+	_replace_cancel_cb = on_cancel
+	_ensure_replace_dialog()
+	for c in _replace_vbox.get_children():
+		_replace_vbox.remove_child(c)
+		c.queue_free()
+	var title_lbl = _label("", TypeScale.OVERLAY)
+	title_lbl.text = title
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_replace_vbox.add_child(title_lbl)
+	var new_lbl = _label("", TypeScale.MEDIUM)
+	new_lbl.text = new_circuit_info
+	new_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	new_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	new_lbl.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
+	_replace_vbox.add_child(new_lbl)
+	var hint = _label("", TypeScale.TINY)
+	hint.text = "点击要替换（卸下）的回路："
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_replace_vbox.add_child(hint)
+	for cand in candidates:
+		var cid := String((cand as Dictionary).get("id", ""))
+		if cid.is_empty():
+			continue
+		var btn = UI_BUTTON.instantiate()
+		btn.text = "替换「%s」" % String((cand as Dictionary).get("name", cid))
+		btn.custom_minimum_size = Vector2(220, 34)
+		btn.pressed.connect(_on_replace_chosen.bind(cid))
+		_replace_vbox.add_child(btn)
+	var cancel = UI_BUTTON.instantiate()
+	cancel.text = "取消"
+	cancel.custom_minimum_size = Vector2(120, 30)
+	cancel.pressed.connect(_on_replace_cancelled)
+	_replace_vbox.add_child(cancel)
+	_replace_dialog.visible = true
+	_replace_dialog.modulate.a = 0.0
 	_fit_replace_dialog()
 
 
