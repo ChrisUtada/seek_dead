@@ -245,12 +245,32 @@ func _finish_battle_summary(is_boss: bool) -> void:
 
 
 func _after_victory() -> void:
+	# T3-L L6：清房后公开本幕首领（名称/元素/弱点/抗性/核心机制）——只读，不给推荐。
+	_log_act_boss_public_info()
 	if _ctrl._is_run_final(_ctrl.room_index):
 		log_telemetry()                               # M1-06：整局结束打印遥测
 		_ctrl._reward_system.show_meta_choice()        # 通关整局（最终 BOSS）→元进度结算（持久生效）→回整备
 	else:
 		enter_interroom()   # opt-in 商店：进入房间歇态（🛒 可选，▶ 下一房继续）
 	_ctrl.hud._refresh_meta()   # 幂等兜底：各子系统方法已自包含刷新，防编排层遗漏
+
+
+# T3-L L6：本幕首领公开信息（名称/元素/弱点/抗性/核心机制）写入战斗日志。
+# 数据只来自 ChapterInfo.for_run（RoomData + 元素表）；不写推荐/最优，不自动装备。
+func _log_act_boss_public_info() -> void:
+	var bi: Dictionary = _ctrl.act_boss_info()
+	if bi.is_empty():
+		return
+	var weak: Array = bi.get("weakness", [])
+	var resist: Array = bi.get("resistance", [])
+	var weak_txt: String = "、".join(PackedStringArray(weak)) if weak.size() > 0 else "无"
+	var resist_txt: String = "、".join(PackedStringArray(resist)) if resist.size() > 0 else "无"
+	_ctrl.hud._log("👑 本幕首领 %s：元素 %s · 弱点 %s · 抗性 %s" % [
+		String(bi.get("boss_name", "")), String(bi.get("boss_element_label", "")),
+		weak_txt, resist_txt])
+	var mech := String(bi.get("mechanic_summary", ""))
+	if mech != "":
+		_ctrl.hud._log("👑 核心机制：" + mech)
 
 
 func _current_kind() -> String:

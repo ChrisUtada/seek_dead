@@ -2403,6 +2403,26 @@ func show_enemy_tour(info: Dictionary, auto: bool) -> void:
 		al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		al.text = "行为族：" + arch
 		_enemy_tour_vbox.add_child(al)
+	# T3-L L6：Boss 公开信息（弱点/抗性/核心机制）——只读 RoomData，不写推荐或最优。
+	var boss: Dictionary = info.get("boss", {})
+	if not boss.is_empty():
+		var weak: Array = boss.get("weakness", [])
+		var resist: Array = boss.get("resistance", [])
+		var bl = _label("", TypeScale.TINY)
+		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bl.text = "弱点：%s · 抗性：%s" % [
+			", ".join(PackedStringArray(weak)) if weak.size() > 0 else "无",
+			", ".join(PackedStringArray(resist)) if resist.size() > 0 else "无"]
+		bl.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
+		_enemy_tour_vbox.add_child(bl)
+		var mech := String(boss.get("mechanic", ""))
+		if mech != "":
+			var ml = _label("", TypeScale.TINY)
+			ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ml.text = "核心机制：" + mech
+			_enemy_tour_vbox.add_child(ml)
 	var head = _label("", TypeScale.TINY)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	head.text = "本幕可能意图（比例仅说明本幕池，不承诺下一回合）："
@@ -2580,23 +2600,36 @@ func request_weapon_replace(title: String, new_weapon_info: String, on_chosen: C
 			cmp.custom_minimum_size = Vector2(300, 0)
 			cmp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_replace_vbox.add_child(cmp)
-			# 对已公开 BOSS 的元素倍率：只显示可准确计算的两项，不合成「胜率」。
-			var boss_elem := ""
+			# T3-L L5：对当前敌人的真实元素倍率（敌方元素来自当前房间；间歇/商店未知则不显示）。
+			var enemy_elem: String = controller.swap_preview_enemy_element()
 			var old_wd: WeaponData = load(path)
 			var new_wd: WeaponData = load(new_path)
-			if boss_elem != "" and old_wd != null and new_wd != null:
+			if enemy_elem != "" and old_wd != null and new_wd != null:
 				var o_e := String(old_wd.element)
 				var n_e := String(new_wd.element)
 				var el = _label("", TypeScale.TINY)
-				el.text = "对 BOSS（%s）：%s ×%.2f → %s ×%.2f" % [
-					ElementCounter.label(boss_elem),
-					ElementCounter.label(o_e), ElementCounter.multiplier(o_e, boss_elem),
-					ElementCounter.label(n_e), ElementCounter.multiplier(n_e, boss_elem)]
+				el.text = "对敌 %s（新武器关系：%s）：%s ×%s → %s ×%s" % [
+					ElementCounter.label(enemy_elem),
+					ElementCounter.relation(n_e, enemy_elem),
+					ElementCounter.label(o_e), ElementCounter.fmt_mult(ElementCounter.multiplier(o_e, enemy_elem)),
+					ElementCounter.label(n_e), ElementCounter.fmt_mult(ElementCounter.multiplier(n_e, enemy_elem))]
 				el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				el.custom_minimum_size = Vector2(300, 0)
 				el.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				el.add_theme_color_override("font_color", Palette.MUTED)
 				_replace_vbox.add_child(el)
+			# T3-L L5：新武器符号 / 精度 / 状态概率（真实值；未迁移武器不估算概率）。
+			if new_wd != null:
+				var facts: Dictionary = controller.swap_preview_facts(path, new_path)
+				var fx := String(facts.get("detail", ""))
+				if fx != "":
+					var fl = _label("", TypeScale.TINY)
+					fl.text = fx
+					fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					fl.custom_minimum_size = Vector2(300, 0)
+					fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+					fl.add_theme_color_override("font_color", Palette.MUTED)
+					_replace_vbox.add_child(fl)
 		# M1-04：替换预览——真实格数增减 + 共鸣得失（口径同 build_strips，纯计算不写入局内状态）
 		if new_path != "":
 			var hypo: Array = controller.selected_loadout.duplicate()

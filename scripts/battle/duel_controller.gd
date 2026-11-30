@@ -789,14 +789,27 @@ func build_swap_build_diff(old_path: String, new_path: String) -> String:
 		loadout_new[idx] = new_path
 	elif not loadout_new.has(new_path):
 		loadout_new.append(new_path)
+	return String(_pattern_diff_between(selected_loadout, loadout_new).get("text", ""))
+
+
+# T3-L L5：两套配装的构筑得失（结构化 + 文案），唯一判定仍走 PatternSystem.unlocked_patterns。
+# 返回 {gained_pat, lost_pat, gained_sig, lost_sig, gained_elem, lost_elem, text, loses_patterns}。
+# 纯只读：不写状态、不消耗 RNG。
+func _pattern_diff_between(old_loadout: Array, new_loadout: Array) -> Dictionary:
+	var out := {
+		"gained_pat": [], "lost_pat": [], "gained_sig": [], "lost_sig": [],
+		"gained_elem": [], "lost_elem": [], "text": "", "loses_patterns": false,
+	}
+	if _pattern_system == null:
+		return out
 	var tag_cb := Callable(self, "_pattern_tag_of")
 	# {id -> {name, is_sig}}，用 pattern 对象的 track 精确区分签名（不靠 id 前缀猜）
 	var old_patterns: Dictionary = {}
 	var new_patterns: Dictionary = {}
-	for p in _pattern_system.unlocked_patterns(selected_loadout, tag_cb):
+	for p in _pattern_system.unlocked_patterns(old_loadout, tag_cb):
 		var ptrack: String = String(p.get("track")) if p.has_method("get") else ""
 		old_patterns[String(p.id)] = {"name": String(p.name), "sig": ptrack == "signature"}
-	for p in _pattern_system.unlocked_patterns(loadout_new, tag_cb):
+	for p in _pattern_system.unlocked_patterns(new_loadout, tag_cb):
 		var ptrack: String = String(p.get("track")) if p.has_method("get") else ""
 		new_patterns[String(p.id)] = {"name": String(p.name), "sig": ptrack == "signature"}
 	var parts: Array[String] = []
@@ -829,8 +842,8 @@ func build_swap_build_diff(old_path: String, new_path: String) -> String:
 	if not lost_sig.is_empty():
 		parts.append("失去签名 " + "、".join(lost_sig))
 	# 元素覆盖得失（显式差集，避免依赖 Array.difference 版本差异）
-	var old_elems := _loadout_elements(selected_loadout)
-	var new_elems := _loadout_elements(loadout_new)
+	var old_elems := _loadout_elements(old_loadout)
+	var new_elems := _loadout_elements(new_loadout)
 	var gained_e: Array[String] = []
 	var lost_e: Array[String] = []
 	for e in new_elems:
@@ -843,7 +856,202 @@ func build_swap_build_diff(old_path: String, new_path: String) -> String:
 		parts.append("获得元素 " + "、".join(_elem_labels(gained_e)))
 	if not lost_e.is_empty():
 		parts.append("失去元素 " + "、".join(_elem_labels(lost_e)))
-	return "；".join(parts)
+	out["gained_pat"] = gained_pat
+	out["lost_pat"] = lost_pat
+	out["gained_sig"] = gained_sig
+	out["lost_sig"] = lost_sig
+	out["gained_elem"] = gained_e
+	out["lost_elem"] = lost_e
+	out["text"] = "；".join(parts)
+	# 「不可达」判定：替换后失去任何已解锁的牌谱/签名（只读差集，不是预测）。
+	out["loses_patterns"] = not lost_pat.is_empty() or not lost_sig.is_empty()
+	return out
+
+
+# ---------------------------------------------------------------------------
+# T3-L L5（2026-11-30）：换装预览的真实得失（元素倍率 / 符号 / 精度 / 状态概率 / 组合签名）
+# 只读：读当前敌人元素、武器资源、PatternSystem；不写状态、不消耗 RNG、不自动装备。
+# ---------------------------------------------------------------------------
+
+# 「当前敌人」元素：只返回真实已知的元素。
+# 战斗中 / 战后战利品（精英候选）→ 当前房间元素；间歇/商店 → 下一房未知，返回 ""（不编）。
+# 敌人无属性时返回 "none"（倍率 ×1.0 是真实值，不是猜测）。
+func swap_preview_enemy_element() -> String:
+	if current_room == null:
+		return ""
+	var k := String(current_room.kind)
+	if not (k in ["normal", "elite", "boss"]):
+		return ""
+	var in_battle: bool = game_state == FlowState.PLAYING
+	var post: bool = room_flow != null and room_flow.post_battle_active
+	if not in_battle and not post:
+		return ""
+	return String(current_room.element) if String(current_room.element) != "" else "none"
+
+
+# 单把新武器的事实（相对一个被替换/加装的槽位）：元素倍率、伤害符号倍率、状态概率、精度、构筑差集。
+# old_path == "" 表示「加装」（未满槽，不替换任何武器）。
+func swap_preview_facts(old_path: String, new_path: String) -> Dictionary:
+	var wd: WeaponData = load(new_path)
+	if wd == null:
+		return {}
+	var enemy_elem: String = swap_preview_enemy_element()
+	var known: bool = enemy_elem != ""
+	var welem := String(wd.element)
+	var slot: int = slot_of(old_path) if old_path != "" else -1
+	var diffs: Dictionary = {}
+	if old_path == "":
+		var l2: Array = selected_loadout.duplicate()
+		if not l2.has(new_path):
+			l2.append(new_path)
+		diffs = _pattern_diff_between(selected_loadout, l2)
+	else:
+		var l2: Array = selected_loadout.duplicate()
+		var idx: int = l2.find(old_path)
+		if idx >= 0:
+			l2[idx] = new_path
+		elif not l2.has(new_path):
+			l2.append(new_path)
+		diffs = _pattern_diff_between(selected_loadout, l2)
+	# 伤害符号：元素由单一真源 ReelSystem.effective_element 决定，倍率走 ElementCounter.multiplier。
+	var sym_rows: Array = []
+	for sw in wd.symbols:
+		if sw == null or sw.symbol == null:
+			continue
+		var sym: SymbolData = sw.symbol
+		if String(sym.kind) != "damage":
+			continue
+		var e: String = ReelSystem.effective_element(sym, welem, wd.reel_element)
+		var nm: String = String(sym.label) if String(sym.label) != "" else String(sym.name)
+		sym_rows.append({
+			"name": nm, "element": e,
+			"mult": ElementCounter.multiplier(e, enemy_elem) if known else 0.0,
+		})
+	# 状态概率：只有 status_migrated 的武器有真实概率；未迁移武器不估算概率，只列状态符号。
+	var status_text := ""
+	if bool(wd.status_migrated) and float(wd.status_chance) > 0.0:
+		var fam := String(wd.status_family)
+		var fam_label: String = String(ComboCatalog.STATUS_LABELS.get(fam, fam))
+		status_text = "%s %d%% ×%d层（每次攻击后判定）" % [
+			fam_label, int(round(float(wd.status_chance) * 100.0)), int(wd.status_stacks)]
+	else:
+		var status_syms: Array[String] = []
+		for sw in wd.symbols:
+			if sw == null or sw.symbol == null:
+				continue
+			if String(sw.symbol.kind) == "status":
+				status_syms.append(String(sw.symbol.label) if String(sw.symbol.label) != "" else String(sw.symbol.name))
+		if not status_syms.is_empty():
+			status_text = "状态符号：" + "、".join(status_syms) + "（入转轮，不按概率触发）"
+	# 文案：只写真实数值；敌人未知时不写倍率行。
+	var lines: Array[String] = []
+	var mult: float = 0.0
+	if known:
+		mult = ElementCounter.multiplier(welem, enemy_elem)
+		lines.append("对敌 %s：%s ×%s（%s）" % [
+			ElementCounter.label(enemy_elem), ElementCounter.label(welem),
+			ElementCounter.fmt_mult(mult), ElementCounter.relation(welem, enemy_elem)])
+	if not sym_rows.is_empty():
+		var sym_bits: Array[String] = []
+		for r in sym_rows:
+			if known:
+				sym_bits.append("%s %s×%s" % [String(r["name"]), ElementCounter.label(String(r["element"])),
+					ElementCounter.fmt_mult(float(r["mult"]))])
+			else:
+				sym_bits.append("%s %s" % [String(r["name"]), ElementCounter.label(String(r["element"]))])
+		lines.append("符号：" + "、".join(sym_bits))
+	if status_text != "":
+		lines.append("状态：" + status_text)
+	var hit_pct: int = int(round(weapon_hit_in_slot(new_path, slot) * 100.0))
+	lines.append("精度：%d%%" % hit_pct)
+	return {
+		"enemy_element": enemy_elem,
+		"enemy_label": ElementCounter.label(enemy_elem) if known else "",
+		"weapon_element": welem,
+		"weapon_element_label": ElementCounter.label(welem),
+		"mult": mult,
+		"mult_text": ElementCounter.fmt_mult(mult) if known else "",
+		"relation": ElementCounter.relation(welem, enemy_elem) if known else "",
+		"symbols": sym_rows,
+		"status_text": status_text,
+		"hit_pct": hit_pct,
+		"pattern_text": String(diffs.get("text", "")),
+		"gained_pat": diffs.get("gained_pat", []),
+		"lost_pat": diffs.get("lost_pat", []),
+		"gained_sig": diffs.get("gained_sig", []),
+		"lost_sig": diffs.get("lost_sig", []),
+		"loses_patterns": bool(diffs.get("loses_patterns", false)),
+		"detail": "\n".join(lines),
+	}
+
+
+# 精英克制候选卡的完整事实（每把一个当前武器一个「替换后果」；未满槽另给「加装」）。
+# 只读；不写状态、不消耗 RNG、不给出推荐/最优。
+func counter_offer_facts(path: String) -> Dictionary:
+	var wd: WeaponData = load(path)
+	if wd == null:
+		return {}
+	var enemy_elem: String = swap_preview_enemy_element()
+	var known: bool = enemy_elem != ""
+	var welem := String(wd.element)
+	var mult: float = ElementCounter.multiplier(welem, enemy_elem) if known else 0.0
+	var facts := {
+		"enemy_element": enemy_elem,
+		"enemy_label": ElementCounter.label(enemy_elem) if known else "",
+		"weapon_element": welem,
+		"weapon_element_label": ElementCounter.label(welem),
+		"mult": mult,
+		"mult_text": ElementCounter.fmt_mult(mult) if known else "",
+		"relation": ElementCounter.relation(welem, enemy_elem) if known else "",
+		"short": "",
+		"swaps": [],
+		"install": {},
+		"detail": "",
+	}
+	if known:
+		facts["short"] = "对敌%s ×%s" % [String(facts["enemy_label"]), String(facts["mult_text"])]
+	for old in selected_loadout:
+		var f: Dictionary = swap_preview_facts(String(old), path)
+		if f.is_empty():
+			continue
+		facts["swaps"].append({
+			"old_path": String(old),
+			"old_name": _shop_name(String(old), "weapon"),
+			"facts": f,
+			"detail": String(f.get("detail", "")),
+			"pattern_text": String(f.get("pattern_text", "")),
+			"unreachable": bool(f.get("loses_patterns", false)),
+		})
+	if selected_loadout.size() < int(_loadout_system.cat_cap("weapon")):
+		facts["install"] = swap_preview_facts("", path)
+	facts["detail"] = _counter_facts_detail(facts)
+	return facts
+
+
+# 候选卡 tooltip 文本：每个替换目标写清「换下谁、换得/失去什么、是否不可达」；加装同理。
+func _counter_facts_detail(facts: Dictionary) -> String:
+	var lines: Array[String] = []
+	var base := String((facts.get("install", {}) as Dictionary).get("detail", ""))
+	if base == "" and not (facts.get("swaps", []) as Array).is_empty():
+		base = String((facts["swaps"][0] as Dictionary).get("detail", ""))
+	if base != "":
+		lines.append(base)
+	for s in (facts.get("swaps", []) as Array):
+		var d: Dictionary = s
+		var head := "替换「%s」" % String(d.get("old_name", ""))
+		var pt := String(d.get("pattern_text", ""))
+		if pt != "":
+			head += "：" + pt
+		if bool(d.get("unreachable", false)):
+			head += "（现有组合不可达）"
+		lines.append(head)
+	var inst: Dictionary = facts.get("install", {})
+	if not inst.is_empty():
+		var pt2 := String(inst.get("pattern_text", ""))
+		if pt2 != "":
+			lines.append("加装：" + pt2)
+	return "\n".join(lines)
+
 
 
 func _loadout_elements(loadout: Array) -> Array[String]:
@@ -1284,6 +1492,13 @@ func _on_chapter_intro_continued(_act: int) -> void:
 	_start_room(idx)                    # 再进入本幕第一房
 
 
+# T3-L L6（2026-11-30）：本幕首领公开信息（只读 ChapterInfo）。
+# 名称/元素/弱点/抗性/核心机制均来自 RoomData 与元素克制表；不含推荐、最优或准备方向。
+func act_boss_info(act: int = -1) -> Dictionary:
+	var a: int = maxi(1, int(current_act)) if act < 0 else act
+	return ChapterInfo.for_run(ROOMS, a)
+
+
 # T0-5：线性模式幕间锻魂——进入下一房前检测即将进入的真实 ACT 变化。
 # 触发依据是 RoomData.act 相对当前 current_act 变大（不是房间下标），沿用 granted_acts 幂等。
 # ACT1 开局 act 不变大不触发；最终 Boss 追加房 act 与 ACT3 相同，幂等守卫挡住不双发。
@@ -1563,13 +1778,14 @@ func intent_share_rows(room: RoomData) -> Array:
 
 
 # 导览卡内容（纯读）：真实当前数值 + 本幕合法意图比例 + 非攻击意图的实际效果。
+# T3-L L6：Boss 房额外附「弱点/抗性/核心机制」（RoomData.mechanic_summary 唯一源）。
 func enemy_tour_info(room: RoomData) -> Dictionary:
 	var arch_txt := ""
 	if room != null and room.archetype != null:
 		arch_txt = String(room.archetype.display_name) if String(room.archetype.display_name) != "" else String(room.archetype.id)
 		if String(room.archetype.desc) != "":
 			arch_txt += "：" + String(room.archetype.desc)
-	return {
+	var info := {
 		"id": enemy_profile_id(room),
 		"name": enemy_name,
 		"element": enemy_element,
@@ -1580,6 +1796,25 @@ func enemy_tour_info(room: RoomData) -> Dictionary:
 		"armor": int(enemy_armor),
 		"archetype": arch_txt,
 		"intents": intent_share_rows(room),
+	}
+	if room != null and String(room.kind) == "boss":
+		info["boss"] = boss_public_info(room)
+	return info
+
+
+# T3-L L6（2026-11-30）：Boss 敌情补充——名称/元素/弱点/抗性/核心机制。
+# 只读 RoomData.mechanic_summary（唯一机制文案源）与元素克制表；不给推荐/最优/准备方向。
+func boss_public_info(room: RoomData) -> Dictionary:
+	if room == null:
+		return {}
+	var elem := String(room.element)
+	return {
+		"name": String(room.name),
+		"element": elem,
+		"element_label": ElementCounter.label(elem),
+		"weakness": _elem_labels(ElementCounter.weakness(elem)),
+		"resistance": _elem_labels(ElementCounter.resists(elem)),
+		"mechanic": String(room.mechanic_summary),
 	}
 
 

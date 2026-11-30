@@ -94,6 +94,19 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 			out["replace_target"] = targets
 			out["replace_text"] = "将替换：%s" % " 或 ".join(names)
 			out["result"] = String(out.get("result", "")) + "（%s）" % String(out["replace_text"])
+	# T3-L L5：精英克制候选——卡面与 tooltip 写真实元素倍率/符号/精度/状态概率/组合得失。
+	# 只透传 controller 的只读事实；不写推荐/最优，不自动装备。
+	if def.tags.has("elite_counter") and ctrl != null and ctrl.has_method("counter_offer_facts"):
+		var path := String(params.get("weapon_path", ""))
+		var facts: Dictionary = ctrl.counter_offer_facts(path)
+		if not facts.is_empty():
+			out["counter_facts"] = facts
+			var short := String(facts.get("short", ""))
+			if short != "":
+				out["condition"] = short
+			var extra := String(facts.get("detail", ""))
+			if extra != "":
+				out["tooltip"] = String(out.get("tooltip", "")) + "\n" + extra
 	return out
 
 
