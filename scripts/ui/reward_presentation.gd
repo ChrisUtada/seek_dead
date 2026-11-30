@@ -42,6 +42,7 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 	var qname := String(QUALITY_LABELS.get(q, q))
 	var params := _first_params(def)
 	var effect_id := def.first_effect_id()
+	var state := card_state_for_def(def, ctrl)
 
 	var out := {
 		"kind": "reward_definition",
@@ -58,6 +59,16 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 		"effect_id": effect_id,
 		"tags": def.tags,
 		"purposes": def.purpose_set(),
+		# I4（2026-11-30）：卡面结构化字段，直接读生成侧/当前真实状态，不做展示侧平行映射。
+		"category": def.effective_category(),
+		"owned": bool(state["owned"]),
+		"equipped": bool(state["equipped"]),
+		"is_new": bool(state["is_new"]),
+		"reel_impact": reel_impact_of_def(def),
+		"cost": cost_of_def(def),
+		"revocable": false,
+		"irrevocable": true,
+		"revocable_text": "领取后不可撤销",
 	}
 	# G2-2：三类武器卡都标 path；槽满时标 needs_replace，触发 controller 的替换弹层。
 	if effect_id in ["weapon_replace", "weapon_swap", "weapon_acquire"]:
@@ -65,7 +76,103 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 		out["weapon_effect"] = effect_id   # 供 UI/日志区分 acquire / swap（G2-2）
 		if ctrl != null and ctrl.selected_loadout.size() >= ctrl._loadout_system.cat_cap("weapon"):
 			out["needs_replace"] = true
+			# I4：满槽时写出真实替换对象（当前已装备武器名，玩家在替换层选定）。
+			out["replace_target"] = weapon_replace_target(ctrl, String(out["path"]))
 	return out
+
+
+# I4：卡面状态（已持有 / 已装备 / 是否新获得），Draft 与旧 item 卡共用同一套真实判定。
+static func card_state_for_def(def: RewardDefinition, ctrl = null) -> Dictionary:
+	if ctrl == null:
+		return {"owned": false, "equipped": false, "is_new": true}
+	var params := _first_params(def)
+	var effect_id := def.first_effect_id()
+	match effect_id:
+		"weapon_replace", "weapon_swap", "weapon_acquire":
+			var wp := String(params.get("weapon_path", ""))
+			var in_loadout: bool = ctrl.selected_loadout.has(wp)
+			var owned_w: bool = in_loadout or ctrl.run_weapon_inventory.has(wp)
+			return {"owned": owned_w, "equipped": in_loadout,
+				"is_new": effect_id == "weapon_acquire" and not owned_w}
+		"circuit_acquire":
+			var cid := String(params.get("circuit_id", ""))
+			var cs = ctrl.circuit_system
+			if cs == null:
+				return {"owned": false, "equipped": false, "is_new": true}
+			var owned_c: bool = (cs.inventory as Array).has(cid) or (cs.equipped as Array).has(cid)
+			return {"owned": owned_c, "equipped": (cs.equipped as Array).has(cid), "is_new": not owned_c}
+		"reel_control":
+			var rid := String(params.get("control_id", ""))
+			var active: bool = ctrl.reel_controls.has(rid)
+			return {"owned": active, "equipped": active, "is_new": not active}
+		"pick_perk":
+			var pid := String(params.get("id", ""))
+			var got: bool = ctrl.growth != null and ctrl.growth.perk_ids.has(pid)
+			return {"owned": got, "equipped": got, "is_new": not got}
+		"mastery_gain":
+			var mp := String(params.get("path", ""))
+			return {"owned": false, "equipped": ctrl.selected_loadout.has(mp), "is_new": true}
+		"run_symbol_bonus", "symbol_effect_bonus":
+			var sp := String(params.get("symbol_path", params.get("path", "")))
+			return {"owned": false, "equipped": symbol_in_strips(ctrl, sp), "is_new": true}
+	return {"owned": false, "equipped": false, "is_new": true}
+
+
+# I4：卡面对当前转轮/构筑的结构化影响。直接透传生成侧写好的 params（含真实数值），
+# 不按 effect_id 另建平行数值表。
+static func reel_impact_of_def(def: RewardDefinition) -> Dictionary:
+	var params := _first_params(def)
+	var impact := {"effect_id": def.first_effect_id()}
+	for key in ["amount", "pct", "path", "weapon_path", "symbol_path", "circuit_id",
+			"control_id", "id", "weight", "effect", "delta", "cells_before", "cells_after",
+			"element"]:
+		if params.has(key):
+			impact[key] = params[key]
+	return impact
+
+
+# I4：真实领取代价。无 risk_cost = 免费；有则透传真实数值，不估算。
+static func cost_of_def(def: RewardDefinition) -> Dictionary:
+	var gold := 0
+	var hp := 0
+	if def.risk_cost is Dictionary:
+		gold = absi(int((def.risk_cost as Dictionary).get("gold", 0)))
+		hp = absi(int((def.risk_cost as Dictionary).get("hp", 0)))
+	var free := gold == 0 and hp == 0
+	var text := "免费"
+	if not free:
+		var parts: Array[String] = []
+		if gold > 0:
+			parts.append("金币 %d" % gold)
+		if hp > 0:
+			parts.append("生命 %d" % hp)
+		text = "，".join(parts)
+	return {"gold": gold, "hp": hp, "free": free, "cost_text": text}
+
+
+# I4：满武器槽时的真实替换对象（当前已装备武器的具体名称/路径）。
+static func weapon_replace_target(ctrl, incoming_path: String = "") -> Dictionary:
+	var candidates: Array = []
+	if ctrl != null:
+		for p in ctrl.selected_loadout:
+			var path := String(p)
+			candidates.append({"path": path, "name": ctrl._shop_name(path, "weapon")})
+	return {"kind": "weapon", "incoming_path": incoming_path, "candidates": candidates}
+
+
+# I4：符号是否已落在当前转轮带上（真实读 pool_items，而不是假设）。
+static func symbol_in_strips(ctrl, path: String) -> bool:
+	if ctrl == null or path.is_empty():
+		return false
+	for it in ctrl.pool_items:
+		if not (it is Dictionary):
+			continue
+		for entry in (it as Dictionary).get("syms", []):
+			if entry is Array and not (entry as Array).is_empty():
+				var sym = (entry as Array)[0]
+				if sym is SymbolData and String(sym.resource_path) == path:
+					return true
+	return false
 
 
 static func _glyph(effect_id: String) -> String:

@@ -214,6 +214,7 @@ func _item_option(path: String) -> Dictionary:
 	var nm := _display_name(res, path)
 	var role := String(res.get("role")) if res != null else ""
 	var state := _grant_state(cat, path)
+	var st := _item_state(cat, path, state)
 	var opt := {
 		"kind": "item", "quality": quality, "quality_name": quality_name(), "category": cat,
 		"path": path, "role": role, "purpose": _purpose_of(res, role),
@@ -224,10 +225,18 @@ func _item_option(path: String) -> Dictionary:
 		"grant": state,
 		"gold": 0, "power": 0, "mastery": 0,
 		"needs_replace": false,
+		# I4（2026-11-30）：真实卡面状态；不新增展示侧映射，直接读当前局内状态。
+		"owned": bool(st["owned"]), "equipped": bool(st["equipped"]),
+		"is_new": bool(st["is_new"]),
+		"reel_impact": _item_impact(cat, path, role, res),
+		"cost": {"gold": 0, "hp": 0, "free": true, "cost_text": "免费"},
+		"revocable": false, "irrevocable": true, "revocable_text": "领取后不可撤销",
 	}
 	if state == "item" and cat == "weapon" and _ctrl != null \
 		and _ctrl.selected_loadout.size() >= _ctrl._loadout_system.cat_cap("weapon"):
 		opt["needs_replace"] = true   # 展示前冻结：该候选必须走替换流程
+		# I4：满槽时写出真实替换对象（当前已装备武器名，玩家在替换层选定）。
+		opt["replace_target"] = _weapon_replace_target(path)
 	if state == "gold":
 		var g := _conversion_gold()
 		opt["gold"] = g
@@ -317,6 +326,55 @@ func _grant_state(cat: String, path: String) -> String:
 			if _ctrl.consumable_slots.size() >= _ctrl.CONSUMABLE_CAP:
 				return "gold"
 	return "item"
+
+
+# I4：真实卡面状态（已持有 / 已装备 / 是否新获得）。与 Draft 卡同一口径：owned=当前局已拥有该内容。
+func _item_state(cat: String, path: String, grant: String) -> Dictionary:
+	if _ctrl == null:
+		return {"owned": false, "equipped": false, "is_new": grant == "item"}
+	match cat:
+		"weapon":
+			var eq_w: bool = _ctrl.selected_loadout.has(path)
+			var own_w: bool = eq_w or _ctrl.run_weapon_inventory.has(path)
+			return {"owned": own_w, "equipped": eq_w, "is_new": grant == "item" and not own_w}
+		"passive":
+			var own_p: bool = _ctrl.selected_charms.has(path)
+			return {"owned": own_p, "equipped": own_p, "is_new": grant == "item" and not own_p}
+		"active":
+			var own_a := false
+			for slot in _ctrl.consumable_slots:
+				if String((slot as Dictionary).get("path", "")) == path:
+					own_a = true
+					break
+			return {"owned": own_a, "equipped": own_a, "is_new": grant == "item"}
+		"relic":
+			var own_r: bool = _ctrl.run_relics.has(path)
+			return {"owned": own_r, "equipped": own_r, "is_new": grant == "item" and not own_r}
+	return {"owned": false, "equipped": false, "is_new": grant == "item"}
+
+
+# I4：item 卡对转轮/构筑的结构化影响（物品身份 + 真实字段，不按品质另算）。
+func _item_impact(cat: String, path: String, role: String, res: Resource) -> Dictionary:
+	var impact := {"kind": cat, "path": path, "role": role}
+	if res != null:
+		if cat == "weapon":
+			impact["rarity"] = String(res.get("rarity"))
+		elif cat == "active":
+			impact["charges"] = int(res.get("charges"))
+		var mech := _mechanism(res)
+		if mech != "":
+			impact["mechanism"] = mech
+	return impact
+
+
+# I4：满武器槽时的真实替换对象（当前已装备武器的具体名称/路径）。
+func _weapon_replace_target(incoming_path: String) -> Dictionary:
+	var candidates: Array = []
+	if _ctrl != null:
+		for p in _ctrl.selected_loadout:
+			var path := String(p)
+			candidates.append({"path": path, "name": _display_name(load(path), path)})
+	return {"kind": "weapon", "incoming_path": incoming_path, "candidates": candidates}
 
 
 func _duplicate_mastery(path: String) -> int:

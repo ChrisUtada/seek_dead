@@ -664,7 +664,9 @@ func _make_symbol_weight_defs() -> Array:
 			def.base_value = 1.0
 			def.tags = ["symbol", "probability", "core_growth"]
 			def.effects = [{"effect_id": "run_symbol_bonus", "params": {
-				"path": path, "weight": SYMBOL_WEIGHT_STEP}}]
+				"path": path, "weight": SYMBOL_WEIGHT_STEP,
+				# I4：真实格数变化随结构化参数下发，卡面 reel_impact 直接读取。
+				"cells_before": cells_before, "cells_after": cells_after}}]
 			def.category = "symbol_mod"
 			def.effect_family = "symbol_weight"
 			def.unique_group = "symbol_weight"

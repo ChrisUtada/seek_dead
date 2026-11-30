@@ -83,57 +83,55 @@ func _item_option(path: String, quality: String) -> Dictionary:
 	return lo._item_option(path)
 
 
-# C1：Draft 卡八项读取。
+# C1：Draft 卡八项读取（结构化字段断言真实值）。
 func _test_c1_draft_fields() -> void:
 	var o := _draft_option()
 	if o.is_empty():
 		_gap("C1 无法取得 Draft 卡样本")
 		return
 	var tag := "Draft「%s」" % String(o.get("title", "?"))
-	# 1 名称/类别/真实稀有度
+	# 1 名称/真实稀有度
 	_check(String(o.get("title", "")) != "" and String(o.get("quality_name", "")) != "",
 		"C1 %s 名称与稀有度可读" % tag)
-	if not o.has("category"):
-		_gap("C1 %s 缺类别字段（RewardDefinition.category 未进入卡面 view）" % tag)
-	else:
-		_check(true, "C1 %s 类别可读" % tag)
+	# 类别：必须来自 RewardDefinition.effective_category()
+	_check(RewardDefinition.VALID_CATEGORIES.has(String(o.get("category", ""))),
+		"C1 %s 类别为真实一级类别（%s）" % [tag, String(o.get("category", ""))])
 	# 2 触发条件与实际效果
 	_check(String(o.get("condition", "")) != ""
 		and (String(o.get("result", "")) != "" or String(o.get("desc", "")) != ""),
 		"C1 %s 触发条件与实际效果可读" % tag)
-	# 3 是否已持有/已装备
-	if not _has_any(o, ["owned", "equipped", "is_owned", "is_equipped", "held"]):
-		_gap("C1 %s 缺已持有/已装备字段" % tag)
-	else:
-		_check(true, "C1 %s 已持有/已装备可读" % tag)
+	# 3 已持有/已装备：布尔真实值
+	_check(o.has("owned") and typeof(o["owned"]) == TYPE_BOOL
+		and o.has("equipped") and typeof(o["equipped"]) == TYPE_BOOL,
+		"C1 %s 已持有/已装备为布尔字段" % tag)
 	# 4 是否新获得
-	if not _has_any(o, ["is_new", "new", "newly_acquired"]):
-		_gap("C1 %s 缺是否新获得字段" % tag)
-	else:
-		_check(true, "C1 %s 是否新获得可读" % tag)
-	# 5 对当前转轮/组合的具体影响
-	if not _has_any(o, ["impact", "reel_delta", "reel_impact", "pattern_impact", "build_impact"]):
-		_gap("C1 %s 缺转轮/组合影响的结构化字段（仅描述文本，无法逐卡读取）" % tag)
-	else:
-		_check(true, "C1 %s 转轮/组合影响可读" % tag)
-	# 7 是否需要支付代价
-	if not _has_any(o, ["cost", "price", "gold_cost", "free"]):
-		_gap("C1 %s 缺领取代价字段（卡面无法区分免费/付费）" % tag)
-	else:
-		_check(true, "C1 %s 领取代价可读" % tag)
-	# 8 领取后能否撤销
-	if not _has_any(o, ["undoable", "irreversible", "can_undo", "undo"]):
-		_gap("C1 %s 缺可撤销/不可逆字段" % tag)
-	else:
-		_check(true, "C1 %s 可撤销性可读" % tag)
-	# 6 满槽实际替换对象：构造满 2 武器槽 + 未拥有的 epic 武器。
+	_check(o.has("is_new") and typeof(o["is_new"]) == TYPE_BOOL,
+		"C1 %s 是否新获得为布尔字段" % tag)
+	# 5 转轮/构筑影响：结构化字典，且带真实 effect_id
+	var impact: Dictionary = o.get("reel_impact", {})
+	_check(not impact.is_empty() and String(impact.get("effect_id", "")) != "",
+		"C1 %s 转轮影响为结构化字段（%s）" % [tag, String(impact.get("effect_id", ""))])
+	# 7 领取代价：免费也要显式 free
+	var cost: Dictionary = o.get("cost", {})
+	_check(cost.has("free") and cost.has("cost_text"),
+		"C1 %s 领取代价为结构化字段（%s）" % [tag, String(cost.get("cost_text", ""))])
+	# 8 撤销：Draft 领取不可撤销，必须显式标注
+	_check(bool(o.get("revocable", true)) == false and bool(o.get("irrevocable", false)) == true
+		and String(o.get("revocable_text", "")).contains("不可撤销"),
+		"C1 %s 不可撤销显式标注" % tag)
+	# 6 满槽实际替换对象：满 2 武器槽 + 未拥有的 epic 武器（Draft 卡）。
 	_reset_equip([FIRE_SWORD, IRON_SWORD])
-	var w := _item_option(FLAME_STAFF, "epic")
-	_check(bool(w.get("needs_replace", false)), "C1 满槽武器卡标记 needs_replace")
-	if not _has_any(w, ["replace_target", "replace_with", "replacement", "target_path"]):
-		_gap("C1 满槽武器卡只标 needs_replace，未写实际替换对象")
-	else:
-		_check(true, "C1 满槽武器卡实际替换对象可读")
+	var d := RewardDefinition.new()
+	d.id = "probe_weapon_acquire"
+	d.name = "克制武器 · 火焰法杖"
+	d.desc = "获得火焰法杖"
+	d.category = "weapon"
+	d.effect_family = "weapon_acquire"
+	d.effects = [{"effect_id": "weapon_acquire", "params": {"weapon_path": FLAME_STAFF}}]
+	d.purposes.assign(["build"])
+	var dw: Dictionary = RewardPresentation.definition_to_option(d, _duel)
+	_check(bool(dw.get("needs_replace", false)), "C1 满槽 Draft 武器卡标记 needs_replace")
+	_check_replace_target(dw, [FIRE_SWORD, IRON_SWORD], "C1 满槽 Draft 武器卡")
 
 
 # C1：旧路径（宝箱/商店）item 卡八项读取。
@@ -146,39 +144,81 @@ func _test_c1_item_fields() -> void:
 	var tag := "item「%s」" % String(o.get("title", "?"))
 	_check(String(o.get("title", "")) != "" and String(o.get("quality_name", "")) != "",
 		"C1 %s 名称与稀有度可读" % tag)
-	_check(o.has("category"), "C1 %s 类别可读" % tag)
+	_check(String(o.get("category", "")) == "weapon", "C1 %s 类别为真实物品类别" % tag)
 	_check(String(o.get("condition", "")) != "" and String(o.get("result", "")) != "",
 		"C1 %s 触发条件与实际效果可读" % tag)
-	if not _has_any(o, ["owned", "equipped", "is_owned", "is_equipped", "held"]):
-		_gap("C1 %s 缺已持有/已装备字段（grant 只是结算状态，不是卡面字段）" % tag)
-	# 是否新获得
-	if not _has_any(o, ["is_new", "new", "newly_acquired"]):
-		_gap("C1 %s 缺是否新获得字段" % tag)
-	# 转轮/组合影响
-	if not _has_any(o, ["impact", "reel_delta", "reel_impact", "pattern_impact", "build_impact"]):
-		_gap("C1 %s 缺转轮/组合影响的结构化字段" % tag)
-	# 满槽替换对象
+	# 未拥有的武器：owned=false / equipped=false / is_new=true
+	_check(bool(o.get("owned", true)) == false and bool(o.get("equipped", true)) == false
+		and bool(o.get("is_new", false)) == true,
+		"C1 %s 未拥有武器状态真实（owned=false/equipped=false/is_new=true）" % tag)
+	# 已装备的重复武器：owned=true / equipped=true / is_new=false（转熟练）
+	var dup := _item_option(FIRE_SWORD, "epic")
+	_check(bool(dup.get("owned", false)) and bool(dup.get("equipped", false))
+		and bool(dup.get("is_new", true)) == false,
+		"C1 重复武器状态真实（owned=true/equipped=true/is_new=false）")
+	# 转轮影响：结构化物品身份
+	var impact: Dictionary = o.get("reel_impact", {})
+	_check(String(impact.get("kind", "")) == "weapon"
+		and String(impact.get("path", "")) == FLAME_STAFF
+		and String(impact.get("rarity", "")) != "",
+		"C1 %s 转轮影响为结构化物品字段" % tag)
+	# 满槽替换对象：具体武器名
 	_check(bool(o.get("needs_replace", false)), "C1 满槽 item 卡标记 needs_replace")
-	if not _has_any(o, ["replace_target", "replace_with", "replacement", "target_path"]):
-		_gap("C1 满槽 item 卡未写实际替换对象")
-	# 代价
-	if not _has_any(o, ["cost", "price", "gold_cost", "free"]):
-		_gap("C1 %s 缺领取代价字段" % tag)
+	_check_replace_target(o, [FIRE_SWORD, IRON_SWORD], "C1 满槽 item 卡")
+	# 代价：宝箱/商店领取免费，必须显式写 free
+	var cost: Dictionary = o.get("cost", {})
+	_check(bool(cost.get("free", false)) and String(cost.get("cost_text", "")) == "免费",
+		"C1 %s 免费领取显式标注（%s）" % [tag, String(cost.get("cost_text", ""))])
 	# 撤销
-	if not _has_any(o, ["undoable", "irreversible", "can_undo", "undo"]):
-		_gap("C1 %s 缺可撤销/不可逆字段" % tag)
+	_check(bool(o.get("revocable", true)) == false
+		and String(o.get("revocable_text", "")).contains("不可撤销"),
+		"C1 %s 不可撤销显式标注" % tag)
+
+
+# 替换对象必须是当前已装备武器的具体名字，不能是“替换某个”。
+func _check_replace_target(o: Dictionary, equipped: Array, tag: String) -> void:
+	var rt: Dictionary = o.get("replace_target", {})
+	var cands: Array = rt.get("candidates", [])
+	var names_ok := cands.size() == equipped.size()
+	if names_ok:
+		for i in range(cands.size()):
+			var c: Dictionary = cands[i]
+			if String(c.get("path", "")) != String(equipped[i]):
+				names_ok = false
+			var wd: Resource = load(String(c.get("path", "")))
+			var real := String(wd.get("weapon_name")) if wd != null and wd.has_method("get") else ""
+			if real.is_empty() or String(c.get("name", "")) != real:
+				names_ok = false
+	_check(String(rt.get("kind", "")) == "weapon" and names_ok,
+		"%s 写出真实替换对象名单（%s）" % [tag, str(cands.map(func(c): return (c as Dictionary).get("name", "")))])
 
 
 # C2：真实语义。
 func _test_c2_semantics() -> void:
-	# 不可撤销标注：Draft 领取后不可撤销，但卡面没有任何不可逆标记。
+	# 不可撤销：所有真实卡面都必须显式 revocable=false，而不是靠文案推断。
 	var o := _draft_option()
-	var undo_text := String(o.get("desc", "")) + String(o.get("condition", "")) \
-		+ String(o.get("tooltip", "")) + String(o.get("result", ""))
-	if undo_text.contains("不可撤销") or undo_text.contains("不可逆"):
-		_check(true, "C2 不可撤销在卡面有明确标注")
-	else:
-		_gap("C2 不可撤销未在卡面标注（所有 Draft 卡领取后不可回退）")
+	_check(bool(o.get("revocable", true)) == false and bool(o.get("irrevocable", false)) == true,
+		"C2 真实卡面写 revocable=false / irrevocable=true")
+	_check(String(o.get("revocable_text", "")).contains("不可撤销"),
+		"C2 不可撤销有明确文本标注")
+
+	# 付费：构造带真实 risk_cost 的卡，必须写真实数字而非笼统“付费”。
+	var paid := RewardDefinition.new()
+	paid.id = "probe_paid"
+	paid.name = "付费样本"
+	paid.desc = "支付 20 金"
+	paid.effects = [{"effect_id": "run_power_bonus", "params": {"amount": 1}}]
+	paid.risk_cost = {"gold": 20}
+	paid.purposes.assign(["damage"])
+	var po: Dictionary = RewardPresentation.definition_to_option(paid, _duel)
+	var pcost: Dictionary = po.get("cost", {})
+	_check(int(pcost.get("gold", 0)) == 20 and bool(pcost.get("free", true)) == false
+		and String(pcost.get("cost_text", "")).contains("20"),
+		"C2 付费卡显示真实数字（%s）" % String(pcost.get("cost_text", "")))
+	# 免费：无 risk_cost 必须写 free / 免费。
+	_check(bool((o.get("cost", {}) as Dictionary).get("free", false))
+		and String((o.get("cost", {}) as Dictionary).get("cost_text", "")) == "免费",
+		"C2 免费卡写 free 与“免费”")
 
 	# 免费/付费真实代价：重抽按钮与 view 的费用必须一致且真实扣款。
 	_reset_equip([FIRE_SWORD, IRON_SWORD])
