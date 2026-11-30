@@ -8,7 +8,7 @@ extends Node
 #   ② 候选可结算（每个候选都能成功 settle；效果真实性由 p02/reward_p2 专项覆盖）
 #   ③ 重抽/跳过行为
 #   ④ 宝箱/BOSS 池仍提供装备
-#   ⑤ R4 满级武器不再产出训练候选
+#   ⑤ R4 满级武器不再产出熟练候选（2026-11-30 起走正式 Draft 的 mastery_gain）
 # ============================================================================
 
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
@@ -131,17 +131,16 @@ func _test_r4_no_training() -> void:
 	_offer()
 	_duel.mastery.grant_points(FIRE_SWORD, 12)
 	_check(int(_duel.mastery.r_level(FIRE_SWORD)) == 4, "火焰剑已到 R4")
-	# 新口径：训练候选 id 形如 mastery_<weapon>，effect_id 含 mastery
-	var view: Dictionary = _offer()
+	# 方案 B：熟练卡由正式 Draft 的 _draft_extra() 生产，effect_id=mastery_gain。
 	var has_fire := false
 	var has_staff := false
-	for opt in view.get("options", []):
-		var oid := String(opt.get("id", ""))
-		var eid := String(opt.get("effect_id", ""))
-		if eid.contains("mastery") or oid.begins_with("mastery"):
-			if oid.contains("fire_sword"):
-				has_fire = true
-			if oid.contains("ice_staff"):
-				has_staff = true
-	_check(not has_fire, "R4 满级武器不再产出训练候选")
-	_check(has_staff, "未满级武器可产出训练候选（若本次抽到）")
+	for d in _duel._reward_system._draft_extra():
+		if not (d is RewardDefinition) or d.first_effect_id() != "mastery_gain":
+			continue
+		var p := String((d.effects[0] as Dictionary).get("params", {}).get("path", ""))
+		if p == FIRE_SWORD:
+			has_fire = true
+		if p == ICE_STAFF:
+			has_staff = true
+	_check(not has_fire, "R4 满级武器不再产出熟练候选")
+	_check(has_staff, "未满级武器可产出熟练候选")
