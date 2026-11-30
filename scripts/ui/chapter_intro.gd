@@ -71,7 +71,6 @@ func _boss_info_box(data: Dictionary) -> void:
 	var elem_label := String(data.get("boss_element_label", "none"))
 	var weak: Array = data.get("weakness", [])
 	var resist: Array = data.get("resistance", [])
-	var mech := String(data.get("mechanic_summary", ""))
 
 	_add_line("BOSS  %s" % boss_name, 11, Palette.ACCENT_GOLD)
 	_add_line("元素：%s   弱点：%s   抗性：%s" % [
@@ -79,15 +78,7 @@ func _boss_info_box(data: Dictionary) -> void:
 		", ".join(PackedStringArray(weak)) if weak.size() > 0 else "无",
 		", ".join(PackedStringArray(resist)) if resist.size() > 0 else "无",
 	], 9, Color(0.9, 0.85, 0.75))
-	if mech != "":
-		_add_line("核心机制：", 9, Color(0.66, 0.61, 0.54))
-		var mech_label := Label.new()
-		mech_label.text = mech
-		mech_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		mech_label.custom_minimum_size = Vector2(240, 0)
-		mech_label.add_theme_font_size_override("font_size", 8)
-		mech_label.add_theme_color_override("font_color", Color(0.78, 0.74, 0.66))
-		boss_info.add_child(mech_label)
+	# 2026-12-01：删除「核心机制」整段文案——首领机制由战斗呈现，不在幕前用文字讲解。
 
 
 func _add_line(text: String, size: int, color: Color) -> void:

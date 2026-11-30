@@ -1,6 +1,6 @@
 extends RefCounted
 
-# G6-03 局末路线总结：把本局「路线 / 成长 / 新收藏 / 下一局建议」压成 4 行短文本。
+# G6-03 局末路线总结：把本局「路线 / 成长 / 新收藏」压成短文本（2026-12-01 起不含任何玩法建议）。
 #
 # 边界：
 # - 只读本局状态与 meta 拥有池，不写存档、不改数值/奖励/掉落/RNG。
@@ -30,7 +30,8 @@ func snapshot() -> void:
 
 func lines() -> Array[String]:
 	var out: Array[String] = []
-	for s in [route_line(), growth_line(), collection_line(), next_line()]:
+	# 2026-12-01：删除局末建议——只报事实，不给玩法建议。
+	for s in [route_line(), growth_line(), collection_line()]:
 		if String(s) != "":
 			out.append(String(s))
 	return out
@@ -124,19 +125,7 @@ func collection_line() -> String:
 	return txt
 
 
-# 下一局建议：沿用生涯的下一目标；有定向解锁机会时一并提示。
-func next_line() -> String:
-	var bits: Array[String] = []
-	if _ctrl._career != null:
-		var goal := String(_ctrl._career.next_goal_hint())
-		if goal != "":
-			bits.append(goal)
-		var charges := int(_ctrl._career.unlock_charges())
-		if charges > 0:
-			bits.append("还有 %d 次定向解锁" % charges)
-	if bits.is_empty():
-		bits.append("换一条尾路，试试不同元素组合")
-	return "下一局建议：" + "；".join(bits)
+# 2026-12-01：删除局末建议行——局末总结不提供玩法建议。
 
 
 # ---------------------------------------------------------------------------

@@ -580,38 +580,13 @@ func _build_p1_ui() -> void:
 
 
 # P1：刷新目标声明与预设标签（预设切换 / 新局时调用）。
-# G7-D Step 2：标准模式显示「局势 + 真实可选对策」；固定目标对照仍显示 🎯 单目标。
+# 2026-12-01：删除「🎯 目标 / 局势 + 对策」推荐文案——按停完全由玩家判断；
+# 保留 readability 内部计算（遥测与对照用），但不向界面输出任何建议。
 func _refresh_p1_ui() -> void:
 	if p1_target_label == null:
 		return
-	var rd = controller.readability
-	if rd == null:
-		p1_target_label.text = ""
-		return
-	if not rd.is_fixed_target() and String(rd.situation) != "":
-		var labels: Array = []
-		for c in rd.counters:
-			labels.append(String(c.get("short", c.get("label", ""))))
-		var shown: Array = labels
-		if labels.size() > 2:
-			shown = labels.slice(0, 2)
-			shown.append("…")   # 主栏最多 2 条，完整对策在 tooltip（避免 960 宽越界）
-		var head := "⚖ " + String(rd.situation)
-		if labels.is_empty():
-			head += " · 无可主动对策"
-		else:
-			head += " · 对策：" + "/".join(shown)
-		p1_target_label.text = head
-		var tip: Array = [String(rd.situation_detail) + " · 预设 " + String(rd.preset)]
-		for c in rd.counters:
-			var nm := String(c.get("label", ""))
-			var nt := String(c.get("note", ""))
-			if nt != "":
-				tip.append("· %s：%s" % [nm, nt])
-		p1_target_label.tooltip_text = "\n".join(tip)
-		return
-	p1_target_label.text = "🎯 %s · %s" % [rd.target_label(), String(rd.target_reason)]
-	p1_target_label.tooltip_text = String(rd.target_detail)
+	p1_target_label.text = ""
+	p1_target_label.tooltip_text = ""
 
 
 # P1：刷新每列“下一格”预览。只在旋转中、预览槽位 > 0 时显示。
@@ -2168,19 +2143,15 @@ func _refresh_meta() -> void:
 	enemy_armor_label.text = "%d/%d" % [max(controller.state.enemy_armor, 0), controller.state.enemy_armor_max]
 	enemy_armor_label.tooltip_text = "护甲 %d/%d" % [max(controller.state.enemy_armor, 0), controller.state.enemy_armor_max]
 	enemy_status_label.text = "状态: " + ("无" if controller.state.enemy_status.is_empty() else controller.status_system.status_summary(controller.state.enemy_status))
-	# C4-3 / 2026-11-20 修复：机制说明文本过长会撑高敌人面板 VBox，
-	# 遮挡 TopBar 的「商店 / 下一房」按钮。面板上只保留极短的节奏窗口标签，
-	# 完整机制说明移到 tooltip（悬停可查，不占布局）。
+	# 2026-12-01：删除完整机制说明 tooltip——面板只留极短的节奏窗口标签，
+	# 机制本身由战斗过程呈现，不再用文字讲解。
 	var rhythm := ""
 	if controller.current_gimmick != null:
 		rhythm = String(controller.current_gimmick.rhythm_window(controller))
 	var short_txt: String = "【%s】" % rhythm if rhythm != "" else ""
 	enemy_mechanic_label.text = short_txt
 	enemy_mechanic_label.visible = short_txt != ""
-	var room_list: Array = controller.state.ROOMS
-	var cur_room: RoomData = room_list[controller.state.room_index] if controller.state.room_index >= 0 and controller.state.room_index < room_list.size() else null
-	var mech_txt: String = String(cur_room.mechanic_summary) if cur_room != null else ""
-	enemy_mechanic_label.tooltip_text = ("【%s】\n%s" % [rhythm, mech_txt]) if mech_txt != "" else short_txt
+	enemy_mechanic_label.tooltip_text = ""
 	match rhythm:
 		"爆发": enemy_mechanic_label.add_theme_color_override("font_color", Palette.POP_DAMAGE)
 		"恢复": enemy_mechanic_label.add_theme_color_override("font_color", Palette.POP_HEAL)
@@ -2254,12 +2225,9 @@ func _refresh_meta() -> void:
 				enemy_intent_label.text = "%s%s" % [icon if icon != "" else "☣", name_txt]
 			"none":   enemy_intent_label.text = "—"
 			_:        enemy_intent_label.text = "%s%s" % [icon if icon != "" else "", name_txt]
-		# L3 §6.1：重击预警提示——本回合防御/治疗符号收益 ×1.5，引导玩家改按停目标。
-		if String(t) == "heavy":
-			enemy_intent_label.tooltip_text = "⚠ 重击预警：本回合防御/治疗符号收益 ×1.5（改按停目标抓盾/治疗）"
-			enemy_intent_label.text += " 💊"
-		else:
-			enemy_intent_label.tooltip_text = "可用净化药剂解除" if String(t) in ["jam", "lock", "chaos", "auto_stop"] else ""
+		# 2026-12-01：删除重击预警与净化提示——下一意图只保留名称/图标/数值，
+		# 玩家需要自己从数值与状态判断药水与按停，不再给对策文案。
+		enemy_intent_label.tooltip_text = ""
 	# Step 5 层级：下一意图是右栏第一重点——伤害类意图用危险红，干扰类（可用净化解除）用交互金，
 	# 无意图回落弱信息；字号升到正文档，避免与状态/充能同等亮度。
 	var has_intent: bool = not controller.state.enemy_intent.is_empty() and String(controller.state.enemy_intent.get("type", "none")) != "none"
@@ -2272,225 +2240,6 @@ func _refresh_meta() -> void:
 	enemy_intent_label.add_theme_font_size_override("font_size", TypeScale.BODY)
 	enemy_stage_intent.visible = is_boss and stage_intent_txt != ""
 	enemy_stage_intent_label.text = stage_intent_txt
-	_refresh_legal_intents()
-
-
-# T3-K K4（2026-11-30）：当前意图下方「本幕可能行动」标签——数据唯一来源
-# StatusSystem.legal_intent_profile（经 controller.intent_share_rows 归一化为百分比）。
-# 只读展示：不改抽取、不改数值；弱化配色 + 无图标，避免伪装成“本回合已确定”。
-func _refresh_legal_intents() -> void:
-	_ensure_legal_intent_ui()
-	# 只有敌人战斗房才展示“本幕可能行动”；宝箱/事件/营地不冒充敌人池。
-	var room: RoomData = controller.current_room
-	var combat_room: bool = room != null \
-		and (String(room.kind) == "normal" or String(room.kind) == "elite" or String(room.kind) == "boss")
-	var rows: Array = controller.intent_share_rows(room) if combat_room else []
-	var sig := ""
-	for r in rows:
-		sig += "%s:%d|" % [String(r.get("id", "")), int(r.get("pct", 0))]
-	var multi: bool = rows.size() > 1   # B4：只有一种合法行动时不堆叠标签
-	_legal_intent_head.visible = multi
-	_legal_intent_flow.visible = multi and _legal_intent_expanded
-	_legal_intent_rows_cache = rows.duplicate(true)
-	if not multi:
-		_legal_intent_sig = ""
-		return
-	if sig != _legal_intent_sig:
-		_legal_intent_sig = sig
-		for c in _legal_intent_flow.get_children():
-			_legal_intent_flow.remove_child(c)
-			c.queue_free()
-		for i in range(rows.size()):
-			var r: Dictionary = rows[i]
-			if i > 0:
-				var sep = _label("", TypeScale.TINY)
-				sep.text = " / "
-				sep.add_theme_color_override("font_color", Palette.MUTED_DIM)
-				_legal_intent_flow.add_child(sep)
-			var lbl = _label("", TypeScale.TINY)
-			lbl.text = "%s %d%%" % [String(r.get("name", "")), int(r.get("pct", 0))]
-			lbl.tooltip_text = "%s（本幕可能，不承诺下一次）\n%s" % [
-				String(r.get("name", "")), String(r.get("desc", ""))]
-			lbl.add_theme_color_override("font_color", Palette.MUTED)
-			_legal_intent_flow.add_child(lbl)
-	_legal_intent_head.text = "可行动 ▾" if _legal_intent_expanded else "可行动 ▸"
-
-
-# 懒构建：敌情按钮（再次查看导览）+ 可收起的可能行动标签区，挂在敌人面板当前意图下方。
-func _ensure_legal_intent_ui() -> void:
-	if _legal_intent_head != null:
-		return
-	if enemy_intent_label == null:
-		return
-	var vbox = enemy_intent_label.get_parent().get_parent()   # EnemyPanel/VBox
-	_enemy_info_btn = Button.new()
-	_enemy_info_btn.text = "敌情"
-	_enemy_info_btn.flat = true
-	_enemy_info_btn.tooltip_text = "敌人详情：名称/元素/HP/攻击/行为族/本幕可能意图"
-	_enemy_info_btn.add_theme_font_size_override("font_size", TypeScale.TINY)
-	_enemy_info_btn.pressed.connect(func() -> void:
-		if controller.has_method("open_enemy_tour"):
-			controller.open_enemy_tour())
-	vbox.add_child(_enemy_info_btn)
-	_legal_intent_head = Button.new()
-	_legal_intent_head.flat = true
-	_legal_intent_head.text = "可行动 ▾"
-	_legal_intent_head.add_theme_font_size_override("font_size", TypeScale.TINY)
-	_legal_intent_head.add_theme_color_override("font_color", Palette.MUTED)
-	_legal_intent_head.tooltip_text = "本幕可能出现的行为与比例（只读信息，不承诺下一回合）"
-	_legal_intent_head.pressed.connect(func() -> void:
-		_legal_intent_expanded = not _legal_intent_expanded
-		_legal_intent_head.text = "可行动 ▾" if _legal_intent_expanded else "可行动 ▸"
-		_legal_intent_flow.visible = _legal_intent_expanded and _legal_intent_rows_cache.size() > 1)
-	vbox.add_child(_legal_intent_head)
-	_legal_intent_flow = HFlowContainer.new()
-	_legal_intent_flow.add_theme_constant_override("h_separation", 0)
-	_legal_intent_flow.add_theme_constant_override("v_separation", 0)
-	vbox.add_child(_legal_intent_flow)
-
-
-# --- 测试/取证只读接口（不改变 UI 状态）---
-func legal_intent_rows_ui() -> Array:
-	return _legal_intent_rows_cache.duplicate(true)
-
-
-func legal_intent_ui_text() -> String:
-	var parts: Array = []
-	for r in _legal_intent_rows_cache:
-		parts.append("%s %d%%" % [String(r.get("name", "")), int(r.get("pct", 0))])
-	return " / ".join(parts)
-
-
-func set_legal_intent_expanded(v: bool) -> void:
-	_legal_intent_expanded = v
-	if _legal_intent_head != null:
-		_legal_intent_head.text = "可行动 ▾" if v else "可行动 ▸"
-		_legal_intent_flow.visible = v and _legal_intent_rows_cache.size() > 1
-
-
-func is_legal_intent_expanded() -> bool:
-	return _legal_intent_expanded
-
-
-func is_legal_intent_visible() -> bool:
-	return _legal_intent_head != null and _legal_intent_head.visible
-
-
-# T3-K K5（2026-11-30）：首遇导览卡——名称/元素/HP/攻击/行为族/本幕合法意图比例/非攻击意图效果。
-# 纯信息层：无任何结算、无随机、不改变战斗；跳过只关面板。
-func show_enemy_tour(info: Dictionary, auto: bool) -> void:
-	_ensure_enemy_tour_panel()
-	for c in _enemy_tour_vbox.get_children():
-		_enemy_tour_vbox.remove_child(c)
-		c.queue_free()
-	var nm := String(info.get("name", ""))
-	var title = _label("", TypeScale.OVERLAY)
-	title.text = ("首次遭遇：" if auto else "敌人详情：") + nm
-	title.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
-	_enemy_tour_vbox.add_child(title)
-	var stats = _label("", TypeScale.MEDIUM)
-	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	stats.text = "元素 %s · HP %d/%d · 攻击 %d%s" % [
-		String(info.get("element_label", "无")), int(info.get("hp", 0)), int(info.get("hp_max", 0)),
-		int(info.get("atk", 0)),
-		(" · 护甲 %d" % int(info.get("armor", 0))) if int(info.get("armor", 0)) > 0 else ""]
-	_enemy_tour_vbox.add_child(stats)
-	var arch := String(info.get("archetype", ""))
-	if arch != "":
-		var al = _label("", TypeScale.TINY)
-		al.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		al.text = "行为族：" + arch
-		_enemy_tour_vbox.add_child(al)
-	# T3-L L6：Boss 公开信息（弱点/抗性/核心机制）——只读 RoomData，不写推荐或最优。
-	var boss: Dictionary = info.get("boss", {})
-	if not boss.is_empty():
-		var weak: Array = boss.get("weakness", [])
-		var resist: Array = boss.get("resistance", [])
-		var bl = _label("", TypeScale.TINY)
-		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bl.text = "弱点：%s · 抗性：%s" % [
-			", ".join(PackedStringArray(weak)) if weak.size() > 0 else "无",
-			", ".join(PackedStringArray(resist)) if resist.size() > 0 else "无"]
-		bl.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
-		_enemy_tour_vbox.add_child(bl)
-		var mech := String(boss.get("mechanic", ""))
-		if mech != "":
-			var ml = _label("", TypeScale.TINY)
-			ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			ml.text = "核心机制：" + mech
-			_enemy_tour_vbox.add_child(ml)
-	var head = _label("", TypeScale.TINY)
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	head.text = "本幕可能意图（比例仅说明本幕池，不承诺下一回合）："
-	head.add_theme_color_override("font_color", Palette.MUTED)
-	_enemy_tour_vbox.add_child(head)
-	for r in info.get("intents", []):
-		var row := String(r.get("name", "")) + " " + str(int(r.get("pct", 0))) + "%"
-		var id := String(r.get("id", ""))
-		if id != "attack" and id != "heavy":   # C2：每个非攻击意图一句实际效果
-			var d := String(r.get("desc", ""))
-			if d != "":
-				row += " — " + d
-		var il = _label("", TypeScale.TINY)
-		il.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		il.text = row
-		_enemy_tour_vbox.add_child(il)
-	var hint = _label("", TypeScale.TINY)
-	hint.text = "仅信息展示：不影响血量/伤害/意图抽取。"
-	hint.add_theme_color_override("font_color", Palette.MUTED_DIM)
-	_enemy_tour_vbox.add_child(hint)
-	var close = UI_BUTTON.instantiate()
-	close.text = "跳过" if auto else "关闭"
-	close.custom_minimum_size = Vector2(120, 30)
-	close.pressed.connect(hide_enemy_tour)
-	_enemy_tour_vbox.add_child(close)
-	_enemy_tour_panel.visible = true
-
-
-func hide_enemy_tour() -> void:
-	if _enemy_tour_panel != null:
-		_enemy_tour_panel.visible = false
-
-
-func is_enemy_tour_visible() -> bool:
-	return _enemy_tour_panel != null and _enemy_tour_panel.visible
-
-
-func _ensure_enemy_tour_panel() -> void:
-	if _enemy_tour_panel != null:
-		return
-	_enemy_tour_panel = PanelContainer.new()
-	_enemy_tour_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_enemy_tour_panel.z_index = 96
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Palette.BG_OVERLAY
-	_enemy_tour_panel.add_theme_stylebox_override("panel", sb)
-	var center = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dlg = PanelContainer.new()
-	var sb2 = StyleBoxFlat.new()
-	sb2.bg_color = Palette.PANEL_BG
-	sb2.border_color = Palette.ACCENT_GOLD
-	sb2.set_border_width_all(2)
-	dlg.add_theme_stylebox_override("panel", sb2)
-	dlg.custom_minimum_size = Vector2(360, 0)
-	var scroll = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_enemy_tour_vbox = VBoxContainer.new()
-	_enemy_tour_vbox.add_theme_constant_override("separation", 3)
-	_enemy_tour_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_enemy_tour_vbox)
-	dlg.add_child(scroll)
-	center.add_child(dlg)
-	_enemy_tour_panel.add_child(center)
-	_enemy_tour_panel.visible = false
-	add_child(_enemy_tour_panel)
 
 
 func _intent_display_name(t: String) -> String:
@@ -2512,14 +2261,6 @@ var _replace_scroll: ScrollContainer = null   # 2026-11-08：内容超过屏幕�
 var _replace_cb: Callable = Callable()
 var _replace_cancel_cb: Callable = Callable()   # M2：棋盘武器格取消时回到棋盘（默认空 = 旧行为）
 # T3-K K4/K5（2026-11-30）：可能行动标签区 + 首遇导览卡（纯信息展示）
-var _legal_intent_head: Button = null
-var _legal_intent_flow: HFlowContainer = null
-var _legal_intent_rows_cache: Array = []
-var _legal_intent_sig := ""
-var _legal_intent_expanded := true
-var _enemy_info_btn: Button = null
-var _enemy_tour_panel: PanelContainer = null
-var _enemy_tour_vbox: VBoxContainer = null
 var _camp_dialog: PanelContainer = null
 var _camp_vbox: VBoxContainer = null
 var _camp_buy_cb: Callable = Callable()
