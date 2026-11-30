@@ -2376,6 +2376,103 @@ func is_legal_intent_visible() -> bool:
 	return _legal_intent_head != null and _legal_intent_head.visible
 
 
+# T3-K K5（2026-11-30）：首遇导览卡——名称/元素/HP/攻击/行为族/本幕合法意图比例/非攻击意图效果。
+# 纯信息层：无任何结算、无随机、不改变战斗；跳过只关面板。
+func show_enemy_tour(info: Dictionary, auto: bool) -> void:
+	_ensure_enemy_tour_panel()
+	for c in _enemy_tour_vbox.get_children():
+		_enemy_tour_vbox.remove_child(c)
+		c.queue_free()
+	var nm := String(info.get("name", ""))
+	var title = _label("", TypeScale.OVERLAY)
+	title.text = ("首次遭遇：" if auto else "敌人详情：") + nm
+	title.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
+	_enemy_tour_vbox.add_child(title)
+	var stats = _label("", TypeScale.MEDIUM)
+	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stats.text = "元素 %s · HP %d/%d · 攻击 %d%s" % [
+		String(info.get("element_label", "无")), int(info.get("hp", 0)), int(info.get("hp_max", 0)),
+		int(info.get("atk", 0)),
+		(" · 护甲 %d" % int(info.get("armor", 0))) if int(info.get("armor", 0)) > 0 else ""]
+	_enemy_tour_vbox.add_child(stats)
+	var arch := String(info.get("archetype", ""))
+	if arch != "":
+		var al = _label("", TypeScale.TINY)
+		al.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		al.text = "行为族：" + arch
+		_enemy_tour_vbox.add_child(al)
+	var head = _label("", TypeScale.TINY)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	head.text = "本幕可能意图（比例仅说明本幕池，不承诺下一回合）："
+	head.add_theme_color_override("font_color", Palette.MUTED)
+	_enemy_tour_vbox.add_child(head)
+	for r in info.get("intents", []):
+		var row := String(r.get("name", "")) + " " + str(int(r.get("pct", 0))) + "%"
+		var id := String(r.get("id", ""))
+		if id != "attack" and id != "heavy":   # C2：每个非攻击意图一句实际效果
+			var d := String(r.get("desc", ""))
+			if d != "":
+				row += " — " + d
+		var il = _label("", TypeScale.TINY)
+		il.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		il.text = row
+		_enemy_tour_vbox.add_child(il)
+	var hint = _label("", TypeScale.TINY)
+	hint.text = "仅信息展示：不影响血量/伤害/意图抽取。"
+	hint.add_theme_color_override("font_color", Palette.MUTED_DIM)
+	_enemy_tour_vbox.add_child(hint)
+	var close = UI_BUTTON.instantiate()
+	close.text = "跳过" if auto else "关闭"
+	close.custom_minimum_size = Vector2(120, 30)
+	close.pressed.connect(hide_enemy_tour)
+	_enemy_tour_vbox.add_child(close)
+	_enemy_tour_panel.visible = true
+
+
+func hide_enemy_tour() -> void:
+	if _enemy_tour_panel != null:
+		_enemy_tour_panel.visible = false
+
+
+func is_enemy_tour_visible() -> bool:
+	return _enemy_tour_panel != null and _enemy_tour_panel.visible
+
+
+func _ensure_enemy_tour_panel() -> void:
+	if _enemy_tour_panel != null:
+		return
+	_enemy_tour_panel = PanelContainer.new()
+	_enemy_tour_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_enemy_tour_panel.z_index = 96
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Palette.BG_OVERLAY
+	_enemy_tour_panel.add_theme_stylebox_override("panel", sb)
+	var center = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dlg = PanelContainer.new()
+	var sb2 = StyleBoxFlat.new()
+	sb2.bg_color = Palette.PANEL_BG
+	sb2.border_color = Palette.ACCENT_GOLD
+	sb2.set_border_width_all(2)
+	dlg.add_theme_stylebox_override("panel", sb2)
+	dlg.custom_minimum_size = Vector2(360, 0)
+	var scroll = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_enemy_tour_vbox = VBoxContainer.new()
+	_enemy_tour_vbox.add_theme_constant_override("separation", 3)
+	_enemy_tour_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_enemy_tour_vbox)
+	dlg.add_child(scroll)
+	center.add_child(dlg)
+	_enemy_tour_panel.add_child(center)
+	_enemy_tour_panel.visible = false
+	add_child(_enemy_tour_panel)
+
+
 func _intent_display_name(t: String) -> String:
 	# T20：IntentData.display_name 优先；未定义时回落默认名（新意图类型兜底）
 	match t:
@@ -2401,6 +2498,8 @@ var _legal_intent_rows_cache: Array = []
 var _legal_intent_sig := ""
 var _legal_intent_expanded := true
 var _enemy_info_btn: Button = null
+var _enemy_tour_panel: PanelContainer = null
+var _enemy_tour_vbox: VBoxContainer = null
 var _camp_dialog: PanelContainer = null
 var _camp_vbox: VBoxContainer = null
 var _camp_buy_cb: Callable = Callable()

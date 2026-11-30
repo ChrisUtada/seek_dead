@@ -466,6 +466,8 @@ func _ready() -> void:
 	# I7 GAP2（2026-11-30）：回路仓库/装备随 lobby_data.json 持久化；读档只修正非法状态，不写生产数值。
 	circuit_system.load_from_lobby()
 	circuit_system.persist_enabled = true
+	# T3-K K5（2026-11-30）：首遇导览集合（纯 UI/图鉴用途，不参与伤害/血量/意图抽取/奖励/难度）。
+	_load_seen_enemy_profiles()
 	# G7-4：统一机器摘要（纯查询，需在子系统注入后创建）
 	machine_summary = MachineSummary.new(self)
 	# G7-5：新手引导与辅助选项
@@ -1501,6 +1503,101 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	hud._update_enemy_element()
 	hud._log("▶ 进入房间 %d/%d：%s（HP %d，攻击 %d）" % [idx + 1, ROOMS.size(), enemy_name, enemy_hp_max, enemy_atk])
 	invalidate_state()
+	_maybe_show_enemy_tour(r)
+
+
+# ---------------------------------------------------------------------------
+# T3-K K5（2026-11-30）：敌人首遇导览——只读信息展示（名称/元素/HP/攻击/行为族/本幕合法意图），
+# 不参与伤害、血量、意图抽取、奖励或难度；不消耗随机。集合仅写 lobby_data.json 供再次查看/图鉴。
+# ---------------------------------------------------------------------------
+const SEEN_PROFILES_KEY := "seen_enemy_profiles"
+var seen_enemy_profiles: Dictionary = {}
+
+
+func _load_seen_enemy_profiles() -> void:
+	var lb = SaveSystem.load_lobby_data()
+	var raw = lb.get(SEEN_PROFILES_KEY, {}) if lb is Dictionary else {}
+	seen_enemy_profiles = (raw as Dictionary).duplicate() if raw is Dictionary else {}
+
+
+# 稳定 ID：房间资源路径优先（同配置跨局稳定）；无路径时退到行为族 id，最后退到 幕/类型/名称。
+func enemy_profile_id(room: RoomData) -> String:
+	if room == null:
+		return ""
+	if String(room.resource_path) != "":
+		return String(room.resource_path)
+	if room.archetype != null and String(room.archetype.id) != "":
+		return "archetype:" + String(room.archetype.id)
+	return "room:%d:%s:%s" % [int(room.act), String(room.kind), String(room.name)]
+
+
+func mark_enemy_profile_seen(profile_id: String) -> void:
+	if profile_id == "" or seen_enemy_profiles.has(profile_id):
+		return
+	seen_enemy_profiles[profile_id] = true
+	var lb = SaveSystem.load_lobby_data()
+	if lb is Dictionary:
+		lb[SEEN_PROFILES_KEY] = seen_enemy_profiles
+		SaveSystem.save_lobby_data(lb)
+		SaveSystem.flush_lobby_data()
+
+
+# 本幕合法意图与归一化比例（唯一来源 StatusSystem.legal_intent_profile；不做第二套表）。
+func intent_share_rows(room: RoomData) -> Array:
+	var profile: Dictionary = status_system.legal_intent_profile(room)
+	var total := 0.0
+	for k in profile:
+		total += float(profile[k])
+	var rows: Array = []
+	for k in profile:
+		var sd: IntentData = status_system.intent_def(k)
+		var pct: int = int(round(float(profile[k]) / total * 100.0)) if total > 0.0 else 0
+		rows.append({
+			"id": String(k),
+			"name": status_system.intent_name(String(k)),
+			"pct": pct,
+			"desc": status_system.intent_desc(String(k)),
+			"purifiable": bool(sd.purifiable) if sd != null else false,
+		})
+	return rows
+
+
+# 导览卡内容（纯读）：真实当前数值 + 本幕合法意图比例 + 非攻击意图的实际效果。
+func enemy_tour_info(room: RoomData) -> Dictionary:
+	var arch_txt := ""
+	if room != null and room.archetype != null:
+		arch_txt = String(room.archetype.display_name) if String(room.archetype.display_name) != "" else String(room.archetype.id)
+		if String(room.archetype.desc) != "":
+			arch_txt += "：" + String(room.archetype.desc)
+	return {
+		"id": enemy_profile_id(room),
+		"name": enemy_name,
+		"element": enemy_element,
+		"element_label": ElementCounter.label(enemy_element) if enemy_element != "none" else "无",
+		"hp": int(enemy_hp),
+		"hp_max": int(enemy_hp_max),
+		"atk": int(enemy_atk),
+		"armor": int(enemy_armor),
+		"archetype": arch_txt,
+		"intents": intent_share_rows(room),
+	}
+
+
+func _maybe_show_enemy_tour(room: RoomData) -> void:
+	if hud == null or room == null:
+		return
+	var pid: String = enemy_profile_id(room)
+	if pid == "" or seen_enemy_profiles.has(pid):
+		return
+	mark_enemy_profile_seen(pid)
+	hud.show_enemy_tour(enemy_tour_info(room), true)
+
+
+# 再次查看（敌人信息区按钮）：不改变首遇集合，不消耗随机。
+func open_enemy_tour() -> void:
+	if hud == null or current_room == null:
+		return
+	hud.show_enemy_tour(enemy_tour_info(current_room), false)
 
 
 # Ante 难度曲线纯函数：已迁至 RunSetup.ante_scale（P2 架构还债，2026-08-24）——单行转发。
@@ -1883,6 +1980,9 @@ func _roll_intent(room: RoomData) -> Dictionary:
 
 
 func _on_spin_pressed() -> void:
+	# T3-K K5：起转即收起首遇导览（等同跳过，纯 UI；不消耗随机、不改战斗）。
+	if hud != null and hud.has_method("is_enemy_tour_visible") and hud.is_enemy_tour_visible():
+		hud.hide_enemy_tour()
 	hud.set_battle_combo_available(false)   # 起转后第三列未定，先收起战斗内预览入口
 	turn_flow.on_spin_pressed()   # 协程体在 TurnFlow（fire-and-forget，调用方不 await——语义同前）
 
