@@ -236,14 +236,16 @@ func _item_option(path: String) -> Dictionary:
 		opt["condition"] = "本局已拥有 / 槽位已满"
 		opt["result"] = "金币 +%d" % g
 	elif state == "mastery":
-		var m := _duplicate_mastery()
+		var m := _duplicate_mastery(path)
 		opt["mastery"] = m
 		opt["title"] = "%s · 已拥有 → 熟练 +%d" % [nm, m]
-		opt["desc"] = "本局已装备：转化为该武器熟练 +%d（R%d · %d/%d）" % [
-			m, _mastery_rank(path), _mastery_points(path), _mastery_next(path)]
+		var rarity := _weapon_rarity(path)
+		opt["desc"] = "重复武器按武器稀有度（%s）转化：该武器熟练 +%d（R%d · %d/%d）" % [
+			rarity, m, _mastery_rank(path), _mastery_points(path), _mastery_next(path)]
 		opt["condition"] = "本局已装备（重复武器）"
 		opt["result"] = "熟练 +%d（R%d · %d/%d）" % [
 			m, _mastery_rank(path), _mastery_points(path), _mastery_next(path)]
+		opt["mechanism"] = "按武器稀有度（%s）转化，与报价品质无关：该武器熟练 +%d。" % [rarity, m]
 	else:
 		opt["title"] = "%s · %s" % [_category_label(cat), nm]
 		opt["desc"] = _grant_desc(cat)
@@ -317,8 +319,17 @@ func _grant_state(cat: String, path: String) -> String:
 	return "item"
 
 
-func _duplicate_mastery() -> int:
-	return int(BALANCE.loot_duplicate_mastery.get(quality, 0))
+func _duplicate_mastery(path: String) -> int:
+	# 2026-11-30：重复武器转熟练按被转化武器的稀有度取值，不再读报价品质。
+	return int(BALANCE.loot_duplicate_mastery.get(_weapon_rarity(path), 0))
+
+
+func _weapon_rarity(path: String) -> String:
+	var res: Resource = load(path) if path != "" else null
+	if res == null:
+		return "common"
+	var r := String(res.get("rarity"))
+	return r if ["common", "uncommon", "rare", "epic"].has(r) else "common"
 
 
 func _mastery_rank(path: String) -> int:

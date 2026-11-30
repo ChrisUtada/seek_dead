@@ -561,7 +561,7 @@ func _make_perk_def(c: Dictionary) -> RewardDefinition:
 const SYMBOL_WEIGHT_STEP := 3        # 每次灌注的权重增量
 const SYMBOL_WEIGHT_MAX := 6         # 单符号本局灌注上限（最多 2 次，防单一符号无限放大）
 # 方案 B（2026-11-30）：正式 Draft 的武器熟练卡。数值只按武器稀有度，不读 Draft 品质。
-const MASTERY_BY_RARITY := {"common": 1, "uncommon": 2, "rare": 3, "epic": 4}
+# 与宝箱/商店重复转化共用 BALANCE.loot_duplicate_mastery 的武器稀有度口径。
 # F-16：符号效果改造同样可叠加但需上限。按"次数"计（每次固定 delta），
 # 用累计 delta / delta 推次数，复用 symbol_effect_overrides 账本，不建平行账本。
 const SYMBOL_EFFECT_MAX_STACKS := 3
@@ -585,7 +585,7 @@ func _make_mastery_defs() -> Array:
 		var r: int = int(_ctrl.mastery.r_level(p))
 		if r >= 4:
 			continue
-		var amount: int = int(MASTERY_BY_RARITY.get(String(wd.rarity), 1))
+		var amount: int = int(BALANCE.loot_duplicate_mastery.get(String(wd.rarity), 1))
 		var points: int = int(_ctrl.mastery.mastery.get(p, 0))
 		var next_threshold: int = int(_ctrl.mastery._next_threshold(r))
 		var crosses: bool = points + amount >= next_threshold
@@ -1189,6 +1189,12 @@ func _apply_loot_option(opt: Dictionary) -> Dictionary:
 				var m := int(opt.get("mastery", 0))
 				if m <= 0 or _ctrl.mastery == null:
 					return {"ok": false, "reason": "mastery_unavailable"}
+				# A3：防旧卡/旧档带入品质口径——提交点数必须等于被转化武器的稀有度值。
+				var wres: Resource = load(path) if path != "" else null
+				var wr := String(wres.get("rarity")) if wres != null else ""
+				var expected := int(BALANCE.loot_duplicate_mastery.get(wr, 0))
+				if expected <= 0 or m != expected:
+					return {"ok": false, "reason": "mastery_rarity_mismatch"}
 				var got: int = int(_ctrl.mastery.grant_points(path, m))
 				if got <= 0:
 					return {"ok": false, "reason": "mastery_failed"}

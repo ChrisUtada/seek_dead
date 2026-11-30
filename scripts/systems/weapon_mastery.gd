@@ -121,6 +121,9 @@ func grant_points(path: String, amount: int, label: String = "重复转化") -> 
 	# T3 阶段 1：归档武器不新增熟练成长。
 	if _is_archived(path):
 		return 0
+	# A5（2026-11-30）：满 R4 后重复武器转熟练截断为 0，不再累加隐藏点数。
+	if r_level(path) >= 4:
+		return 0
 	var before: int = r_level(path)
 	mastery[path] = int(mastery.get(path, 0)) + amount
 	var after: int = r_level(path)

@@ -109,6 +109,8 @@ extends Resource
 @export var loot_reroll_base_cost: int = 5
 @export var loot_reroll_cost_step: int = 5
 # Step 6：本局已装备的重复武器 → 该武器熟练（既有成长通道），不新增货币。
+# 2026-11-30：键语义 = 被转化武器稀有度（common/uncommon/rare/epic），不是报价品质；
+# 数值不变（1/2/3/4）。重复武器转熟练在宝箱/商店与战后 Draft 共用这一口径。
 @export var loot_duplicate_mastery: Dictionary = {"common": 1, "uncommon": 2, "rare": 3, "epic": 4}
 
 
