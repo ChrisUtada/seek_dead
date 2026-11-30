@@ -38,6 +38,10 @@ extends Resource
 # B3（2026-11-30）：同屏互斥组。由生成侧按真实内容填写；空串 = 不参与组去重。
 # 与 effect_family 的区别：family 描述“同一种效果”，unique_group 描述“同一份可选内容/同一槽位决策”。
 @export var unique_group: String = ""
+# B4（2026-11-30）：用途分类，由生成侧按「真实效果」填写，不在 composer 里按 effect_id 查表补。
+# damage=直接伤害/穿透；survival=护盾/治疗/最大生命；economy=金币/利息；build=熟练/灌注/回路/新装备/构筑变化。
+# 多用途可叠加（如「伤害+金币」）；间接伤害（元素倾向、熟练）不算 damage。
+@export var purposes: Array[String] = []
 @export var enabled: bool = true                 # 是否参与生成；缺省 true 兼容旧资源
 
 # 效果列表：每项 {"effect_id": String, "params": Dictionary}
@@ -63,6 +67,8 @@ enum StackRule {
 }
 
 const VALID_RARITIES := ["common", "uncommon", "rare", "epic"]
+# B4：用途枚举。顺序即卡面/遥测的稳定顺序。
+const VALID_PURPOSES := ["damage", "survival", "economy", "build"]
 
 
 # 数据校验：Registry 扫描时调用，返回错误原因数组（空 = 合法）。
@@ -88,6 +94,11 @@ func validate() -> Array[String]:
 		errors.append("invalid_base_weight")
 	if max_stack == 0:
 		errors.append("invalid_max_stack")
+	# B4：只拒绝非法值；空用途不在这里判死——由 composer 的 purpose_unfilled_ids 显式暴露，
+	# 避免新效果静默变成「无用途」而不被任何契约发现。
+	for p in purposes:
+		if not VALID_PURPOSES.has(String(p)):
+			errors.append("invalid_purpose:" + String(p))
 	return errors
 
 
@@ -167,3 +178,16 @@ func effective_effect_family() -> String:
 		return effect_family
 	var fid := first_effect_id()
 	return fid if not fid.is_empty() else "unknown"
+
+
+# B4：本卡合法用途集合（去重，按 VALID_PURPOSES 稳定顺序；非法值忽略）。
+func purpose_set() -> Array[String]:
+	var out: Array[String] = []
+	for p in VALID_PURPOSES:
+		if purposes.has(p):
+			out.append(p)
+	return out
+
+
+func has_purpose(p: String) -> bool:
+	return purposes.has(p)

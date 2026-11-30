@@ -15,5 +15,6 @@ effects = [{"effect_id": "circuit_acquire", "params": {"circuit_id": "circuit_tr
 category = "rule_mod"
 effect_family = "circuit_acquire"
 unique_group = "circuit_acquire"
+purposes = Array[String](["build"])
 stack_rule = 0
 max_stack = -1

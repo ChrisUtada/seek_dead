@@ -452,10 +452,10 @@ func _test_mastery_all_full_fallback() -> void:
 
 
 # C2：同一批种子，「无熟练候选」与「含熟练候选」的类别层结果一致。
-# B3（2026-11-30）后同屏去重会因「熟练卡与获取卡指向同一武器路径」触发补位，
-# 补位会再抽一张卡，于是最终卡面类别可能变化。因此 C2 拆两层验证：
+# B3（2026-11-30）同屏去重与 B4 用途多样性都会在槽位抽取之后换卡（去重补位 / 用途换卡），
+# 最终卡面类别因此可能变化。C2 拆两层验证：
 #   ① 类别层（槽位抽类别）逐种子一致——CATEGORY_WEIGHT 与槽位倾向未被熟练候选改动；
-#   ② 两边都未触发补位时，最终类别必须一致——证明类别差异只来自 B3 去重补位，
+#   ② 两边都没有触发去重补位/用途换卡时，最终类别必须一致——证明类别差异只来自后处理，
 #      不是熟练候选择优挤占。
 func _test_mastery_category_distribution() -> void:
 	var rs = _duel._reward_system
@@ -470,11 +470,11 @@ func _test_mastery_category_distribution() -> void:
 			base_extra.append(d)
 	_check(all_extra.size() > base_extra.size(), "C2 对照批含熟练候选、基线批不含")
 	var snap = RunStateAnalyzer.capture(_duel)
-	var before := {}
-	var after := {}
+	var slot_sym_before := 0
+	var slot_sym_after := 0
 	var slot_mismatch := 0
 	var clean_mismatch := 0
-	var refill_seeds := 0
+	var post_seeds := 0
 	for seed in range(1000, 1120):
 		rs._draft_composer._rng.seed = seed
 		var db: DraftResult = rs._draft_composer.compose(snap, 3, true, base_extra, false)
@@ -484,29 +484,32 @@ func _test_mastery_category_distribution() -> void:
 		var sa: Array = _slot_cats(da.debug_metadata.get("slot_trace", []))
 		if sb != sa:
 			slot_mismatch += 1
+		for c in sb:
+			if String(c) == "symbol_mod":
+				slot_sym_before += 1
+		for c in sa:
+			if String(c) == "symbol_mod":
+				slot_sym_after += 1
 		var cb: Array = []
 		for r in db.rewards:
-			var c := r.effective_category()
-			before[c] = int(before.get(c, 0)) + 1
-			cb.append(c)
+			cb.append(r.effective_category())
 		var ca: Array = []
 		for r in da.rewards:
-			var c2 := r.effective_category()
-			after[c2] = int(after.get(c2, 0)) + 1
-			ca.append(c2)
+			ca.append(r.effective_category())
 		var rb := int(db.debug_metadata.get("refilled", 0))
 		var ra := int(da.debug_metadata.get("refilled", 0))
-		if rb > 0 or ra > 0:
-			refill_seeds += 1
+		var pb := int(db.debug_metadata.get("purpose_swapped", 0))
+		var pa := int(da.debug_metadata.get("purpose_swapped", 0))
+		if rb > 0 or ra > 0 or pb > 0 or pa > 0:
+			post_seeds += 1
 		elif cb != ca:
 			clean_mismatch += 1
 	_check(slot_mismatch == 0, "C2 类别层逐种子一致（槽位类别不一致种子 %d）" % slot_mismatch)
-	_check(clean_mismatch == 0, "C2 未触发补位时最终类别逐种子一致（不一致 %d）" % clean_mismatch)
-	_check(refill_seeds > 0,
-		"C2 B3 去重补位确有发生（%d 种子）——差异归因于补位而非熟练挤占" % refill_seeds)
-	_check(int(after.get("symbol_mod", 0)) == int(before.get("symbol_mod", 0)),
-		"C2 symbol_mod 类别层占比不变（前 %d / 后 %d）" % [
-			int(before.get("symbol_mod", 0)), int(after.get("symbol_mod", 0))])
+	_check(clean_mismatch == 0, "C2 未触发去重补位/用途换卡时最终类别逐种子一致（不一致 %d）" % clean_mismatch)
+	_check(post_seeds > 0,
+		"C2 去重补位/用途换卡确有发生（%d 种子）——差异归因于后处理而非熟练挤占" % post_seeds)
+	_check(slot_sym_before == slot_sym_after,
+		"C2 symbol_mod 类别层占比不变（槽位前 %d / 后 %d）" % [slot_sym_before, slot_sym_after])
 
 
 # 从 slot_trace 取每槽抽到的类别（不含具体卡 id）；fallback 等无类别条目记 "?"。

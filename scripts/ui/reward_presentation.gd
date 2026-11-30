@@ -29,6 +29,10 @@ static func draft_to_view(draft: DraftResult, source_label: String = "战利品"
 		"growth_only": true,
 		"options": options,
 		"draft_id": draft.draft_id,
+		# B4：用途层真实结果。shortfall 与原因始终随 view 下发，不静默降级。
+		"purpose_shortfall": bool(draft.debug_metadata.get("purpose_shortfall", false)),
+		"purpose_shortfall_reason": String(draft.debug_metadata.get("purpose_shortfall_reason", "")),
+		"picked_purposes": draft.debug_metadata.get("picked_purposes", []),
 	}
 
 
@@ -53,6 +57,7 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 		"icon_glyph": _glyph(effect_id),
 		"effect_id": effect_id,
 		"tags": def.tags,
+		"purposes": def.purpose_set(),
 	}
 	# G2-2：三类武器卡都标 path；槽满时标 needs_replace，触发 controller 的替换弹层。
 	if effect_id in ["weapon_replace", "weapon_swap", "weapon_acquire"]:

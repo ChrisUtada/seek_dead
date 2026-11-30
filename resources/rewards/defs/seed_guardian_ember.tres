@@ -15,6 +15,7 @@ effects = [{"effect_id": "shield_next_battle", "params": {"amount": 10}}]
 category = "survival_resource"
 effect_family = "shield"
 unique_group = "shield"
+purposes = Array[String](["survival"])
 stack_rule = 1
 max_stack = -1
 eligibility_rule = ""

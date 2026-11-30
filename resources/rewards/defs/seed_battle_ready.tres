@@ -15,6 +15,7 @@ effects = [{"effect_id": "heal", "params": {"pct": 0.35}}]
 category = "survival_resource"
 effect_family = "heal"
 unique_group = "heal"
+purposes = Array[String](["survival"])
 stack_rule = 0
 max_stack = -1
 eligibility_rule = "not_full_hp"

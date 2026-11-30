@@ -74,7 +74,8 @@ func _snap():
 
 func _make_def(id: String, path: String, family: String, category: String = "symbol_mod",
 		purpose: String = "damage", group: String = "",
-		effect_id: String = "run_power_bonus") -> RewardDefinition:
+		effect_id: String = "run_power_bonus",
+		extra_purposes: Array = []) -> RewardDefinition:
 	var d := RewardDefinition.new()
 	d.id = id
 	d.name = id
@@ -85,6 +86,13 @@ func _make_def(id: String, path: String, family: String, category: String = "sym
 	d.tags = ["purpose." + purpose, "weapon"]
 	d.base_weight = 1.0
 	d.rarity = "common"
+	var pl: Array[String] = []
+	if not purpose.is_empty():
+		pl.append(purpose)
+	for p in extra_purposes:
+		if not pl.has(String(p)):
+			pl.append(String(p))
+	d.purposes = pl
 	d.effects = [{"effect_id": effect_id, "params": {"amount": 1, "path": path}}]
 	return d
 
@@ -261,21 +269,105 @@ func _test_b3_same_screen_dedupe() -> void:
 		"B3 真实合法池 compose 出三张且无重复签名（%d 张）" % real_draft.rewards.size())
 
 
-# B4：至少两种用途。Draft composer 是否有 purpose 层守卫？
+# B4：用途多样性。合法池 ≥2 类 → 三张覆盖 ≥2 类；只有 1 类 → 降级并显式 shortfall。
+# 直接驱动 composer 的用途修正入口，避免完整 compose 的常驻池掩盖合成池。
 func _test_b4_purpose_diversity() -> void:
 	var c = _duel._reward_system._draft_composer
 	var snap = _snap()
-	var a := _make_def("purpose_a", FIRE_SWORD, "purpose_a", "symbol_mod", "damage")
-	var b := _make_def("purpose_b", IRON_SWORD, "purpose_b", "rule_mod", "damage")
-	var cc := _make_def("purpose_c", FLAME_STAFF, "purpose_c", "survival_resource", "damage")
-	var kept: Array = c._final_validate([a, b, cc], 3, snap)
-	if kept.size() >= 3:
-		_gap("B4 Draft 最终复核无用途多样性守卫（三张同 purpose 可同屏）")
-	else:
-		_check(true, "B4 至少两种用途守卫生效")
-	# 旧 LootOffer 的转化补位只在不足 3 项时触发：满 3 项不补转化。
+	var cats := ["symbol_mod", "rule_mod", "weapon"]
+
+	# ① damage+economy 池，三张全 damage → 修正后覆盖两类，三张仍合法。
+	var dmg: Array = []
+	for i in range(3):
+		dmg.append(_make_def("p4_dmg_%d" % i, "res://p4/dmg_%d.tres" % i, "p4_dmg_fam_%d" % i,
+			String(cats[i]), "damage", "p4_dmg_grp_%d" % i))
+	var pool: Array = dmg.duplicate()
+	for i in range(3):
+		pool.append(_make_def("p4_eco_%d" % i, "res://p4/eco_%d.tres" % i, "p4_eco_fam_%d" % i,
+			String(cats[i]), "economy", "p4_eco_grp_%d" % i))
+	var picked: Array[RewardDefinition] = []
+	picked.assign(dmg.duplicate())
+	var info: Dictionary = c._enforce_purpose_diversity(picked, pool, 3, snap, false)
+	var covered: Array = info["picked_purposes"]
+	_check(covered.size() >= 2 and int(info["swapped"]) == 1 and not bool(info["shortfall"]),
+		"B4 damage+economy 池覆盖两类（%s，swapped=%d）" % [str(covered), int(info["swapped"])])
+	_check(picked.size() == 3 and not _has_sig_conflict(picked), "B4 修正后仍三张且无重复签名")
+
+	# ② 只有 damage 一类：降级、三张仍合法、shortfall 显式可见。
+	var only: Array[RewardDefinition] = []
+	only.assign(dmg.duplicate())
+	var solo: Dictionary = c._enforce_purpose_diversity(only, dmg, 3, snap, false)
+	_check(only.size() == 3 and not _has_sig_conflict(only), "B4 单一用途池仍出三张合法卡")
+	_check(bool(solo["shortfall"]) and String(solo["shortfall_reason"]) == "single_purpose_pool",
+		"B4 单一用途池 shortfall 可见（%s）" % str(solo["shortfall_reason"]))
+
+	# ③ 池有 ≥2 类但换不进来（同类上限卡死）：不得静默，标记 swap_failed。
+	var same_cat: Array = []
+	for i in range(3):
+		same_cat.append(_make_def("p4_sc_%d" % i, "res://p4/sc_%d.tres" % i, "p4_sc_fam_%d" % i,
+			"symbol_mod", "damage", "p4_sc_grp_%d" % i))
+	var blocked_pool: Array = same_cat.duplicate()
+	for i in range(2):
+		blocked_pool.append(_make_def("p4_bk_%d" % i, "res://p4/bk_%d.tres" % i, "p4_bk_fam_%d" % i,
+			"symbol_mod", "economy", "p4_bk_grp_%d" % i))
+	var blocked: Array[RewardDefinition] = []
+	blocked.assign(same_cat.duplicate())
+	var blocked_info: Dictionary = c._enforce_purpose_diversity(blocked, blocked_pool, 3, snap, false)
+	_check(bool(blocked_info["shortfall"])
+		and String(blocked_info["shortfall_reason"]) == "swap_failed",
+		"B4 换不进来时 shortfall 原因是 swap_failed（%s）" % str(blocked_info["shortfall_reason"]))
+
+	# ④ 多用途卡同时计入两类：不是「换皮」，也不额外触发换卡。
+	var multi := _make_def("p4_multi", "res://p4/multi.tres", "p4_multi_fam", "rule_mod",
+		"damage", "p4_multi_grp", "run_power_bonus", ["economy"])
+	_check(multi.purpose_set() == ["damage", "economy"], "B4 多用途卡同时属于两类")
+	var with_multi: Array = [dmg[0], dmg[1], dmg[2]]
+	var mp_pool: Array = [multi, dmg[0], dmg[1], dmg[2]]
+	var mp_pick: Array[RewardDefinition] = [multi, dmg[0], dmg[1]]
+	var mp_info: Dictionary = c._enforce_purpose_diversity(mp_pick, mp_pool, 3, snap, false)
+	_check(int(mp_info["swapped"]) == 0 and (mp_info["picked_purposes"] as Array).size() == 2,
+		"B4 多用途卡已覆盖两类时不换卡（swapped=%d）" % int(mp_info["swapped"]))
+	# 多用途卡不在已选里时，换入后由它自己贡献第二类。
+	var mp_pick2: Array[RewardDefinition] = []
+	mp_pick2.assign(with_multi.duplicate())
+	var mp_info2: Dictionary = c._enforce_purpose_diversity(mp_pick2, mp_pool, 3, snap, false)
+	var has_multi := false
+	for d in mp_pick2:
+		if d.id == "p4_multi":
+			has_multi = true
+	_check(has_multi and (mp_info2["picked_purposes"] as Array).size() == 2,
+		"B4 多用途卡可单独补齐第二类（%s）" % str(mp_info2["picked_purposes"]))
+
+	# ⑤ 真实池：compose 不调试也要带 purpose 结果；候选卡必须已由生成侧填好用途。
+	var unfilled := 0
+	var short_seeds := 0
+	for seed in range(40):
+		c._rng.seed = seed
+		var d: DraftResult = c.compose(_snap(), 3, false, _duel._reward_system._draft_extra(), false)
+		var meta: Dictionary = d.debug_metadata
+		if not meta.has("purpose_shortfall"):
+			short_seeds += 1
+		if (meta.get("picked_purposes", []) as Array).size() < 2:
+			short_seeds += 1
+		for r in d.rewards:
+			if r.purpose_set().is_empty():
+				unfilled += 1
+	_check(unfilled == 0, "B4 真实候选全部由生成侧填好用途（未填 %d 张）" % unfilled)
+	_check(short_seeds == 0, "B4 真实池每轮覆盖两类且 shortfall 字段恒在（异常轮次 %d）" % short_seeds)
+
+	# ⑥ 展示侧不静默：view 带 shortfall 与 per-card purposes。
 	_reset_equip([FIRE_SWORD, IRON_SWORD])
-	var v: Dictionary = _duel._reward_system.build_loot_offer("chest", 1, {}, "common")
+	var v: Dictionary = _duel._reward_system.build_loot_offer("normal", 1, {"growth_only": true}, "common")
+	var opt_purposes_ok := true
+	for o in v.get("options", []):
+		if ((o as Dictionary).get("purposes", []) as Array).is_empty():
+			opt_purposes_ok = false
+	var shortf := bool(v.get("purpose_shortfall", false))
+	var reason := String(v.get("purpose_shortfall_reason", ""))
+	_check(v.has("purpose_shortfall") and (shortf or reason.is_empty()),
+		"B4 view 始终下发 shortfall 状态（%s / %s）" % [str(shortf), reason])
+	_check(opt_purposes_ok, "B4 卡面 option 带真实 purposes 数组")
+	# B7：满 3 项时不补转化（原检查保留）。
 	var conv := 0
 	for o in v.get("options", []):
 		if String((o as Dictionary).get("kind", "")) == "conversion":

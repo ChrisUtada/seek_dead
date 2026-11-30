@@ -140,6 +140,7 @@ func _make_elite_power_defs() -> Array[RewardDefinition]:
 	power.category = "symbol_mod"
 	power.effect_family = "run_power_bonus"
 	power.unique_group = "run_power"
+	power.purposes.assign(["damage"])
 	out.append(power)
 	# 兜底：不足 3 张时用 run_power_bonus 变体（无 path 依赖，绝对合法，明确空池处理）
 	var fallback_idx: int = 0
@@ -156,6 +157,7 @@ func _make_elite_power_defs() -> Array[RewardDefinition]:
 		fb.category = "symbol_mod"
 		fb.effect_family = "run_power_bonus"
 		fb.unique_group = "run_power"
+		fb.purposes.assign(["damage"])
 		out.append(fb)
 		fallback_idx += 1
 	return out.slice(0, 3)
@@ -186,6 +188,7 @@ func _make_elite_counter_weapon_def() -> Array[RewardDefinition]:
 	def.category = "weapon"
 	def.effect_family = "weapon_acquire"
 	def.unique_group = "weapon_acquire"
+	def.purposes.assign(["build"])
 	out.append(def)
 	return out
 
@@ -554,6 +557,12 @@ func _make_perk_def(c: Dictionary) -> RewardDefinition:
 	def.category = "skill"
 	def.effect_family = "perk"
 	def.unique_group = "perk"
+	# B4：用途由 GrowthSystem 按技艺真实效果提供（PERKS[].purpose），不在这里按 id 另查表。
+	var pp := String(c.get("purpose", ""))
+	if not pp.is_empty():
+		var pv: Array[String] = []
+		pv.append(pp)
+		def.purposes = pv
 	return def
 
 
@@ -611,6 +620,7 @@ func _make_mastery_defs() -> Array:
 		def.category = "symbol_mod"
 		def.effect_family = "mastery_gain"
 		def.unique_group = "mastery_gain"
+		def.purposes.assign(["build"])
 		out.append(def)
 	return out
 
@@ -658,6 +668,7 @@ func _make_symbol_weight_defs() -> Array:
 			def.category = "symbol_mod"
 			def.effect_family = "symbol_weight"
 			def.unique_group = "symbol_weight"
+			def.purposes.assign(["build"])
 			out.append(def)
 	return out
 
@@ -721,6 +732,10 @@ func _make_symbol_effect_defs() -> Array:
 			def.category = "symbol_mod"
 			def.effect_family = "symbol_effect"
 			def.unique_group = "symbol_effect"
+			# B4：伤害类改造（基数/暴击/暴击率）算 damage；状态层数属构筑变化。
+			var pv: Array[String] = []
+			pv.append("build" if effect_id == "status" else "damage")
+			def.purposes = pv
 			out.append(def)
 	return out
 
@@ -756,6 +771,7 @@ func _make_weapon_defs() -> Array:
 		def.category = "weapon"
 		def.effect_family = "weapon_replace"
 		def.unique_group = "weapon_replace"
+		def.purposes.assign(["build"])
 		out.append(def)
 		if out.size() >= 4:   # 限制候选数，避免池膨胀
 			break
@@ -792,6 +808,7 @@ func _make_weapon_swap_defs() -> Array:
 		def.category = "weapon"
 		def.effect_family = "weapon_swap"
 		def.unique_group = "weapon_swap"
+		def.purposes.assign(["build"])
 		out.append(def)
 		if out.size() >= 3:
 			break
@@ -827,6 +844,7 @@ func _make_weapon_acquire_defs() -> Array:
 		def.category = "weapon"
 		def.effect_family = "weapon_acquire"
 		def.unique_group = "weapon_acquire"
+		def.purposes.assign(["build"])
 		out.append(def)
 		if out.size() >= 1:   # acquire 低频：每池最多 1 张
 			break

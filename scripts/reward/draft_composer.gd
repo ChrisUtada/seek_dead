@@ -103,6 +103,20 @@ func compose(snap: RunSnapshot, count: int = 3, debug: bool = false,
 		refill_shortfall = maxi(0, count - picked.size())
 
 	var draft := DraftResult.new(picked, _make_draft_id())
+	# B4：用途多样性修正（在去重/补位之后）。shortfall 永远写进 metadata，展示侧同步可见，
+	# 不允许「池子不够」时静默降级。
+	var purpose_info := _enforce_purpose_diversity(picked, eligible, count, snap, force_skill)
+	picked = _final_validate(picked, count, snap)
+	draft.rewards = picked
+	var purpose_meta := {
+		"eligible_purposes": purpose_info.get("eligible_purposes", []),
+		"picked_purposes": purpose_info.get("picked_purposes", []),
+		"purpose_shortfall": bool(purpose_info.get("shortfall", false)),
+		"purpose_shortfall_reason": String(purpose_info.get("shortfall_reason", "")),
+		"purpose_swapped": int(purpose_info.get("swapped", 0)),
+		"purpose_unfilled_ids": purpose_info.get("unfilled_ids", []),
+	}
+	draft.debug_metadata = purpose_meta.duplicate(true)
 	if debug:
 		last_debug = {
 			"draft_id": draft.draft_id,
@@ -116,6 +130,8 @@ func compose(snap: RunSnapshot, count: int = 3, debug: bool = false,
 			"refilled": refill_count,
 			"refill_shortfall": refill_shortfall,
 		}
+		for k in purpose_meta:
+			last_debug[k] = purpose_meta[k]
 		draft.debug_metadata = last_debug
 		Debug.log(explain_last())
 	return draft
@@ -361,6 +377,125 @@ func _has_category_id(arr: Array, cat: String) -> bool:
 		if d is RewardDefinition and d.effective_category() == cat:
 			return true
 	return false
+
+
+# ---------------------------------------------------------------------------
+# B4（2026-11-30）：用途多样性
+# 合法池覆盖 ≥2 类用途时，最终三张必须覆盖 ≥2 类；只有 1 类时如实降级并标记 shortfall。
+# 只在槽位抽取/补位之后做「换一张」修正：不改类别权重、不改三选一结构、不造假卡，
+# 换入的卡同样要通过去重/同类上限/满血治疗过滤（复用 _final_validate）。
+# ---------------------------------------------------------------------------
+
+# 一组卡覆盖的用途类别（按 VALID_PURPOSES 稳定顺序）。
+func _purpose_classes(defs: Array) -> Array[String]:
+	var seen := {}
+	for d in defs:
+		if not (d is RewardDefinition):
+			continue
+		for p in d.purpose_set():
+			seen[p] = true
+	var out: Array[String] = []
+	for p in RewardDefinition.VALID_PURPOSES:
+		if seen.has(p):
+			out.append(p)
+	return out
+
+
+func _category_counts(defs: Array) -> Dictionary:
+	var counts := {}
+	for d in defs:
+		if d is RewardDefinition:
+			var cat: String = d.effective_category()
+			counts[cat] = int(counts.get(cat, 0)) + 1
+	return counts
+
+
+# 把 picked 修正到覆盖 ≥2 类用途；返回可观测信息（不静默）。
+# shortfall_reason：""（满足）/ single_purpose_pool（池只有 1 类）/ swap_failed（池有 ≥2 类但换不进来）。
+func _enforce_purpose_diversity(picked: Array[RewardDefinition], eligible: Array,
+		count: int, snap: RunSnapshot, force_skill: bool) -> Dictionary:
+	var eps := _purpose_classes(eligible)
+	var info := {
+		"eligible_purposes": eps,
+		"swapped": 0,
+		"unfilled_ids": [],
+	}
+	for d in eligible:
+		if d is RewardDefinition and d.purpose_set().is_empty():
+			info["unfilled_ids"].append(String(d.id))
+	var picked_purposes := _purpose_classes(picked)
+	var guard := 0
+	while eps.size() >= 2 and picked_purposes.size() < 2 and guard < count:
+		guard += 1
+		var missing := {}
+		for p in eps:
+			if not picked_purposes.has(p):
+				missing[p] = true
+		# 牺牲顺序：先去掉「无用途卡」，再去掉「重复用途卡」；保底技艺的最后一棒不牺牲。
+		var order: Array = []
+		var skill_count := 0
+		for d in picked:
+			if d.effective_category() == "skill":
+				skill_count += 1
+		var i := 0
+		for d in picked:
+			var protected := force_skill and d.effective_category() == "skill" and skill_count <= 1
+			if not protected:
+				if d.purpose_set().is_empty():
+					order.push_front(i)
+				else:
+					order.append(i)
+			i += 1
+		var swapped := false
+		for victim_idx in order:
+			var remaining: Array[RewardDefinition] = []
+			for j in range(picked.size()):
+				if j != victim_idx:
+					remaining.append(picked[j])
+			var cat_count := _category_counts(remaining)
+			var seen_keys := {}
+			for rd in remaining:
+				_mark_signature(rd, seen_keys)
+			var cand: RewardDefinition = null
+			for ed in eligible:
+				if not (ed is RewardDefinition) or picked.has(ed):
+					continue
+				var hit := false
+				for p in ed.purpose_set():
+					if missing.has(p):
+						hit = true
+						break
+				if not hit:
+					continue
+				if _signature_conflicts(ed, seen_keys):
+					continue
+				if int(cat_count.get(ed.effective_category(), 0)) >= MAX_SAME_CATEGORY:
+					continue
+				if ed.first_effect_id() == "heal" and snap.hp_ratio() >= 0.999:
+					continue
+				cand = ed
+				break
+			if cand == null:
+				continue
+			picked[victim_idx] = cand
+			info["swapped"] = int(info["swapped"]) + 1
+			swapped = true
+			break
+		picked = _final_validate(picked, count, snap)
+		var next := _purpose_classes(picked)
+		var progressed: bool = next.size() != picked_purposes.size()
+		picked_purposes = next
+		if not swapped or not progressed:
+			break
+	info["picked_purposes"] = picked_purposes
+	if picked_purposes.size() >= 2:
+		info["shortfall_reason"] = ""
+	elif eps.size() <= 1:
+		info["shortfall_reason"] = "single_purpose_pool"
+	else:
+		info["shortfall_reason"] = "swap_failed"
+	info["shortfall"] = picked_purposes.size() < 2
+	return info
 
 
 # ---------------------------------------------------------------------------

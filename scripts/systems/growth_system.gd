@@ -13,17 +13,18 @@ const FAMILIES := {"survive": "生存", "plan": "运筹"}
 const FAMILY_HINT := {"survive": "更耐打", "plan": "更多资源", "aim": "更易停中"}
 const FAMILY_ORDER := ["survive", "plan", "aim"]
 const PERKS := [
-	{"id": "tough", "family": "survive", "name": "坚韧", "desc": "最大 HP +10，并立即恢复 10 HP"},
-	{"id": "guard", "family": "survive", "name": "守势", "desc": "每房开局获得 8 护盾"},
-	{"id": "reserve", "family": "plan", "name": "备用药剂", "desc": "获得时，腰带上所有消耗品各 +1 次使用次数"},
+	# B4（2026-11-30）：purpose 按技艺真实效果标注，供奖励生成侧直接填 purposes，不另查表。
+	{"id": "tough", "family": "survive", "purpose": "survival", "name": "坚韧", "desc": "最大 HP +10，并立即恢复 10 HP"},
+	{"id": "guard", "family": "survive", "purpose": "survival", "name": "守势", "desc": "每房开局获得 8 护盾"},
+	{"id": "reserve", "family": "plan", "purpose": "build", "name": "备用药剂", "desc": "获得时，腰带上所有消耗品各 +1 次使用次数"},
 	# G7-A S1（2026-11-08 拍板）：每家族 +1，池 6→9，支撑 Lv.6 的第三次选择。
-	{"id": "regen", "family": "survive", "name": "回春", "desc": "每次房间胜利恢复 4 HP（BOSS 房 8 HP）"},
-	{"id": "hoard", "family": "plan", "name": "积蓄", "desc": "每次房间胜利获得 2 金（BOSS 房 5 金）"},
+	{"id": "regen", "family": "survive", "purpose": "survival", "name": "回春", "desc": "每次房间胜利恢复 4 HP（BOSS 房 8 HP）"},
+	{"id": "hoard", "family": "plan", "purpose": "economy", "name": "积蓄", "desc": "每次房间胜利获得 2 金（BOSS 房 5 金）"},
 	# 2026-11-19 P1.1③：原 3 项目押技艺（snap/wide/mercy）迁出至 reel_control 类别，消除双入口。
 	# 补 3 项生存/运筹型，池深保持 8（roll_choices 需 ≥3 未拥有候选，5 项会后期抽干）。
-	{"id": "surge", "family": "survive", "name": "蓄能", "desc": "每房开局额外获得 5 点护盾"},
-	{"id": "reclaim", "family": "plan", "name": "回收", "desc": "每次房间胜利额外获得 2 金币"},
-	{"id": "spare", "family": "plan", "name": "余裕", "desc": "满血时每次房间胜利额外获得 3 金币"},
+	{"id": "surge", "family": "survive", "purpose": "survival", "name": "蓄能", "desc": "每房开局额外获得 5 点护盾"},
+	{"id": "reclaim", "family": "plan", "purpose": "economy", "name": "回收", "desc": "每次房间胜利额外获得 2 金币"},
+	{"id": "spare", "family": "plan", "purpose": "economy", "name": "余裕", "desc": "满血时每次房间胜利额外获得 3 金币"},
 ]
 # 回春 / 积蓄的数值（只在这里改，测试与文档都引用这两组常量）。
 const REGEN_HP := 4
@@ -216,7 +217,7 @@ func _choice_view(p: Dictionary) -> Dictionary:
 			desc += "（房胜利 HP +%d → BOSS 房 +%d）" % [REGEN_HP, REGEN_HP_BOSS]
 		"hoard":
 			desc += "（房胜利 金 +%d → BOSS 房 +%d）" % [HOARD_GOLD, HOARD_GOLD_BOSS]
-	return {"id": p["id"], "family": FAMILIES[p["family"]],
+	return {"id": p["id"], "family": FAMILIES[p["family"]], "purpose": String(p.get("purpose", "")),
 		"hint": String(FAMILY_HINT.get(p["family"], "")), "name": p["name"], "desc": desc}
 
 
