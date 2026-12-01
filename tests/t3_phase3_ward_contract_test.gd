@@ -340,7 +340,9 @@ func _boot_ok() -> bool:
 
 
 # 铺设 entries（[symbol, element, source]），跑符号→防御，返回 acc。
-func _settle_ward(entries: Array) -> Dictionary:
+# frozen：显式声明的初始冻结列（默认空 = 不冻结）。不声明就依赖 _boot() 随机
+# 房间的残留状态——冰锋群蝠「首回合冻结 1 列」会让某一格静默不结算（2026-12-01）。
+func _settle_ward(entries: Array, frozen: Array = []) -> Dictionary:
 	_duel.enemy_status.clear()
 	_duel.enemy_status_pending.clear()
 	_duel.enemy_element = "none"
@@ -368,11 +370,15 @@ func _settle_ward(entries: Array) -> Dictionary:
 	# 会随机进一个房间，冰锋群蝠的「首回合冻结 1 列」会写 frozen_cols，而
 	# _phase_symbols 对冻结列整列 continue（不计数、不结算、不成三连），于是 D1
 	# 少算一格 → 实测 1.00 / 2.00 的假红（改前红已用 frozen_cols=[1] 复现）。
-	# _reset_turn_state() 不清 frozen_cols，故由夹具自己建立确定初始态。
-	_duel.frozen_cols.clear()
+	# _reset_turn_state() 不清 frozen_cols，故由夹具显式声明初始态。
+	_duel.frozen_cols.assign(frozen)
 	_duel.pending_jam_reel = -1
 	_duel.pending_lock_reel = -1
 	_duel.pending_chaos = false
+	# setup 自检（只打印、不计 checks，保持 110 基线）：声明的冻结列必须原样生效。
+	if _duel.frozen_cols != frozen:
+		print("PH3WARD|SETUP|frozen_cols 期望 %s 实际 %s"
+			% [str(frozen), str(_duel.frozen_cols)])
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	_audit_payline(entries)
