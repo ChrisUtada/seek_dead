@@ -524,11 +524,16 @@ func _test_equipment_patterns() -> void:
 		"冰+火各一件解锁 S02")
 	_check(not bool(sys.get_pattern("SIG02").unlocked([FIRE_SWORD, FLAME_STAFF], tag_of)),
 		"两件火不解锁 S02")
-	# S03 按精确路径
+	# S03 按精确路径；2026-12-01 起补 element:light 标签通道（任意一件光系武器）
 	_check(bool(sys.get_pattern("W04").unlocked([HOLY_SWORD, DAWN_BOW], tag_of)),
 		"圣辉长剑+破晓之弓解锁 S03")
-	_check(not bool(sys.get_pattern("W04").unlocked([HOLY_SWORD, FIRE_SWORD], tag_of)),
-		"只有圣辉长剑不解锁 S03")
+	_check(bool(sys.get_pattern("W04").unlocked(
+		["res://resources/weapon_templates/sunforged_blade.tres", DAWN_BOW], tag_of)),
+		"日铸圣剑+破晓之弓解锁 S03（element:light 通道）")
+	_check(bool(sys.get_pattern("W04").unlocked([HOLY_SWORD, FIRE_SWORD], tag_of)),
+		"任意一件光系武器即可解锁 S03（element:light，2026-12-01）")
+	_check(not bool(sys.get_pattern("W04").unlocked([FIRE_SWORD, FLAME_STAFF], tag_of)),
+		"无光系武器不解锁 S03")
 	# 解锁集只返回满足条件的
 	var unlocked: Array = sys.unlocked_patterns([FIRE_SWORD, ICE_STAFF], tag_of)
 	var ids: Array = []
@@ -1712,15 +1717,22 @@ func _test_w02_w05_w06() -> void:
 	var IRON := "res://resources/weapon_templates/iron_sword.tres"
 
 	# —— W02 霜封：霜冻 +2；已有 ≥4 层时敌方攻击 ×0.8 ——
-	# 用一对「没有签名」的冰武器，测 W02 的基础数值（ice_gun 已有签名，会盖掉基础值）
-	_equip([ICE_STAFF, FROST_BLADE])
+	# 2026-12-01：ice_staff 现在自带 SIG_W02_ICESTAFF（会替换基础效果），
+	# 改用「两把带签名武器但本手牌两条签名都不成立」的正式池组合测 W02 基础数值：
+	# 手牌全部来自 absolute_zero，ICESTAFF 的 source=ice_staff 不成立；
+	# ZERO 的 ice_shot 不出现。基础 W02 仍由 ice_crystal + 两张冰伤成立。
+	var ABSOLUTE_ZERO := "res://resources/weapon_templates/absolute_zero.tres"
+	var SYM_ESSENCE := "res://resources/symbols/essence_ice.tres"
+	_equip([ICE_STAFF, ABSOLUTE_ZERO])
 	_duel.enemy_status.clear()
 	_duel.enemy_status["frost"] = 0
-	var a2: Dictionary = _settle_cards([SYM_ICE, SYM_ICE, "res://resources/symbols/frost_slash.tres"],
-		["ice", "ice", "ice"], ["ice_staff", "ice_staff", "frost_blade"])
+	var a2: Dictionary = _settle_cards([SYM_ICE, SYM_ESSENCE, SYM_ICE],
+		["ice", "ice", "ice"], ["absolute_zero", "absolute_zero", "absolute_zero"])
 	_duel.combat._apply_patterns(a2)
 	_check(String(a2.get("pattern_equipment", "")) == "W02",
 		"W02 被判定生效（%s）" % String(a2.get("pattern_equipment", "")))
+	_check(String(a2.get("pattern_signature", "")) == "",
+		"W02 基础数值手牌不触发任何冰系签名（%s）" % String(a2.get("pattern_signature", "")))
 	_check(int((a2.get("pattern_status", {}) as Dictionary).get("frost", 0)) == 2,
 		"W02 霜冻 +2（%d）" % int((a2.get("pattern_status", {}) as Dictionary).get("frost", 0)))
 	_check(is_equal_approx(float(_duel._pattern_enemy_atk_mult), 1.0),
@@ -1728,8 +1740,8 @@ func _test_w02_w05_w06() -> void:
 	# 已有 2 层 + 本次 2 层 = 4 → 触发削弱
 	_duel.enemy_status["frost"] = 2
 	_duel._pattern_enemy_atk_mult = 1.0
-	var a2b: Dictionary = _settle_cards([SYM_ICE, SYM_ICE, "res://resources/symbols/frost_slash.tres"],
-		["ice", "ice", "ice"], ["ice_staff", "ice_staff", "frost_blade"])
+	var a2b: Dictionary = _settle_cards([SYM_ICE, SYM_ESSENCE, SYM_ICE],
+		["ice", "ice", "ice"], ["absolute_zero", "absolute_zero", "absolute_zero"])
 	_duel.combat._apply_patterns(a2b)
 	_check(is_equal_approx(float(_duel._pattern_enemy_atk_mult), 0.8),
 		"W02 达到 4 层时敌方攻击 ×0.8（%.2f）" % float(_duel._pattern_enemy_atk_mult))

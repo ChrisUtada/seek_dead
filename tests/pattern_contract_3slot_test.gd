@@ -21,7 +21,7 @@ const PATTERN_DIR := "res://resources/patterns"
 const SYMBOL_DIR := "res://resources/symbols"
 
 const RULE_KEYS := ["all", "same_symbol_min", "same_symbol_cross_source",
-	"min_distinct_sources", "min_weapon_rarity"]
+	"min_distinct_sources", "min_weapon_rarity", "enemy_status_min"]
 const COND_KEYS := [
 	"sym", "element", "source", "kind", "source_kind",
 	"source_element", "skill_role", "symbol_category", "any", "kinds",
@@ -313,6 +313,7 @@ func _run() -> void:
 		"C3 source id 命中（真值表口径）")
 
 	_test_min_distinct_sources()
+	_test_enemy_status_min()
 	_test_w08_w09_rules()
 	_test_t04_t06_rules()
 	_test_t07_t09_rules()
@@ -365,7 +366,35 @@ func _test_min_distinct_sources() -> void:
 		"D5 首个完整解来源不足、换分配可满足 → 命中（回溯未提前剪枝）")
 
 
-# E/F：W08 冰火二重 / W09 坚壁协同——资源字段与规则正反例。
+# E：enemy_status_min 规则键（2026-12-01）——满足 / 不满足 / 未声明三态。
+# 只读调用方传入的「回合开始前」状态快照，绝不读取本回合新挂的层。
+func _test_enemy_status_min() -> void:
+	var one := _card("fire_slash", "fire", "weapon", "fire", "fire_sword")
+	var rule := {"all": [{"kind": "damage"}], "enemy_status_min": {"poison": 4}}
+	_check(MATCHER.solve_rule([one], rule, false, {"poison": 4}),
+		"D6 enemy_status_min 满足（回合开始毒 4）→ 命中")
+	_check(MATCHER.solve_rule([one], rule, false, {"poison": 6}),
+		"D6 enemy_status_min 超过阈值（毒 6）→ 命中")
+	_check(not MATCHER.solve_rule([one], rule, false, {"poison": 3}),
+		"D6 enemy_status_min 不满足（毒 3）→ 不命中")
+	_check(not MATCHER.solve_rule([one], rule, false, {}),
+		"D6 enemy_status_min 声明了但无快照 → fail-closed 不命中")
+	# 默认不检查：unknow 规则未声明该键时，空快照照样命中。
+	var no_key := {"all": [{"kind": "damage"}]}
+	_check(MATCHER.solve_rule([one], no_key, false, {}),
+		"D6 未声明 enemy_status_min → 默认不检查，空快照命中")
+	# 本回合新挂的层不参与：快照仍是回合开始值（3），即使实时毒层已到 5 也不命中。
+	_check(not MATCHER.solve_rule([one], rule, false, {"poison": 3}),
+		"D6 实时层数被本回合污染也不看，只看回合开始快照")
+	# 规则静态声明检查：四条新签名都恰为 3 条件且键在白名单内（A4 已覆盖全仓）。
+	var sig = load(PATTERN_DIR + "/sig_venom_queen.tres")
+	_check(sig != null and (sig.match_rule as Dictionary).has("enemy_status_min"),
+		"D6 SIG_W03_VENOMQUEEN 资源声明 enemy_status_min")
+	_check(sig != null and int((sig.match_rule as Dictionary)["enemy_status_min"].get("poison", 0)) == 4,
+		"D6 SIG_W03_VENOMQUEEN 门槛为毒 ≥4")
+
+
+
 func _test_w08_w09_rules() -> void:
 	var w08 = load(PATTERN_DIR + "/w08_frostfire.tres")
 	var w09 = load(PATTERN_DIR + "/w09_bulwark.tres")

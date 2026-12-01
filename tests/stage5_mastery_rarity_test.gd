@@ -475,7 +475,7 @@ func _test_b_d5_audit() -> void:
 			dead.append(String(p.id))
 	dead.sort()
 	_check(dead == ["SIG02"], "B3 死签名资源仅 SIG02（空 base_pattern_id）：%s" % str(dead))
-	# B1/B2/B4 逐把（缺失的 4 个签名如实登记为「资源缺失」，不伪造）
+	# B1/B2/B4 逐把（2026-12-01：D5 14 把全部有专属签名资源，不再登记缺失）
 	_pool_cards = _build_pool_cards()
 	var reachable := 0
 	var missing: Array = []
@@ -488,8 +488,6 @@ func _test_b_d5_audit() -> void:
 		var reach := false
 		var base_ok := false
 		var unlock_ok := false
-		var expected_missing := ["SIG_W01_INFERNO", "SIG_W02_ICESTAFF",
-			"SIG_W03_VENOMQUEEN", "SIG_W04_SUNFORGED"]
 		if pat != null:
 			path_txt = String(pat.resource_path)
 			base_ok = String(pat.get("base_pattern_id")) != ""
@@ -506,22 +504,44 @@ func _test_b_d5_audit() -> void:
 		print("STAGE5|B|%s|%s|%s|%s|%s" % [
 			wid, String(row["rarity"]), sig_id, path_txt,
 			"可达" if reach else "缺失"])
-		if expected_missing.has(sig_id):
-			_check(pat == null, "B2 %s 资源缺失（如实登记，不新建）" % sig_id)
-		else:
-			_check(pat != null, "B2 %s 的组合资源存在（%s）" % [wid, sig_id])
-			if pat != null:
-				_check(base_ok, "B2 %s base_pattern_id 非空" % wid)
-				_check(unlock_ok, "B2 %s unlock_paths 含该武器" % wid)
-				_check(reach, "B2 %s 条件可被该武器满足（可达）" % wid)
-	_check(reachable == 10, "B2 当前可达 = 10 把（实测 %d）" % reachable)
-	_check(missing.size() == 4, "B2 当前缺失 = 4 个签名（实测 %d）" % missing.size())
-	var want_missing := ["SIG_W01_INFERNO", "SIG_W02_ICESTAFF",
-		"SIG_W03_VENOMQUEEN", "SIG_W04_SUNFORGED"]
-	missing.sort()
-	_check(missing == want_missing,
-		"B2 缺失清单与预期一致：%s" % str(missing))
-	print("STAGE5|B|SUMMARY|可达=%d|缺失=%s|说明=缺失项需要新 PatternEffects 机制，另批授权" % [
+		_check(pat != null, "B2 %s 的组合资源存在（%s）" % [wid, sig_id])
+		if pat != null:
+			_check(base_ok, "B2 %s base_pattern_id 非空" % wid)
+			_check(unlock_ok, "B2 %s unlock_paths 含该武器" % wid)
+			_check(reach, "B2 %s 条件可被该武器满足（可达）" % wid)
+	_check(reachable == 14, "B2 D5 可达 = 14 把（实测 %d）" % reachable)
+	_check(missing.is_empty(), "B2 D5 缺失 = 0 个签名（实测 %s）" % str(missing))
+	# B5 槽位冲突防复发（2026-12-01）：基础牌谱若靠 2 条 unlock_paths（AND）解锁，
+	# 而签名 key_paths 不在其中，则「签名武器 + 基础牌谱要求的武器」需要 ≥3 槽，
+	# 基础牌谱永远无法与签名同场命中。除非 base 还有非空 unlock_tags 通道
+	# （W04 的 element:light 即为此类），否则即为结构性不可达。
+	var slot_conflicts: Array = []
+	for row in D5:
+		var pat = _duel._pattern_system.get_pattern(String(row["sig"]))
+		if pat == null:
+			continue
+		var base = _duel._pattern_system.get_pattern(String(pat.get("base_pattern_id")))
+		if base == null:
+			continue
+		var base_paths: Array = base.unlock_paths
+		if base_paths.size() < 2:
+			continue
+		var key_covered := false
+		for kp in pat.key_paths:
+			if base_paths.has(String(kp)):
+				key_covered = true
+				break
+		var has_tag_channel := not (base.unlock_tags as Array).is_empty() \
+			and int(base.unlock_count) > 0
+		if not key_covered and not has_tag_channel:
+			slot_conflicts.append("%s<-%s(paths=%d)" % [
+				String(pat.id), String(base.id), base_paths.size()])
+	_check(slot_conflicts.is_empty(),
+		"B5 无「基础牌谱 2 条 path 解锁把签名武器挤掉」的槽位冲突（异常 %s）"
+			% str(slot_conflicts))
+	print("STAGE5|B|SLOTCHECK|冲突=%s|说明=2-path 基础牌谱必须让 key_paths 命中或有 tags 通道" % [
+		str(slot_conflicts)])
+	print("STAGE5|B|SUMMARY|可达=%d|缺失=%s|说明=D5 14/14 全部可用" % [
 		reachable, str(missing)])
 	# B3 common 不要求专属组合：common 武器不因无签名被判失败
 	var common_sig_ok := true

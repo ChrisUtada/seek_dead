@@ -60,7 +60,7 @@ const POOL := [
 ]
 
 const RULE_KEYS := ["all", "same_symbol_min", "same_symbol_cross_source",
-	"min_distinct_sources", "min_weapon_rarity"]
+	"min_distinct_sources", "min_weapon_rarity", "enemy_status_min"]
 const COND_KEYS := ["sym", "element", "any", "source", "source_kind", "kind", "kinds",
 	"source_element", "skill_role", "symbol_category"]
 const SOURCE_KINDS := ["weapon", "skill"]
@@ -435,11 +435,22 @@ func _hands_skill(skill_card: Dictionary, cells: Array) -> Array:
 	return out
 
 
-func _any_solves(hands: Array, rule: Dictionary, allow_invalid: bool = false) -> bool:
+func _any_solves(hands: Array, rule: Dictionary, allow_invalid: bool = false,
+		enemy_status: Dictionary = {}) -> bool:
 	for h in hands:
-		if MATCHER.solve_rule(h, rule, allow_invalid):
+		if MATCHER.solve_rule(h, rule, allow_invalid, enemy_status):
 			return true
 	return false
+
+
+# 纯逻辑可达性只回答「牌型能不能凑出」：对声明了 enemy_status_min 的签名，
+# 传入一个恰好满足门槛的快照（状态条件在真实战斗里由玩家/毒层提供）。
+func _status_snapshot_for(rule: Dictionary) -> Dictionary:
+	var need: Dictionary = rule.get("enemy_status_min", {})
+	var snap := {}
+	for st in need.keys():
+		snap[String(st)] = int(need[st])
+	return snap
 
 
 func _test_b_matrix() -> void:
@@ -498,7 +509,8 @@ func _test_b_matrix() -> void:
 							break
 					if not key_ok:
 						continue
-					can = _any_solves(hands3, p.match_rule)
+					can = _any_solves(hands3, p.match_rule, false,
+						_status_snapshot_for(p.match_rule))
 				elif track == "skill_support":
 					var scards := _t_skill_cards(p.match_rule)
 					for sc in scards:
@@ -552,11 +564,12 @@ func _test_b_matrix() -> void:
 						break
 				if key_ok2:
 					continue
+				var snap2 := _status_snapshot_for(p.match_rule)
 				for h in hands2:
-					if not MATCHER.solve_rule(h, p.match_rule):
+					if not MATCHER.solve_rule(h, p.match_rule, false, snap2):
 						continue
 					var got = _duel._pattern_system.find_signature(
-						String(p.get("base_pattern_id")), loadout2, h)
+						String(p.get("base_pattern_id")), loadout2, h, snap2)
 					if got != null and String(got.id) == String(p.id):
 						sig_illegal += 1
 						break
