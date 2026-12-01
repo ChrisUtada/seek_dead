@@ -9,7 +9,7 @@ extends Node
 #   3.2 概率触发：chance=1.0 + 落线毒牙 → 中毒 +1    （管道接通）
 #   3.3 每 SPIN 至多一次：三列毒牙 → +1；再次调用仍 +1（去重集合生效）
 #   3.4 chance=0.0 → 不触发                         （概率门控有效）
-#   3.5 不外溢：fire_sword 的 burn 仍在池            （未迁移武器零影响）
+#   3.5 状态离池后的新不变量：burn 不在池、fire_slash 在池、概率触发承担状态
 #   3.6 W03 可达：两条毒伤条件 + 武器条件           （牌谱条件改写后仍可达且不给状态符号）
 #   3.7 P3 和解：三列毒牙 → on_turn_resolved 和解    （死锁解除的端到端证据）
 # ============================================================================
@@ -19,6 +19,7 @@ const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const BLIGHT_SPEAR := "res://resources/weapon_templates/blight_spear.tres"
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const VENOM_BITE := "res://resources/symbols/venom_bite.tres"
+const FIRE_SLASH := "res://resources/symbols/fire_slash.tres"
 const POISON := "res://resources/symbols/poison.tres"
 const IRON_SLASH := "res://resources/symbols/iron_slash.tres"
 const W03 := "res://resources/patterns/w03_venom_burst.tres"
@@ -46,7 +47,7 @@ func _ready() -> void:
 	_test_chance_one()
 	_test_once_per_spin()
 	_test_chance_zero()
-	_test_other_weapon_unaffected()
+	_test_fire_sword_status_off_pool()
 	_test_w03_rule()
 	_test_p3_reconcile()
 
@@ -143,14 +144,35 @@ func _test_chance_zero() -> void:
 	_dagger().status_chance = 0.35
 
 
-# 3.5：未迁移武器不受门控影响。
-func _test_other_weapon_unaffected() -> void:
+# 3.5（2026-12-01 重写）：fire_sword 已完成状态迁移（PENDING_MIGRATED_WEAPONS 为空），
+# 原断言「burn 仍在池」守护的前提已不存在，不是可以忽略的旧红，而是过期断言。
+# 改为守护状态离池后的新不变量：
+#   B1-1 装 fire_sword 时池里不含 burn（状态符号已离池）
+#   B1-2 池里仍有 fire_slash（武器仍提供伤害符号，不是被清空）
+#   B1-3 status_chance=1.0 时一次结算后 enemy_status.burn +1（状态改由概率触发承担）
+func _test_fire_sword_status_off_pool() -> void:
 	_equip([FIRE_SWORD])
 	var has_burn := false
+	var has_slash := false
 	for it in _duel.pool:
-		if String((it[0] as SymbolData).resource_path).ends_with("burn.tres"):
+		var p := String((it[0] as SymbolData).resource_path)
+		if p.ends_with("burn.tres"):
 			has_burn = true
-	_check(has_burn, "3.5 不外溢：fire_sword 的 burn 仍在池=%s" % str(has_burn))
+		if p.ends_with("fire_slash.tres"):
+			has_slash = true
+	_check(not has_burn, "3.5 B1-1 fire_sword 的 burn 已离池（has_burn=%s）" % str(has_burn))
+	_check(has_slash, "3.5 B1-2 fire_sword 仍提供 fire_slash（has_slash=%s）" % str(has_slash))
+
+	var fs := load(FIRE_SWORD) as WeaponData
+	var old_chance: float = float(fs.status_chance)
+	fs.status_chance = 1.0
+	_duel.enemy_status.clear()
+	var acc := _settle([FIRE_SLASH, _duel.TRASH_SYMBOL.resource_path, _duel.TRASH_SYMBOL.resource_path],
+		["fire", "none", "none"], ["fire_sword", "", ""])
+	_duel.combat._phase_migrated_status(acc)
+	fs.status_chance = old_chance
+	var burn := int(_duel.enemy_status.get("burn", 0))
+	_check(burn >= 1, "3.5 B1-3 status_chance=1.0 一次结算后 burn +1（实测 %d）" % burn)
 
 
 # 3.6：W03 新条件可达，且不再引用状态符号。
