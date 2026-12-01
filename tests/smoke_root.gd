@@ -363,11 +363,14 @@ func _use_first_effect(duel: DuelController, effect: String) -> bool:
 			return true
 	return false
 func _check_invariants(duel: DuelController, phase_track: Dictionary) -> void:
-	# 仅在仍处于战斗的回合做严格界内断言；本回合内已翻 WON/LOST 的过渡回合允许溢出
+	# 2026-12-01：敌人血量非负改为**无条件**断言——致死伤害已在 apply_enemy_damage 钳到 0，
+	# 任何超杀都不该留下负血；此前只在 PLAYING 采样，超杀若恰好落在过渡回合就漏检。
+	# 上限仍只在战斗态检查（本回合内已翻 WON/LOST 的过渡回合允许溢出）。
+	_check(duel.enemy_hp >= 0, "敌人血量非负（%d/%d @%s）" % [duel.enemy_hp, duel.enemy_hp_max, duel.enemy_name])
 	if duel.game_state == DuelController.FlowState.PLAYING:
 		_check(duel.player_hp <= duel.player_hp_max and duel.player_hp >= 0, "玩家 HP 界内")
-		_check(duel.enemy_hp >= 0 and duel.enemy_hp <= duel.enemy_hp_max,
-			"敌人血量界内（%d/%d @%s）" % [duel.enemy_hp, duel.enemy_hp_max, duel.enemy_name])
+		_check(duel.enemy_hp <= duel.enemy_hp_max,
+			"敌人血量不超上限（%d/%d @%s）" % [duel.enemy_hp, duel.enemy_hp_max, duel.enemy_name])
 	_check(duel.enemy_armor >= 0, "护甲非负")
 	_check(duel.charge_points >= 0 and duel.charge_points <= int(DuelController.BALANCE.charge_max), "充能界内")
 	_check(int(duel.gold) >= 0, "金币非负")
