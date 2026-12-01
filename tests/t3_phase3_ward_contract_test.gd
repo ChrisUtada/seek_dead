@@ -364,9 +364,26 @@ func _settle_ward(entries: Array) -> Dictionary:
 			_duel.grid[r][0] = DuelController.GOLD_SYMBOL
 			_duel.grid_elem[r][0] = "none"
 			_duel.reel_system._set_grid_src(r, 0, "")
+	# 夹具确定性（2026-12-01）：本套件不开回合，直接摆三格再走结算阶段。但 _boot()
+	# 会随机进一个房间，冰锋群蝠的「首回合冻结 1 列」会写 frozen_cols，而
+	# _phase_symbols 对冻结列整列 continue（不计数、不结算、不成三连），于是 D1
+	# 少算一格 → 实测 1.00 / 2.00 的假红（改前红已用 frozen_cols=[1] 复现）。
+	# _reset_turn_state() 不清 frozen_cols，故由夹具自己建立确定初始态。
+	_duel.frozen_cols.clear()
+	_duel.pending_jam_reel = -1
+	_duel.pending_lock_reel = -1
+	_duel.pending_chaos = false
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
+	_audit_payline(entries)
 	acc["counts"] = _duel.combat._phase_symbols(acc)
+	# 结算面自检：三格必须全部进入 counts，否则说明有列被跳过（冻结列/失效格）。
+	var counted := 0
+	for key in acc["counts"]:
+		counted += int(acc["counts"][key][2])
+	if counted != 3:
+		print("PH3WARD|PRECOND|只结算了 %d/3 格|frozen_cols=%s"
+			% [counted, str(_duel.frozen_cols)])
 	_duel.combat._phase_defense(acc)
 	_duel.combat._phase_attack(acc["counts"], acc)
 	_duel.combat._phase_migrated_status(acc)
@@ -376,6 +393,30 @@ func _settle_ward(entries: Array) -> Dictionary:
 
 func _shield_of(entries: Array) -> float:
 	return float(_settle_ward(entries)["shield"])
+
+
+# B 组（2026-12-01）：结算前自检三格赔付线是否真的落成了传入的符号。
+# 只打印、不计入 checks（保持 110 基线），用于把「某一格没落地」这类假红
+# 从「护盾少 1」直接变成可定位的格面差异——D1 路径全部同步（五个 _phase_*
+# 无 await），不存在需要等待的异步管线，故不引入固定帧/轮询等待。
+func _audit_payline(entries: Array) -> void:
+	var want: Array[String] = []
+	var got: Array[String] = []
+	var ok := true
+	for r in 3:
+		var w := ""
+		if r < entries.size():
+			w = String(entries[r][0])
+		want.append(w)
+		var g := ""
+		var cell = _duel.grid[r][0]
+		if cell != null:
+			g = String((cell as Resource).resource_path)
+		got.append(g)
+		if w != "" and g != w:
+			ok = false
+	if not ok:
+		print("PH3WARD|PRECOND|赔付线未落地|期望 %s|实际 %s" % [str(want), str(got)])
 
 
 func _ward_crit_keys() -> Array[String]:
