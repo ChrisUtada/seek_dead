@@ -111,8 +111,11 @@ func resolve_universal(matched_ids: Array, unlocked: Array) -> Array:
 #   ① 携带专属武器（key_paths）——签名是"那把武器"的专属强化；
 #   ② 签名自己的 match_rule 牌型满足。
 # 历史变更：b9400af 曾移除 key_paths 检查；2026-11-19 恢复 key_paths、同时去掉 learned 门槛。
-# 多条同时可用时：先比「来源牌数」（哪把专属武器出的牌多，哪条签名生效），
-# 牌数相同再取 priority 最高；同优先级按层级、再按 id 升序，保证确定性。
+# 多条同时可用时：先取 priority 最高（显式设计意图，如 SIG_W01_FLAMESTAFF=30
+# 必须压过同基础的 20）；同 priority 再比签名层级，再比「来源牌数」（哪把专属
+# 武器出的牌多，哪条签名生效），最后按 id 升序，保证确定性。
+# 2026-12-01 修订：来源牌数曾置于第一层，导致显式 priority=30 被牌数直接越过，
+# FLAMESTAFF 触发率 15.3%→8.0% 跌破下界；故降为同 priority 内的判据。
 # enemy_status（2026-12-01）：回合开始前的敌人状态层数快照，供签名规则级
 # enemy_status_min 使用；默认空 = 未声明该键的签名行为不变。
 func find_signature(base_id: String, loadout: Array, cards: Array,
@@ -146,15 +149,8 @@ func find_signature(base_id: String, loadout: Array, cards: Array,
 		if best == null:
 			best = p
 			continue
-		# 决胜第一层（2026-12-01）：同基础多签名时看来源牌数——玩家可见规则
-		# 「哪把专属武器出的牌多，哪条签名生效」。牌数相等才落到 priority → 层级 → id，
-		# 因此既有「恰好打平」的用例结果与改动前逐字一致。
-		var pc := _source_card_count(p, cards)
-		var bc := _source_card_count(best, cards)
-		if pc != bc:
-			if pc > bc:
-				best = p
-			continue
+		# 决胜第一层：priority 最高者生效。显式 priority 是设计意图，不能被任何
+		# 启发式判据越过（SIG_W01_FLAMESTAFF=30 必须压过同基础的 20）。
 		if int(p.priority) != int(best.priority):
 			if int(p.priority) > int(best.priority):
 				best = p
@@ -168,7 +164,18 @@ func find_signature(base_id: String, loadout: Array, cards: Array,
 		if rp != rb:
 			if rp > rb:
 				best = p
-		elif String(p.id) < String(best.id):
+			continue
+		# 同优先级同层级（2026-12-01）：比来源牌数——玩家可见规则
+		# 「哪把专属武器出的牌多，哪条签名生效」。SIG_W02_ICESTAFF 与
+		# SIG_W02_ICEGUN 同为 rare/20，正由本条决胜。
+		var pc := _source_card_count(p, cards)
+		var bc := _source_card_count(best, cards)
+		if pc != bc:
+			if pc > bc:
+				best = p
+			continue
+		# 牌数也相同：按 id 升序兜底，保证确定性。
+		if String(p.id) < String(best.id):
 			best = p
 	return best
 
