@@ -25,8 +25,10 @@ param(
     [int]$TotalSteps = 0
 )
 
-# 日志记账（C1，2026-12-01）：总步数来自 run_smoke.bat 的 "[n/N]"。
-# 只按 ASCII 读字节：脚本可能是 GBK，方括号与数字不受影响。
+# Log accounting (C1, 2026-12-01): total steps from run_smoke.bat "[n/N]".
+# Read bytes as ASCII on purpose: the batch may be GBK; digits/brackets are unaffected.
+# Keep this block ASCII-only: PowerShell 5.1 reads BOM-less files as ANSI, and UTF-8
+# CJK bytes right before a newline can swallow the line break in DBCS decoding.
 if ($TotalSteps -le 0) {
     $smokeBat = Join-Path (Split-Path $PSScriptRoot -Parent) 'run_smoke.bat'
     if (Test-Path -LiteralPath $smokeBat) {
