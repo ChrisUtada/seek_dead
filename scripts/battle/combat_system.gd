@@ -1582,7 +1582,10 @@ func apply_enemy_damage(amount: float, pierce: bool) -> float:
 		return 0.0
 	if pierce:
 		var hp_before: int = int(_ctrl.enemy_hp)
-		_ctrl.enemy_hp -= dmg
+		# 2026-12-01：致死钳零——负血没有语义（死亡判定全用 <= 0），且会以 after 值
+		# 漏进 damage_ledger，被血条/飘字/统计读到。血锁不受影响：hp_floor 仍是
+		# 「先扣、再 maxi(floor, hp) 拉回」。
+		_ctrl.enemy_hp = maxi(0, _ctrl.enemy_hp - dmg)
 		# T4：穿透段——before 为加之前真实 HP，after 为扣除后真实 HP（账本不重算）。
 		_ctrl.damage_ledger.record("pierce", dmg, hp_before, int(_ctrl.enemy_hp), "", "none", "apply_enemy_damage")
 		_turn_enemy_pierce_damage += dmg   # 穿透伤害（直击 HP，不吃护甲）
@@ -1593,7 +1596,8 @@ func apply_enemy_damage(amount: float, pierce: bool) -> float:
 	_turn_enemy_armor_consumed += int(to_armor)   # 非穿透伤害真正吃掉的护甲
 	var to_hp = dmg - to_armor
 	var hp_before: int = int(_ctrl.enemy_hp)
-	_ctrl.enemy_hp -= to_hp
+	# 2026-12-01：同上，常规伤害同样钳到 0（hp_before 仍在减之前取）。
+	_ctrl.enemy_hp = maxi(0, _ctrl.enemy_hp - to_hp)
 	# T4：破甲后真正进 HP 的部分才记账（amount=to_hp，不是总伤害），保证飘字与血条一致。
 	if to_hp > 0:
 		_ctrl.damage_ledger.record("hit", int(to_hp), hp_before, int(_ctrl.enemy_hp), "", "none", "apply_enemy_damage")
@@ -1686,7 +1690,9 @@ func tick_status() -> int:
 		_ctrl.enemy_status[st] = int(_ctrl.enemy_status.get(st, 0)) + int(restored[st])
 	if dot > 0:
 		# T4：按 dot_pops 顺序逐条扣血并逐条记账（原先一次性 enemy_hp -= dot）。
-		# 总数 dot 不变、_career.note_status_damage(dot) 仍用总数；允许中途为负，UI 端 clamp。
+		# 总数 dot 不变、_career.note_status_damage(dot) 仍用总数。
+		# 2026-12-01：致死钳零——原先「允许中途为负、UI 端 clamp」的做法已废止：
+		# 负值会以 after 值进 damage_ledger，且被 smoke_root 的非负飞检抓到。
 		var hp_now: int = int(_ctrl.enemy_hp)
 		for pop in dot_pops:
 			var one: int = int(pop[1])
@@ -1695,7 +1701,7 @@ func tick_status() -> int:
 			var pop_tag: String = String(pop[0])
 			var pop_elem: String = String(pop[2])
 			var before: int = hp_now
-			hp_now -= one
+			hp_now = maxi(0, hp_now - one)
 			_ctrl.enemy_hp = hp_now
 			var kind: String = "dot_burst" if pop_tag.contains("爆发") else "dot"
 			_ctrl.damage_ledger.record(kind, one, before, hp_now, pop_tag, pop_elem, "tick_status")
