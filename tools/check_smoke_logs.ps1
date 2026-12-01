@@ -44,7 +44,12 @@ $bad = 0
 $badFiles = 0
 # Build full-width colon from char codes: this script may be read with an ANSI codepage.
 $reResultFail = '(?i)RESULT\s*[' + [char]0x3A + [char]0xFF1A + ']\s*FAIL'
-$files = @(Get-ChildItem -Path (Join-Path $LogDir $Pattern) -File -ErrorAction SilentlyContinue | Sort-Object Name)
+# smoke_timing.log is per-step timing instrumentation written by run_smoke.bat
+# (START/END lines only, no assertions). It matches smoke_*.log but is not a
+# suite log, so keep it out of both the scan and the suite accounting.
+$files = @(Get-ChildItem -Path (Join-Path $LogDir $Pattern) -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -ne 'smoke_timing.log' } |
+    Sort-Object Name)
 
 foreach ($f in $files) {
     $fileHits = 0
