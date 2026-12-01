@@ -109,6 +109,8 @@ func _run_case(skip: bool, hook: bool) -> Dictionary:
 	seed(SEED)
 	var hp_before := int(_duel.enemy_hp)
 	var armor_before := int(_duel.enemy_armor)
+	# 夹具确定性：显式声明无冻结列，避免 _boot() 随机房间残留（2026-12-01）。
+	_duel.frozen_cols.clear()
 	var acc: Dictionary = _duel.combat._new_acc()
 	var counts: Dictionary = _duel.combat._phase_symbols(acc)
 	_duel.combat._phase_defense(acc)

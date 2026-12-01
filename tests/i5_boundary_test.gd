@@ -211,6 +211,8 @@ func _test_a1_3_trash() -> void:
 			_duel.grid_elem[r][c] = "none"
 			if _duel.grid_src.size() > r and (_duel.grid_src[r] as Array).size() > c:
 				_duel.grid_src[r][c] = ""
+	# 夹具确定性：显式声明无冻结列，避免 _boot() 随机房间残留（2026-12-01）。
+	_duel.frozen_cols.clear()
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	var counts: Dictionary = _duel.combat._phase_symbols(acc)

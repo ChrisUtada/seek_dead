@@ -141,6 +141,8 @@ func _settle_skill(sd: SkillData, copies: int) -> Dictionary:
 	# （T3-H 来源键补丁后，攻击取数走来源键，零值会覆盖符号路径的 -1）。
 	_duel._item_crit_chance_map[String(sd.symbol.resource_path)] = -1.0
 	_duel._item_crit_chance_map[ReelSystem.source_key(String(sd.symbol.resource_path), "skill:" + id)] = -1.0
+	# 夹具确定性：显式声明无冻结列，避免 _boot() 随机房间残留（2026-12-01）。
+	_duel.frozen_cols.clear()
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	var counts: Dictionary = _duel.combat._phase_symbols(acc)
@@ -167,6 +169,8 @@ func _settle_cards(syms: Array, elems: Array, srcs: Array) -> Dictionary:
 		_duel.grid[r][0] = syms[r]
 		_duel.grid_elem[r][0] = String(elems[r])
 		_duel.reel_system._set_grid_src(r, 0, String(srcs[r]))
+	# 夹具确定性：显式声明无冻结列，避免 _boot() 随机房间残留（2026-12-01）。
+	_duel.frozen_cols.clear()
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	var counts: Dictionary = _duel.combat._phase_symbols(acc)

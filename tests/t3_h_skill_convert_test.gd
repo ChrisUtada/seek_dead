@@ -155,6 +155,8 @@ func _settle(sym_path: String, elem: String, source: String, copies: int) -> Dic
 	var sk: String = ReelSystem.source_key(sym_path, source)
 	_duel._item_crit_chance_map[sk] = -1.0
 	_duel._item_crit_chance_map[sym_path] = -1.0
+	# 夹具确定性：显式声明无冻结列，避免 _boot() 随机房间残留（2026-12-01）。
+	_duel.frozen_cols.clear()
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	var counts: Dictionary = _duel.combat._phase_symbols(acc)
