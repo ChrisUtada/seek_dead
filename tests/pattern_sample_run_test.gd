@@ -31,6 +31,7 @@ const ICE_GUN := "res://resources/weapon_templates/ice_gun.tres"
 const ABSOLUTE_ZERO := "res://resources/weapon_templates/absolute_zero.tres"
 const HOLY_SWORD := "res://resources/weapon_templates/holy_sword.tres"
 const DAWN_BOW := "res://resources/weapon_templates/dawn_bow.tres"
+const SUNFORGED_BLADE := "res://resources/weapon_templates/sunforged_blade.tres"
 # T3 阶段 2 门禁口径（2026-11-27）：频率门禁的构筑必须全部取自正式 30 把。
 # 原 W03 构筑 blight_spear + corrosive_bow 已软封存，改用正式池毒系：
 # plague_reaper（毒牙 5 / 疫弹 1）+ poison_dagger（毒牙 5，状态已迁移、纯伤害）。
@@ -130,6 +131,9 @@ func _run() -> void:
 	_report_extra_lines()
 	# G：T04–T06 只报两组种子读数（不设带宽、不计 DEV），追加在所有既有用例之后。
 	_report_t_lines()
+	# H：D5 剩余四条专属签名（2026-12-01）只报告频率：不设带宽、不打印 PASS/DEVIATION、
+	# 不计 DEV；必须放在所有既有测量之后，避免改变它们的随机流顺序。
+	_report_new_signatures()
 
 	for line in _report:
 		print("  [样板] " + String(line))
@@ -636,6 +640,72 @@ func _report_extra_lines() -> void:
 				id, "DEVIATION-越界" if out else "在带内", med_rate])
 
 
+# H（2026-12-01）：D5 剩余四条专属签名频率——仅报告，不设带宽、不计 DEV。
+# 每条用「该武器 + 固定搭档」，官方 5 种子×1200 轮，和既有测量同口径；
+# 输出触发手牌数与单源数。SIG_W03_VENOMQUEEN 额外要求回合开始毒≥4，
+# 纯抽牌 harness 无法自然累积毒层，因此每轮把回合开始快照设为 4 层后测「牌型频率」，
+# 不把 4 层前提算进概率，也不据此设门槛。
+const NEW_SIG_REPORT := [
+	{"id": "SIG_W01_INFERNO", "weapons": [INFERNO_AXE, CINDER_SABER], "pre": {}},
+	{"id": "SIG_W02_ICESTAFF", "weapons": [ICE_STAFF, ICE_GUN], "pre": {}},
+	{"id": "SIG_W03_VENOMQUEEN", "weapons": [VENOM_QUEEN, MIASMA_STAFF],
+		"pre": {"poison": 4}},
+	{"id": "SIG_W04_SUNFORGED", "weapons": [SUNFORGED_BLADE, DAWN_BOW], "pre": {}},
+]
+
+
+func _report_new_signatures() -> void:
+	print("=== H：D5 剩余四条专属签名频率（5 种子×1200 轮；仅报告，不设带宽、不计 DEV）===")
+	for entry in NEW_SIG_REPORT:
+		var sig_id := String(entry["id"])
+		var pre: Dictionary = entry["pre"]
+		_equip(entry["weapons"], [])
+		var rates: Array = []
+		var evens: Array = []
+		var seed_parts: Array[String] = []
+		var total_trig := 0
+		var total_single := 0
+		for s in FREQ_SEEDS:
+			_rng.seed = int(s)
+			var hit := 0
+			var single := 0
+			for i in range(STATS_ROUNDS):
+				_draw_from_strips()
+				_duel.enemy_element = "none"
+				_duel.enemy_armor = 0
+				# 回合开始状态快照：只注入该签名声明的前提，其它状态清零。
+				_duel.enemy_status.clear()
+				_duel.enemy_status_pending.clear()
+				for st in pre.keys():
+					_duel.enemy_status[String(st)] = int(pre[st])
+				var acc: Dictionary = _duel.combat._new_acc()
+				_duel.combat._reset_turn_state()
+				acc["counts"] = _duel.combat._phase_symbols(acc)
+				_duel.combat._apply_patterns(acc)
+				if String(acc.get("pattern_signature", "")) == sig_id:
+					hit += 1
+					total_trig += 1
+					var weapon_cards: Array = []
+					for c in MATCHER.cards_from_grid(_duel):
+						if String(c.get("source_kind", "")) == "weapon":
+							weapon_cards.append(c)
+					if _all_same_source(weapon_cards):
+						single += 1
+						total_single += 1
+			rates.append(100.0 * float(hit) / float(STATS_ROUNDS))
+			evens.append(float(STATS_ROUNDS) / maxf(1.0, float(hit)))
+			seed_parts.append("%d/%d" % [single, hit])
+		print("PATTERNSIGREPORT|%s|触发率 %.1f%%|命中 %d/%d|每 %.2f 回合|种子 %s" % [
+			sig_id, _median(rates), total_trig, STATS_ROUNDS * FREQ_SEEDS.size(),
+			_median(evens), _join_floats(rates)])
+		print("PATTERNSIGREPORT|%s|触发手牌 %d|单源 %d（%.1f%%）|逐种子 单源/触发 %s" % [
+			sig_id, total_trig, total_single,
+			100.0 * float(total_single) / maxf(1.0, float(total_trig)),
+			"/".join(seed_parts)])
+		print("PATTERNSIGREPORT|%s|仅报告（不设带宽、不判带、不计 DEV）" % sig_id)
+
+
+
 # G（2026-11-29）：T04–T12 具体技能牌谱（铁壁/烈焰吐息/圣盾/毒矢/光耀/暗影/狂怒/陨星/碎石）。
 # T 系列本批两组固定种子各 1200 轮，输出 PATTERNT 行并逐组硬断言 4%–12%；
 # 不打印 PASS/DEVIATION 顶替断言、不计入签名 DEV；单种子数值仅作诊断。
@@ -750,6 +820,14 @@ func _test_three_enemies() -> void:
 		_duel.player_hp = 400
 		_duel.player_hp_max = 400
 		_duel._busy = false
+		# 2026-12-01：C 探针在 HEAD 依赖前序组合采样泄漏的巨量毒层（W03b 基础牌谱每触发
+		# 追加毒层、不消耗），毒伤在停轮后的结算里击杀敌人，从而覆盖「停列 → 结算 → 击杀
+		# → 收口」路径，并让此后的既有测量随机流保持逐字一致。新增 SIG_W03_VENOMQUEEN
+		# 按设计消耗毒层后，前序循环不再堆积巨量毒层；此处显式恢复同等量级的毒层，
+		# 只改测试起跑状态，不改引擎 / 数值 / 牌谱。实测 FS/STAFF 逐种子读数与 HEAD 一致。
+		_duel.enemy_status.clear()
+		_duel.enemy_status_pending.clear()
+		_duel.enemy_status["poison"] = 4000
 		var hp_before: int = _duel.enemy_hp
 		# 台账 #5：async 函数 on_spin_pressed() 不能作为表达式传参（Godot 4.7 报
 		# "Trying to call an async function without await"）。改为独立语句启动协程，
