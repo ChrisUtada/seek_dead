@@ -476,11 +476,11 @@ if errorlevel 1 (
   echo   ok
 )
 
-echo [51/67] Pattern signature judgment: PATTERNSIG|RESULT PASS required (out-of-band new deviation turns gate red; registered ones report only) ...
+echo [51/67] Pattern signature judgment: PATTERNSIG RESULT PASS required (out-of-band new deviation turns gate red; registered ones report only) ...
 findstr /C:"PATTERNSIG|RESULT PASS" "%TEMP%\smoke_patternsample.log" >nul 2>&1
 if errorlevel 1 (
   set FAIL=1
-  echo   FAIL -- PATTERNSIG|RESULT PASS not found (new out-of-band deviation?) see %TEMP%\smoke_patternsample.log
+  echo   FAIL -- PATTERNSIG RESULT PASS not found; new out-of-band deviation? see %TEMP%\smoke_patternsample.log
 ) else (
   echo   ok
 )
