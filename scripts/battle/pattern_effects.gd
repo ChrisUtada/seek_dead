@@ -14,6 +14,8 @@ extends RefCounted
 
 const EFFECT_LABELS := {
 	"flame_resonance": "烈焰共鸣",
+	"venom_queen": "毒后之刺",
+	"sunforged": "日铸圣耀",
 	"frost_seal": "霜封连携",
 	"venom_burst": "毒爆连携",
 	"holy_volley": "黎明圣辉",
@@ -82,6 +84,10 @@ static func apply(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 			_holy_volley(acc, pattern, ctx)
 		"venom_burst":
 			_venom_burst(acc, pattern, ctx)
+		"venom_queen":
+			_venom_queen(acc, pattern, ctx)
+		"sunforged":
+			_sunforged(acc, pattern, ctx)
 		"frost_seal":
 			_frost_seal(acc, pattern, ctx)
 		"shadow_execution":
@@ -120,15 +126,31 @@ static func apply(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 
 # S01：本轮火系伤害 +25%；燃烧额外 +1 层。
 # 「火系伤害」取 dmg_by_elem.fire（含穿透部分），加成只写入 acc["dmg"]，不重算。
+# 2026-12-01（SIG_W01_INFERNO）：可选 pierce_ratio（默认 0.0）。
+#   加成照旧先追加；ratio>0 时把「火伤普通伤害桶 + 本次加成」的该比例从普通伤害搬到穿透，
+#   同额扣 acc["dmg"] 与 dmg_bucket_by_elem["fire"]，转换不改变总伤害。
+#   只搬桶里实际存在的普通伤害（take 不超过桶），避免桶变负。默认 0 时逐字不变。
 static func _flame_resonance(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
 	var mult := float(pattern.effect_params.get("damage_mult", 1.25))
 	var fire := float((acc["dmg_by_elem"] as Dictionary).get("fire", 0.0))
+	var pierce_ratio := float(pattern.effect_params.get("pierce_ratio", 0.0))
 	if fire > 0.0 and mult > 1.0:
 		var bonus := fire * (mult - 1.0)
 		acc["dmg"] = float(acc["dmg"]) + bonus
 		if acc.has("lines"):
 			acc["lines"].append("   🔥 烈焰共鸣：火系伤害 +%d%%（+%d）" % [
 				int(round((mult - 1.0) * 100.0)), int(round(bonus))])
+		if pierce_ratio > 0.0:
+			var bucket: Dictionary = acc["dmg_bucket_by_elem"]
+			var bucket_fire := float(bucket.get("fire", 0.0))
+			var take := minf((bucket_fire + bonus) * pierce_ratio, bucket_fire)
+			if take > 0.0:
+				bucket["fire"] = bucket_fire - take
+				acc["dmg"] = float(acc["dmg"]) - take
+				acc["pierce"] = float(acc["pierce"]) + take
+				if acc.has("lines"):
+					acc["lines"].append("   🔥 烈焰共鸣：火伤普通伤害 %d%% 转穿透（%d）" % [
+						int(round(pierce_ratio * 100.0)), int(round(take))])
 	_add_status(acc, "burn", int(pattern.effect_params.get("burn_extra", 0)))
 
 
@@ -284,6 +306,58 @@ static func _venom_burst(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 		acc["lines"].append("   ☠ 毒爆连携：中毒 +%d 层，立即结算 %d（毒 tick %d ×%d%%，不消耗毒层）" % [
 			extra, int(round(instant)), int(round(full)),
 			int(round(float(pattern.effect_params.get("instant_ratio", 0.5)) * 100.0))])
+
+
+# SIG_W03_VENOMQUEEN（2026-12-01）：回合开始中毒 ≥4 时消耗 2 层，
+# 立即按「被消耗层数 × 标准毒伤 × 2 跳」结算穿透伤害。
+# 口径与 _venom_burst 一致：status_base("poison") × 元素克制 × 状态护符乘区（无名虚空 ×1.0）。
+# 状态快照只读 ctx["enemy_status_at_turn_start"]（CombatSystem 用 pending 相减得出），
+# 因此本回合先上的毒不能反向触发签名。消耗写入 acc["pattern_status_consume"]，
+# 由 CombatSystem 在牌谱落地阶段实际扣层并夹到 0，绝不出现负层。
+static func _venom_queen(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var start_status: Dictionary = ctx.get("enemy_status_at_turn_start", {})
+	var start_poison := int(start_status.get("poison", 0))
+	if start_poison < 4:
+		return   # 双保险：签名前条件已拦，这里不再结算
+	var consume := mini(int(pattern.effect_params.get("consume", 2)), start_poison)
+	var ticks := int(pattern.effect_params.get("ticks", 2))
+	if consume <= 0 or ticks <= 0:
+		return
+	if not acc.has("pattern_status_consume"):
+		acc["pattern_status_consume"] = {}
+	var psc: Dictionary = acc["pattern_status_consume"]
+	psc["poison"] = int(psc.get("poison", 0)) + consume
+	var ctrl = ctx.get("ctrl")
+	if ctrl == null or ctrl.status_system == null:
+		return
+	var base := float(ctrl.status_system.status_base("poison"))
+	if base <= 0.0:
+		return
+	var mult: float = ElementCounter.multiplier("poison", String(ctrl.enemy_element))
+	var boost := 1.0
+	if int(ctrl.deprived_level) < 1:
+		boost = float(ctrl.charm_status_boost)
+	var instant := float(consume) * base * mult * boost * float(ticks)
+	acc["pierce"] = float(acc["pierce"]) + instant
+	if acc.has("lines"):
+		acc["lines"].append("   ☠ 毒后之刺：消耗 %d 层中毒，立即结算 %d 跳标准毒伤（%d）" % [
+			consume, ticks, int(round(instant))])
+
+
+# SIG_W04_SUNFORGED（2026-12-01）：光伤 ×1.25（追加差值并同步补光桶），圣灼 +2。
+# 「同步补桶」保证后续读 dmg_bucket_by_elem 的效果看到的是加成后的普通光伤。
+static func _sunforged(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
+	var mult := float(pattern.effect_params.get("damage_mult", 1.25))
+	var light := float((acc["dmg_by_elem"] as Dictionary).get("light", 0.0))
+	if light > 0.0 and mult > 1.0:
+		var bonus := light * (mult - 1.0)
+		acc["dmg"] = float(acc["dmg"]) + bonus
+		var bucket: Dictionary = acc["dmg_bucket_by_elem"]
+		bucket["light"] = float(bucket.get("light", 0.0)) + bonus
+		if acc.has("lines"):
+			acc["lines"].append("   🌞 日铸圣耀：光系伤害 ×%d%%（+%d）" % [
+				int(round(mult * 100.0)), int(round(bonus))])
+	_add_status(acc, "holy_burn", int(pattern.effect_params.get("holy_burn_extra", 2)))
 
 
 # T01 增伤术式：本轮**武器**伤害 +15%；不强化技能伤害，不复制武器牌谱。

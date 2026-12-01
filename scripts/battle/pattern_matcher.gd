@@ -104,8 +104,11 @@ static func match(cards: Array) -> Dictionary:
 # 条件值必须与 SymbolData.symbol_category 严格相等；"none" 是可匹配类别（命中未分类符号），
 # 不是通配；已打标 blade/flame/frost/guard/projectile，arcane 尚未打标（写进来会永不命中）。
 # 规则级可选字段：same_symbol_min / same_symbol_cross_source / min_distinct_sources /
-# min_weapon_rarity。
+# min_weapon_rarity / enemy_status_min。
 # min_distinct_sources 默认 0；>0 时要求「分配到条件的牌」至少有 N 个不同非空来源。
+# enemy_status_min 默认空（不检查）；形如 {"poison": 4}，只对**回合开始前**的敌人状态层数
+# 做门槛。状态快照由调用方传入（signature 走 CombatSystem 的回合开始快照；静态可达性
+# 测试可显式传入一个满足条件的快照）。键存在而快照不满足时 fail-closed，不命中。
 # min_weapon_rarity 默认 ""（不检查）；非空时只看本场**已装备武器**的稀有度：
 # 至少一把达到阈值才算命中。装备稀有度由 card_meta 从 ctrl._weapon_data_by_id 填充到
 # 每张牌的 equipped_weapon_rarities；技能、精华、异常格与手牌分配都不参与判定。
@@ -114,18 +117,27 @@ static func match(cards: Array) -> Dictionary:
 # allow_invalid（2026-11-29 异常赛道）：默认 false，入口过滤 kind=="trash"，
 # 与旧行为逐字一致；true 时把金币/废铁/MISS 一并纳入，但异常格只能被带精确
 # sym 的条件命中（见 _card_satisfies），any / kind / source 等通配条件仍不得命中原生异常格。
-static func solve_rule(cards: Array, rule: Dictionary, allow_invalid := false) -> bool:
-	return not solve_rule_assignment(cards, rule, allow_invalid).is_empty()
+static func solve_rule(cards: Array, rule: Dictionary, allow_invalid := false,
+		enemy_status: Dictionary = {}) -> bool:
+	return not solve_rule_assignment(cards, rule, allow_invalid, enemy_status).is_empty()
 
 
 # 与 solve_rule 同一套回溯，但返回「按条件顺序排列的卡片数组」：
 # 下标 k 的卡片满足 conds[k]，且互不重复；未命中返回空数组。
 # 同一输入同一输出（分配确定性）：条件顺序固定、候选按下标升序、命中即返回第一组完整解。
+# enemy_status：规则级 enemy_status_min 读取的「回合开始前敌人状态层数」快照。
 static func solve_rule_assignment(cards: Array, rule: Dictionary,
-		allow_invalid := false) -> Array:
+		allow_invalid := false, enemy_status: Dictionary = {}) -> Array:
 	var conds: Array = rule.get("all", [])
 	if conds.is_empty():
 		return []
+	# 规则级状态门槛（2026-12-01）：只读调用方传入的回合开始快照，不看本回合新挂的层。
+	# 未声明该键 = 不检查；声明了但快照不满足 = 不命中（fail-closed）。
+	var status_min: Dictionary = rule.get("enemy_status_min", {})
+	if not status_min.is_empty():
+		for st in status_min.keys():
+			if int(enemy_status.get(String(st), 0)) < int(status_min[st]):
+				return []
 	var valid: Array = []
 	for c in cards:
 		if not bool(c.get("valid", true)):

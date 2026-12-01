@@ -567,6 +567,16 @@ func _apply_patterns(acc: Dictionary) -> void:
 		elif k == "skill":
 			skill_cards.append(c)
 
+	# —— 回合开始前的敌人状态快照（2026-12-01）——
+	# enemy_status_pending 记录「本回合（含本次结算）新挂、尚未到期」的层数；
+	# 相减即回到本回合开始前的层数，供签名规则级 enemy_status_min 与毒后之刺读取。
+	# 本回合新上的毒绝不能反向满足签名条件（例：先上毒再结算不触发 SIG_W03_VENOMQUEEN）。
+	var turn_start_status: Dictionary = {}
+	for st in _ctrl.enemy_status.keys():
+		var pre := int(_ctrl.enemy_status[st]) - int(_ctrl.enemy_status_pending.get(st, 0))
+		if pre > 0:
+			turn_start_status[String(st)] = pre
+
 	# —— 通用牌型与解锁集（U 轨道也要用同一份解锁集）——
 	var m: Dictionary = PATTERN_MATCHER.match(weapon_cards)
 	acc["pattern_match"] = m
@@ -616,7 +626,8 @@ func _apply_patterns(acc: Dictionary) -> void:
 		all_equip.append_array(_ctrl.selected_charms)
 		all_equip.append_array(_ctrl.run_relics)   # L2-E：遗物也参与签名牌谱解锁判定（拥有即生效）
 		# 2026-11-19：签名全解锁，不再传 learned；带专属武器+牌型即自动生效
-		var sig = _ctrl._pattern_system.find_signature(String(w_pick.id), all_equip, weapon_cards)
+		var sig = _ctrl._pattern_system.find_signature(
+			String(w_pick.id), all_equip, weapon_cards, turn_start_status)
 		acc["pattern_weapon"] = String(w_pick.id)
 		acc["pattern_equipment"] = String(w_pick.id)   # 兼容既有断言与展示
 		acc["pattern_signature"] = String(sig.id) if sig != null else ""
@@ -632,7 +643,8 @@ func _apply_patterns(acc: Dictionary) -> void:
 			# 入队，播报最开始统一放出（避免在"读格"之前抢跑）
 			acc["pending_banners"].append({"text": "%s %s %s%s" % [
 				icon, String(w_pick.id), String(w_pick.name), sig_txt], "color": banner_color})
-		PATTERN_EFFECTS.apply(acc, sig if sig != null else w_pick, {"ctrl": _ctrl})
+		PATTERN_EFFECTS.apply(acc, sig if sig != null else w_pick,
+			{"ctrl": _ctrl, "enemy_status_at_turn_start": turn_start_status})
 
 	# —— 技能轨：恰好 1 技能 + 2 武器 ——
 	if skill_cards.size() == 1 and weapon_cards.size() == 2:
@@ -668,6 +680,18 @@ func _apply_patterns(acc: Dictionary) -> void:
 		var n := int(acc["pattern_status"][st])
 		if n > 0:
 			_ctrl.add_enemy_status(st, n)
+	# 牌谱消耗的状态层（2026-12-01，SIG_W03_VENOMQUEEN）：回合同样在这里落地，
+	# 扣到 0 为止，绝不出现负层；扣减不走 add_enemy_status（它只接受正数）。
+	for st in acc.get("pattern_status_consume", {}).keys():
+		var take := int(acc["pattern_status_consume"][st])
+		if take <= 0:
+			continue
+		var key := String(st)
+		var left := maxi(0, int(_ctrl.enemy_status.get(key, 0)) - take)
+		if left > 0:
+			_ctrl.enemy_status[key] = left
+		else:
+			_ctrl.enemy_status.erase(key)
 
 
 # G4-3：本局回路结算。读本回合已收集的原始事件（三连/状态/破甲），按回路声明赔付。

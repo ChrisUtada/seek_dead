@@ -112,7 +112,10 @@ func resolve_universal(matched_ids: Array, unlocked: Array) -> Array:
 #   ② 签名自己的 match_rule 牌型满足。
 # 历史变更：b9400af 曾移除 key_paths 检查；2026-11-19 恢复 key_paths、同时去掉 learned 门槛。
 # 多条同时可用时取 priority 最高；同优先级按 id 升序，保证确定性。
-func find_signature(base_id: String, loadout: Array, cards: Array) -> Variant:
+# enemy_status（2026-12-01）：回合开始前的敌人状态层数快照，供签名规则级
+# enemy_status_min 使用；默认空 = 未声明该键的签名行为不变。
+func find_signature(base_id: String, loadout: Array, cards: Array,
+		enemy_status: Dictionary = {}) -> Variant:
 	if base_id == "":
 		return null
 	var best = null
@@ -135,9 +138,9 @@ func find_signature(base_id: String, loadout: Array, cards: Array) -> Variant:
 					break
 			if not has_key:
 				continue
-		# 条件③：签名自己的牌型条件满足
+		# 条件③：签名自己的牌型条件满足（含规则级 enemy_status_min 回合开始门槛）
 		if not (p.match_rule as Dictionary).is_empty() \
-				and not PATTERN_MATCHER.solve_rule(cards, p.match_rule):
+				and not PATTERN_MATCHER.solve_rule(cards, p.match_rule, false, enemy_status):
 			continue
 		if best == null:
 			best = p
