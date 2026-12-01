@@ -34,11 +34,12 @@ roombuild.tscn
 
 # WorkBuddy project memory (do not commit)
 .workbuddy/
+.workbuddy-ai/
 
 # Asset source packs
 kenney_tiny-dungeon*
 
-# AI Ô­Ê¼ºòÑ¡Í¼£¨²»Èë¿â£©
+# AI Ô­Ê¼ï¿½ï¿½Ñ¡Í¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½â£©
 raw/
 
 # Local build output
