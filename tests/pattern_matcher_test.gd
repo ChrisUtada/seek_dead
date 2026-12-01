@@ -673,8 +673,10 @@ func _test_param_signatures() -> void:
 	_duel._pattern_enemy_atk_mult = 1.0
 	# 阶段 2 冰系批（2026-11-27）：W02 要求两张冰伤 + 其中一张为冰霜晶弹（ice_crystal）；
 	# 签名 SIG_W02_ICEGUN 额外要求出现霜棘（glacier_spear）。
+	# 2026-12-01 决胜规则：同基础多签名先比来源牌数（哪把专属武器出的牌多）。
+	# 本手牌指向 ice_gun 的来源 2 张 > ice_staff 1 张，冰霜枪签名按新规则生效。
 	var b: Dictionary = _settle_cards(["res://resources/symbols/glacier_spear.tres", "res://resources/symbols/ice_crystal.tres", "res://resources/symbols/ice_crystal.tres"],
-		["ice", "ice", "ice"], ["ice_gun", "ice_staff", "ice_staff"])
+		["ice", "ice", "ice"], ["ice_gun", "ice_gun", "ice_staff"])
 	_duel.combat._apply_patterns(b)
 	_check(String(b.get("pattern_signature", "")) == "SIG_W02_ICEGUN",
 		"冰霜枪签名生效（%s）" % String(b.get("pattern_signature", "")))
@@ -687,7 +689,7 @@ func _test_param_signatures() -> void:
 	_duel.enemy_status["frost"] = 4
 	_duel._pattern_enemy_atk_mult = 1.0
 	var c: Dictionary = _settle_cards(["res://resources/symbols/frost_slash.tres", "res://resources/symbols/ice_crystal.tres", "res://resources/symbols/ice_crystal.tres"],
-		["ice", "ice", "ice"], ["glacier_greatsword", "ice_staff", "ice_staff"])
+		["ice", "ice", "ice"], ["glacier_greatsword", "glacier_greatsword", "ice_staff"])
 	_duel.combat._apply_patterns(c)
 	_check(String(c.get("pattern_signature", "")) == "SIG_W02_GLACIER",
 		"冰川巨剑签名生效（%s）" % String(c.get("pattern_signature", "")))
@@ -771,11 +773,12 @@ func _test_signatures() -> void:
 	# 只带两把武器，不依赖第三个槽
 	_check(_duel.selected_loadout.size() == 2, "签名只需两把武器（%d）" % _duel.selected_loadout.size())
 
-	# —— 焚世法杖 × W01：需要余烬迸发出现（2026-11-29 起）；且比火焰剑签名优先 ——
+	# —— 焚世法杖 × W01：需要余烬迸发出现（2026-11-29 起）；同基础多签名按来源牌数决胜 ——
 	# 阶段 2 第 1 批后火系签名不再依赖燃烧牌，改用两张火系伤害牌（火斩）＋余烬迸发凑牌。
+	# 2026-12-01：来源牌数先于 priority；本手牌 flame_staff 2 张 > fire_sword 1 张，火焰法杖签名生效。
 	_equip([FLAME_STAFF, FIRE_SWORD])
 	var fs: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_EMBER_SPARK, SYM_FIRE_SLASH],
-		["fire", "fire", "fire"], ["fire_sword", "flame_staff", "fire_sword"])
+		["fire", "fire", "fire"], ["flame_staff", "flame_staff", "fire_sword"])
 	var fire_before: float = float((fs["dmg_by_elem"] as Dictionary).get("fire", 0.0))
 	var dmg_before_fs: float = float(fs["dmg"]) + float(fs["special"])
 	_duel.combat._apply_patterns(fs)

@@ -111,7 +111,8 @@ func resolve_universal(matched_ids: Array, unlocked: Array) -> Array:
 #   ① 携带专属武器（key_paths）——签名是"那把武器"的专属强化；
 #   ② 签名自己的 match_rule 牌型满足。
 # 历史变更：b9400af 曾移除 key_paths 检查；2026-11-19 恢复 key_paths、同时去掉 learned 门槛。
-# 多条同时可用时取 priority 最高；同优先级按 id 升序，保证确定性。
+# 多条同时可用时：先比「来源牌数」（哪把专属武器出的牌多，哪条签名生效），
+# 牌数相同再取 priority 最高；同优先级按层级、再按 id 升序，保证确定性。
 # enemy_status（2026-12-01）：回合开始前的敌人状态层数快照，供签名规则级
 # enemy_status_min 使用；默认空 = 未声明该键的签名行为不变。
 func find_signature(base_id: String, loadout: Array, cards: Array,
@@ -145,6 +146,15 @@ func find_signature(base_id: String, loadout: Array, cards: Array,
 		if best == null:
 			best = p
 			continue
+		# 决胜第一层（2026-12-01）：同基础多签名时看来源牌数——玩家可见规则
+		# 「哪把专属武器出的牌多，哪条签名生效」。牌数相等才落到 priority → 层级 → id，
+		# 因此既有「恰好打平」的用例结果与改动前逐字一致。
+		var pc := _source_card_count(p, cards)
+		var bc := _source_card_count(best, cards)
+		if pc != bc:
+			if pc > bc:
+				best = p
+			continue
 		if int(p.priority) != int(best.priority):
 			if int(p.priority) > int(best.priority):
 				best = p
@@ -161,6 +171,21 @@ func find_signature(base_id: String, loadout: Array, cards: Array,
 		elif String(p.id) < String(best.id):
 			best = p
 	return best
+
+
+# 签名决胜用：命中牌型里由该签名专属武器（key_paths）产出的牌数。
+# 牌面 source 是武器资源名（如 fire_sword），key_paths 是 .tres 路径，故取文件名去扩展名比对。
+func _source_card_count(p, cards: Array) -> int:
+	var names := {}
+	for kp in p.key_paths:
+		names[String(kp).get_file().get_basename()] = true
+	if names.is_empty():
+		return 0
+	var n := 0
+	for c in cards:
+		if names.has(String(c.get("source", ""))):
+			n += 1
+	return n
 
 
 static func _tier_rank(p) -> int:
