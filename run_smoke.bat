@@ -888,10 +888,14 @@ if errorlevel 1 (
   echo   FAIL -- SCRIPT ERROR / RESULT FAIL found in smoke logs, see above
 )
 
+REM B3: advisory only, never changes the exit code.
+if /i "%TIER%"=="FAST" powershell -NoProfile -ExecutionPolicy Bypass -File tools\smoke_tier_guard.ps1 -Check
+
 if "%FAIL%"=="1" (
   echo [smoke] RESULT: FAIL
   exit /b 1
 )
+if /i "%TIER%"=="FULL" powershell -NoProfile -ExecutionPolicy Bypass -File tools\smoke_tier_guard.ps1 -Record
 echo [smoke] RESULT: ALL GREEN
 exit /b 0
 
