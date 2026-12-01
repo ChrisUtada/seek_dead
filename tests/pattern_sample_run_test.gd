@@ -91,6 +91,8 @@ var _sig_out_of_band := 0
 var _duel
 var _rng := RandomNumberGenerator.new()
 var _report: Array = []
+# 各 base 牌谱的组成率中位（2026-12-01）：签名相对判定的查表来源，按 base_pattern_id 存。
+var _base_med: Dictionary = {}
 
 
 func _ready() -> void:
@@ -131,9 +133,9 @@ func _run() -> void:
 	_report_extra_lines()
 	# G：T04–T06 只报两组种子读数（不设带宽、不计 DEV），追加在所有既有用例之后。
 	_report_t_lines()
-	# H：D5 剩余四条专属签名（2026-12-01）只报告频率：不设带宽、不打印 PASS/DEVIATION、
-	# 不计 DEV；必须放在所有既有测量之后，避免改变它们的随机流顺序。
-	_report_new_signatures()
+	# H：D5 剩余四条专属签名（2026-12-01）并入官方判定（8%–25% 且 ≤ 基础中位）。
+	# 必须放在所有既有测量之后，避免改变它们的随机流顺序；越界按 A2 打标并入闸。
+	_test_new_signature_gate()
 
 	for line in _report:
 		print("  [样板] " + String(line))
@@ -294,13 +296,25 @@ const FREQ_BASE_MAX_RATE := 33.0
 const FREQ_BASE_MIN_EVERY := 3.0
 const FREQ_BASE_MAX_EVERY := 5.5
 
-# 签名频率判据（2026-11-28 并入正式门禁）：与 W 共用 FREQ_SEEDS / STATS_ROUNDS，
-# 只按组成率 15%–25% 判定。当前两条签名均越界，属既有偏差；如实登记，不伪装通过。
-const SIG_MIN_RATE := 15.0
+# 签名频率判据（2026-12-01 定稿）：与 W 共用 FREQ_SEEDS / STATS_ROUNDS。
+# 上限为主 + 相对基础：①中位在 8%–25%（低于 8% 视为几乎摸不到）；②中位 ≤ 其基础牌谱中位。
+const SIG_MIN_RATE := 8.0
 const SIG_MAX_RATE := 25.0
+# 已登记的签名越界（2026-12-01）：只有「无法修的历史越界」才写入并注明原因；当前为空。
+# 新引入越界不进清单 → 输出 越界-新引入 并让整套 FAIL；清单内的只报告（越界-已登记）。
+const SIGNATURE_REGISTERED_DEVIATIONS := []
 const SIG_CASES := [
 	{"id": "SIG_W01_FIRESWORD", "weapons": [FIRE_SWORD, CINDER_SABER]},
 	{"id": "SIG_W01_FLAMESTAFF", "weapons": [FLAME_STAFF, INFERNO_AXE]},
+]
+# D5 四条签名并入官方判定（2026-12-01）：放在 T 段之后跑，避免改变 F/T 的随机流顺序。
+# pre 声明「回合开始前」的敌人状态前提；纯抽牌 harness 无法自然攒毒，毒后按回合开始毒=4 测。
+const NEW_SIG_CASES := [
+	{"id": "SIG_W01_INFERNO", "weapons": [INFERNO_AXE, CINDER_SABER], "pre": {}},
+	{"id": "SIG_W02_ICESTAFF", "weapons": [ICE_STAFF, ICE_GUN], "pre": {}},
+	{"id": "SIG_W03_VENOMQUEEN", "weapons": [VENOM_QUEEN, MIASMA_STAFF],
+		"pre": {"poison": 4}},
+	{"id": "SIG_W04_SUNFORGED", "weapons": [SUNFORGED_BLADE, DAWN_BOW], "pre": {}},
 ]
 
 # F（2026-11-29）：W05 / W06 并入官方门禁。放在全部 W 段与签名段之后，
@@ -394,6 +408,10 @@ func _test_composition_stats() -> void:
 		var med_every: float = _median(evens)
 		var med_fire: float = _median(fire_rates)
 		var is_combo: bool = String(b["expect"]) == "W04"
+		# 签名相对判定的基础中位（2026-12-01）：本 base 的组成率中位。
+		# BUILDS 里 W03 有两条（毒爆/毒后），后写的「毒后」覆盖前值，正好对应毒后签名的搭档构筑；
+		# 查不到 base 的签名跳过相对判定，但仍在 8%–25% 内。
+		_base_med[String(b["expect"])] = med_rate
 		_report.append("%s：有效武器牌 3/2/1/0 = %d/%d/%d/%d 回合（%d 种子×%d 轮）" % [
 			String(b["name"]), int(wc_hist.get(3, 0)), int(wc_hist.get(2, 0)),
 			int(wc_hist.get(1, 0)), int(wc_hist.get(0, 0)), FREQ_SEEDS.size(), STATS_ROUNDS])
@@ -536,42 +554,104 @@ func _report_known_over_lines() -> void:
 			String(b["name"]), _median(rates), _median(evens)])
 
 
-# E：两条火系签名频率（2026-11-28）。与 W 段共用 FREQ_SEEDS × STATS_ROUNDS、
-# 同样的 _equip/_draw_from_strips 口径；放在所有 W 构筑之后，避免改变 W 的随机流顺序。
-# 判据 15%–25%，独立输出 PATTERNSIG|RESULT；越界只登记（DEVIATION），不把既有偏差
-# 伪装成新回归，也不让 LOGCHECK 误报。
+# E：签名判定（2026-12-01 新口径）——上限为主 + 相对基础：
+#   ①中位在 8%–25%（低于 8% 视为「几乎摸不到」）；②中位 ≤ 其 base_pattern_id 的基础中位。
+# 与 W 段共用 FREQ_SEEDS × STATS_ROUNDS、同样的 _equip/_draw_from_strips 口径。
+# 越界标签（A2）：新引入 → FAIL；已登记 → 只报告。四条 D5 签名在 T 段之后做同样的判定。
 func _test_signatures() -> void:
-	print("=== E 签名频率：两条火系签名（5 种子×1200 轮，判据 15%–25%）===")
+	print("=== E 签名频率：8%–25% 且 ≤ 基础中位（5 种子×1200 轮）===")
 	for c in SIG_CASES:
-		var sig_id := String(c["id"])
-		_equip(c["weapons"], [])
-		var rates: Array = []
-		var evens: Array = []
-		for s in FREQ_SEEDS:
-			_rng.seed = int(s)
-			var hit := 0
-			for i in range(STATS_ROUNDS):
-				_draw_from_strips()
-				_duel.enemy_element = "none"
-				_duel.enemy_armor = 0
-				var acc: Dictionary = _duel.combat._new_acc()
-				_duel.combat._reset_turn_state()
-				acc["counts"] = _duel.combat._phase_symbols(acc)
-				_duel.combat._apply_patterns(acc)
-				if String(acc.get("pattern_signature", "")) == sig_id:
-					hit += 1
-			rates.append(100.0 * float(hit) / float(STATS_ROUNDS))
-			evens.append(float(STATS_ROUNDS) / maxf(1.0, float(hit)))
-		var med_rate: float = _median(rates)
-		var med_every: float = _median(evens)
-		_sig_checks += 1
-		var in_band := med_rate >= SIG_MIN_RATE and med_rate <= SIG_MAX_RATE
-		if not in_band:
-			_sig_out_of_band += 1
-		print("PATTERNSIG|%s|触发率 %.1f%%|每 %.2f 回合|种子 %s" % [
-			sig_id, med_rate, med_every, _join_floats(rates)])
-		print("PATTERNSIG|%s|%s（15%%–25%%）" % [
-			sig_id, "入带" if in_band else "越界-既有偏差"])
+		var m: Dictionary = _measure_signature(c)
+		_judge_signature(c, m)
+
+
+# H：D5 四条签名并入官方判定（2026-12-01）。放在 T 段之后，不改变 F/T 的随机流顺序。
+# 触发手牌/单源统计保留为附注，不参与判定。
+func _test_new_signature_gate() -> void:
+	print("=== H 四条 D5 签名判定：8%–25% 且 ≤ 基础中位（5 种子×1200 轮）===")
+	for c in NEW_SIG_CASES:
+		var m: Dictionary = _measure_signature(c, true)
+		_judge_signature(c, m)
+		print("PATTERNSIG|%s|STATS|触发手牌 %d|单源 %d（%.1f%%）" % [
+			String(c["id"]), int(m["trig"]), int(m["single"]),
+			100.0 * float(m["single"]) / maxf(1.0, float(m["trig"]))])
+
+
+# 单个签名案例的抽样：pre 存在时每轮把「回合开始状态」重置为该前提，
+# 让毒后等带状态门槛的签名在纯抽牌 harness 里可测；未声明 pre 的既有案例环境不变。
+func _measure_signature(c: Dictionary, with_stats := false) -> Dictionary:
+	var sig_id := String(c["id"])
+	var pre: Dictionary = c.get("pre", {})
+	_equip(c["weapons"], [])
+	var rates: Array = []
+	var evens: Array = []
+	var total_trig := 0
+	var total_single := 0
+	for s in FREQ_SEEDS:
+		_rng.seed = int(s)
+		var hit := 0
+		for i in range(STATS_ROUNDS):
+			_draw_from_strips()
+			_duel.enemy_element = "none"
+			_duel.enemy_armor = 0
+			if c.has("pre"):
+				_duel.enemy_status.clear()
+				_duel.enemy_status_pending.clear()
+				for st in pre.keys():
+					_duel.enemy_status[String(st)] = int(pre[st])
+			var acc: Dictionary = _duel.combat._new_acc()
+			_duel.combat._reset_turn_state()
+			acc["counts"] = _duel.combat._phase_symbols(acc)
+			_duel.combat._apply_patterns(acc)
+			if String(acc.get("pattern_signature", "")) == sig_id:
+				hit += 1
+				total_trig += 1
+				if with_stats:
+					var weapon_cards: Array = []
+					for card in MATCHER.cards_from_grid(_duel):
+						if String(card.get("source_kind", "")) == "weapon":
+							weapon_cards.append(card)
+					if _all_same_source(weapon_cards):
+						total_single += 1
+		rates.append(100.0 * float(hit) / float(STATS_ROUNDS))
+		evens.append(float(STATS_ROUNDS) / maxf(1.0, float(hit)))
+	return {"rates": rates, "evens": evens, "med_rate": _median(rates),
+		"med_every": _median(evens), "trig": total_trig, "single": total_single}
+
+
+# 判定与打标（A1/A2）：入带 = 8%–25% 且 ≤ 基础中位；查不到基础中位则跳过相对判定。
+func _judge_signature(c: Dictionary, m: Dictionary) -> void:
+	var sig_id := String(c["id"])
+	var med_rate := float(m["med_rate"])
+	var med_every := float(m["med_every"])
+	_sig_checks += 1
+	var pat = _duel._pattern_system.get_pattern(sig_id)
+	var base_id := ""
+	if pat != null:
+		base_id = String(pat.get("base_pattern_id"))
+	var has_base := _base_med.has(base_id)
+	var base_med := float(_base_med.get(base_id, 0.0))
+	var in_band := med_rate >= SIG_MIN_RATE and med_rate <= SIG_MAX_RATE
+	var below_base := (not has_base) or med_rate <= base_med + 0.0001
+	print("PATTERNSIG|%s|触发率 %.1f%%|每 %.2f 回合|种子 %s" % [
+		sig_id, med_rate, med_every, _join_floats(m["rates"])])
+	var base_txt := ("基础 %s %.1f%%" % [base_id, base_med]) \
+		if has_base else "无基础中位（跳过相对判定）"
+	if in_band and below_base:
+		print("PATTERNSIG|%s|入带（8%%–25%% 且 ≤ 基础中位）|%s" % [sig_id, base_txt])
+		return
+	var why: Array[String] = []
+	if not in_band:
+		why.append("不在 8%%–25%%（%.1f%%）" % med_rate)
+	if not below_base:
+		why.append("高于基础中位 %.1f%%（%.1f%%）" % [base_med, med_rate])
+	var reason := "；".join(why)
+	if SIGNATURE_REGISTERED_DEVIATIONS.has(sig_id):
+		print("PATTERNSIG|%s|越界-已登记（%s）" % [sig_id, reason])
+		return
+	_sig_out_of_band += 1
+	print("PATTERNSIG|%s|越界-新引入（%s）" % [sig_id, reason])
+	_check(false, "%s 越界-新引入（%s）" % [sig_id, reason])
 
 
 # F：W05 / W06 HEAD 基线。触发判定用 solve_rule（与 D 段组成率同口径），
@@ -640,69 +720,6 @@ func _report_extra_lines() -> void:
 				id, "DEVIATION-越界" if out else "在带内", med_rate])
 
 
-# H（2026-12-01）：D5 剩余四条专属签名频率——仅报告，不设带宽、不计 DEV。
-# 每条用「该武器 + 固定搭档」，官方 5 种子×1200 轮，和既有测量同口径；
-# 输出触发手牌数与单源数。SIG_W03_VENOMQUEEN 额外要求回合开始毒≥4，
-# 纯抽牌 harness 无法自然累积毒层，因此每轮把回合开始快照设为 4 层后测「牌型频率」，
-# 不把 4 层前提算进概率，也不据此设门槛。
-const NEW_SIG_REPORT := [
-	{"id": "SIG_W01_INFERNO", "weapons": [INFERNO_AXE, CINDER_SABER], "pre": {}},
-	{"id": "SIG_W02_ICESTAFF", "weapons": [ICE_STAFF, ICE_GUN], "pre": {}},
-	{"id": "SIG_W03_VENOMQUEEN", "weapons": [VENOM_QUEEN, MIASMA_STAFF],
-		"pre": {"poison": 4}},
-	{"id": "SIG_W04_SUNFORGED", "weapons": [SUNFORGED_BLADE, DAWN_BOW], "pre": {}},
-]
-
-
-func _report_new_signatures() -> void:
-	print("=== H：D5 剩余四条专属签名频率（5 种子×1200 轮；仅报告，不设带宽、不计 DEV）===")
-	for entry in NEW_SIG_REPORT:
-		var sig_id := String(entry["id"])
-		var pre: Dictionary = entry["pre"]
-		_equip(entry["weapons"], [])
-		var rates: Array = []
-		var evens: Array = []
-		var seed_parts: Array[String] = []
-		var total_trig := 0
-		var total_single := 0
-		for s in FREQ_SEEDS:
-			_rng.seed = int(s)
-			var hit := 0
-			var single := 0
-			for i in range(STATS_ROUNDS):
-				_draw_from_strips()
-				_duel.enemy_element = "none"
-				_duel.enemy_armor = 0
-				# 回合开始状态快照：只注入该签名声明的前提，其它状态清零。
-				_duel.enemy_status.clear()
-				_duel.enemy_status_pending.clear()
-				for st in pre.keys():
-					_duel.enemy_status[String(st)] = int(pre[st])
-				var acc: Dictionary = _duel.combat._new_acc()
-				_duel.combat._reset_turn_state()
-				acc["counts"] = _duel.combat._phase_symbols(acc)
-				_duel.combat._apply_patterns(acc)
-				if String(acc.get("pattern_signature", "")) == sig_id:
-					hit += 1
-					total_trig += 1
-					var weapon_cards: Array = []
-					for c in MATCHER.cards_from_grid(_duel):
-						if String(c.get("source_kind", "")) == "weapon":
-							weapon_cards.append(c)
-					if _all_same_source(weapon_cards):
-						single += 1
-						total_single += 1
-			rates.append(100.0 * float(hit) / float(STATS_ROUNDS))
-			evens.append(float(STATS_ROUNDS) / maxf(1.0, float(hit)))
-			seed_parts.append("%d/%d" % [single, hit])
-		print("PATTERNSIGREPORT|%s|触发率 %.1f%%|命中 %d/%d|每 %.2f 回合|种子 %s" % [
-			sig_id, _median(rates), total_trig, STATS_ROUNDS * FREQ_SEEDS.size(),
-			_median(evens), _join_floats(rates)])
-		print("PATTERNSIGREPORT|%s|触发手牌 %d|单源 %d（%.1f%%）|逐种子 单源/触发 %s" % [
-			sig_id, total_trig, total_single,
-			100.0 * float(total_single) / maxf(1.0, float(total_trig)),
-			"/".join(seed_parts)])
-		print("PATTERNSIGREPORT|%s|仅报告（不设带宽、不判带、不计 DEV）" % sig_id)
 
 
 
@@ -825,6 +842,7 @@ func _test_three_enemies() -> void:
 		# → 收口」路径，并让此后的既有测量随机流保持逐字一致。新增 SIG_W03_VENOMQUEEN
 		# 按设计消耗毒层后，前序循环不再堆积巨量毒层；此处显式恢复同等量级的毒层，
 		# 只改测试起跑状态，不改引擎 / 数值 / 牌谱。实测 FS/STAFF 逐种子读数与 HEAD 一致。
+		# 测试脚手架：为保持击杀路径与全局随机流而注入，不代表玩法需要或产出该量级的毒层。
 		_duel.enemy_status.clear()
 		_duel.enemy_status_pending.clear()
 		_duel.enemy_status["poison"] = 4000

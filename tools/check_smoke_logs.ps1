@@ -12,15 +12,31 @@
       e) 正则 "RESULT\s*[:：]\s*FAIL"          （"RESULT: FAIL"）
     0 fails / fails=0 不算违规。
     每行违规输出 "BAD  <文件名>:<行号>  <原文前 120 字符>"。
-    有违规 exit 1；否则打印 "LOGCHECK: OK (<N> files)" 并 exit 0。
+    有违规 exit 1；否则打印 "LOGCHECK: OK (<N> suite logs + <M> assertion steps)" 并 exit 0。
+    其中 N = 日志文件数，M = 总步数 - N；总步数从 run_smoke.bat 的 "[n/N]" 取最大分母，
+    也可用 -TotalSteps 显式传入。
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_smoke_logs.ps1 -LogDir "%TEMP%"
 #>
 param(
     [string]$LogDir = $env:TEMP,
-    [string]$Pattern = "smoke_*.log"
+    [string]$Pattern = "smoke_*.log",
+    [int]$TotalSteps = 0
 )
+
+# 日志记账（C1，2026-12-01）：总步数来自 run_smoke.bat 的 "[n/N]"。
+# 只按 ASCII 读字节：脚本可能是 GBK，方括号与数字不受影响。
+if ($TotalSteps -le 0) {
+    $smokeBat = Join-Path (Split-Path $PSScriptRoot -Parent) 'run_smoke.bat'
+    if (Test-Path -LiteralPath $smokeBat) {
+        $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($smokeBat))
+        foreach ($m in [regex]::Matches($text, '\[(\d+)/(\d+)\]')) {
+            $n = [int]$m.Groups[2].Value
+            if ($n -gt $TotalSteps) { $TotalSteps = $n }
+        }
+    }
+}
 
 $bad = 0
 $badFiles = 0
@@ -67,5 +83,9 @@ if ($bad -gt 0) {
     Write-Host ("LOGCHECK: BAD ({0} hits in {1}/{2} files)" -f $bad, $badFiles, $files.Count)
     exit 1
 }
-Write-Host ("LOGCHECK: OK ({0} files)" -f $files.Count)
+if ($TotalSteps -gt 0) {
+    Write-Host ("LOGCHECK: OK ({0} suite logs + {1} assertion steps)" -f $files.Count, ($TotalSteps - $files.Count))
+} else {
+    Write-Host ("LOGCHECK: OK ({0} suite logs + ? assertion steps)" -f $files.Count)
+}
 exit 0
