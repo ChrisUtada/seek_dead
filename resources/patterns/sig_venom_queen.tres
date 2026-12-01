@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "SIG_W03_VENOMQUEEN"
+name = "毒爆连携·毒后收割"
+icon = "☠"
+desc = "毒后之刺签名：三张毒系武器攻击（同符号 ≥2、跨来源）＋回合开始中毒 ≥4 → 消耗 2 层，立即结算两跳标准毒伤"
+card_desc = "毒系三连＋同符号跨来源＋毒后之刺"
+kind = "equipment"
+track = "signature"
+pattern_tier = "epic_signature"
+base_pattern_id = "W03"
+priority = 20
+key_paths = Array[String](["res://resources/weapon_templates/venom_queen.tres"])
+unlock_paths = Array[String](["res://resources/weapon_templates/venom_queen.tres"])
+unlock_tags = Array[String]([])
+unlock_count = 0
+match_rule = {"all": [{"kind": "damage", "source_element": "poison", "source_kind": "weapon"}, {"kind": "damage", "source_element": "poison", "source_kind": "weapon"}, {"source": "venom_queen"}], "same_symbol_min": 2, "same_symbol_cross_source": true, "enemy_status_min": {"poison": 4}}
+same_symbol_min = 2
+effect_id = "venom_queen"
+effect_params = {"consume": 2, "ticks": 2}
+assist_allowed = false
+sequence_id = ""

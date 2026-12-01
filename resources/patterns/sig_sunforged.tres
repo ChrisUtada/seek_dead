@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "SIG_W04_SUNFORGED"
+name = "黎明圣辉·日铸圣耀"
+icon = "🌞"
+desc = "日铸圣剑签名：圣辉斩＋光系伤害＋日铸圣剑来源 → 光伤 ×1.25，圣灼 +2"
+card_desc = "圣辉斩＋光系伤害＋日铸圣剑"
+kind = "equipment"
+track = "signature"
+pattern_tier = "epic_signature"
+base_pattern_id = "W04"
+priority = 20
+key_paths = Array[String](["res://resources/weapon_templates/sunforged_blade.tres"])
+unlock_paths = Array[String](["res://resources/weapon_templates/sunforged_blade.tres"])
+unlock_tags = Array[String]([])
+unlock_count = 0
+match_rule = {"all": [{"sym": "res://resources/symbols/holy_slash.tres"}, {"kind": "damage", "source_element": "light"}, {"source": "sunforged_blade"}]}
+effect_id = "sunforged"
+effect_params = {"damage_mult": 1.25, "holy_burn_extra": 2}
+assist_allowed = false
+sequence_id = ""

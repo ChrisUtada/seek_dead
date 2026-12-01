@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "SIG_W02_ICESTAFF"
+name = "霜封连携·霜晶追击"
+icon = "❄"
+desc = "霜晶法杖签名：两张冰系伤害＋霜晶法杖来源 → 冰伤 ×1.30，不追加霜冻"
+card_desc = "冰系伤害＋冰系伤害＋霜晶法杖"
+kind = "equipment"
+track = "signature"
+pattern_tier = "rare_signature"
+base_pattern_id = "W02"
+priority = 20
+key_paths = Array[String](["res://resources/weapon_templates/ice_staff.tres"])
+unlock_paths = Array[String](["res://resources/weapon_templates/ice_staff.tres"])
+unlock_tags = Array[String]([])
+unlock_count = 0
+match_rule = {"all": [{"kind": "damage", "source_element": "ice", "source_kind": "weapon"}, {"kind": "damage", "source_element": "ice"}, {"source": "ice_staff"}]}
+effect_id = "elem_strike"
+effect_params = {"element": "ice", "damage_mult": 1.3, "weapon_only": false}
+assist_allowed = false
+sequence_id = ""
