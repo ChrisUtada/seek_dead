@@ -27,18 +27,18 @@ const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
 const D5 := [
 	{"id": "fire_sword", "rarity": "rare", "sig": "SIG_W01_FIRESWORD"},
 	{"id": "flame_staff", "rarity": "epic", "sig": "SIG_W01_FLAMESTAFF"},
-	{"id": "inferno_axe", "rarity": "epic", "sig": "SIG_W01_INFERNO"},
+	{"id": "inferno_axe", "rarity": "rare", "sig": "SIG_W01_INFERNO"},
 	{"id": "ice_staff", "rarity": "rare", "sig": "SIG_W02_ICESTAFF"},
 	{"id": "ice_gun", "rarity": "rare", "sig": "SIG_W02_ICEGUN"},
 	{"id": "absolute_zero", "rarity": "epic", "sig": "SIG_W02_ZERO"},
-	{"id": "glacier_greatsword", "rarity": "epic", "sig": "SIG_W02_GLACIER"},
+	{"id": "glacier_greatsword", "rarity": "rare", "sig": "SIG_W02_GLACIER"},
 	{"id": "venom_queen", "rarity": "epic", "sig": "SIG_W03_VENOMQUEEN"},
-	{"id": "plague_reaper", "rarity": "rare", "sig": "SIG_W03_REAPER"},
+	{"id": "plague_reaper", "rarity": "common", "sig": "SIG_W03_REAPER"},
 	{"id": "holy_sword", "rarity": "rare", "sig": "SIG_W04_HOLYSWORD"},
 	{"id": "sunforged_blade", "rarity": "epic", "sig": "SIG_W04_SUNFORGED"},
 	{"id": "night_scythe", "rarity": "rare", "sig": "SIG_W05_NIGHT"},
 	{"id": "eclipse_blade", "rarity": "epic", "sig": "SIG_W05_ECLIPSE"},
-	{"id": "executioner_axe", "rarity": "rare", "sig": "SIG_W06_EXECAXE"},
+	{"id": "executioner_axe", "rarity": "common", "sig": "SIG_W06_EXECAXE"},
 ]
 
 var _checks := 0

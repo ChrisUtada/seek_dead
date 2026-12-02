@@ -71,37 +71,38 @@ const POOL := [
 	{"id": "miasma_staff", "rarity": "uncommon"},
 	{"id": "poison_dagger", "rarity": "uncommon"},
 	{"id": "shadow_dagger", "rarity": "uncommon"},
-	{"id": "eclipse_blade", "rarity": "rare"},
+	{"id": "eclipse_blade", "rarity": "epic"},
 	{"id": "fire_sword", "rarity": "rare"},
 	{"id": "holy_sword", "rarity": "rare"},
 	{"id": "ice_gun", "rarity": "rare"},
 	{"id": "ice_staff", "rarity": "rare"},
 	{"id": "night_scythe", "rarity": "rare"},
-	{"id": "venom_queen", "rarity": "rare"},
+	{"id": "venom_queen", "rarity": "epic"},
 	{"id": "absolute_zero", "rarity": "epic"},
 	{"id": "flame_staff", "rarity": "epic"},
-	{"id": "glacier_greatsword", "rarity": "epic"},
-	{"id": "inferno_axe", "rarity": "epic"},
+	{"id": "glacier_greatsword", "rarity": "rare"},
+	{"id": "inferno_axe", "rarity": "rare"},
 	{"id": "sunforged_blade", "rarity": "epic"},
 ]
 
 # D5 保证表（design baseline §D5）：14 把签名保留，但签名与稀有度解耦（2026-12-02）。
-# 口径：venom_queen / eclipse_blade 降 rare，plague_reaper / executioner_axe 降 common，
+# 口径：降档对象为火/冰冗余 epic（inferno_axe / glacier_greatsword → rare），
+# eclipse_blade / venom_queen 回 epic；plague_reaper / executioner_axe 仍为 common，
 # 专属签名资源继续有效；稀有度列只用于输出对照，不再作为「rare/epic 才配签名」的前置。
 const D5 := [
 	{"id": "fire_sword", "rarity": "rare", "sig": "SIG_W01_FIRESWORD"},
 	{"id": "flame_staff", "rarity": "epic", "sig": "SIG_W01_FLAMESTAFF"},
-	{"id": "inferno_axe", "rarity": "epic", "sig": "SIG_W01_INFERNO"},
+	{"id": "inferno_axe", "rarity": "rare", "sig": "SIG_W01_INFERNO"},
 	{"id": "ice_staff", "rarity": "rare", "sig": "SIG_W02_ICESTAFF"},
 	{"id": "ice_gun", "rarity": "rare", "sig": "SIG_W02_ICEGUN"},
 	{"id": "absolute_zero", "rarity": "epic", "sig": "SIG_W02_ZERO"},
-	{"id": "glacier_greatsword", "rarity": "epic", "sig": "SIG_W02_GLACIER"},
-	{"id": "venom_queen", "rarity": "rare", "sig": "SIG_W03_VENOMQUEEN"},
+	{"id": "glacier_greatsword", "rarity": "rare", "sig": "SIG_W02_GLACIER"},
+	{"id": "venom_queen", "rarity": "epic", "sig": "SIG_W03_VENOMQUEEN"},
 	{"id": "plague_reaper", "rarity": "common", "sig": "SIG_W03_REAPER"},
 	{"id": "holy_sword", "rarity": "rare", "sig": "SIG_W04_HOLYSWORD"},
 	{"id": "sunforged_blade", "rarity": "epic", "sig": "SIG_W04_SUNFORGED"},
 	{"id": "night_scythe", "rarity": "rare", "sig": "SIG_W05_NIGHT"},
-	{"id": "eclipse_blade", "rarity": "rare", "sig": "SIG_W05_ECLIPSE"},
+	{"id": "eclipse_blade", "rarity": "epic", "sig": "SIG_W05_ECLIPSE"},
 	{"id": "executioner_axe", "rarity": "common", "sig": "SIG_W06_EXECAXE"},
 ]
 
