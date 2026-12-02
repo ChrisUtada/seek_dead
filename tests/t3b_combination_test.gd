@@ -28,6 +28,11 @@ func _ready() -> void:
 	_duel.demo_config.enabled = false
 	_duel._confirm_loadout()
 	_duel.reel_system._timer.stop()
+	# 房间机制在开局按进程随机生成，且带一次性状态（如 normal_trait「辉光护体」首击 +10 甲）。
+	# 该状态不在 setup() 的重置范围内：控制组会消费掉唯一一次补甲，实验组不再触发，
+	# 于是同种子 A/B 对照出现「armor 10→0」的假差异（跨进程才会复现）。
+	# 本套件只验 W07 组合与牌谱结算，显式关闭房间机制，保证跨进程可复现。
+	_duel.current_gimmick = null
 	await _run()
 	print("T3BCOM|RESULT %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -249,9 +254,21 @@ func _t9_full_settle(ps_orig, ps_ctrl, seed_ab: int) -> void:
 		_duel.charge_points = 0
 		_duel.turn_count = 1
 		_duel.enemy_intent.clear()
+		# 完整回合状态复位：漏清任何一项都会让第二次重放从「已经被第一组改过」的起点出发。
+		_duel.player_frost = 0
+		_duel.player_buffs.clear()
+		_duel.player_status.clear()
+		_duel._turn_hit_used = false
+		_duel._charge_elem_counts.clear()
+		_duel.assault_next_spin = 1
+		_duel.mirror_dmg_mult = 1.0
+		if _duel.debuffs != null:
+			_duel.debuffs.reset()
+		_duel.damage_ledger.begin(1, 300)
 		_duel._reward_system._loot.reset_run(seed_ab)
 
 	setup.call()
+	var snap_a: Dictionary = _t9_snapshot()
 	_duel._pattern_system = ps_ctrl
 	var seed_a0: int = _duel._reward_system._loot.seed_value()
 	await _duel.combat.evaluate()
@@ -263,6 +280,7 @@ func _t9_full_settle(ps_orig, ps_ctrl, seed_ab: int) -> void:
 	var seed_a1: int = _duel._reward_system._loot.seed_value()
 
 	setup.call()
+	var snap_b: Dictionary = _t9_snapshot()
 	_duel._pattern_system = ps_orig
 	var seed_b0: int = _duel._reward_system._loot.seed_value()
 	await _duel.combat.evaluate()
@@ -275,6 +293,8 @@ func _t9_full_settle(ps_orig, ps_ctrl, seed_ab: int) -> void:
 
 	_check(seed_a0 == seed_a1 and seed_b0 == seed_b1 and seed_a0 == seed_b0,
 		"T9 战利品 RNG seed 前后一致（A %d→%d，B %d→%d）" % [seed_a0, seed_a1, seed_b0, seed_b1])
+	# 先证明两次重放从同一初始状态出发，再比较终态；否则终态差异无法归因到 W07。
+	_check(snap_a == snap_b, "T9 两次重放的起始快照一致（%s vs %s）" % [str(snap_a), str(snap_b)])
 	var keys: Array = ["hp", "armor", "charge", "shield", "heal"]
 	var diffs: Array[String] = []
 	for k in keys:
@@ -287,6 +307,20 @@ func _t9_full_settle(ps_orig, ps_ctrl, seed_ab: int) -> void:
 		str(a["hp"]), str(b["hp"]), str(a["armor"]), str(b["armor"]),
 		str(a["charge"]), str(b["charge"]), str(a["shield"]), str(b["shield"]),
 		str(a["heal"]), str(b["heal"]), int(a["burn"]), int(b["burn"]), seed_a0])
+
+
+# T9 起始快照：所有会被 evaluate() 读写、且属于「回合起点」的状态。
+# 只做只读对比，不改任何结算。
+func _t9_snapshot() -> Dictionary:
+	return {
+		"enemy_hp": int(_duel.enemy_hp), "enemy_hp_max": int(_duel.enemy_hp_max),
+		"enemy_armor": int(_duel.enemy_armor), "enemy_status": _duel.enemy_status.duplicate(true),
+		"player_hp": int(_duel.player_hp), "player_shield": int(_duel.player_shield),
+		"charge": int(_duel.charge_points), "turn": int(_duel.turn_count),
+		"intent": _duel.enemy_intent.duplicate(true), "buffs": _duel.player_buffs.duplicate(),
+		"frost": int(_duel.player_frost), "player_status": _duel.player_status.duplicate(true),
+		"gimmick": "null" if _duel.current_gimmick == null else str(_duel.current_gimmick),
+	}
 
 
 const PATTERN_LIB = preload("res://scripts/battle/pattern_matcher.gd")
