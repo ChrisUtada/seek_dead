@@ -1,61 +1,165 @@
 <#
 .SYNOPSIS
-    run_smoke 日志闸门：退出码为 0 但日志里仍有失败信号时判失败。
+    run_smoke log gate: fail when a log carries a failure signal, or an expected log is missing.
 
 .DESCRIPTION
-    扫描 -LogDir 下的 -Pattern 日志（UTF-8 读取，不修改任何文件），命中任一即为违规：
+    Whitelist mode. The expected log set is derived from the step table in run_smoke.bat:
+    every step that redirects to "%TEMP%\<name>.log" contributes one expected log, minus
+    the steps listed in -SkipSteps (the FAST tier skips). Files outside that set are
+    ignored on purpose: a stray "%TEMP%\smoke_rogue.log" must not turn the gate red,
+    while a missing expected log must.
+
+    Per expected log (UTF-8, read-only):
       a) "SCRIPT ERROR"
-      b) 正则 "RESULT\s+FAIL"                     （RESULT FAIL 连写）
-      c) 正则 "FAILED\s+[1-9]"                    （PASSED x / FAILED y 格式）
-      d) 数字在前 "\b[1-9]\d*\s+fails?\b"(其后不是 =0 / :0) （"1 fails" / "26 checks, 1 fails"）
-         或 关键字在前 "\bfails?\s*[:=]\s*[1-9]\d*\b"（"fails=1" / "fails: 2"）
-      e) 正则 "RESULT\s*[:：]\s*FAIL"          （"RESULT: FAIL"）
-    0 fails / fails=0 不算违规。
-    每行违规输出 "BAD  <文件名>:<行号>  <原文前 120 字符>"。
-    有违规 exit 1；否则打印 "LOGCHECK: OK (<N> suite logs + <M> assertion steps)" 并 exit 0。
-    其中 N = 日志文件数，M = 总步数 - N；总步数从 run_smoke.bat 的 "[n/N]" 取最大分母，
-    也可用 -TotalSteps 显式传入。
+      b) regex "RESULT\s+FAIL"
+      c) regex "FAILED\s+[1-9]"
+      d) regex "[1-9]\d*\s+fails?\b" not followed by "=0" / ":0", or "fails=N" with N >= 1
+      e) regex "RESULT\s*[:<fullwidth colon>]\s*FAIL"
+      f) missing file or empty file -> BAD, with the step number
+    0 fails / fails=0 is fine.
+
+    Output: "BAD  <file>:<line>  <text>" per hit; otherwise
+    "LOGCHECK: OK (<N> suite logs + <M> assertion steps)".
+
+    -ExpectedLogs overrides the derived set (comma separated). Used by the reverse tests
+    that prove the whitelist ignores stray files and catches missing ones.
+
+.PARAMETER SkipSteps
+    Comma separated step numbers that do not run in this tier, e.g. "6,44,50,51,64".
+
+.PARAMETER TotalSteps
+    Steps executed by this run. Only feeds the "assertion steps" count; derived from the
+    step table minus -SkipSteps when omitted.
 
 .EXAMPLE
-    powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_smoke_logs.ps1 -LogDir "%TEMP%"
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_smoke_logs.ps1 -LogDir "%TEMP%" -SkipSteps "6,44,50,51,64" -TotalSteps 67
+
+.EXAMPLE
+    powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_smoke_logs.ps1 -ExpectedLogs "smoke_p0a.log,smoke_p0b.log"
 #>
 param(
     [string]$LogDir = $env:TEMP,
-    [string]$Pattern = "smoke_*.log",
-    [int]$TotalSteps = 0
+    [string]$ExpectedLogs = '',
+    [string]$SkipSteps = '',
+    [int]$TotalSteps = 0,
+    [string]$SmokeBat = '',
+    [switch]$EmitExpected
 )
 
-# Log accounting (C1, 2026-12-01): total steps from run_smoke.bat "[n/N]".
-# Read bytes as ASCII on purpose: the batch may be GBK; digits/brackets are unaffected.
-# Keep this block ASCII-only: PowerShell 5.1 reads BOM-less files as ANSI, and UTF-8
-# CJK bytes right before a newline can swallow the line break in DBCS decoding.
-if ($TotalSteps -le 0) {
-    $smokeBat = Join-Path (Split-Path $PSScriptRoot -Parent) 'run_smoke.bat'
-    if (Test-Path -LiteralPath $smokeBat) {
-        $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($smokeBat))
-        foreach ($m in [regex]::Matches($text, '\[(\d+)/(\d+)\]')) {
-            $n = [int]$m.Groups[2].Value
-            if ($n -gt $TotalSteps) { $TotalSteps = $n }
+if ([string]::IsNullOrEmpty($SmokeBat)) {
+    $SmokeBat = Join-Path (Split-Path $PSScriptRoot -Parent) 'run_smoke.bat'
+}
+
+$skip = @{}
+foreach ($s in ($SkipSteps -split ',')) {
+    $t = $s.Trim()
+    if ($t -match '^\d+$') { $skip[[int]$t] = $true }
+}
+
+# step -> log name, parsed from the step table (single source of truth: no second list to drift).
+$stepLog = @{}
+$tableSteps = 0
+if (Test-Path -LiteralPath $SmokeBat) {
+    $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($SmokeBat))
+    $cur = -1
+    foreach ($line in ($text -split "`r?`n")) {
+        $m = [regex]::Match($line, '^\s*echo \[(\d+)/(\d+)\] ')
+        if ($m.Success) {
+            $cur = [int]$m.Groups[1].Value
+            if ([int]$m.Groups[2].Value -gt $tableSteps) { $tableSteps = [int]$m.Groups[2].Value }
+            continue
+        }
+        if ($cur -ge 0 -and -not $stepLog.ContainsKey($cur)) {
+            $r = [regex]::Match($line, '> "%TEMP%\\([A-Za-z0-9_.]+\.log)"')
+            if ($r.Success) { $stepLog[$cur] = $r.Groups[1].Value }
         }
     }
 }
 
+$expected = @()
+$seenLog = @{}
+$stepOf = @{}
+
+# -EmitExpected: run_smoke.bat asks for the whitelist as one comma separated line, then
+# passes it back via -ExpectedLogs. One parser, one source of truth; no second list.
+if ($EmitExpected) {
+    if ($stepLog.Count -eq 0) { exit 1 }
+    foreach ($k in ($stepLog.Keys | Sort-Object)) {
+        if ($skip.ContainsKey($k)) { continue }
+        $n = $stepLog[$k]
+        if (-not $seenLog.ContainsKey($n)) {
+            $seenLog[$n] = $true
+            $expected += $n
+        }
+    }
+    [Console]::Out.Write(($expected -join ','))
+    exit 0
+}
+
+# Always map log -> first step that writes it: ExpectedLogs override must still report the
+# step number when a file is missing (A1 reverse test).
+foreach ($k in ($stepLog.Keys | Sort-Object)) {
+    $n = $stepLog[$k]
+    if (-not $stepOf.ContainsKey($n)) { $stepOf[$n] = $k }
+}
+if (-not [string]::IsNullOrEmpty($ExpectedLogs)) {
+    foreach ($n in ($ExpectedLogs -split ',')) {
+        $t = $n.Trim()
+        if ($t -ne '' -and -not $seenLog.ContainsKey($t)) {
+            $seenLog[$t] = $true
+            $expected += $t
+        }
+    }
+} else {
+    if ($stepLog.Count -eq 0) {
+        Write-Host ("LOGCHECK: BAD (cannot derive expected logs; pass -ExpectedLogs or -SmokeBat)")
+        exit 1
+    }
+    foreach ($k in ($stepLog.Keys | Sort-Object)) {
+        if ($skip.ContainsKey($k)) { continue }
+        $n = $stepLog[$k]
+        # Two steps can share one log (e.g. 50 writes it, 51 asserts on it): count the file once.
+        if (-not $seenLog.ContainsKey($n)) {
+            $seenLog[$n] = $true
+            $expected += $n
+        }
+    }
+}
+
+if ($expected.Count -eq 0) {
+    Write-Host ("LOGCHECK: BAD (expected log set is empty)")
+    exit 1
+}
+
+if ($TotalSteps -le 0) {
+    $TotalSteps = $tableSteps
+    if ($skip.Count -gt 0 -and $tableSteps -gt 0) { $TotalSteps = $tableSteps - $skip.Count }
+}
+
 $bad = 0
 $badFiles = 0
-# Build full-width colon from char codes: this script may be read with an ANSI codepage.
+# Build the full-width colon from char codes: this script may be read with an ANSI codepage.
 $reResultFail = '(?i)RESULT\s*[' + [char]0x3A + [char]0xFF1A + ']\s*FAIL'
-# smoke_timing.log is per-step timing instrumentation written by run_smoke.bat
-# (START/END lines only, no assertions). It matches smoke_*.log but is not a
-# suite log, so keep it out of both the scan and the suite accounting.
-$files = @(Get-ChildItem -Path (Join-Path $LogDir $Pattern) -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -ne 'smoke_timing.log' } |
-    Sort-Object Name)
 
-foreach ($f in $files) {
+foreach ($name in $expected) {
+    $path = Join-Path $LogDir $name
+    $stepTag = ''
+    if ($stepOf.ContainsKey($name)) { $stepTag = ' (step ' + $stepOf[$name] + ')' }
+    if (-not (Test-Path -LiteralPath $path)) {
+        Write-Host ("BAD  " + $name + ": missing expected log" + $stepTag)
+        $bad++
+        $badFiles++
+        continue
+    }
+    if ((Get-Item -LiteralPath $path).Length -le 0) {
+        Write-Host ("BAD  " + $name + ": empty log" + $stepTag)
+        $bad++
+        $badFiles++
+        continue
+    }
     $fileHits = 0
-    $lines = @(Get-Content -LiteralPath $f.FullName -Encoding UTF8)
     $lineNo = 0
-    foreach ($line in $lines) {
+    foreach ($line in [IO.File]::ReadAllLines($path, [Text.Encoding]::UTF8)) {
         $lineNo++
         $isBad = $false
         if ($line.Contains("SCRIPT ERROR")) {
@@ -73,26 +177,21 @@ foreach ($f in $files) {
         }
         if ($isBad) {
             $excerpt = $line.Trim()
-            if ($excerpt.Length -gt 120) {
-                $excerpt = $excerpt.Substring(0, 120)
-            }
-            Write-Host ("BAD  {0}:{1}  {2}" -f $f.Name, $lineNo, $excerpt)
+            if ($excerpt.Length -gt 120) { $excerpt = $excerpt.Substring(0, 120) }
+            Write-Host ("BAD  {0}:{1}  {2}" -f $name, $lineNo, $excerpt)
             $bad++
             $fileHits++
         }
     }
-    if ($fileHits -gt 0) {
-        $badFiles++
-    }
+    if ($fileHits -gt 0) { $badFiles++ }
 }
 
 if ($bad -gt 0) {
-    Write-Host ("LOGCHECK: BAD ({0} hits in {1}/{2} files)" -f $bad, $badFiles, $files.Count)
+    Write-Host ("LOGCHECK: BAD ({0} hits in {1}/{2} files)" -f $bad, $badFiles, $expected.Count)
     exit 1
 }
-if ($TotalSteps -gt 0) {
-    Write-Host ("LOGCHECK: OK ({0} suite logs + {1} assertion steps)" -f $files.Count, ($TotalSteps - $files.Count))
-} else {
-    Write-Host ("LOGCHECK: OK ({0} suite logs + ? assertion steps)" -f $files.Count)
-}
+
+$assertSteps = $TotalSteps - $expected.Count
+if ($assertSteps -lt 0) { $assertSteps = 0 }
+Write-Host ("LOGCHECK: OK ({0} suite logs + {1} assertion steps)" -f $expected.Count, $assertSteps)
 exit 0
