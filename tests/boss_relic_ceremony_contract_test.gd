@@ -81,6 +81,8 @@ func _run() -> void:
 		"B4-1 确认后含且只含一个（实测 %s）" % str(_duel.run_relics))
 	_check(_duel.hud._special_dialog != null and not _duel.hud._special_dialog.visible,
 		"B4-1 确认后弹层关闭")
+	_check(_duel.hud.reward_screen.visible, "A1-1 佩戴后战利品屏可见")
+	_check(bool(_duel.reward_is_boss), "A1-2 佩戴后战利品屏为 BOSS 模式")
 	_duel._apply_charms()
 	_check(int(_duel.charm_charge_start) == 1,
 		"B4-4 确认后被动生效（charm_charge_start=%d）" % int(_duel.charm_charge_start))
@@ -95,16 +97,22 @@ func _run() -> void:
 	_check(String(_duel.hud._pending_boss_relic_path()) == "",
 		"B4-6 已入账不再弹仪式（实测 %s）" % String(_duel.hud._pending_boss_relic_path()))
 
-	# B4-2：跳过路径等价。先回到未入账态（只清本局遗物栏，不动 meta）。
+	# B4-2 / A1：跳过路径等价。先回到未入账态（只清本局遗物栏，不动 meta），
+	# 再走真实入口 _show_reward_screen(true) → 取消（跳过）→ 同一条 _boss_reward_open。
 	_duel.run_relics.clear()
 	_duel._apply_charms()
 	_check(int(_duel.charm_charge_start) == 0, "B4-2 复位后被动归零（实测 %d）" % int(_duel.charm_charge_start))
-	_duel.hud.show_relic_ceremony(RELIC, _grant)
+	_duel.hud.hide_reward_screen()
+	_duel.hud._show_reward_screen(true)
+	_check(_duel.hud._special_dialog != null and _duel.hud._special_dialog.visible,
+		"A1-1 跳过路径仪式层已展示")
 	_duel.hud._on_special_cancel()
 	_check(_duel.run_relics.size() == 1 and _duel.run_relics.has(RELIC),
 		"B4-2 跳过与佩戴等价（实测 %s）" % str(_duel.run_relics))
 	_check(_duel.hud._special_dialog != null and not _duel.hud._special_dialog.visible,
 		"B4-2 跳过后弹层关闭")
+	_check(_duel.hud.reward_screen.visible, "A1-1 跳过后战利品屏可见")
+	_check(bool(_duel.reward_is_boss), "A1-2 跳过后战利品屏为 BOSS 模式")
 
 
 func _grant() -> bool:
