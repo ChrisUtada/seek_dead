@@ -60,6 +60,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_duel.demo_config.enabled = false
 	_duel._confirm_loadout()
+	# T4.1：死亡时序验证只看「结算收口后战利品屏可见」，跳过佩戴仪式确认层（纯表现）。
+	# 与 smoke_root / i7 / stage6 / g8 的自动化整跑口径一致。
+	_duel.hud.relic_ceremony_enabled = false
 	await get_tree().process_frame
 	_install_probe()
 	await _run()
