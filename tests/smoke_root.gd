@@ -144,6 +144,7 @@ func _setup_loadout(duel: DuelController) -> void:
 	if duel.selected_skills.is_empty() and not duel.SKILL_POOL.is_empty():
 		duel.selected_skills.append(duel.SKILL_POOL[0])
 	duel._confirm_loadout()
+	duel.hud.relic_ceremony_enabled = false   # T4.1：自动化整跑跳过佩戴仪式确认层（纯表现）
 
 
 # 特殊房内容重钉：生产路径 shop_run_seed 取 Time.get_ticks_msec()（每次进程不同），

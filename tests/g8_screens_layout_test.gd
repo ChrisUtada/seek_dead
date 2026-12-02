@@ -36,6 +36,7 @@ func _run() -> void:
 	add_child(_duel)
 	await _frames(3)
 	_duel._confirm_loadout()
+	_duel.hud.relic_ceremony_enabled = false   # T4.1：布局测试直接进战利品屏，不走佩戴确认层
 	await _frames(4)
 
 	var meta_backup: Dictionary = _duel.meta.duplicate(true)

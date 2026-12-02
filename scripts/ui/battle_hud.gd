@@ -783,8 +783,61 @@ func _show_reward_screen(is_boss: bool) -> void:
 		controller.room_flow.begin_post_battle()
 		return
 	# L3 §6.6：BOSS 先结算收益+生成战果快照，再开战利品屏同屏展示。
+	# 2026-12-02 T4.1：结算之前插入一次「佩戴仪式」确认层（纯表现）：
+	# 确认或跳过都走同一条 _boss_reward_open()，grant_boss_relic 的调用点与口径不变。
+	var relic := _pending_boss_relic_path()
+	if relic == "" or not relic_ceremony_enabled:
+		_boss_reward_open()
+		return
+	show_relic_ceremony(relic, _boss_reward_open)
+
+
+# BOSS 战利品屏入口（仪式确认/跳过后的同一条路径；也用于无遗物的 BOSS）。
+func _boss_reward_open() -> void:
 	controller.room_flow.prepare_boss_summary()
 	reward_screen.show_screen(true)
+
+
+# 本房待入账的 BOSS 遗物路径；已入账或本房无遗物时返回空串。
+# 只读 current_room.boss_relic_path 与 run_relics，不触发任何结算。
+func _pending_boss_relic_path() -> String:
+	if controller == null or controller.current_room == null:
+		return ""
+	var p := String(controller.current_room.boss_relic_path)
+	if p == "" or controller.run_relics.has(p):
+		return ""
+	return p
+
+
+# BOSS 遗物佩戴仪式（表现层，2026-12-02 T4.1）。
+# 只负责「展示 + 确认」；入账仍由确认后调用的 _boss_reward_open() 内的
+# grant_boss_relic 完成，本函数不写 run_relics / 不改 meta / 不消耗 RNG。
+func show_relic_ceremony(relic_path: String, on_done: Callable) -> void:
+	_ceremony_relic_path = relic_path
+	_relic_ceremony_cb = on_done
+	var rd: ItemData = load(relic_path)
+	var nm := relic_path.get_file().get_basename()
+	var body := ""
+	if rd != null:
+		nm = String(rd.item_name) if String(rd.item_name) != "" else nm
+		body = String(rd.description)
+	var src := ""
+	if controller != null and controller.current_room != null:
+		src = "来源：%s" % String(controller.current_room.name)
+	var desc := "「%s」" % nm
+	if body != "":
+		desc += "\n" + body
+	if src != "":
+		desc += "\n" + src
+	request_special_room("relic", desc, [], _on_relic_ceremony_done, _on_relic_ceremony_done, "佩戴", Callable())
+
+
+func _on_relic_ceremony_done(_ignored = null) -> void:
+	# 幂等：连点「佩戴」或先佩戴再跳过都只回调一次。
+	var cb := _relic_ceremony_cb
+	_relic_ceremony_cb = Callable()
+	if cb.is_valid():
+		cb.call()
 
 
 # M1 战后成长三槽屏（补给 / 构筑 / 成长）。
@@ -2730,6 +2783,17 @@ func hide_linear_camp() -> void:
 # 只负责展示与选择，不做任何结算；幂等由 controller 侧守卫。
 # ---------------------------------------------------------------------------
 var _special_dialog: PanelContainer = null
+# T4.1 遗物佩戴仪式（2026-12-02）：复用同一特殊房弹层，只换内容与按钮文案。
+var _ceremony_relic_path := ""
+var _relic_ceremony_cb: Callable = Callable()
+var _special_kind := ""
+# T4.1 宝箱三格冻结揭晓（2026-12-02）：三格显示同一个已冻结物品，纯表现。
+var _chest_reveal_active := false
+var _chest_reveal_path := ""
+var chest_reveal_cells: Array[String] = []   # 测试只读：三格各自渲染的物品路径
+# T4.1 遗物佩戴仪式开关（纯表现层）：自动化整跑（bot/流程套件）设为 false，
+# 跳过确认层直接走同一条 _boss_reward_open()；结算路径与入账口径完全不受影响。
+var relic_ceremony_enabled := true
 var _special_vbox: VBoxContainer = null
 var _special_action_cb: Callable = Callable()
 var _special_cancel_cb: Callable = Callable()
@@ -2741,6 +2805,7 @@ func request_special_room(kind: String, desc: String, options: Array, action_cb:
 	_special_action_cb = action_cb
 	_special_cancel_cb = cancel_cb
 	_special_abandon_cb = abandon_cb
+	_special_kind = kind
 	if _special_dialog == null:
 		_special_dialog = PanelContainer.new()
 		_special_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -2765,7 +2830,7 @@ func request_special_room(kind: String, desc: String, options: Array, action_cb:
 	for c in _special_vbox.get_children():
 		_special_vbox.remove_child(c)
 		c.queue_free()
-	var title_text := "宝箱" if kind == "chest" else ("废铁改判" if kind == "trash" else "事件")
+	var title_text := "宝箱" if kind == "chest" else ("废铁改判" if kind == "trash" else ("BOSS 遗物" if kind == "relic" else "事件"))
 	var title_lbl = _label(title_text, TypeScale.OVERLAY)
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_special_vbox.add_child(title_lbl)
@@ -2774,7 +2839,30 @@ func request_special_room(kind: String, desc: String, options: Array, action_cb:
 	desc_lbl.custom_minimum_size = Vector2(320, 0)
 	desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_special_vbox.add_child(desc_lbl)
-	if kind == "chest":
+	if kind == "relic":
+		# T4.1：遗物图标（有贴图用贴图，否则回落 emoji）+ 佩戴按钮。
+		var rd: ItemData = load(_ceremony_relic_path)
+		if rd != null and rd.icon_tex != null:
+			var tr := TextureRect.new()
+			tr.texture = rd.icon_tex
+			tr.custom_minimum_size = Vector2(48, 48)
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			_special_vbox.add_child(tr)
+		elif rd != null:
+			var em = _label(String(rd.icon), TypeScale.OVERLAY)
+			em.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_special_vbox.add_child(em)
+		var wear_btn = UI_BUTTON.instantiate()
+		wear_btn.text = action_label if action_label != "" else "佩戴"
+		wear_btn.custom_minimum_size = Vector2(280, 32)
+		wear_btn.pressed.connect(_on_special_action.bind(0))
+		_special_vbox.add_child(wear_btn)
+	elif kind == "chest":
+		# T4.1：揭示阶段先给三格「转轮停下」的表现——三格都是同一个已冻结物品。
+		# 只读 _chest_reveal_path，不重抽、不重新生成、不消耗 RNG。
+		if _chest_reveal_active:
+			_build_chest_reveal_row()
 		var open_btn = UI_BUTTON.instantiate()
 		open_btn.text = action_label if action_label != "" else "开启宝箱"
 		open_btn.custom_minimum_size = Vector2(280, 32)
@@ -2800,7 +2888,11 @@ func request_special_room(kind: String, desc: String, options: Array, action_cb:
 		# 取消 = 留在事件页继续比较；放弃 = 不获得不支付并推进。
 		var cancel_btn = UI_BUTTON.instantiate()
 		# 无选项事件：取消槽位承载的是「继续」；有选项事件才是「取消查看」。
-		cancel_btn.text = "继续" if options.is_empty() else "取消查看"
+		# T4.1：遗物的取消槽位是「跳过」——语义等价于佩戴（同一入账），不是放弃收益。
+		if kind == "relic":
+			cancel_btn.text = "跳过（直接入账）"
+		else:
+			cancel_btn.text = "继续" if options.is_empty() else "取消查看"
 		cancel_btn.custom_minimum_size = Vector2(160, 30)
 		cancel_btn.pressed.connect(_on_special_cancel)
 		_special_vbox.add_child(cancel_btn)
@@ -2825,12 +2917,60 @@ func _event_option_shortage(o: Dictionary) -> String:
 		return "金币不足"
 	return ""
 
+# T4.1 宝箱三格揭晓行：三格渲染同一个已冻结物品（路径完全一致）。
+# 只读 _chest_reveal_path；不重抽、不重新生成、不消耗 RNG。
+func _build_chest_reveal_row() -> void:
+	chest_reveal_cells.clear()
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	# 宝箱内容可能是 WeaponData / ItemData，统一按 Resource 读可选字段。
+	var res: Resource = null
+	if _chest_reveal_path != "":
+		res = load(_chest_reveal_path)
+	var icon_tex: Texture2D = null
+	var icon_txt := "💰"
+	if res != null:
+		var t = res.get("icon_tex")
+		if t is Texture2D:
+			icon_tex = t
+		var ic = res.get("icon")
+		if ic != null and String(ic) != "":
+			icon_txt = String(ic)
+	for i in 3:
+		var cell := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Palette.PANEL_BG
+		sb.border_color = Palette.ACCENT_GOLD
+		sb.set_border_width_all(2)
+		cell.add_theme_stylebox_override("panel", sb)
+		cell.custom_minimum_size = Vector2(56, 56)
+		if icon_tex != null:
+			var tr := TextureRect.new()
+			tr.texture = icon_tex
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.custom_minimum_size = Vector2(40, 40)
+			cell.add_child(tr)
+		else:
+			var lb = _label(icon_txt, TypeScale.OVERLAY)
+			lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			cell.add_child(lb)
+		row.add_child(cell)
+		chest_reveal_cells.append(_chest_reveal_path)
+	_special_vbox.add_child(row)
+
+
 func _on_special_action(index: int) -> void:
 	hide_special_room()
 	if _special_action_cb.is_valid():
 		_special_action_cb.call(index)
 
 func _on_special_cancel() -> void:
+	# T4.1：遗物的取消槽位是「跳过」，等同确认，必须关闭弹层；
+	# 事件页的取消仍保持原语义（留在页面继续比较，不关闭）。
+	if _special_kind == "relic":
+		hide_special_room()
 	if _special_cancel_cb.is_valid():
 		_special_cancel_cb.call()
 

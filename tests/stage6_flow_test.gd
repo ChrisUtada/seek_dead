@@ -49,6 +49,7 @@ func _ready() -> void:
 		_finish()
 		return
 	_duel._confirm_loadout()
+	_duel.hud.relic_ceremony_enabled = false   # T4.1：自动化整跑跳过佩戴仪式确认层（纯表现）
 	await get_tree().process_frame
 	_run_rooms = _duel.ROOMS.duplicate()
 	await _test_c_u_effects()
@@ -366,6 +367,7 @@ func _terminal_win_path() -> bool:
 		return false
 	d.selected_loadout.assign([FIRE_SWORD, IRON_SWORD])
 	d._confirm_loadout()
+	d.hud.relic_ceremony_enabled = false   # T4.1：自动化整跑跳过佩戴仪式确认层（纯表现）
 	await get_tree().process_frame
 	var idx := _setup_final_boss(d)
 	await get_tree().process_frame
@@ -409,6 +411,7 @@ func _terminal_loss_path() -> bool:
 		return false
 	d4.selected_loadout.assign([FIRE_SWORD, IRON_SWORD])
 	d4._confirm_loadout()
+	d4.hud.relic_ceremony_enabled = false   # T4.1：自动化整跑跳过佩戴仪式确认层（纯表现）
 	await get_tree().process_frame
 	_setup_final_boss(d4)
 	await get_tree().process_frame
@@ -451,6 +454,7 @@ func _test_e1_old_save() -> void:
 	var old_empty: bool = d2.circuit_system.inventory.is_empty() and d2.circuit_system.equipped.is_empty()
 	d2.selected_loadout.assign([FIRE_SWORD, IRON_SWORD])
 	d2._confirm_loadout()
+	d2.hud.relic_ceremony_enabled = false   # T4.1：自动化整跑跳过佩戴仪式确认层（纯表现）
 	await get_tree().process_frame
 	d2.selected_skills.assign(SIX_CONTROL)
 	d2._build_pool(d2.selected_loadout)
