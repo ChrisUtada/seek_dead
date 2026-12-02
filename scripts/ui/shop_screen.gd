@@ -102,8 +102,35 @@ func refresh() -> void:
 		shop_grid.remove_child(c)
 		c.queue_free()
 	for offer in controller.state.shop_offers:
-		shop_grid.add_child(hud._make_shop_card(offer))
+		var card: Button = hud._make_shop_card(offer)
+		_apply_card_accessibility(card, offer)
+		shop_grid.add_child(card)
 	_refresh_shop_sell()
+
+
+# 商店卡悬停信息窗（T4.2 窄做）：四要素固定标签，便于契约测试逐项断言。
+# 卡片原有的图标/价格/状态行不动，只补 tooltip 与键盘焦点可达。
+func _apply_card_accessibility(card: Button, offer: Dictionary) -> void:
+	var kind := String(offer.get("kind", ""))
+	var res: Resource = load(String(offer.get("path", "")))
+	var trigger: String = {
+		"weapon": "装备后进入转轮池，按符号结算",
+		"skill": "装备后进入转轮池，按符号结算",
+		"passive": "佩戴后整局被动生效",
+		"active": "战斗中主动使用，消耗次数",
+	}.get(kind, "战斗中主动使用")
+	var left := "不限（常驻）"
+	if res is ItemData and String((res as ItemData).category) == "active":
+		left = "%d 次/房" % int((res as ItemData).charges)
+	card.tooltip_text = "名称：%s\n触发条件：%s\n效果：%s\n剩余次数：%s" % [
+		String(offer.get("name", "")), trigger, ItemTooltip.for_resource(res, kind), left]
+	card.focus_mode = Control.FOCUS_ALL
+	# 焦点态可见反馈：金色 2px 描边（不新增版式，只覆盖 focus stylebox）。
+	var fb := StyleBoxFlat.new()
+	fb.bg_color = Color(0, 0, 0, 0)
+	fb.border_color = Palette.ACCENT_GOLD
+	fb.set_border_width_all(2)
+	card.add_theme_stylebox_override("focus", fb)
 
 # 刷新按钮：价格/上限统一走 ShopSystem 查询（免费重转·迷宫回声信物在此生效），达限置灰
 func _refresh_reroll_btn() -> void:
