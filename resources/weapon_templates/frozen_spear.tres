@@ -1,13 +1,19 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=7 format=3]
 
 [ext_resource type="Script" uid="uid://rshxw30hg44e" path="res://scripts/equipment/weapon_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://b7ejpof4wrtqt" path="res://scripts/battle/symbol_weight.gd" id="sw"]
 [ext_resource type="Resource" path="res://resources/symbols/ice_shot.tres" id="s0"]
+[ext_resource type="Resource" path="res://resources/symbols/frost_shard.tres" id="s1"]
 
 [sub_resource type="Resource" id="sw0"]
 script = ExtResource("sw")
 symbol = ExtResource("s0")
 weight = 5.0
+
+[sub_resource type="Resource" id="sw1"]
+script = ExtResource("sw")
+symbol = ExtResource("s1")
+weight = 2.0
 
 
 [resource]
@@ -21,12 +27,12 @@ base_power = 14
 hit_rate = 0.84
 archetype = 1
 weapon_type = 0
-symbols = Array[ExtResource("sw")]([SubResource("sw0")])
+symbols = Array[ExtResource("sw")]([SubResource("sw0"), SubResource("sw1")])
 reel_element = "ice"
 element = "ice"
 family_tags = Array[String](["ice", "combo"])
 role = "damage"
-mechanism_summary = "冰系中型近战：冰弹（5权重，无属性伤害）；寒霜改为命中后 35% 触发（每把武器每 SPIN 至多一次）；非三连暴击+5%；命中率84%，基础伤害14。符号需落线触发，未命中为废铁格。"
+mechanism_summary = "冰系中型近战：冰弹（5权重，无属性伤害） + 霜裂（2权重，冰伤害）；寒霜改为命中后 35% 触发（每把武器每 SPIN 至多一次）；非三连暴击+5%；命中率84%，基础伤害14。符号需落线触发，未命中为废铁格。"
 status_migrated = true
 status_family = "frost"
 status_chance = 0.35
@@ -35,4 +41,3 @@ act_min = 1
 act_max = 3
 source_tags = Array[String](["normal", "elite", "shop", "chest", "boss"])
 unique_group = "weapon_ice_frost_line"
-archived = true
