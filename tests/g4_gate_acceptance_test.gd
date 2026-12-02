@@ -19,6 +19,8 @@ func _ok(cond: bool, label: String) -> void:
 	_checks += 1
 	if not cond:
 		_fails += 1
+		# 红必须带断言名：只看「35 checks, 1 fails」无法定位，等于哑红。
+		print("FAIL  " + label)
 		push_error("G4-6 GATE FAIL: " + label)
 
 
@@ -79,7 +81,8 @@ func _ready() -> void:
 	# 默认构筑下破甲回路不可达 → 证明"死回路可被识别"（不是静默展示）
 	var armor: Dictionary = rr["circuits"]["circuit_armor_break"]
 	_ok(not bool(armor["reachable"]) and String(armor["reason"]).begins_with("event_unreachable"),
-		"门槛④：不可达回路被明确标记（非静默展示）")
+		"门槛④：不可达回路被明确标记（非静默展示；reachable=%s reason=%s）" % [
+			str(armor["reachable"]), String(armor["reason"])])
 
 	print("G4-6 GATE RESULT: %d checks, %d fails" % [_checks, _fails])
 	print("G4-6 GATE NOTE: 门槛④⑤的输出曲线验收需 rule_mod 恢复后真实游玩验证；当前 rule_mod 保持禁用")
