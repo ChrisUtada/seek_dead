@@ -55,7 +55,9 @@ func get_pattern(id: String):
 func unlocked_patterns(loadout_paths: Array, tag_of: Callable) -> Array:
 	var out: Array = []
 	for p in _all:
-		if is_archived(p):
+		# 2026-12-03：retired 轨（S02 冰火二重 / SIG_W01_EMBER）与归档同待遇——
+		# 资源保留可查询，但不进入任何解锁 / 匹配 / 展示消费点。
+		if is_archived(p) or String(p.track) == "retired":
 			continue
 		if bool(p.unlocked(loadout_paths, tag_of)):
 			out.append(p)

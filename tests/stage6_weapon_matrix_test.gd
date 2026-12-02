@@ -266,7 +266,7 @@ func _test_b_rules() -> void:
 	print("=== B1 牌谱规则静态校验 ===")
 	var n := 0
 	for p in _duel._pattern_system.all_patterns():
-		if bool(p.get("archived")):
+		if bool(p.get("archived")) or String(p.track) == "retired":
 			continue
 		n += 1
 		_check(String(p.id) != "", "B1 牌谱 id 非空")
@@ -463,7 +463,7 @@ func _test_b_matrix() -> void:
 	var track_of := {}
 	var dead_ids: Array[String] = []
 	for p in all_patterns:
-		if bool(p.get("archived")):
+		if bool(p.get("archived")) or String(p.track) == "retired":
 			continue
 		# 死签名（base_pattern_id 为空）资源保留但不计入保证/矩阵。
 		if String(p.track) == "signature" and String(p.get("base_pattern_id")) == "":
@@ -536,12 +536,12 @@ func _test_b_matrix() -> void:
 			var fkey := (fam_a + "×" + fam_b) if fam_a <= fam_b else (fam_b + "×" + fam_a)
 			family_rows[fkey] = int(family_rows.get(fkey, 0)) + matched_here.size()
 	_check(pairs == 435, "B1 无序两两组合恰 435（实际 %d）" % pairs)
-	# 永不可达：除死签名 SIG02 外，每条注册牌谱至少要有一个组合能触发
+	# 永不可达：除已 retired 的历史资源外，每条注册牌谱至少要有一个组合能触发
 	for pid in pat_counts.keys():
 		var c := int(pat_counts[pid])
 		_check(c > 0, "B1 %s 至少一个组合可达（%d）" % [String(pid), c])
-	_check(dead_ids.size() == 1 and String(dead_ids[0]) == "SIG02",
-		"B1 死资源只有 SIG02（%s）" % str(dead_ids))
+	_check(dead_ids.is_empty(),
+		"B1 无缺 base_pattern_id 的签名死资源（SIG02 已 retired；%s）" % str(dead_ids))
 	# 「条件可凑但组合未解锁」只作提示；运行时 resolver 只在解锁集里选，不会真触发。
 	if illegal_unlock > 0:
 		print("STAGE6|B1|NOTE|未解锁却可凑=%d（运行时被解锁集过滤，不计可达）" % illegal_unlock)

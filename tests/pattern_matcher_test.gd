@@ -519,11 +519,10 @@ func _test_equipment_patterns() -> void:
 		"单件火装备不解锁 S01")
 	_check(bool(sys.get_pattern("W01").unlocked([FIRE_SWORD, FLAME_STAFF], tag_of)),
 		"两件火装备解锁 S01")
-	# S02 需要冰、火各一
-	_check(bool(sys.get_pattern("SIG02").unlocked([FIRE_SWORD, ICE_STAFF], tag_of)),
-		"冰+火各一件解锁 S02")
-	_check(not bool(sys.get_pattern("SIG02").unlocked([FIRE_SWORD, FLAME_STAFF], tag_of)),
-		"两件火不解锁 S02")
+	# S02 已于 2026-12-03 移入 retired 轨：资源保留，但系统不再把它当作可用牌谱。
+	var sig02 = sys.get_pattern("SIG02")
+	_check(sig02 != null and String(sig02.track) == "retired",
+		"S02 资源保留且 track=retired（%s）" % (String(sig02.track) if sig02 != null else "<null>"))
 	# S03 按精确路径；2026-12-01 起补 element:light 标签通道（任意一件光系武器）
 	_check(bool(sys.get_pattern("W04").unlocked([HOLY_SWORD, DAWN_BOW], tag_of)),
 		"圣辉长剑+破晓之弓解锁 S03")
@@ -539,9 +538,9 @@ func _test_equipment_patterns() -> void:
 	var ids: Array = []
 	for p in unlocked:
 		ids.append(String(p.id))
-	# 火+冰各一件：S02（各一件）满足；S01 需要两件火，不满足；S03 需要两把指定武器，不满足
-	_check(ids.has("SIG02") and not ids.has("W01") and not ids.has("W04"),
-		"火+冰各一件只解锁 SIG02（%s）" % str(ids))
+	# 火+冰各一件：retired 的 S02 不再进入解锁集；S01 需要两件火，不满足；S03 需要指定光系武器，不满足
+	_check(not ids.has("SIG02") and not ids.has("W01") and not ids.has("W04"),
+		"火+冰各一件不解锁 retired S02（%s）" % str(ids))
 
 
 # H：S01 / S05 的效果必须真的写进累计器（Step 2 的核心）。
@@ -564,13 +563,13 @@ func _test_pattern_effects() -> void:
 		"火焰剑签名生效（%s）" % String(acc.get("pattern_signature", "")))
 	_check(absf((dmg_after - dmg_before) - fire_before * 0.30) < 1.0,
 		"W01 带签名时火系伤害 +30%%（+%.1f，期望 %.1f）" % [dmg_after - dmg_before, fire_before * 0.30])
-	# 换一对无签名的火武器，验证基础 25%
-	_equip(["res://resources/weapon_templates/cinder_cleaver.tres",
+	# 换一对无签名的火武器，验证基础 25%（cinder_cleaver 自 2026-12-03 起带签名，改用 cinder_saber）
+	_equip(["res://resources/weapon_templates/cinder_saber.tres",
 		"res://resources/weapon_templates/cinder_hatchet.tres"])
 	var acc_b: Dictionary = _settle_cards(
 		[SYM_FIRE_SLASH, SYM_BURN, SYM_FIRE_SLASH],
 		["fire", "fire", "fire"],
-		["cinder_cleaver", "cinder_cleaver", "cinder_hatchet"])
+		["cinder_saber", "cinder_saber", "cinder_hatchet"])
 	var fire_b: float = float((acc_b["dmg_by_elem"] as Dictionary).get("fire", 0.0))
 	var dmg_b: float = float(acc_b["dmg"]) + float(acc_b["special"])
 	_duel.combat._apply_patterns(acc_b)
@@ -806,11 +805,11 @@ func _test_signatures() -> void:
 	_duel.combat._apply_patterns(with_key)
 	_check(String(with_key.get("pattern_signature", "")) == "SIG_W01_FIRESWORD",
 		"携带专属武器时签名生效（%s）" % String(with_key.get("pattern_signature", "")))
-	# 换一对不带签名的火武器：签名因缺少专属武器而失效
-	_equip(["res://resources/weapon_templates/cinder_cleaver.tres",
+	# 换一对不带签名的火武器：签名因缺少专属武器而失效（cinder_cleaver 已带签名，改用 cinder_saber）
+	_equip(["res://resources/weapon_templates/cinder_saber.tres",
 		"res://resources/weapon_templates/cinder_hatchet.tres"])
 	var without_key: Dictionary = _settle_cards([SYM_BURN, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["fire", "none", "none"], ["cinder_cleaver", "cinder_cleaver", "cinder_hatchet"])
+		["fire", "none", "none"], ["cinder_saber", "cinder_saber", "cinder_hatchet"])
 	_duel.combat._apply_patterns(without_key)
 	_check(String(without_key.get("pattern_signature", "")) == "",
 		"卸下专属武器后签名失效（%s）" % String(without_key.get("pattern_signature", "")))

@@ -142,8 +142,10 @@ static func build_rows(pattern_system, loadout_paths: Array, tag_of: Callable,
 
 	# 资源牌谱行：unlocked 直接复用 PatternData.unlocked()，不另写判定。
 	# T3 阶段 1：归档牌谱资源保留，但目录不展示（SIG_W01_EMBER 等）。
+	# 2026-12-03：retired 轨（S02 冰火二重 / SIG_W01_EMBER）同样只保留资源，
+	# 不再作为任何可用牌谱/签名展示。
 	for p in (pattern_system.all_patterns() as Array):
-		if p == null or bool(p.get("archived")):
+		if p == null or bool(p.get("archived")) or String(p.track) == "retired":
 			continue
 		var id: String = String(p.id)
 		var unlocked: bool = bool(p.unlocked(loadout_paths, tag_of))

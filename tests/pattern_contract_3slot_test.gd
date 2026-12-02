@@ -63,13 +63,13 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	# A1 + A4：扫描全部牌谱，条件数上限 3、生效牌谱恰为 3，键白名单。
-	# 资源目录有 1 个历史遗留 s02_frostfire_dual（SIG02）：track=signature 但
-	# 缺 base_pattern_id，find_signature 永远匹配不到，属「加载但不可触发」。
-	# 其 2 条件不是上限违规（且本批不改其它牌谱），单独登记为死资源。
+	# 资源目录有 2 个历史遗留（s02_frostfire_dual / sig_ember_sword）：2026-12-03 起
+	# track=retired，只保留资源、不进入任何目录/匹配；条件数不再按生效牌谱口径要求。
 	var pattern_count := 0
 	var bad_cond_count: Array[String] = []
 	var over_cap: Array[String] = []
 	var dead_resources: Array[String] = []
+	var retired_resources: Array[String] = []
 	var bad_keys: Array[String] = []
 	var illegal_kinds: Array[String] = []
 	var dir := DirAccess.open(PATTERN_DIR)
@@ -88,11 +88,14 @@ func _run() -> void:
 		var conds: Array = rule.get("all", [])
 		var is_dead := String(p.track) == "signature" \
 			and String(p.get("base_pattern_id")) == ""
+		var is_retired := String(p.track) == "retired"
 		if is_dead:
 			dead_resources.append("%s=%d" % [f.get_basename(), conds.size()])
+		if is_retired:
+			retired_resources.append("%s=%d" % [f.get_basename(), conds.size()])
 		if conds.size() > 3:
 			over_cap.append("%s=%d" % [f.get_basename(), conds.size()])
-		elif conds.size() != 3 and not is_dead:
+		elif conds.size() != 3 and not is_dead and not is_retired:
 			bad_cond_count.append("%s=%d" % [f.get_basename(), conds.size()])
 		for k in rule.keys():
 			if not (String(k) in RULE_KEYS):
@@ -112,9 +115,10 @@ func _run() -> void:
 		"A1 无牌谱超过 3 条件（三格上限；异常 %s）" % str(over_cap))
 	_check(bad_cond_count.is_empty(),
 		"A1 生效牌谱条件数恰为 3（异常 %s）" % str(bad_cond_count))
-	_check(dead_resources == ["s02_frostfire_dual=2"],
-		"A1 遗留死资源仅 SIG02（缺 base_pattern_id，加载但不可触发；本批不改）：%s"
-			% str(dead_resources))
+	_check(dead_resources.is_empty(),
+		"A1 无缺 base_pattern_id 的签名死资源（异常 %s）" % str(dead_resources))
+	_check(retired_resources == ["s02_frostfire_dual=2", "sig_ember_sword=3"],
+		"A1 历史死资源已移入 retired 轨：%s" % str(retired_resources))
 	_check(bad_keys.is_empty(),
 		"A4 条件/规则键均在白名单内（异常 %s）" % str(bad_keys))
 	_check(illegal_kinds.is_empty(),
@@ -464,11 +468,12 @@ func _test_w08_w09_rules() -> void:
 		"W08 count=2 反证：火 2 件 + 冰 1 件 → 仍不解锁（冰 1 < 2）")
 	ctrl.free()
 
-	# SIG02 仍是缺 base_pattern_id 的死资源，未被 W08 冒充。
+	# SIG02 保持原 id / base_pattern_id 为空，但已于 2026-12-03 移出签名轨（retired）；
+	# 未被 W08 冒充。
 	var sig02 = load(PATTERN_DIR + "/s02_frostfire_dual.tres")
 	_check(sig02 != null and String(sig02.id) == "SIG02"
-		and String(sig02.base_pattern_id) == "",
-		"SIG02 保持原 id 且 base_pattern_id 为空")
+		and String(sig02.base_pattern_id) == "" and String(sig02.track) == "retired",
+		"SIG02 保持原 id、base_pattern_id 为空且 track=retired")
 
 
 # G：T04 铁壁协同 / T05 烈焰吐息 / T06 圣盾协同——具体技能来源与正反例。

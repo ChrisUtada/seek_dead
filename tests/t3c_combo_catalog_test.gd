@@ -12,12 +12,12 @@ const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const REQUIRED_IDS := [
 	"W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09",
 	"T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12",
-	"SIG02",
 	"SIG_W01_FIRESWORD", "SIG_W01_FLAMESTAFF", "SIG_W01_INFERNO",
 	"SIG_W02_GLACIER", "SIG_W02_ICEGUN", "SIG_W02_ICESTAFF", "SIG_W02_ZERO",
 	"SIG_W03_REAPER", "SIG_W03_VENOMQUEEN",
 	"SIG_W04_HOLYSWORD", "SIG_W04_SUNFORGED",
 	"SIG_W05_ECLIPSE", "SIG_W05_NIGHT", "SIG_W06_EXECAXE",
+	"SIG_W01_CINDERCLEAVER", "SIG_W02_FROZENSPEAR",
 	"U01", "U02", "U03", "U04", "U05",
 ]
 
@@ -69,7 +69,7 @@ func _run() -> void:
 	var expected := {"main": 0, "aux": 0, "signature": 0, "universal": 0}
 	var pattern_count := 0
 	for p in (_duel._pattern_system.all_patterns() as Array):
-		if p == null or bool(p.get("archived")):
+		if p == null or bool(p.get("archived")) or String(p.track) == "retired":
 			continue
 		pattern_count += 1
 		match String(p.track):

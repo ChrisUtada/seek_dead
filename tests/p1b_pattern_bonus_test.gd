@@ -52,13 +52,13 @@ func _run() -> void:
 	ok_def.name = "测试规则"
 	ok_def.rarity = "common"
 	ok_def.effects = [{"effect_id": "pattern_bonus", "params": {
-		"pattern_id": "SIG02", "param": "burn_extra", "delta": 1}}]
+		"pattern_id": "W01", "param": "burn_extra", "delta": 1}}]
 	var res = rs._draft_resolver.resolve(ok_def)
 	_ok(res.ok, "pattern_bonus resolve ok: %s" % res.reason)
 	_ok(res.summary.find("%+g") == -1 and res.summary.find("+1.00") != -1,
 		"summary formats delta with %%+.2f (no unformatted %%+g): %s" % res.summary)
-	_ok(duel.pattern_param_overrides.has("SIG02"), "override written for SIG02")
-	_ok(int(duel.pattern_param_overrides["SIG02"].get("burn_extra", 0)) == 1, "burn_extra delta=1")
+	_ok(duel.pattern_param_overrides.has("W01"), "override written for W01")
+	_ok(int(duel.pattern_param_overrides["W01"].get("burn_extra", 0)) == 1, "burn_extra delta=1")
 
 	# ② 非法 pattern_id 拒绝
 	var bad := RewardDefinition.new()
@@ -72,8 +72,8 @@ func _run() -> void:
 	_ok(bad_res.reason == "unknown_pattern", "reason=unknown_pattern")
 
 	# ③/④ 合并视图不污染原资源
-	var pattern = duel._pattern_system.get_pattern("SIG02")
-	_ok(pattern != null, "SIG02 pattern exists")
+	var pattern = duel._pattern_system.get_pattern("W01")
+	_ok(pattern != null, "W01 pattern exists")
 	var burn_before := int(pattern.effect_params.get("burn_extra", 0))
 	var ctx := {"ctrl": duel}
 	var pe = load("res://scripts/battle/pattern_effects.gd")
