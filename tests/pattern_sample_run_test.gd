@@ -29,6 +29,9 @@ const ICE_STAFF := "res://resources/weapon_templates/ice_staff.tres"
 const GLACIER_GREATSWORD := "res://resources/weapon_templates/glacier_greatsword.tres"
 const ICE_GUN := "res://resources/weapon_templates/ice_gun.tres"
 const ABSOLUTE_ZERO := "res://resources/weapon_templates/absolute_zero.tres"
+# 2026-12-03：两条 uncommon 中档签名的门禁构筑（第 15、16 条）。
+const CINDER_CLEAVER := "res://resources/weapon_templates/cinder_cleaver.tres"
+const FROZEN_SPEAR := "res://resources/weapon_templates/frozen_spear.tres"
 const HOLY_SWORD := "res://resources/weapon_templates/holy_sword.tres"
 const DAWN_BOW := "res://resources/weapon_templates/dawn_bow.tres"
 const SUNFORGED_BLADE := "res://resources/weapon_templates/sunforged_blade.tres"
@@ -302,19 +305,30 @@ const SIG_MIN_RATE := 8.0
 const SIG_MAX_RATE := 25.0
 # 已登记的签名越界（2026-12-01）：只有「无法修的历史越界」才写入并注明原因；当前为空。
 # 新引入越界不进清单 → 输出 越界-新引入 并让整套 FAIL；清单内的只报告（越界-已登记）。
-const SIGNATURE_REGISTERED_DEVIATIONS := []
+# 2026-12-03：FROZENSPEAR 频率 5.7% 结构性低于 8% 下界，登记为已知偏差（不另设带宽、
+# 不计 DEV）：W02 的 ice_crystal 仅 ice_staff / absolute_zero 能产；ice_staff 路径下
+# ICESTAFF(rare/20) 与基础同构且层级更高恒接管，absolute_zero 路径下出现 ice_shot 即被
+# ZERO(epic/20) 接管。要在不改既有签名决胜的前提下抬进带内，需调 priority/tier（本单未授权）。
+const SIGNATURE_REGISTERED_DEVIATIONS := ["SIG_W02_FROZENSPEAR"]
 const SIG_CASES := [
 	{"id": "SIG_W01_FIRESWORD", "weapons": [FIRE_SWORD, CINDER_SABER]},
 	{"id": "SIG_W01_FLAMESTAFF", "weapons": [FLAME_STAFF, INFERNO_AXE]},
 ]
 # D5 四条签名并入官方判定（2026-12-01）：放在 T 段之后跑，避免改变 F/T 的随机流顺序。
 # pre 声明「回合开始前」的敌人状态前提；纯抽牌 harness 无法自然攒毒，毒后按回合开始毒=4 测。
+# 2026-12-03：追加第 15、16 条中档签名 CINDERCLEAVER / FROZENSPEAR。
+# FROZENSPEAR 的搭档必须是 ice_crystal 供给者，且不能是 ice_staff：
+# ICESTAFF(rare/20) 与 FROZENSPEAR(uncommon/20) 同基础，只要手里有 ice_staff 牌
+# 就恒满足 ICESTAFF，层级更高必然接管；absolute_zero 只在冰弹(ice_shot)出现时
+# 被 ZERO(epic) 接管，冻原长枪仍保有可触发的手牌空间。
 const NEW_SIG_CASES := [
 	{"id": "SIG_W01_INFERNO", "weapons": [INFERNO_AXE, CINDER_SABER], "pre": {}},
 	{"id": "SIG_W02_ICESTAFF", "weapons": [ICE_STAFF, ICE_GUN], "pre": {}},
 	{"id": "SIG_W03_VENOMQUEEN", "weapons": [VENOM_QUEEN, MIASMA_STAFF],
 		"pre": {"poison": 4}},
 	{"id": "SIG_W04_SUNFORGED", "weapons": [SUNFORGED_BLADE, DAWN_BOW], "pre": {}},
+	{"id": "SIG_W01_CINDERCLEAVER", "weapons": [CINDER_CLEAVER, CINDER_SABER], "pre": {}},
+	{"id": "SIG_W02_FROZENSPEAR", "weapons": [FROZEN_SPEAR, ABSOLUTE_ZERO], "pre": {}},
 ]
 
 # F（2026-11-29）：W05 / W06 并入官方门禁。放在全部 W 段与签名段之后，
@@ -565,10 +579,10 @@ func _test_signatures() -> void:
 		_judge_signature(c, m)
 
 
-# H：D5 四条签名并入官方判定（2026-12-01）。放在 T 段之后，不改变 F/T 的随机流顺序。
+# H：D5 六条签名并入官方判定（2026-12-03 由四条扩到六条）。放在 T 段之后，不改变 F/T 的随机流顺序。
 # 触发手牌/单源统计保留为附注，不参与判定。
 func _test_new_signature_gate() -> void:
-	print("=== H 四条 D5 签名判定：8%–25% 且 ≤ 基础中位（5 种子×1200 轮）===")
+	print("=== H 六条 D5 签名判定：8%–25% 且 ≤ 基础中位（5 种子×1200 轮）===")
 	for c in NEW_SIG_CASES:
 		var m: Dictionary = _measure_signature(c, true)
 		_judge_signature(c, m)

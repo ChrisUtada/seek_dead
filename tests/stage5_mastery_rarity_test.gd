@@ -1,13 +1,13 @@
 extends Node
 
 # ============================================================================
-# 阶段5（2026-11-30）：熟练边界 / D5 14 把审计 / D7 稀有度门槛（装备位口径）/ 无倒挂表
+# 阶段5（2026-11-30）：熟练边界 / D5 16 把审计 / D7 稀有度门槛（装备位口径）/ 无倒挂表
 #
 # 口径：
 #   - A：武器熟练只产生数值铭印；卸下休眠、重装恢复；槽位成长与武器熟练分离；
 #        重复正式武器按 BALANCE.loot_duplicate_mastery 转熟练；归档不成长。
-#   - B：只扫描，不新建资源。D5 表 14 行逐把核对资源存在 / base_pattern_id /
-#        unlock_paths / 自身可参与；死签名资源单列。
+#   - B：只扫描，不新建资源。D5 表 16 行逐把核对资源存在 / base_pattern_id /
+#        unlock_paths / 自身可参与；死签名资源为 0（SIG02 已 retired）。
 #   - C：min_weapon_rarity 只看 selected_loadout（装备位）稀有度；技能、精华、异常格
 #        与手牌分配不参与。C4 全部用真实构筑 + 真实转轮手牌，不用合成手牌。
 #   - D：按元素族输出 common 与 uncommon/rare/epic 对照；倒挂只记录，不改数值。
@@ -85,10 +85,11 @@ const POOL := [
 	{"id": "sunforged_blade", "rarity": "epic"},
 ]
 
-# D5 保证表（design baseline §D5）：14 把签名保留，但签名与稀有度解耦（2026-12-02）。
+# D5 保证表（design baseline §D5）：16 把签名保留，但签名与稀有度解耦（2026-12-03）。
 # 口径：降档对象为火/冰冗余 epic（inferno_axe / glacier_greatsword → rare），
 # eclipse_blade / venom_queen 回 epic；plague_reaper / executioner_axe 仍为 common，
 # 专属签名资源继续有效；稀有度列只用于输出对照，不再作为「rare/epic 才配签名」的前置。
+# 2026-12-03 补齐第 15、16 条：cinder_cleaver / frozen_spear（uncommon，两条中档签名）。
 const D5 := [
 	{"id": "fire_sword", "rarity": "rare", "sig": "SIG_W01_FIRESWORD"},
 	{"id": "flame_staff", "rarity": "epic", "sig": "SIG_W01_FLAMESTAFF"},
@@ -104,6 +105,8 @@ const D5 := [
 	{"id": "night_scythe", "rarity": "rare", "sig": "SIG_W05_NIGHT"},
 	{"id": "eclipse_blade", "rarity": "epic", "sig": "SIG_W05_ECLIPSE"},
 	{"id": "executioner_axe", "rarity": "common", "sig": "SIG_W06_EXECAXE"},
+	{"id": "cinder_cleaver", "rarity": "uncommon", "sig": "SIG_W01_CINDERCLEAVER"},
+	{"id": "frozen_spear", "rarity": "uncommon", "sig": "SIG_W02_FROZENSPEAR"},
 ]
 
 # C4 真实构筑：每条 T 一组“两把全 common + 对应技能”，以及门禁同款 uncommon+common 构筑。
@@ -454,7 +457,7 @@ func _strips_contain(sym_id: String) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# B · D5 14 把保证审计（只扫描）
+# B · D5 16 把保证审计（只扫描）
 # ---------------------------------------------------------------------------
 func _test_b_d5_audit() -> void:
 	_begin_group("B D5 审计")
@@ -471,14 +474,33 @@ func _test_b_d5_audit() -> void:
 	_check(int(counts["common"]) == 10 and int(counts["uncommon"]) == 8
 		and int(counts["rare"]) == 7 and int(counts["epic"]) == 5,
 		"B1 稀有度构成 = 10/8/7/5（%s）" % str(counts))
-	# B3 死签名资源
+	# B3 死签名资源（2026-12-03：SIG02 已移入 retired 轨，签名轨不再允许空 base_pattern_id）
 	var dead: Array = []
 	for p in _duel._pattern_system.all_patterns():
 		if String(p.track) == "signature" and String(p.get("base_pattern_id")) == "":
 			dead.append(String(p.id))
 	dead.sort()
-	_check(dead == ["SIG02"], "B3 死签名资源仅 SIG02（空 base_pattern_id）：%s" % str(dead))
-	# B1/B2/B4 逐把（2026-12-01：D5 14 把全部有专属签名资源，不再登记缺失）
+	_check(dead.is_empty(), "B3 签名轨无死资源（空 base_pattern_id）：%s" % str(dead))
+	# C2（2026-12-03）：签名轨恰 16 条，base_pattern_id 非空，key_paths 均指向正式池且未归档。
+	var sigs: Array = _duel._pattern_system.by_track("signature")
+	var pool_paths := {}
+	for row in POOL:
+		pool_paths[WEAPON_DIR + String(row["id"]) + ".tres"] = true
+	var bad_base: Array[String] = []
+	var bad_weapon: Array[String] = []
+	for s in sigs:
+		var sid := String(s.id)
+		if String(s.get("base_pattern_id")) == "":
+			bad_base.append(sid)
+		for kp in s.key_paths:
+			var wd = load(String(kp))
+			if not pool_paths.has(String(kp)) or wd == null or bool(wd.get("archived")):
+				bad_weapon.append("%s->%s" % [sid, String(kp)])
+				break
+	_check(sigs.size() == 16, "C2 签名轨恰 16 条（实测 %d：%s）" % [sigs.size(), str(sigs.map(func(x): return String(x.id)))])
+	_check(bad_base.is_empty(), "C2 16 条签名 base_pattern_id 均非空（异常 %s）" % str(bad_base))
+	_check(bad_weapon.is_empty(), "C2 16 条签名 key_paths 均指向正式池且 archived=false（异常 %s）" % str(bad_weapon))
+	# B1/B2/B4 逐把（2026-12-03：D5 16 把全部有专属签名资源，不再登记缺失）
 	_pool_cards = _build_pool_cards()
 	var reachable := 0
 	var missing: Array = []
@@ -512,7 +534,7 @@ func _test_b_d5_audit() -> void:
 			_check(base_ok, "B2 %s base_pattern_id 非空" % wid)
 			_check(unlock_ok, "B2 %s unlock_paths 含该武器" % wid)
 			_check(reach, "B2 %s 条件可被该武器满足（可达）" % wid)
-	_check(reachable == 14, "B2 D5 可达 = 14 把（实测 %d）" % reachable)
+	_check(reachable == 16, "B2 D5 可达 = 16 把（实测 %d）" % reachable)
 	_check(missing.is_empty(), "B2 D5 缺失 = 0 个签名（实测 %s）" % str(missing))
 	# B5 槽位冲突防复发（2026-12-01）：基础牌谱若靠 2 条 unlock_paths（AND）解锁，
 	# 而签名 key_paths 不在其中，则「签名武器 + 基础牌谱要求的武器」需要 ≥3 槽，
@@ -544,7 +566,7 @@ func _test_b_d5_audit() -> void:
 			% str(slot_conflicts))
 	print("STAGE5|B|SLOTCHECK|冲突=%s|说明=2-path 基础牌谱必须让 key_paths 命中或有 tags 通道" % [
 		str(slot_conflicts)])
-	print("STAGE5|B|SUMMARY|可达=%d|缺失=%s|说明=D5 14/14 全部可用" % [
+	print("STAGE5|B|SUMMARY|可达=%d|缺失=%s|说明=D5 16/16 全部可用" % [
 		reachable, str(missing)])
 	# B3 common 不要求专属组合；但降档后签名仍保留（签名与稀有度解耦，2026-12-02）。
 	# 只有显式登记的降档 common 可以绑定签名，其余 common 必须无签名，防止以后默默新增。

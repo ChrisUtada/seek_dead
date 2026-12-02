@@ -1,11 +1,11 @@
 extends Node
 
 # ============================================================================
-# D5 剩余四条专属签名 · 契约（2026-12-01）
+# D5 专属签名 · 契约（2026-12-01，2026-12-03 扩到 16 条）
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/d5_signature_contract_test.tscn
 #
 # 覆盖：
-#   A 资源与 14/14：D5 表中 14 把 rare/epic 的专属签名资源全部存在，四条新签名
+#   A 资源与 16/16：D5 表中 16 把的专属签名资源全部存在，新签名
 #     base_pattern_id / key_paths / unlock_paths / 3 条件 / 规则键齐全。
 #   B 可达性：每条新签名 ≥3 组真实 30 把正式池武器手牌，且**基础 W 与签名同时满足**；
 #     用真实 DuelController 结算（cards_from_grid + find_signature）。
@@ -13,7 +13,9 @@ extends Node
 #     INFERNO  火伤 ×1.30、燃烧 +1、火伤普通伤害 25% 转穿透，转换不改变总量；
 #     ICESTAFF 冰伤 ×1.30、霜冻层数不变；
 #     VENOMQUEEN 毒层 -2、伤害 = 2 层 × 标准毒 × 2 跳；
-#     SUNFORGED 光伤 ×1.25、圣灼 +2。
+#     SUNFORGED 光伤 ×1.25、圣灼 +2；
+#     CINDERCLEAVER 火伤 ×1.20、燃烧 +1；
+#     FROZENSPEAR 冰伤 ×1.20、霜冻 +1（_elem_strike 可选状态参数）。
 #   D 反例：未携带 / 携带但牌型不满足 / VENOMQUEEN 毒 3 vs 4 / SUNFORGED 无光伤。
 #   E 不叠加：基础 W 与签名同时满足时只应用签名一份（FLAMESTAFF vs INFERNO）。
 # ============================================================================
@@ -39,6 +41,8 @@ const D5 := [
 	{"id": "night_scythe", "rarity": "rare", "sig": "SIG_W05_NIGHT"},
 	{"id": "eclipse_blade", "rarity": "epic", "sig": "SIG_W05_ECLIPSE"},
 	{"id": "executioner_axe", "rarity": "common", "sig": "SIG_W06_EXECAXE"},
+	{"id": "cinder_cleaver", "rarity": "uncommon", "sig": "SIG_W01_CINDERCLEAVER"},
+	{"id": "frozen_spear", "rarity": "uncommon", "sig": "SIG_W02_FROZENSPEAR"},
 ]
 
 var _checks := 0
@@ -133,10 +137,10 @@ func _pierce_delta(acc: Dictionary) -> float:
 
 
 # ---------------------------------------------------------------------------
-# A：D5 14/14 资源审计
+# A：D5 16/16 资源审计
 # ---------------------------------------------------------------------------
 func _audit_d5() -> void:
-	print("=== A D5 14/14 审计 ===")
+	print("=== A D5 16/16 审计 ===")
 	var reachable := 0
 	for row in D5:
 		var wid := String(row["id"])
@@ -153,7 +157,7 @@ func _audit_d5() -> void:
 		print("D5AUDIT|%s|%s|%s|%s" % [
 			wid, sig_id, "可达资源" if ok else "缺失",
 			"" if pat == null else String(pat.resource_path)])
-	_check(reachable == 14, "A1 D5 14 把专属签名资源齐备（%d/14）" % reachable)
+	_check(reachable == 16, "A1 D5 16 把专属签名资源齐备（%d/16）" % reachable)
 	# 四条新签名各自的资源细节
 	var expect := {
 		"SIG_W01_INFERNO": {"base": "W01", "tier": "epic_signature", "prio": 20,
@@ -164,6 +168,10 @@ func _audit_d5() -> void:
 			"effect": "venom_queen", "weapon": "venom_queen"},
 		"SIG_W04_SUNFORGED": {"base": "W04", "tier": "epic_signature", "prio": 20,
 			"effect": "sunforged", "weapon": "sunforged_blade"},
+		"SIG_W01_CINDERCLEAVER": {"base": "W01", "tier": "uncommon_signature", "prio": 20,
+			"effect": "flame_resonance", "weapon": "cinder_cleaver"},
+		"SIG_W02_FROZENSPEAR": {"base": "W02", "tier": "uncommon_signature", "prio": 20,
+			"effect": "elem_strike", "weapon": "frozen_spear"},
 	}
 	for sid in expect.keys():
 		var pat = _duel._pattern_system.get_pattern(String(sid))
@@ -248,13 +256,45 @@ const REACH_CASES := {
 			"elems": ["light", "light", "light"],
 			"srcs": ["sunforged_blade", "dawn_bow", "sunforged_blade"]},
 	],
+	"SIG_W01_CINDERCLEAVER": [
+		{"weapons": ["cinder_cleaver", "cinder_saber"],
+			"syms": ["fire_slash", "flame_mark", "fire_slash"],
+			"elems": ["fire", "fire", "fire"],
+			"srcs": ["cinder_cleaver", "cinder_cleaver", "cinder_saber"]},
+		{"weapons": ["cinder_cleaver", "cinder_cleaver"],
+			"syms": ["fire_slash", "flame_mark", "fire_slash"],
+			"elems": ["fire", "fire", "fire"],
+			"srcs": ["cinder_cleaver", "cinder_cleaver", "cinder_cleaver"]},
+		{"weapons": ["cinder_cleaver", "cinder_cleaver"],
+			"syms": ["flame_mark", "flame_mark", "fire_slash"],
+			"elems": ["fire", "fire", "fire"],
+			"srcs": ["cinder_cleaver", "cinder_cleaver", "cinder_cleaver"]},
+	],
+	"SIG_W02_FROZENSPEAR": [
+		# W02 基础要求恰一张 ice_crystal 牌：frozen_spear 自身不产，必须由搭档补。
+		# 搭档不能是 ice_staff：ICESTAFF(rare/20) 在同样的 W02 手里恒满足且层级更高，
+		# 必然压过 FROZENSPEAR(uncommon/20)；absolute_zero 只在出现 ice_shot 时由 ZERO(epic) 接管。
+		{"weapons": ["frozen_spear", "absolute_zero"],
+			"syms": ["frost_shard", "frost_shard", "ice_crystal"],
+			"elems": ["ice", "ice", "ice"],
+			"srcs": ["frozen_spear", "frozen_spear", "absolute_zero"]},
+		{"weapons": ["frozen_spear", "absolute_zero"],
+			"syms": ["frost_shard", "ice_crystal", "essence_ice"],
+			"elems": ["ice", "ice", "ice"],
+			"srcs": ["frozen_spear", "absolute_zero", "absolute_zero"]},
+		{"weapons": ["frozen_spear", "absolute_zero"],
+			"syms": ["frost_shard", "ice_crystal", "ice_crystal"],
+			"elems": ["ice", "ice", "ice"],
+			"srcs": ["frozen_spear", "absolute_zero", "absolute_zero"]},
+	],
 }
 
 
 func _test_reachability() -> void:
-	print("=== B 四条签名 ≥3 组真实可达手牌（基础 W 与签名同时满足）===")
+	print("=== B 六条签名 ≥3 组真实可达手牌（基础 W 与签名同时满足）===")
 	var bases := {"SIG_W01_INFERNO": "W01", "SIG_W02_ICESTAFF": "W02",
-		"SIG_W03_VENOMQUEEN": "W03", "SIG_W04_SUNFORGED": "W04"}
+		"SIG_W03_VENOMQUEEN": "W03", "SIG_W04_SUNFORGED": "W04",
+		"SIG_W01_CINDERCLEAVER": "W01", "SIG_W02_FROZENSPEAR": "W02"}
 	for sid in REACH_CASES.keys():
 		var cases: Array = REACH_CASES[sid]
 		var ok_count := 0
@@ -284,7 +324,7 @@ func _test_reachability() -> void:
 # C：效果对账
 # ---------------------------------------------------------------------------
 func _test_effects() -> void:
-	print("=== C 四条签名效果对账（固定手牌、真实结算）===")
+	print("=== C 六条签名效果对账（固定手牌、真实结算）===")
 
 	# —— INFERNO：火伤 ×1.30、燃烧 +1、25% 转穿透、总量只增 30% ——
 	var a: Dictionary = _play(
@@ -363,6 +403,32 @@ func _test_effects() -> void:
 		"C4 SUNFORGED 同步补光桶")
 	_check(int((d.get("pattern_status", {}) as Dictionary).get("holy_burn", 0)) == 2,
 		"C4 SUNFORGED 圣灼 +2（%d）" % int((d.get("pattern_status", {}) as Dictionary).get("holy_burn", 0)))
+
+	# —— CINDERCLEAVER：火伤 ×1.20、燃烧 +1（flame_resonance） ——
+	var e: Dictionary = _play(
+		[W + "cinder_cleaver.tres", W + "cinder_saber.tres"],
+		[SYM + "fire_slash.tres", SYM + "flame_mark.tres", SYM + "fire_slash.tres"],
+		["fire", "fire", "fire"],
+		["cinder_cleaver", "cinder_cleaver", "cinder_saber"])
+	_check(String(e.get("pattern_signature", "")) == "SIG_W01_CINDERCLEAVER", "C5 CINDERCLEAVER 生效")
+	var fire_e := float(e["_before_fire"])
+	_check(absf(_dmg_delta(e) - fire_e * 0.20) < 1.0,
+		"C5 CINDERCLEAVER 火伤 ×1.20（dmg Δ%.1f，期望 %.1f）" % [_dmg_delta(e), fire_e * 0.20])
+	_check(int((e.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 1,
+		"C5 CINDERCLEAVER 燃烧 +1（%d）" % int((e.get("pattern_status", {}) as Dictionary).get("burn", 0)))
+
+	# —— FROZENSPEAR：冰伤 ×1.20、霜冻 +1（elem_strike 可选状态参数） ——
+	var f: Dictionary = _play(
+		[W + "frozen_spear.tres", W + "absolute_zero.tres"],
+		[SYM + "frost_shard.tres", SYM + "frost_shard.tres", SYM + "ice_crystal.tres"],
+		["ice", "ice", "ice"],
+		["frozen_spear", "frozen_spear", "absolute_zero"])
+	_check(String(f.get("pattern_signature", "")) == "SIG_W02_FROZENSPEAR", "C6 FROZENSPEAR 生效")
+	var ice_f := float(f["_before_ice"])
+	_check(absf(_dmg_delta(f) - ice_f * 0.20) < 1.0,
+		"C6 FROZENSPEAR 冰伤 ×1.20（dmg Δ%.1f，期望 %.1f）" % [_dmg_delta(f), ice_f * 0.20])
+	_check(int((f.get("pattern_status", {}) as Dictionary).get("frost", 0)) == 1,
+		"C6 FROZENSPEAR 霜冻 +1（%d）" % int((f.get("pattern_status", {}) as Dictionary).get("frost", 0)))
 
 
 # ---------------------------------------------------------------------------
