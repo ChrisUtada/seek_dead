@@ -401,11 +401,15 @@ static func _power_support(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 # 只读 acc["dmg_by_elem"][element]，不读具体武器或符号；默认倍率 1.0 + 0 穿透 = no-op。
 # 2026-11-29 修正：weapon_only=true 时改读 acc["weapon_dmg_by_elem"][element]，
 # 不再放大本回合技能牌自身造成的伤害（T08 的 radiant_lance、T09 的 shadow_bolt 都是同元素伤害牌）。
+# 2026-12-03：新增可选 status_id / status_extra（默认空/0 = 逐字不变），
+# 供 SIG_W02_FROZENSPEAR 在冰伤加成后追加霜冻；现有 T08/T09/T10、SIG_W02_ICESTAFF 不声明即不受影响。
 static func _elem_strike(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
 	var elem := String(pattern.effect_params.get("element", "none"))
 	var mult := float(pattern.effect_params.get("damage_mult", 1.0))
 	var flat := float(pattern.effect_params.get("pierce_flat", 0.0))
 	var weapon_only := bool(pattern.effect_params.get("weapon_only", false))
+	var status_id := String(pattern.effect_params.get("status_id", ""))
+	var status_extra := int(pattern.effect_params.get("status_extra", 0))
 	var label := String(pattern.name)
 	var ledger: Dictionary = acc["weapon_dmg_by_elem"] if weapon_only else acc["dmg_by_elem"]
 	var elem_dmg := float(ledger.get(elem, 0.0))
@@ -421,6 +425,11 @@ static func _elem_strike(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
 		acc["pierce"] = float(acc["pierce"]) + flat
 		if acc.has("lines"):
 			acc["lines"].append("   ✦ %s：穿透 +%d" % [label, int(round(flat))])
+	if status_id != "" and status_extra > 0:
+		_add_status(acc, status_id, status_extra)
+		if acc.has("lines"):
+			var st_txt := String(ComboCatalog.STATUS_LABELS.get(status_id, status_id))
+			acc["lines"].append("   ✦ %s：追加%s +%d" % [label, st_txt, status_extra])
 
 
 # T11 陨星破甲（2026-11-29）：只读武器普通伤害账，顺序固定。
