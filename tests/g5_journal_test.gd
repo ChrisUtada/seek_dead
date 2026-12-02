@@ -15,6 +15,11 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	# 产物断言必须比较「本局开始前」与 finish() 后的文件集合，不能用「目录里有文件」：
+	# user://runs 可能保留历史局产物，旧写法会在「这一局没写出任何文件」时假绿。
+	# 快照放在建局之前，本局早期 flush 出的 JSON 也算本局新增。
+	var dir := ProjectSettings.globalize_path("user://runs")
+	var before := _list_files(dir)
 	var duel: DuelController = load(DUEL_SCENE).instantiate() as DuelController
 	duel.demo_config.enabled = true
 	add_child(duel)
@@ -56,18 +61,21 @@ func _run() -> void:
 			await get_tree().process_frame
 		duel._journal.finish()
 
-		var dir := ProjectSettings.globalize_path("user://runs")
-		_check(DirAccess.dir_exists_absolute(dir), "runs 目录存在")
-		var files := _list_files(dir)
+		var after := _list_files(dir)
+		var new_files: Array[String] = []
+		for f in after:
+			if not before.has(f):
+				new_files.append(f)
 		var json_files: Array[String] = []
 		var txt_files: Array[String] = []
-		for f in files:
+		for f in new_files:
 			if f.ends_with(".json"):
 				json_files.append(f)
 			elif f.ends_with(".txt"):
 				txt_files.append(f)
-		_check(json_files.size() > 0, "已生成 JSON")
-		_check(txt_files.size() > 0, "已生成预填记录表")
+		_check(DirAccess.dir_exists_absolute(dir), "finish() 后 runs 目录存在")
+		_check(json_files.size() > 0, "finish() 新增 ≥1 个 JSON（本次新增 %d 个）" % json_files.size())
+		_check(txt_files.size() > 0, "finish() 新增 ≥1 个预填记录表（本次新增 %d 个）" % txt_files.size())
 
 		if json_files.size() > 0:
 			var js := _read(json_files[0])
