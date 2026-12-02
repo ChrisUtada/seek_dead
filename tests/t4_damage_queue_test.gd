@@ -242,6 +242,7 @@ func _case5_lethal_order() -> void:
 		_duel.player_hp = _duel.player_hp_max
 		_duel.presentation_skip = true
 		_duel._on_spin_pressed()
+		var converged := false
 		for _i in 30:
 			if _duel.reel_system.spinning:
 				break
@@ -253,9 +254,20 @@ func _case5_lethal_order() -> void:
 					break
 				await get_tree().process_frame
 		for _i in 60:
-			await get_tree().create_timer(0.05).timeout
-			if _duel.game_state == _duel.FlowState.WON and _probe.kill_calls > 0:
+			# 收敛等待：turn_flow 从起转到死亡收口/敌人行动/下一回合全程都在 _busy 区间。
+			# 原来「固定等 60×0.05s」在长演出回合会先超时再按 SPIN，于是两个回合并发：
+			# 下一回合的 hold_enemy_preview 会覆盖击杀时要读的幽灵血量，奖励开屏的 popup
+			# 也会串进后续 B2 的飘字计数。改为轮询 _busy 收敛，不再靠固定时长。
+			# 另：evaluate() 开头会清掉起转前设置的 presentation_skip（N-04 语义），必须
+			# 在收敛等待期间重申，否则用例想要的「演出快进」实际不生效（只跳等待，不改结算）。
+			_duel.presentation_skip = true
+			if not _duel._busy:
+				converged = true
 				break
+			await get_tree().process_frame
+		_check(converged, "用例5 回合状态在 60 帧内收敛（_busy=false）")
+		if not converged:
+			break
 	_check(_duel.game_state == _duel.FlowState.WON, "用例5 真实入口击杀推进到 WON")
 	_check(_probe.kill_calls >= 1, "用例5 play_kill 已调用（%d 次）" % _probe.kill_calls)
 	if _probe.kill_calls > 0:
