@@ -28,26 +28,22 @@ const ROOM_DIR := "res://resources/rooms"
 # 某档最后一件被归档、或主题映射被改动），必须显式修改本表才可能重新变绿，
 # 不允许测试自证。键 = resources/rooms 下的文件名（去掉 .tres）。
 #
-# 2026-12-02（稀有度 10/8/7/5 批）逐条复核：9 个 BOSS 的 uncommon 缺口已用同元素
-# 中档补齐（shadow_dagger / abyss_staff / cinder_cleaver / frozen_spear / dawn_bow /
-# holy_sword）。但 A4 同时把 eclipse_blade / venom_queen 降 rare、plague_reaper 降
-# common，abyss_watcher / grand_inquisitor / scale_inquisitor / nameless_void 以及
-# maze_whisperer / whispering_cultist 的 epic 档因此消失，实际可用档位按新稀有度
-# 回填为 uncommon+rare；brittle_gargoyle / cocoon_sentinel / frozen_urn /
-# manic_elementalist / shattered_king / acid_ghoul 仍三档齐备。
+# 2026-12-02（稀有度 10/8/7/5 第二修）逐条复核：降档对象改为火/冰冗余 epic
+# （inferno_axe、glacier_greatsword → rare），eclipse_blade / venom_queen 回到 epic。
+# 每元素恰好保留 1 个 epic，12 个 BOSS 主题池全部恢复 uncommon/rare/epic 三档。
 const BOSS_QUALITY_SETS := {
-	"abyss_watcher": ["uncommon", "rare"],           # shadow_dagger(uncommon) + eclipse/night(rare)
+	"abyss_watcher": ["uncommon", "rare", "epic"],    # shadow_dagger / night_scythe / eclipse_blade
 	"acid_ghoul": ["uncommon", "rare", "epic"],      # dawn_bow / holy_sword / flame_staff
 	"brittle_gargoyle": ["uncommon", "rare", "epic"], # cinder_cleaver / fire_sword / flame_staff
 	"cocoon_sentinel": ["uncommon", "rare", "epic"],  # cinder_cleaver / fire_sword / flame_staff
 	"frozen_urn": ["uncommon", "rare", "epic"],       # cinder_cleaver / fire_sword / flame_staff
-	"grand_inquisitor": ["uncommon", "rare"],         # abyss_staff + eclipse/night(rare)
+	"grand_inquisitor": ["uncommon", "rare", "epic"], # abyss_staff / night_scythe / eclipse_blade
 	"manic_elementalist": ["uncommon", "rare", "epic"], # frozen_spear / ice_gun / absolute_zero
-	"maze_whisperer": ["uncommon", "rare"],           # dawn_bow / holy_sword；venom_queen 已降 rare
-	"nameless_void": ["uncommon", "rare"],            # dawn_bow / holy_sword；venom_queen 降 rare
-	"scale_inquisitor": ["uncommon", "rare"],         # shadow_dagger + eclipse/night(rare)
+	"maze_whisperer": ["uncommon", "rare", "epic"],   # dawn_bow / holy_sword / venom_queen
+	"nameless_void": ["uncommon", "rare", "epic"],    # dawn_bow / holy_sword / venom_queen
+	"scale_inquisitor": ["uncommon", "rare", "epic"], # shadow_dagger / night_scythe / eclipse_blade
 	"shattered_king": ["uncommon", "rare", "epic"],   # frozen_spear / ice_gun / absolute_zero
-	"whispering_cultist": ["uncommon", "rare"],       # dawn_bow / holy_sword；venom_queen 降 rare
+	"whispering_cultist": ["uncommon", "rare", "epic"], # dawn_bow / holy_sword / venom_queen
 }
 
 var _pass := 0
