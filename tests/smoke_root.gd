@@ -21,9 +21,19 @@ const DEADLINE_MS := 300000
 const TURN_BUDGET_NORMAL := 400
 const TURN_BUDGET_ASSIST := 150
 const GOD_HP := 1000000
+# 特殊房（宝箱/事件）内容必须与战斗随机流一样可复现：
+# DuelController._reset_run_state 用 Time.get_ticks_msec() 播 shop_run_seed，
+# 每次进程都会冻结出不同内容，进而改变金币/物品与后续回合数（checks 漂移的根因）。
+# 测试驱动在 build 之后按 run_seed 重钉特殊房；房位/房数/战斗房池顺序不动。
+const SPECIAL_PIN_XOR := 0x5A17
+# 覆盖收敛：固定 seed + 重钉特殊房/Draft 后，checks 与合法跳过数必须每次一致。
+# 修改任何会影响逐回合断言上限的逻辑时，必须同步更新这两个常量（这是闸门，不是报告值）。
+const EXPECTED_CHECKS := 3385
+const EXPECTED_SKIPS := 14
 
 var _fails := 0
 var _checks := 0
+var _skipped := 0
 var _t0 := 0
 var _report: Array[String] = []
 # Step 8：全流程战利品三选一统计（每次普通/精英胜利都检查一次，汇总后统一断言）。
@@ -59,11 +69,16 @@ func _run() -> void:
 	await _run_c_fair_completion(duel)
 	_probe_all_bosses(duel)
 	_check_loot_summary()
+	# 覆盖收敛断言：固定输入下 checks/跳过数恒定，杜绝「某些分支这次没跑到」的静默覆盖下降。
+	_check(_checks == EXPECTED_CHECKS,
+		"覆盖收敛：checks 恒为 %d（本次 %d）" % [EXPECTED_CHECKS, _checks])
+	_check(_skipped == EXPECTED_SKIPS,
+		"合法跳过恒定：skipped=%d（本次 %d；周期型相位机无 _phase 字段）" % [EXPECTED_SKIPS, _skipped])
 
 	print("---")
 	for line in _report:
 		print(line)
-	print("SMOKE|RESULT %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
+	print("SMOKE|RESULT %s (checks=%d fails=%d skipped=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails, _skipped])
 	get_tree().quit(1 if _fails > 0 else 0)
 
 
@@ -131,6 +146,29 @@ func _setup_loadout(duel: DuelController) -> void:
 	duel._confirm_loadout()
 
 
+# 特殊房内容重钉：生产路径 shop_run_seed 取 Time.get_ticks_msec()（每次进程不同），
+# 会让宝箱/事件冻结出不同内容，改变金币/物品与后续回合数。测试按 run_seed 派生固定值，
+# 并按 run_setup 同式（seed ^ SPECIAL_PIN_XOR）重建特殊房；只改测试驱动，不碰生产数值。
+func _pin_special_rooms(duel: DuelController, run_seed: int) -> void:
+	duel.shop_run_seed = maxi(1, run_seed ^ SPECIAL_PIN_XOR)
+	# DraftComposer 在 RewardSystem 构造时用未播种的 randi() 建流（早于本局 seed()），
+	# 会让战后三选一跨进程漂移，进而改变物品/金币与后续回合数。测试按 run_seed 重钉。
+	var composer = duel._reward_system._draft_composer
+	if composer != null and composer._rng != null:
+		composer._rng.seed = maxi(1, run_seed ^ 0x2B7F)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = maxi(1, int(duel.shop_run_seed) ^ SPECIAL_PIN_XOR)
+	var used: Array = []
+	for i in duel.ROOMS.size():
+		var old: RoomData = duel.ROOMS[i]
+		if old.kind != "chest" and old.kind != "event":
+			continue
+		duel.ROOMS[i] = duel.run_setup._make_special_room(int(old.act), rng, used)
+		var eid := String(duel.ROOMS[i].gimmick_params.get("id", ""))
+		if eid != "" and not used.has(eid):
+			used.append(eid)
+
+
 func _god_hp(duel: DuelController) -> void:
 	# 生存助推：只抬玩家血量上限（不改任何伤害结构；_start_room 不重置上限故跨房有效）
 	duel.player_hp_max = GOD_HP
@@ -142,18 +180,19 @@ func _god_hp(duel: DuelController) -> void:
 func _run_a_survival(duel: DuelController) -> void:
 	seed(101)
 	_setup_loadout(duel)
+	_pin_special_rooms(duel, 101)
 	var res := await _drive_run(duel, false, false)
 	var won: int = int(res["rooms_won"])
 	_check(res["terminal"] in ["WON_GAME", "LOST"], "Run A 终局分支合法（%s @ 已胜%d房）" % [res["terminal"], won])
-	# 2026-11-20 更新：实测该断言在固定 seed(101) 下仍会波动（7 房 / 4 房交替），
-	# 说明驱动链存在非确定性（疑似演出或状态残留消耗全局 RNG，待查）。
-	# 门槛降为 ≥3 房——仍能捕获"开局即崩溃/软锁"级回归，但不被正常波动误判。
+	# 2026-12-02：特殊房内容已按 run_seed 重钉，同进程/跨进程的回合数与结局不再漂移；
+	# checks 恒定由结尾 EXPECTED_CHECKS 断言守住。此处仍保留 ≥3 房的下限，捕获开局崩溃级回归。
 	_check(won >= 3, "Run A 朴素策略防崩溃下限 ≥3 房（实测 %d）" % won)
 
 
 func _run_b_completion(duel: DuelController) -> void:
 	seed(202)
 	_setup_loadout(duel)
+	_pin_special_rooms(duel, 202)
 	_god_hp(duel)
 	var orig: float = DuelController.BALANCE.player_dmg_mult
 	var bal: Resource = DuelController.BALANCE   # 经变量中转赋值（const 链直接成员赋值会被解析器拒绝）
@@ -168,6 +207,7 @@ func _run_b_completion(duel: DuelController) -> void:
 func _run_c_fair_completion(duel: DuelController) -> void:
 	seed(303)
 	_setup_loadout(duel)
+	_pin_special_rooms(duel, 303)
 	_god_hp(duel)
 	var res := await _drive_run(duel, false, true)
 	var won: int = int(res["rooms_won"])
@@ -435,6 +475,7 @@ func _probe_boss(duel: DuelController, r: RoomData) -> void:
 		var ratio_v = g.get(stage[1])
 		var flag: String = stage[2]
 		if ratio_v == null or float(ratio_v) <= 0.0:
+			_skip("%s 无 %s（周期型相位机）" % [r.name, stage[1]])
 			continue
 		duel.enemy_hp = maxi(1, int(float(duel.enemy_hp_max) * float(ratio_v)) - 1)
 		g.on_damaged(duel, 5)
@@ -442,6 +483,8 @@ func _probe_boss(duel: DuelController, r: RoomData) -> void:
 		if fv != null:
 			_check(bool(fv), "%s 跨越 %s → %s 置位" % [r.name, stage[1], flag])
 			flipped[flag] = true
+		else:
+			_skip("%s 无 %s（周期型相位机）" % [r.name, flag])
 	g.on_special_triple(duel)
 	if g.has_method("on_turn_resolved"):
 		g.on_turn_resolved(duel)
@@ -546,6 +589,12 @@ func _fail(label: String) -> void:
 	_checks += 1
 	_fails += 1
 	printerr("FAIL  ", label)
+
+
+# 合法跳过（周期型相位机没有 _phase2/_phase3 字段）：只报数，不计入 checks。
+func _skip(label: String) -> void:
+	_skipped += 1
+	print("SKIP  ", label)
 
 
 # M1：战后成长由三槽屏统一处理；bot 的选择在 _drive_run 内直接走 auto_pick_post_battle。
