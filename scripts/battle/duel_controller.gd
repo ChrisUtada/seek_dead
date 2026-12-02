@@ -1738,6 +1738,9 @@ func _start_linear_special(idx: int) -> void:
 	if r.kind == "chest":
 		# T0-2：开启前只显示宝箱与「开启」按钮，不泄露物品名/品质/效果。
 		# 内容已在生成时冻结（gimmick_params）；玩家主动开启后才揭示。
+		# T4.1：初始层不是揭示层，三格表现只在 _linear_chest_reveal 里出现。
+		hud._chest_reveal_active = false
+		hud._chest_reveal_path = ""
 		hud.request_special_room(r.kind, "宝箱：未开启，内容未知。点击开启揭示。", [], _linear_chest_reveal, Callable())
 	elif r.kind == "event":
 		var opts: Array = params.get("options", [])
@@ -1764,8 +1767,13 @@ func _linear_chest_reveal(_ignored = null) -> void:
 		return
 	var params: Dictionary = ROOMS[_linear_special_idx].gimmick_params
 	var desc: String = _linear_chest_desc(params)
+	# T4.1（2026-12-02）：揭示阶段先给三格「转轮停下」的表现——三格都渲染同一个
+	# 已冻结物品（gimmick_params.item_path）。纯表现：不重抽、不重新生成、不耗 RNG。
+	hud._chest_reveal_active = true
+	hud._chest_reveal_path = String(params.get("item_path", ""))
 	# 揭示弹层的「确认继续」按钮回调指向真正的结算（只一次）。
 	hud.request_special_room("chest", desc, [], _linear_chest_open, Callable(), "确认继续")
+	hud._chest_reveal_active = false
 
 # 宝箱确认：只结算一次，授予冻结物品，随后直接进下一房。武器进仓库不强制换装。
 # 直接调用（既有测试/工具路径）也只结算一次。
