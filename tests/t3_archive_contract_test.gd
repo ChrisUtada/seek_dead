@@ -4,7 +4,8 @@ extends Node
 # T3 阶段 1 归档契约测试（2026-11-27）
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/t3_archive_contract_test.tscn
 # 覆盖：
-#   A-1 90 把武器扫描：archived==false 恰好 30 把、==true 恰好 60 把，且 30 把 ID 与 C1 一致
+#   A-1 90 把武器扫描：archived==false == KEEP.size()（30）、归档 == 总数-KEEP（60），
+#       且保留 ID 与 KEEP 一致
 #   A-2 六个状态技能 archived==false（改造不归档；仍因 kind=status 不进轮池）
 #   A-3 starter 集合 == battle_axe / iron_sword / fire_sword / ice_staff；
 #       iron_sword 带 start 标签、dagger 不带
@@ -16,7 +17,7 @@ extends Node
 #   A-9 携带六个状态技能时符号池/转轮带均不含其状态符号（归档状态已撤销）
 #   A-10 归档武器图鉴标注「已归档」；六个改造技能不标注归档、详情不隐藏
 #   A-11 归档武器不新增熟练成长（已有熟练仍可展示）
-#   A-12 阶段 3：33 把归档状态武器完成迁移（字段合法、无 status 符号）
+#   A-12 阶段 3：31 把归档状态武器完成迁移（字段合法、无 status 符号）
 #   A-13 PatternData.same_symbol_min 与 match_rule["same_symbol_min"] 双写一致
 # ============================================================================
 
@@ -33,24 +34,25 @@ const STATUS_SKILLS := [
 	"res://resources/skills/ignite.tres", "res://resources/skills/shadow_curse.tres",
 ]
 const STARTER := [BATTLE_AXE, IRON_SWORD, FIRE_SWORD, ICE_STAFF]
-# 阶段 3 冻结名单：33 把归档且原带状态符号的武器（按 basename 字典序）。
+# 阶段 3 冻结名单：31 把归档且原带状态符号的武器（按 basename 字典序）。
 # 迁移后必须 status_migrated=true、family 非空、chance 三档、stacks=1、无 status 符号。
 const ARCHIVED_STATUS_WEAPONS := [
-	"acid_flask", "blight_spear", "blizzard_staff", "cinder_cleaver", "cinder_hatchet",
+	"acid_flask", "blight_spear", "blizzard_staff", "cinder_hatchet",
 	"corrosive_bow", "ember_dagger", "ember_staff", "fire_wand", "flame_scimitar",
 	"flare_dagger", "forge_greatsword", "frost_blade", "frost_lance", "frost_wand",
-	"frozen_spear", "glacier_maul", "holy_lance", "ice_cleaver", "icicle_dart",
+	"glacier_maul", "holy_lance", "ice_cleaver", "icicle_dart",
 	"magma_maul", "plague_hatchet", "pyre_staff", "radiant_saber", "rime_saber",
 	"rusty_cleaver", "shade_dagger", "snow_hatchet", "spore_wand", "toxic_dart",
 	"toxin_greatsword", "venom_dagger", "viper_whip",
 ]
 const CHANCE_TIERS := [0.25, 0.35, 0.50]
 # C1 冻结表「保留」列（30 把，按 ID 字典序无关；此处按文件 basename 比较）。
+# 2026-12-02：解冻 cinder_cleaver / frozen_spear，归档 armor_pierce_crossbow / dawn_staff。
 const KEEP := [
-	"absolute_zero", "abyss_staff", "acolyte_blade", "armor_pierce_crossbow", "battle_axe",
-	"cinder_saber", "dawn_bow", "dawn_staff", "eclipse_blade", "executioner_axe",
-	"fire_sword", "flame_staff", "flintlock", "frost_dagger", "glacier_greatsword",
-	"gloom_saber", "holy_sword", "ice_gun", "ice_staff", "inferno_axe",
+	"absolute_zero", "abyss_staff", "acolyte_blade", "battle_axe", "cinder_cleaver",
+	"cinder_saber", "dawn_bow", "eclipse_blade", "executioner_axe",
+	"fire_sword", "flame_staff", "flintlock", "frost_dagger", "frozen_spear",
+	"glacier_greatsword", "gloom_saber", "holy_sword", "ice_gun", "ice_staff", "inferno_axe",
 	"iron_sword", "mace", "miasma_staff", "night_scythe", "plague_reaper",
 	"poison_dagger", "shadow_dagger", "sunforged_blade", "venom_queen", "venom_sickle",
 ]
@@ -124,8 +126,10 @@ func _test_a1_weapon_counts() -> void:
 		else:
 			keep.append(p)
 	_check(paths.size() == 90, "A-1 武器资源总数 90（实测 %d）" % paths.size())
-	_check(keep.size() == 30, "A-1 archived==false 恰好 30 把（实测 %d）" % keep.size())
-	_check(arch.size() == 60, "A-1 archived==true 恰好 60 把（实测 %d）" % arch.size())
+	_check(keep.size() == KEEP.size(),
+		"A-1 archived==false 恰好 KEEP.size()=%d 把（实测 %d）" % [KEEP.size(), keep.size()])
+	_check(arch.size() == paths.size() - KEEP.size(),
+		"A-1 archived==true 恰好 总数-KEEP=%d 把（实测 %d）" % [paths.size() - KEEP.size(), arch.size()])
 	var keep_ids: Array[String] = []
 	for p in keep:
 		keep_ids.append(p.get_file().get_basename())
@@ -140,7 +144,7 @@ func _test_a1_weapon_counts() -> void:
 		if arch_ids.has(k):
 			_check(false, "A-1 保留武器不应归档：%s" % k)
 			return
-	_check(true, "A-1 60 把归档与 30 把保留互不重叠")
+	_check(true, "A-1 %d 把归档与 %d 把保留互不重叠" % [arch.size(), keep.size()])
 
 
 func _diff(a: Array, b: Array) -> String:
@@ -402,17 +406,17 @@ func _test_a12_archived_weapon_migration() -> void:
 				leaked_status.append(id)
 				break
 	_check(missing_arch.is_empty(),
-		"A-12 33 把归档状态武器仍 archived==true（异常 %s）" % str(missing_arch))
+		"A-12 31 把归档状态武器仍 archived==true（异常 %s）" % str(missing_arch))
 	_check(not_migrated.is_empty(),
-		"A-12 33 把全部 status_migrated==true（未迁移 %s）" % str(not_migrated))
+		"A-12 31 把全部 status_migrated==true（未迁移 %s）" % str(not_migrated))
 	_check(bad_family.is_empty(),
-		"A-12 33 把 status_family 非空（异常 %s）" % str(bad_family))
+		"A-12 31 把 status_family 非空（异常 %s）" % str(bad_family))
 	_check(bad_chance.is_empty(),
-		"A-12 33 把 status_chance ∈ {0.25,0.35,0.50}（异常 %s）" % str(bad_chance))
+		"A-12 31 把 status_chance ∈ {0.25,0.35,0.50}（异常 %s）" % str(bad_chance))
 	_check(bad_stacks.is_empty(),
-		"A-12 33 把 status_stacks==1（异常 %s）" % str(bad_stacks))
+		"A-12 31 把 status_stacks==1（异常 %s）" % str(bad_stacks))
 	_check(leaked_status.is_empty(),
-		"A-12 33 把 symbols 无 kind==status（漏留 %s）" % str(leaked_status))
+		"A-12 31 把 symbols 无 kind==status（漏留 %s）" % str(leaked_status))
 	_check(archived_status_total == 0,
 		"A-12 全部归档武器 status 符号数量 == 0（实测 %d）" % archived_status_total)
 

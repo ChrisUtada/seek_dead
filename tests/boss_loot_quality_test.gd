@@ -28,23 +28,26 @@ const ROOM_DIR := "res://resources/rooms"
 # 某档最后一件被归档、或主题映射被改动），必须显式修改本表才可能重新变绿，
 # 不允许测试自证。键 = resources/rooms 下的文件名（去掉 .tres）。
 #
-# 当前缺口（2026-11-27 逐条核对）：9 个 BOSS 的 uncommon 档全部是已归档武器
-# （abyss_scythe / cinder_cleaver / sin_blade / frozen_spear / holy_mace /
-# radiant_saber / shadow_guillotine），过滤后该档为空，只剩 rare+epic；
-# 主题三档齐全的只有 acid_ghoul（dawn_bow）/ maze_whisperer / whispering_cultist。
+# 2026-12-02（稀有度 10/8/7/5 批）逐条复核：9 个 BOSS 的 uncommon 缺口已用同元素
+# 中档补齐（shadow_dagger / abyss_staff / cinder_cleaver / frozen_spear / dawn_bow /
+# holy_sword）。但 A4 同时把 eclipse_blade / venom_queen 降 rare、plague_reaper 降
+# common，abyss_watcher / grand_inquisitor / scale_inquisitor / nameless_void 以及
+# maze_whisperer / whispering_cultist 的 epic 档因此消失，实际可用档位按新稀有度
+# 回填为 uncommon+rare；brittle_gargoyle / cocoon_sentinel / frozen_urn /
+# manic_elementalist / shattered_king / acid_ghoul 仍三档齐备。
 const BOSS_QUALITY_SETS := {
-	"abyss_watcher": ["rare", "epic"],       # abyss_scythe(uncommon) 已归档；eclipse(epic)/night_scythe(rare)
-	"acid_ghoul": ["uncommon", "rare", "epic"],      # dawn_bow(uncommon) 仍在池
-	"brittle_gargoyle": ["rare", "epic"],    # cinder_cleaver(uncommon) 已归档
-	"cocoon_sentinel": ["rare", "epic"],     # cinder_cleaver(uncommon) 已归档
-	"frozen_urn": ["rare", "epic"],          # cinder_cleaver(uncommon) 已归档
-	"grand_inquisitor": ["rare", "epic"],    # sin_blade(uncommon) 已归档
-	"manic_elementalist": ["rare", "epic"],  # frozen_spear(uncommon) 已归档
-	"maze_whisperer": ["uncommon", "rare", "epic"],  # dawn_bow(uncommon) 仍在池
-	"nameless_void": ["rare", "epic"],       # holy_mace / radiant_saber(uncommon) 均已归档
-	"scale_inquisitor": ["rare", "epic"],    # shadow_guillotine(uncommon) 已归档
-	"shattered_king": ["rare", "epic"],      # frozen_spear(uncommon) 已归档
-	"whispering_cultist": ["uncommon", "rare", "epic"],  # dawn_bow(uncommon) 仍在池
+	"abyss_watcher": ["uncommon", "rare"],           # shadow_dagger(uncommon) + eclipse/night(rare)
+	"acid_ghoul": ["uncommon", "rare", "epic"],      # dawn_bow / holy_sword / flame_staff
+	"brittle_gargoyle": ["uncommon", "rare", "epic"], # cinder_cleaver / fire_sword / flame_staff
+	"cocoon_sentinel": ["uncommon", "rare", "epic"],  # cinder_cleaver / fire_sword / flame_staff
+	"frozen_urn": ["uncommon", "rare", "epic"],       # cinder_cleaver / fire_sword / flame_staff
+	"grand_inquisitor": ["uncommon", "rare"],         # abyss_staff + eclipse/night(rare)
+	"manic_elementalist": ["uncommon", "rare", "epic"], # frozen_spear / ice_gun / absolute_zero
+	"maze_whisperer": ["uncommon", "rare"],           # dawn_bow / holy_sword；venom_queen 已降 rare
+	"nameless_void": ["uncommon", "rare"],            # dawn_bow / holy_sword；venom_queen 降 rare
+	"scale_inquisitor": ["uncommon", "rare"],         # shadow_dagger + eclipse/night(rare)
+	"shattered_king": ["uncommon", "rare", "epic"],   # frozen_spear / ice_gun / absolute_zero
+	"whispering_cultist": ["uncommon", "rare"],       # dawn_bow / holy_sword；venom_queen 降 rare
 }
 
 var _pass := 0

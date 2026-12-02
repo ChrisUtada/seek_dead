@@ -51,41 +51,43 @@ const S02 := "res://resources/patterns/s02_frostfire_dual.tres"
 
 const SAMPLE_ROUNDS := 600
 
-# 正式池 30 把：8 common + 8 uncommon + 7 rare + 7 epic（T3 阶段1 冻结名单）。
+# 正式池 30 把：10 common + 8 uncommon + 7 rare + 5 epic（2026-12-02 稀有度结构批）。
 const POOL := [
 	{"id": "acolyte_blade", "rarity": "common"},
 	{"id": "cinder_saber", "rarity": "common"},
+	{"id": "executioner_axe", "rarity": "common"},
 	{"id": "flintlock", "rarity": "common"},
 	{"id": "frost_dagger", "rarity": "common"},
 	{"id": "gloom_saber", "rarity": "common"},
 	{"id": "iron_sword", "rarity": "common"},
 	{"id": "mace", "rarity": "common"},
+	{"id": "plague_reaper", "rarity": "common"},
 	{"id": "venom_sickle", "rarity": "common"},
 	{"id": "abyss_staff", "rarity": "uncommon"},
-	{"id": "armor_pierce_crossbow", "rarity": "uncommon"},
 	{"id": "battle_axe", "rarity": "uncommon"},
+	{"id": "cinder_cleaver", "rarity": "uncommon"},
 	{"id": "dawn_bow", "rarity": "uncommon"},
-	{"id": "dawn_staff", "rarity": "uncommon"},
+	{"id": "frozen_spear", "rarity": "uncommon"},
 	{"id": "miasma_staff", "rarity": "uncommon"},
 	{"id": "poison_dagger", "rarity": "uncommon"},
 	{"id": "shadow_dagger", "rarity": "uncommon"},
-	{"id": "executioner_axe", "rarity": "rare"},
+	{"id": "eclipse_blade", "rarity": "rare"},
 	{"id": "fire_sword", "rarity": "rare"},
 	{"id": "holy_sword", "rarity": "rare"},
 	{"id": "ice_gun", "rarity": "rare"},
 	{"id": "ice_staff", "rarity": "rare"},
 	{"id": "night_scythe", "rarity": "rare"},
-	{"id": "plague_reaper", "rarity": "rare"},
+	{"id": "venom_queen", "rarity": "rare"},
 	{"id": "absolute_zero", "rarity": "epic"},
-	{"id": "eclipse_blade", "rarity": "epic"},
 	{"id": "flame_staff", "rarity": "epic"},
 	{"id": "glacier_greatsword", "rarity": "epic"},
 	{"id": "inferno_axe", "rarity": "epic"},
 	{"id": "sunforged_blade", "rarity": "epic"},
-	{"id": "venom_queen", "rarity": "epic"},
 ]
 
-# D5 保证表（design baseline §D5）：14 把 rare/epic → 专属组合 id。
+# D5 保证表（design baseline §D5）：14 把签名保留，但签名与稀有度解耦（2026-12-02）。
+# 口径：venom_queen / eclipse_blade 降 rare，plague_reaper / executioner_axe 降 common，
+# 专属签名资源继续有效；稀有度列只用于输出对照，不再作为「rare/epic 才配签名」的前置。
 const D5 := [
 	{"id": "fire_sword", "rarity": "rare", "sig": "SIG_W01_FIRESWORD"},
 	{"id": "flame_staff", "rarity": "epic", "sig": "SIG_W01_FLAMESTAFF"},
@@ -94,13 +96,13 @@ const D5 := [
 	{"id": "ice_gun", "rarity": "rare", "sig": "SIG_W02_ICEGUN"},
 	{"id": "absolute_zero", "rarity": "epic", "sig": "SIG_W02_ZERO"},
 	{"id": "glacier_greatsword", "rarity": "epic", "sig": "SIG_W02_GLACIER"},
-	{"id": "venom_queen", "rarity": "epic", "sig": "SIG_W03_VENOMQUEEN"},
-	{"id": "plague_reaper", "rarity": "rare", "sig": "SIG_W03_REAPER"},
+	{"id": "venom_queen", "rarity": "rare", "sig": "SIG_W03_VENOMQUEEN"},
+	{"id": "plague_reaper", "rarity": "common", "sig": "SIG_W03_REAPER"},
 	{"id": "holy_sword", "rarity": "rare", "sig": "SIG_W04_HOLYSWORD"},
 	{"id": "sunforged_blade", "rarity": "epic", "sig": "SIG_W04_SUNFORGED"},
 	{"id": "night_scythe", "rarity": "rare", "sig": "SIG_W05_NIGHT"},
-	{"id": "eclipse_blade", "rarity": "epic", "sig": "SIG_W05_ECLIPSE"},
-	{"id": "executioner_axe", "rarity": "rare", "sig": "SIG_W06_EXECAXE"},
+	{"id": "eclipse_blade", "rarity": "rare", "sig": "SIG_W05_ECLIPSE"},
+	{"id": "executioner_axe", "rarity": "common", "sig": "SIG_W06_EXECAXE"},
 ]
 
 # C4 真实构筑：每条 T 一组“两把全 common + 对应技能”，以及门禁同款 uncommon+common 构筑。
@@ -465,9 +467,9 @@ func _test_b_d5_audit() -> void:
 			continue
 		counts[String(row["rarity"])] += 1
 	_check(weapon_ok and POOL.size() == 30, "B1 正式池 30 把资源与稀有度齐备")
-	_check(int(counts["common"]) == 8 and int(counts["uncommon"]) == 8
-		and int(counts["rare"]) == 7 and int(counts["epic"]) == 7,
-		"B1 稀有度构成 = 8/8/7/7（%s）" % str(counts))
+	_check(int(counts["common"]) == 10 and int(counts["uncommon"]) == 8
+		and int(counts["rare"]) == 7 and int(counts["epic"]) == 5,
+		"B1 稀有度构成 = 10/8/7/5（%s）" % str(counts))
 	# B3 死签名资源
 	var dead: Array = []
 	for p in _duel._pattern_system.all_patterns():
@@ -543,16 +545,26 @@ func _test_b_d5_audit() -> void:
 		str(slot_conflicts)])
 	print("STAGE5|B|SUMMARY|可达=%d|缺失=%s|说明=D5 14/14 全部可用" % [
 		reachable, str(missing)])
-	# B3 common 不要求专属组合：common 武器不因无签名被判失败
-	var common_sig_ok := true
+	# B3 common 不要求专属组合；但降档后签名仍保留（签名与稀有度解耦，2026-12-02）。
+	# 只有显式登记的降档 common 可以绑定签名，其余 common 必须无签名，防止以后默默新增。
+	var decoupled_common_sigs := ["executioner_axe", "plague_reaper"]
+	var bound_common: Array[String] = []
 	for row in POOL:
 		if String(row["rarity"]) != "common":
 			continue
+		var wid := String(row["id"])
 		for sig in _duel._pattern_system.by_track("signature"):
+			var bound := false
 			for kp in sig.key_paths:
-				if String(kp) == WEAPON_DIR + String(row["id"]) + ".tres":
-					common_sig_ok = false
-	_check(common_sig_ok, "B3 common 不要求专属组合（也未绑定签名）")
+				if String(kp) == WEAPON_DIR + wid + ".tres":
+					bound = true
+					break
+			if bound and not bound_common.has(wid):
+				bound_common.append(wid)
+	bound_common.sort()
+	_check(bound_common == decoupled_common_sigs,
+		"B3 common 与签名解耦：仅降档保留签名的 %s 绑定（实测 %s）"
+			% [str(decoupled_common_sigs), str(bound_common)])
 	_end_group("B")
 
 
