@@ -14,6 +14,11 @@ extends Node
 var _fails := 0
 var _checks := 0
 
+# C2：门槛④固定构筑用武器（轻装、无 triple_pierce / 破甲来源）。
+const SHORT_SWORD := "res://resources/weapon_templates/short_sword.tres"
+const DAGGER := "res://resources/weapon_templates/dagger.tres"
+const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
+
 
 func _ok(cond: bool, label: String) -> void:
 	_checks += 1
@@ -73,16 +78,25 @@ func _ready() -> void:
 		_ok(d.has("combo_class"), "门槛③：构筑摘要含组合类（%s）" % String(id))
 
 	# 门槛④⑤：固定种子无死回路 + 输出曲线 —— 当前回路未进卡池，标记为"技术就绪/待真实游玩验证"
-	# 这里验证的是"可达性报告能识别死回路"这一能力本身（固定构筑下不可达的回路被标记）
+	# 这里验证的是"可达性报告能识别死回路"这一能力本身（固定构筑下不可达的回路被标记）。
+	# C2（2026-12-02）：默认整备构筑已能触发破甲回路，旧断言「默认构筑不可达」过期。
+	# 改为显式固定一个不含破甲来源的构筑，并补反向对照证明判据不是恒假。
+	duel.selected_loadout.assign([SHORT_SWORD, DAGGER])
 	duel._build_pool(duel.selected_loadout)
 	var rr: Dictionary = c.reachability_report()
 	_ok(rr.has("reachable_count") and rr.has("total"), "门槛④：可达性汇总含计数")
 	_ok(int(rr["total"]) == 6, "门槛④：汇总覆盖 6 回路")
-	# 默认构筑下破甲回路不可达 → 证明"死回路可被识别"（不是静默展示）
+	# 轻装短剑 + 匕首：无 triple_pierce、非 HEAVY → 破甲回路不可达。
 	var armor: Dictionary = rr["circuits"]["circuit_armor_break"]
 	_ok(not bool(armor["reachable"]) and String(armor["reason"]).begins_with("event_unreachable"),
-		"门槛④：不可达回路被明确标记（非静默展示；reachable=%s reason=%s）" % [
+		"门槛④：无破甲来源的构筑下破甲回路被标记为不可达（reachable=%s reason=%s）" % [
 			str(armor["reachable"]), String(armor["reason"])])
+	# 判别力对照：换成含破甲来源（铁剑 triple_pierce）的构筑，同一判定必须转为可达。
+	duel.selected_loadout.assign([IRON_SWORD, DAGGER])
+	duel._build_pool(duel.selected_loadout)
+	var rr2: Dictionary = c.reachability_report()
+	_ok(bool(rr2["circuits"]["circuit_armor_break"]["reachable"]),
+		"门槛④：含破甲来源的构筑下破甲回路可达（判据能区分，不是恒假）")
 
 	print("G4-6 GATE RESULT: %d checks, %d fails" % [_checks, _fails])
 	print("G4-6 GATE NOTE: 门槛④⑤的输出曲线验收需 rule_mod 恢复后真实游玩验证；当前 rule_mod 保持禁用")

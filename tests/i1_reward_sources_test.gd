@@ -157,11 +157,38 @@ func _test_elite() -> void:
 	await _skip_and_finish()
 
 
+# C1：特殊房（宝箱 / 事件 / 营地）哨兵就地构造，不依赖随机房序列。
+# 本局每幕的特殊房是 50% 宝箱 / 50% 事件，_room_of() 在整个房序列里查找时
+# 某些种子下根本没有事件房（审计 2026-12-02 实测「找不到 event 节点」）。
+# 这里复用 run_setup 的同一冻结口径，按类型精确构造，结果与随机种子无关。
+func _make_special_room(kind: String) -> RoomData:
+	if kind == "camp":
+		return _duel.run_setup._make_camp_room(1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 0xC1E3 if kind == "chest" else 0xE7E7
+	var r := RoomData.new()
+	r.name = "宝箱" if kind == "chest" else "事件"
+	r.kind = kind
+	r.act = 1
+	r.hp = 0
+	r.atk = 0
+	r.armor = 0
+	r.element = "none"
+	r.archetype = null
+	r.intents = []
+	r.gimmick_script = null
+	if kind == "chest":
+		r.gimmick_params = _duel.run_setup._freeze_chest(1, rng)
+	else:
+		r.gimmick_params = _duel.run_setup._freeze_event(1, rng)
+	return r
+
+
 # A1 宝箱 / 事件 / 营地：均不触发战后三选一，只结算冻结内容。
 func _test_non_battle_sources() -> void:
 	for kind in ["chest", "event", "camp"]:
-		var room := _room_of(kind)
-		_check(room != null, "找到 %s 节点" % kind)
+		var room: RoomData = _make_special_room(kind)
+		_check(room != null, "按类型构造 %s 节点" % kind)
 		if room == null:
 			continue
 		await _prepare(room)

@@ -10,8 +10,8 @@ extends Node
 const DUEL_SCENE := "res://scenes/duel/duel.tscn"
 const SIG_ID := "SIG_W01_FIRESWORD"
 const SIG_ICE_ID := "SIG_W02_ZERO"
-const BURN := "res://resources/symbols/burn.tres"
-const FIRE := "res://resources/symbols/ember_spark.tres"
+const FIRE_SLASH := "res://resources/symbols/fire_slash.tres"
+const EMBER_SPARK := "res://resources/symbols/ember_spark.tres"
 
 var _pass := 0
 var _fail := 0
@@ -31,14 +31,20 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 
-# sig_fire_sword 的 match_rule：burn符号 + fire伤害 + weapon来源（3张不同卡）
+# sig_fire_sword 当前 match_rule（2026-12-02）：
+#   {all: [
+#     {symbol_category: "flame", kind: "damage", source_kind: "weapon"},
+#     {kind: "damage", source_element: "fire"},
+#     {source: "fire_sword"}]}
+# 三个条件必须分配到三张不同的有效牌。旧探针只给了 burn 状态符号 + fire 伤害 + weapon 来源，
+# 缺 symbol_category/source 字段，已不满足当前规则（探针过期，不是签名失效）。
 func _make_cards() -> Array:
-	var burn: Resource = load(BURN)
-	var fire: Resource = load(FIRE)
+	var slash: Resource = load(FIRE_SLASH)
+	var spark: Resource = load(EMBER_SPARK)
 	return [
-		{"sym": burn, "element": "fire", "source_element": "fire", "source_kind": "weapon", "valid": true},
-		{"sym": fire, "kind": "damage", "source_element": "fire", "source_kind": "weapon", "valid": true},
-		{"sym": fire, "kind": "damage", "source_element": "fire", "source_kind": "weapon", "valid": true},
+		{"sym": slash, "element": "fire", "source_element": "fire", "source_kind": "weapon", "valid": true},
+		{"sym": spark, "element": "fire", "source_element": "fire", "source_kind": "weapon", "valid": true},
+		{"sym": slash, "element": "fire", "source_element": "fire", "source_kind": "weapon", "source": "fire_sword", "valid": true},
 	]
 
 
