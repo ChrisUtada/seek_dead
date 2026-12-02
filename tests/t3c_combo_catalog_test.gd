@@ -7,6 +7,20 @@ extends Node
 
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 
+# 身份白名单：已登记牌谱 id 必须始终存在。新增内容不需要登记（数量由资源推导），
+# 但任何一条被误删都会立刻红——只有数量推导时，删掉一条推导值也会跟着变小。
+const REQUIRED_IDS := [
+	"W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09",
+	"T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12",
+	"SIG02",
+	"SIG_W01_FIRESWORD", "SIG_W01_FLAMESTAFF", "SIG_W01_INFERNO",
+	"SIG_W02_GLACIER", "SIG_W02_ICEGUN", "SIG_W02_ICESTAFF", "SIG_W02_ZERO",
+	"SIG_W03_REAPER", "SIG_W03_VENOMQUEEN",
+	"SIG_W04_HOLYSWORD", "SIG_W04_SUNFORGED",
+	"SIG_W05_ECLIPSE", "SIG_W05_NIGHT", "SIG_W06_EXECAXE",
+	"U01", "U02", "U03", "U04", "U05",
+]
+
 var _fails := 0
 var _checks := 0
 var _duel: DuelController
@@ -50,21 +64,60 @@ func _run() -> void:
 	var loadout: Array = [IRON_SWORD, "res://resources/weapon_templates/dagger.tres"]
 	var rows: Array[Dictionary] = _rows(loadout, {})
 
-	# 行数 24 = 21 PatternData（含 W07，且已归档的 SIG_W01_EMBER 不展示）+ 3 合成 G 行。
-	# 历史：工单写的 24/21/11 是 W07 入库前的数字；W07 入库后 main 由 6→7、总数 25；
-	# T3 阶段 1 归档 SIG_W01_EMBER 后 signature 12→11、总数回到 24。
-	_check(rows.size() == 24, "行数 == 24（21 PatternData + 3 G，实测 %d）" % rows.size())
+	# 数量从资源推导：非归档 PatternData + 3 条 G 系合成行。
+	# 扩容自动跟随，不再写死 24；误删由 REQUIRED_IDS 身份白名单兜住。
+	var expected := {"main": 0, "aux": 0, "signature": 0, "universal": 0}
+	var pattern_count := 0
+	for p in (_duel._pattern_system.all_patterns() as Array):
+		if p == null or bool(p.get("archived")):
+			continue
+		pattern_count += 1
+		match String(p.track):
+			"weapon_attack":
+				expected["main"] = int(expected["main"]) + 1
+			"skill", "skill_support":
+				expected["aux"] = int(expected["aux"]) + 1
+			"signature":
+				expected["signature"] = int(expected["signature"]) + 1
+			_:
+				expected["universal"] = int(expected["universal"]) + 1
+	var g_count := ComboCatalog.G_ROWS.size()
+	_check(rows.size() == pattern_count + g_count,
+		"行数 == 资源推导值（%d PatternData + %d G，实测 %d）" % [
+			pattern_count, g_count, rows.size()])
 
-	# 分组计数
+	# 分组计数同样对照资源推导值（track → 分组映射是本套件要守的契约，独立重算）。
 	var counts := {"main": 0, "aux": 0, "signature": 0, "base": 0, "universal": 0}
 	for r in rows:
 		var g: String = String(r["group"])
 		counts[g] = int(counts.get(g, 0)) + 1
-	_check(int(counts["main"]) == 7, "main 7（W01–W07，实测 %d）" % int(counts["main"]))
-	_check(int(counts["aux"]) == 3, "aux 3（T01–T03，实测 %d）" % int(counts["aux"]))
-	_check(int(counts["signature"]) == 11, "signature 11（10 sig_* + s02，归档 EMBER 不展示，实测 %d）" % int(counts["signature"]))
-	_check(int(counts["base"]) == 3, "base 3（G01–G03，实测 %d）" % int(counts["base"]))
+	_check(int(counts["main"]) == int(expected["main"]),
+		"main == 资源推导值（实测 %d / 推导 %d）" % [int(counts["main"]), int(expected["main"])])
+	_check(int(counts["aux"]) == int(expected["aux"]),
+		"aux == 资源推导值（实测 %d / 推导 %d）" % [int(counts["aux"]), int(expected["aux"])])
+	_check(int(counts["signature"]) == int(expected["signature"]),
+		"signature == 资源推导值（实测 %d / 推导 %d）" % [int(counts["signature"]), int(expected["signature"])])
+	_check(int(counts["universal"]) == int(expected["universal"]),
+		"universal == 资源推导值（实测 %d / 推导 %d）" % [int(counts["universal"]), int(expected["universal"])])
+	_check(int(counts["base"]) == g_count,
+		"base == G 系合成行数（实测 %d / 推导 %d）" % [int(counts["base"]), g_count])
 	Debug.log("T3CCAT|GROUPS " + str(counts))
+
+	# 身份白名单：登记 id 全在，且 id 不重复。
+	var ids := {}
+	var dup := ""
+	for r in rows:
+		var rid := String(r["id"])
+		if ids.has(rid):
+			dup = rid
+		ids[rid] = true
+	var missing: Array[String] = []
+	for rid in REQUIRED_IDS:
+		if not ids.has(rid):
+			missing.append(rid)
+	_check(missing.is_empty(),
+		"身份白名单：%d 个登记 id 全在目录（缺 %s）" % [REQUIRED_IDS.size(), str(missing)])
+	_check(dup == "", "身份白名单：目录 id 无重复（重复 %s）" % dup)
 
 	# W07 unlocked：含 iron_sword true、不含 false
 	_check(bool(_row(rows, "W07").get("unlocked", false)), "W07 unlocked（含 iron_sword）=true")

@@ -22,6 +22,10 @@ const SY_FIRE := "res://resources/symbols/fire_slash.tres"
 const SY_GUARD := "res://resources/symbols/guard.tres"
 const SY_DAGGER_SLASH := "res://resources/symbols/dagger_slash.tres"
 
+# 面板区段标题（与 ComboPanel.SECTION_TITLES 一致）。用精确标题判断区段，
+# 不能用 ends_with("组合")：预览行的「守备：无组合」也会误判成组合区段。
+const SECTION_TITLES := ["基础组合", "主组合", "辅助组合", "签名", "通用"]
+
 var _fails := 0
 var _checks := 0
 var _duel: DuelController
@@ -129,9 +133,10 @@ func _test_pure() -> void:
 	_check(not fire_row.is_empty(), "候选 fire_slash 有行")
 	_check(_matched_ids(fire_row).has("W07"),
 		"base[铁斩,燃] + 火斩 → 命中 W07（实测 %s）" % str(_matched_ids(fire_row)))
-	# C3 铁剑/中性来源回归：火斩作为候选仍命中 W06（与修复前一致）
-	_check(_matched_ids(fire_row).has("W06"),
-		"base[铁斩,燃] + 火斩 → 命中 W06（实测 %s）" % str(_matched_ids(fire_row)))
+	# W06 的身份边界：W06 要求两张无元素伤害且来源不同；
+	# base[铁斩,燃] + 火斩 只有一张伤害牌，因此只能命中 W07，不得误命中 W06。
+	_check(not _matched_ids(fire_row).has("W06"),
+		"base[铁斩,燃] + 火斩 → 不命中 W06（W06 需两张无元素伤害且不同来源，实测 %s）" % str(_matched_ids(fire_row)))
 	var w07 := {}
 	for m in (fire_row.get("matched", []) as Array):
 		if m is Dictionary and String((m as Dictionary).get("id", "")) == "W07":
@@ -280,7 +285,7 @@ func _test_wiring() -> void:
 	_check(panel.rendered_texts.has("本轮来源"), "4.3 间歇期面板出现「本轮来源」区段")
 	var has_group := false
 	for t in panel.rendered_texts:
-		if String(t).ends_with("组合"):
+		if SECTION_TITLES.has(String(t)):
 			has_group = true
 	_check(has_group, "4.3 间歇期面板出现组合区段")
 	_check(not panel.rendered_texts.has("第三格预览"), "4.3 间歇期面板不含「第三格预览」")
@@ -320,7 +325,7 @@ func _test_wiring_battle() -> void:
 	for t in panel.rendered_texts:
 		if String(t) == "本轮来源":
 			has_sources = true
-		if String(t).ends_with("组合"):
+		if SECTION_TITLES.has(String(t)):
 			has_group = true
 	_check(not has_sources and not has_group,
 		"4.1 战斗中只给预览区（本轮来源=%s 组合区=%s）" % [str(has_sources), str(has_group)])

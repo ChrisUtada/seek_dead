@@ -37,6 +37,26 @@ const CATEGORY_SAMPLES := {
 var _fails := 0
 var _checks := 0
 
+# 身份白名单：已登记牌谱资源文件必须始终存在。新增牌谱不需要登记（求解覆盖按目录推导），
+# 但误删任一登记文件会立刻红。
+const REQUIRED_PATTERN_FILES := [
+	"s02_frostfire_dual.tres", "sig_absolute_zero.tres", "sig_eclipse.tres",
+	"sig_ember_sword.tres", "sig_exec_axe.tres", "sig_fire_sword.tres",
+	"sig_flame_staff.tres", "sig_glacier.tres", "sig_holy_sword.tres",
+	"sig_ice_gun.tres", "sig_ice_staff.tres", "sig_inferno.tres",
+	"sig_night_scythe.tres", "sig_plague_reaper.tres", "sig_sunforged.tres",
+	"sig_venom_queen.tres",
+	"t01_power_support.tres", "t02_defense_support.tres", "t03_recovery_support.tres",
+	"t04_iron_wall.tres", "t05_fire_breath.tres", "t06_aegis.tres",
+	"t07_venom_bolt.tres", "t08_radiant_lance.tres", "t09_shadow_bolt.tres",
+	"t10_rage.tres", "t11_meteor.tres", "t12_stone_shot.tres",
+	"u01_gold_bullet.tres", "u02_missed_shield.tres", "u03_scrap_bulwark.tres",
+	"u04_scrap_gold.tres", "u05_last_stand.tres",
+	"w01_flame_resonance.tres", "w02_frost_seal.tres", "w03_venom_burst.tres",
+	"w04_holy_volley.tres", "w05_shadow_execution.tres", "w06_plain_grind.tres",
+	"w07_enhanced_ember.tres", "w08_frostfire.tres", "w09_bulwark.tres",
+]
+
 
 func _ready() -> void:
 	await get_tree().process_frame
@@ -156,7 +176,15 @@ func _test_pattern_compat() -> void:
 	for f in dir.get_files():
 		if String(f).ends_with(".tres"):
 			files.append(String(f))
-	_check(files.size() >= 21, "PatternData 资源数 >= 21（实测 %d）" % files.size())
+	var present := {}
+	for f in files:
+		present[f] = true
+	var missing: Array[String] = []
+	for f in REQUIRED_PATTERN_FILES:
+		if not present.has(f):
+			missing.append(f)
+	_check(missing.is_empty(),
+		"身份白名单：%d 个登记牌谱文件全在（缺 %s）" % [REQUIRED_PATTERN_FILES.size(), str(missing)])
 	var solved := 0
 	var solvable := 0
 	var archived := 0
@@ -184,7 +212,31 @@ func _test_pattern_compat() -> void:
 				cards[k]["sym"] = cards[0]["sym"]
 				if bool(p.match_rule.get("same_symbol_cross_source", false)):
 					cards[k]["source"] = "compat_src_%d" % k
-		if PatternMatcher.solve_rule(cards, p.match_rule):
+		# min_distinct_sources：给没有显式来源的合成牌分配互相不同的来源；
+		# 条件里写死 source 的牌保留原值，避免把 source 条件改坏。
+		if int(p.match_rule.get("min_distinct_sources", 0)) > 0:
+			var seen_src := {}
+			var next_src := 0
+			for c in cards:
+				if String(c.get("source", "")) == "":
+					while seen_src.has("compat_src_%d" % next_src):
+						next_src += 1
+					c["source"] = "compat_src_%d" % next_src
+				seen_src[String(c["source"])] = true
+		# min_weapon_rarity：门槛读 equipped_weapon_rarities；合成牌显式给到阈值，
+		# 不伪造装备，仅证明规则在满足门槛时可解。
+		var min_rarity := String(p.match_rule.get("min_weapon_rarity", ""))
+		if min_rarity != "":
+			for c in cards:
+				c["equipped_weapon_rarities"] = [min_rarity]
+		# enemy_status_min：只对回合开始快照做门槛；按规则声明值构造满足快照。
+		var status_snapshot := {}
+		var need_status: Dictionary = p.match_rule.get("enemy_status_min", {})
+		for st in need_status:
+			status_snapshot[String(st)] = int(need_status[st])
+		# allow_invalid=true：异常赛道牌谱（U01–U05）本来就要用 MISS/废铁/金币合成；
+		# 该参数下异常格只允许被精确 sym 条件命中，不会放宽普通规则。
+		if PatternMatcher.solve_rule(cards, p.match_rule, true, status_snapshot):
 			solved += 1
 		else:
 			print("  UNSOLVED  %s  rule=%s" % [f, str(p.match_rule)])
@@ -214,6 +266,12 @@ func _card_from_cond(cond: Dictionary, rotations: Dictionary) -> Dictionary:
 		var idx := int(rotations.get(rot_key, 0))
 		sym_name = String(pool[idx % pool.size()])
 		rotations[rot_key] = idx + 1
+	elif cond.has("kinds"):
+		var kinds_list: Array = cond["kinds"]
+		for kk in kinds_list:
+			if KIND_SAMPLES.has(String(kk)):
+				sym_name = String(KIND_SAMPLES[String(kk)])
+				break
 	elif cond.has("kind"):
 		sym_name = String(KIND_SAMPLES.get(String(cond["kind"]), "iron_slash"))
 	var c := _card(sym_name)

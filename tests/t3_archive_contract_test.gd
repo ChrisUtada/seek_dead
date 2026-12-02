@@ -4,8 +4,7 @@ extends Node
 # T3 阶段 1 归档契约测试（2026-11-27）
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/t3_archive_contract_test.tscn
 # 覆盖：
-#   A-1 90 把武器扫描：archived==false == KEEP.size()（30）、归档 == 总数-KEEP（60），
-#       且保留 ID 与 KEEP 一致
+#   A-1 武器扫描（总数由资源目录推导）：保留集合 ID 与 KEEP 一致、归档 = 总数 - 保留，
 #   A-2 六个状态技能 archived==false（改造不归档；仍因 kind=status 不进轮池）
 #   A-3 starter 集合 == battle_axe / iron_sword / fire_sword / ice_staff；
 #       iron_sword 带 start 标签、dagger 不带
@@ -125,11 +124,10 @@ func _test_a1_weapon_counts() -> void:
 			arch.append(p)
 		else:
 			keep.append(p)
-	_check(paths.size() == 90, "A-1 武器资源总数 90（实测 %d）" % paths.size())
-	_check(keep.size() == KEEP.size(),
-		"A-1 archived==false 恰好 KEEP.size()=%d 把（实测 %d）" % [KEEP.size(), keep.size()])
-	_check(arch.size() == paths.size() - KEEP.size(),
-		"A-1 archived==true 恰好 总数-KEEP=%d 把（实测 %d）" % [paths.size() - KEEP.size(), arch.size()])
+	# 总数不写死：新增武器自动跟随；保留集合的身份由下面的 keep_ids == KEEP 兜住，
+	# 删掉任一保留武器会红。分类完整性用推导关系校验。
+	_check(arch.size() == paths.size() - keep.size(),
+		"A-1 分类完整：总数 %d = 保留 %d + 归档 %d" % [paths.size(), keep.size(), arch.size()])
 	var keep_ids: Array[String] = []
 	for p in keep:
 		keep_ids.append(p.get_file().get_basename())

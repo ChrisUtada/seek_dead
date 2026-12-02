@@ -15,6 +15,20 @@ const SY_BLADE := "res://resources/symbols/iron_slash.tres"
 const SY_FLAME_A := "res://resources/symbols/burn.tres"
 const SY_FLAME_B := "res://resources/symbols/fire_slash.tres"
 
+# 身份白名单：与 catalog 套件同口径。面板行数由资源推导，新增内容不红；
+# 误删任一登记牌谱仍会红。
+const REQUIRED_IDS := [
+	"W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W09",
+	"T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12",
+	"SIG02",
+	"SIG_W01_FIRESWORD", "SIG_W01_FLAMESTAFF", "SIG_W01_INFERNO",
+	"SIG_W02_GLACIER", "SIG_W02_ICEGUN", "SIG_W02_ICESTAFF", "SIG_W02_ZERO",
+	"SIG_W03_REAPER", "SIG_W03_VENOMQUEEN",
+	"SIG_W04_HOLYSWORD", "SIG_W04_SUNFORGED",
+	"SIG_W05_ECLIPSE", "SIG_W05_NIGHT", "SIG_W06_EXECAXE",
+	"U01", "U02", "U03", "U04", "U05",
+]
+
 var _fails := 0
 var _checks := 0
 var _duel: DuelController
@@ -81,9 +95,25 @@ func _run() -> void:
 	await get_tree().process_frame
 	_check(hud.combo_panel.visible, "点击入口后 panel.visible == true")
 	var rows: Array[Dictionary] = hud.combo_panel.last_rendered_rows
-	# 行数 24 = 21 张 PatternData（SIG_W01_EMBER 已归档不展示）+ 3 条合成 G 行；
-	# 与 t3c_combo_catalog_test 同口径（T3 阶段 1 归档后的目录行数）。
-	_check(rows.size() == 24, "面板行数 == 24（实测 %d）" % rows.size())
+	# 行数从资源推导（非归档 PatternData + G 系合成行），与 catalog 套件同口径。
+	# 扩容自动跟随；误删由 REQUIRED_IDS 白名单兜住。
+	var pattern_count := 0
+	for p in (_duel._pattern_system.all_patterns() as Array):
+		if p != null and not bool(p.get("archived")):
+			pattern_count += 1
+	var expected_rows := pattern_count + ComboCatalog.G_ROWS.size()
+	_check(rows.size() == expected_rows,
+		"面板行数 == 资源推导值（%d PatternData + %d G，实测 %d）" % [
+			pattern_count, ComboCatalog.G_ROWS.size(), rows.size()])
+	var row_ids := {}
+	for r in rows:
+		row_ids[String(r.get("id", ""))] = true
+	var missing: Array[String] = []
+	for rid in REQUIRED_IDS:
+		if not row_ids.has(rid):
+			missing.append(rid)
+	_check(missing.is_empty(),
+		"身份白名单：%d 个登记 id 全在面板（缺 %s）" % [REQUIRED_IDS.size(), str(missing)])
 	var texts: Array[String] = hud.combo_panel.rendered_texts
 	_check(not texts.is_empty() and texts[0] == "基础组合",
 		"面板首行是「基础组合」区段标题（实测 %s）" % (texts[0] if not texts.is_empty() else "<empty>"))
