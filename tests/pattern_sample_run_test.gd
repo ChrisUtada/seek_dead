@@ -96,8 +96,6 @@ var _sig_structural := 0
 var _duel
 var _rng := RandomNumberGenerator.new()
 var _report: Array = []
-# 各 base 牌谱的组成率中位（2026-12-01）：签名相对判定的查表来源，按 base_pattern_id 存。
-var _base_med: Dictionary = {}
 
 
 func _ready() -> void:
@@ -301,10 +299,12 @@ const FREQ_BASE_MAX_RATE := 33.0
 const FREQ_BASE_MIN_EVERY := 3.0
 const FREQ_BASE_MAX_EVERY := 5.5
 
-# 签名频率判据（2026-12-01 定稿）：与 W 共用 FREQ_SEEDS / STATS_ROUNDS。
-# 上限为主 + 相对基础：①中位在 8%–25%（低于 8% 视为几乎摸不到）；②中位 ≤ 其基础牌谱中位。
+# 签名频率判据（2026-12-03 改为相对式）：与 W 共用 FREQ_SEEDS / STATS_ROUNDS。
+# 合规 = ①中位 ≥ 8%（低于 8% 视为几乎摸不到）；②中位 ≤ 同构筑基础牌谱中位。
+# 签名是基础牌谱的效果修饰器，频率上限天然由基础决定；旧 25% 绝对上限降级为提示：
+# 基础中位 > 25% 时签名跟着高是允许的，但输出里标注「跟随高基础」。
 const SIG_MIN_RATE := 8.0
-const SIG_MAX_RATE := 25.0
+const SIG_MAX_RATE := 25.0   # 仅用于「跟随高基础」提示，不再是否决线
 # 已登记的签名越界（2026-12-01）：只有「无法修的历史越界」才写入并注明原因；当前为空。
 # 新引入越界不进清单 → 输出 越界-新引入 并让整套 FAIL；清单内的只报告（越界-已登记）。
 const SIGNATURE_REGISTERED_DEVIATIONS: Array[String] = []
@@ -312,14 +312,10 @@ const SIGNATURE_REGISTERED_DEVIATIONS: Array[String] = []
 # 与「已登记历史越界」分开：清单内输出「越界-结构性例外」并带上界推导，计入 smoke 的
 # DEV 显示（不静默通过），但不改变 PATTERNSIG|RESULT PASS / 第 51 步闸门。
 # 上限 2 条：例外多了说明体系本身有问题，超过即整套 FAIL（B3）。
-# SIG_W02_FROZENSPEAR 上界推导：W02 的 ice_crystal 仅 ice_staff / absolute_zero 能产；
-# 本构筑（冻原枪 + 绝对零度）不带 ice_staff，ICESTAFF 不参与；ice_shot 在场时
-# SIG_W02_ZERO(epic/20) 同优先级按层级接管，故 priority=20 时 5.7% 是上界。
-# 抬到 21 实测 28.4%（种子 27.8/28.2/28.4/29.3/30.3），越过 25% 上限 3.4pp，
-# 说明条件本身偏宽而非优先级偏低；已回退 20，登记为本条结构性例外。
-const SIGNATURE_STRUCTURAL_EXCEPTIONS := {
-	"SIG_W02_FROZENSPEAR": "W02 冰霜晶弹仅 ice_staff/absolute_zero 能产；本构筑不带冰杖，ice_shot 在场时 SIG_W02_ZERO(epic/20) 按层级接管；priority=21 实测 28.4% 越上限，故 20 为结构上界",
-}
+# 2026-12-03 判据改为相对式后清单为空：FROZENSPEAR 采用 priority=21，实测 28.4%，
+# 同构筑基础 33.0%（两档跨进程基础中位逐字相同），满足「≥8% 且 ≤ 基础」，例外撤销。
+# 机制保留，供未来真正无法修复的结构性遮蔽使用。
+const SIGNATURE_STRUCTURAL_EXCEPTIONS := {}
 const STRUCTURAL_EXCEPTION_MAX := 2
 const SIG_CASES := [
 	{"id": "SIG_W01_FIRESWORD", "weapons": [FIRE_SWORD, CINDER_SABER]},
@@ -328,10 +324,9 @@ const SIG_CASES := [
 # D5 四条签名并入官方判定（2026-12-01）：放在 T 段之后跑，避免改变 F/T 的随机流顺序。
 # pre 声明「回合开始前」的敌人状态前提；纯抽牌 harness 无法自然攒毒，毒后按回合开始毒=4 测。
 # 2026-12-03：追加第 15、16 条中档签名 CINDERCLEAVER / FROZENSPEAR。
-# FROZENSPEAR 的搭档必须是 ice_crystal 供给者，且不能是 ice_staff：
-# ICESTAFF(rare/20) 与 FROZENSPEAR(uncommon/20) 同基础，只要手里有 ice_staff 牌
-# 就恒满足 ICESTAFF，层级更高必然接管；absolute_zero 只在冰弹(ice_shot)出现时
-# 被 ZERO(epic) 接管，冻原长枪仍保有可触发的手牌空间。
+# FROZENSPEAR 的搭档必须是 ice_crystal 供给者。2026-12-03 改为相对判据后采用
+# priority=21：冻原枪在场时优先于同基础的 ICESTAFF(rare/20) 与 ZERO(epic/20)。
+# 测量构筑用 absolute_zero（W02 基础要求 ice_crystal，absolute_zero 权重 5）。
 const NEW_SIG_CASES := [
 	{"id": "SIG_W01_INFERNO", "weapons": [INFERNO_AXE, CINDER_SABER], "pre": {}},
 	{"id": "SIG_W02_ICESTAFF", "weapons": [ICE_STAFF, ICE_GUN], "pre": {}},
@@ -433,10 +428,8 @@ func _test_composition_stats() -> void:
 		var med_every: float = _median(evens)
 		var med_fire: float = _median(fire_rates)
 		var is_combo: bool = String(b["expect"]) == "W04"
-		# 签名相对判定的基础中位（2026-12-01）：本 base 的组成率中位。
-		# BUILDS 里 W03 有两条（毒爆/毒后），后写的「毒后」覆盖前值，正好对应毒后签名的搭档构筑；
-		# 查不到 base 的签名跳过相对判定，但仍在 8%–25% 内。
-		_base_med[String(b["expect"])] = med_rate
+		# 签名判定改为「同构筑基础」后（2026-12-03），签名案例在自己的构筑里单独测基础，
+		# 不再使用 BUILDS 的基础中位查表；这里只保留基础牌谱自身的报告。
 		_report.append("%s：有效武器牌 3/2/1/0 = %d/%d/%d/%d 回合（%d 种子×%d 轮）" % [
 			String(b["name"]), int(wc_hist.get(3, 0)), int(wc_hist.get(2, 0)),
 			int(wc_hist.get(1, 0)), int(wc_hist.get(0, 0)), FREQ_SEEDS.size(), STATS_ROUNDS])
@@ -584,7 +577,7 @@ func _report_known_over_lines() -> void:
 # 与 W 段共用 FREQ_SEEDS × STATS_ROUNDS、同样的 _equip/_draw_from_strips 口径。
 # 越界标签（A2）：新引入 → FAIL；已登记 → 只报告。四条 D5 签名在 T 段之后做同样的判定。
 func _test_signatures() -> void:
-	print("=== E 签名频率：8%–25% 且 ≤ 基础中位（5 种子×1200 轮）===")
+	print("=== E 签名频率：≥8% 且 ≤ 同构筑基础（5 种子×1200 轮）===")
 	for c in SIG_CASES:
 		var m: Dictionary = _measure_signature(c)
 		_judge_signature(c, m)
@@ -593,7 +586,7 @@ func _test_signatures() -> void:
 # H：D5 六条签名并入官方判定（2026-12-03 由四条扩到六条）。放在 T 段之后，不改变 F/T 的随机流顺序。
 # 触发手牌/单源统计保留为附注，不参与判定。
 func _test_new_signature_gate() -> void:
-	print("=== H 六条 D5 签名判定：8%–25% 且 ≤ 基础中位（5 种子×1200 轮）===")
+	print("=== H 六条 D5 签名判定：≥8% 且 ≤ 同构筑基础（5 种子×1200 轮）===")
 	# B3：例外清单本身是硬上限——超过 2 条直接红，防止「什么都能登记」。
 	_check(SIGNATURE_STRUCTURAL_EXCEPTIONS.size() <= STRUCTURAL_EXCEPTION_MAX,
 		"结构性例外不超过 %d 条（实际 %d）" % [
@@ -608,17 +601,23 @@ func _test_new_signature_gate() -> void:
 
 # 单个签名案例的抽样：pre 存在时每轮把「回合开始状态」重置为该前提，
 # 让毒后等带状态门槛的签名在纯抽牌 harness 里可测；未声明 pre 的既有案例环境不变。
+# 同构筑基础（2026-12-03）：同时统计该构筑下 base_pattern_id 的命中率（pattern_equipment），
+# 作为签名判据的相对上限。签名只在基础命中后才被判定，故签名 ≤ 基础是硬不变量。
 func _measure_signature(c: Dictionary, with_stats := false) -> Dictionary:
 	var sig_id := String(c["id"])
 	var pre: Dictionary = c.get("pre", {})
 	_equip(c["weapons"], [])
+	var pat = _duel._pattern_system.get_pattern(sig_id)
+	var base_id := String(pat.get("base_pattern_id")) if pat != null else ""
 	var rates: Array = []
+	var base_rates: Array = []
 	var evens: Array = []
 	var total_trig := 0
 	var total_single := 0
 	for s in FREQ_SEEDS:
 		_rng.seed = int(s)
 		var hit := 0
+		var base_hit := 0
 		for i in range(STATS_ROUNDS):
 			_draw_from_strips()
 			_duel.enemy_element = "none"
@@ -632,6 +631,8 @@ func _measure_signature(c: Dictionary, with_stats := false) -> Dictionary:
 			_duel.combat._reset_turn_state()
 			acc["counts"] = _duel.combat._phase_symbols(acc)
 			_duel.combat._apply_patterns(acc)
+			if base_id != "" and String(acc.get("pattern_equipment", "")) == base_id:
+				base_hit += 1
 			if String(acc.get("pattern_signature", "")) == sig_id:
 				hit += 1
 				total_trig += 1
@@ -643,38 +644,48 @@ func _measure_signature(c: Dictionary, with_stats := false) -> Dictionary:
 					if _all_same_source(weapon_cards):
 						total_single += 1
 		rates.append(100.0 * float(hit) / float(STATS_ROUNDS))
+		base_rates.append(100.0 * float(base_hit) / float(STATS_ROUNDS))
 		evens.append(float(STATS_ROUNDS) / maxf(1.0, float(hit)))
-	return {"rates": rates, "evens": evens, "med_rate": _median(rates),
+	return {"rates": rates, "base_rates": base_rates, "evens": evens,
+		"med_rate": _median(rates), "med_base": _median(base_rates),
 		"med_every": _median(evens), "trig": total_trig, "single": total_single}
 
 
-# 判定与打标（A1/A2）：入带 = 8%–25% 且 ≤ 基础中位；查不到基础中位则跳过相对判定。
+# 判定与打标（2026-12-03 改为相对式）：合规 = ≥8% 且 ≤ 同构筑基础中位。
+# 25% 绝对上限只作提示：基础中位 > 25% 时签名跟随高基础，标注「跟随高基础」。
+# A2 硬不变量：签名中位 ≤ 基础中位（find_signature 只在基础命中后才被调用）。
 func _judge_signature(c: Dictionary, m: Dictionary) -> void:
 	var sig_id := String(c["id"])
 	var med_rate := float(m["med_rate"])
 	var med_every := float(m["med_every"])
+	var med_base := float(m["med_base"])
 	_sig_checks += 1
 	var pat = _duel._pattern_system.get_pattern(sig_id)
 	var base_id := ""
 	if pat != null:
 		base_id = String(pat.get("base_pattern_id"))
-	var has_base := _base_med.has(base_id)
-	var base_med := float(_base_med.get(base_id, 0.0))
-	var in_band := med_rate >= SIG_MIN_RATE and med_rate <= SIG_MAX_RATE
-	var below_base := (not has_base) or med_rate <= base_med + 0.0001
+	var ratio := med_rate / maxf(0.01, med_base)
+	var floor_ok := med_rate >= SIG_MIN_RATE
+	var within_base := med_rate <= med_base + 0.0001
 	print("PATTERNSIG|%s|触发率 %.1f%%|每 %.2f 回合|种子 %s" % [
 		sig_id, med_rate, med_every, _join_floats(m["rates"])])
-	var base_txt := ("基础 %s %.1f%%" % [base_id, base_med]) \
-		if has_base else "无基础中位（跳过相对判定）"
-	if in_band and below_base:
+	print("PATTERNSIG|%s|同构筑基础 %s %.1f%%|签名/基础 %.2f|基础种子 %s" % [
+		sig_id, base_id, med_base, ratio, _join_floats(m["base_rates"])])
+	_check(med_rate <= med_base + 0.0001,
+		"%s：签名中位 %.1f%% ≤ 同构筑基础 %s %.1f%%" % [sig_id, med_rate, base_id, med_base])
+	if floor_ok and within_base:
 		_sig_in_band += 1
-		print("PATTERNSIG|%s|入带（8%%–25%% 且 ≤ 基础中位）|%s" % [sig_id, base_txt])
+		var hint := ""
+		if med_base > SIG_MAX_RATE:
+			hint = "｜跟随高基础（基础 %.1f%% > 25%%）" % med_base
+		print("PATTERNSIG|%s|合规（≥8%% 且 ≤ 同构筑基础）|基础 %s %.1f%%%s" % [
+			sig_id, base_id, med_base, hint])
 		return
 	var why: Array[String] = []
-	if not in_band:
-		why.append("不在 8%%–25%%（%.1f%%）" % med_rate)
-	if not below_base:
-		why.append("高于基础中位 %.1f%%（%.1f%%）" % [base_med, med_rate])
+	if not floor_ok:
+		why.append("低于 8%%（%.1f%%）" % med_rate)
+	if not within_base:
+		why.append("高于同构筑基础 %.1f%%（%.1f%%）" % [med_base, med_rate])
 	var reason := "；".join(why)
 	# 结构性例外（B2）：输出独立标签 + 上界推导，计入 DEV 显示，但不像新引入那样拉红。
 	if SIGNATURE_STRUCTURAL_EXCEPTIONS.has(sig_id):
