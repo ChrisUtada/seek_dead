@@ -35,7 +35,7 @@ const POOL := [
 	{"id": "gloom_saber", "rarity": "common"},
 	{"id": "iron_sword", "rarity": "common"},
 	{"id": "mace", "rarity": "common"},
-	{"id": "plague_reaper", "rarity": "common"},
+	{"id": "plague_reaper", "rarity": "rare"},
 	{"id": "venom_sickle", "rarity": "common"},
 	{"id": "abyss_staff", "rarity": "uncommon"},
 	{"id": "battle_axe", "rarity": "uncommon"},
@@ -54,7 +54,7 @@ const POOL := [
 	{"id": "venom_queen", "rarity": "epic"},
 	{"id": "absolute_zero", "rarity": "epic"},
 	{"id": "flame_staff", "rarity": "epic"},
-	{"id": "glacier_greatsword", "rarity": "rare"},
+	{"id": "glacier_greatsword", "rarity": "common"},
 	{"id": "inferno_axe", "rarity": "rare"},
 	{"id": "sunforged_blade", "rarity": "epic"},
 ]

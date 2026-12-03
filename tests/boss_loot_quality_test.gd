@@ -29,7 +29,9 @@ const ROOM_DIR := "res://resources/rooms"
 # 不允许测试自证。键 = resources/rooms 下的文件名（去掉 .tres）。
 #
 # 2026-12-02（稀有度 10/8/7/5 第二修）逐条复核：降档对象改为火/冰冗余 epic
-# （inferno_axe、glacier_greatsword → rare），eclipse_blade / venom_queen 回到 epic。
+# （inferno_axe → rare），eclipse_blade / venom_queen 回到 epic。
+# 2026-12-03（毒系 rare 空档修正）：plague_reaper common→rare、glacier_greatsword rare→common；
+# glacier 不在任何 BOSS 池，主题池三档构成不变。
 # 每元素恰好保留 1 个 epic，12 个 BOSS 主题池全部恢复 uncommon/rare/epic 三档。
 const BOSS_QUALITY_SETS := {
 	"abyss_watcher": ["uncommon", "rare", "epic"],    # shadow_dagger / night_scythe / eclipse_blade

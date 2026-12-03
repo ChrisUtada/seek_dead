@@ -61,7 +61,7 @@ const POOL := [
 	{"id": "gloom_saber", "rarity": "common"},
 	{"id": "iron_sword", "rarity": "common"},
 	{"id": "mace", "rarity": "common"},
-	{"id": "plague_reaper", "rarity": "common"},
+	{"id": "plague_reaper", "rarity": "rare"},
 	{"id": "venom_sickle", "rarity": "common"},
 	{"id": "abyss_staff", "rarity": "uncommon"},
 	{"id": "battle_axe", "rarity": "uncommon"},
@@ -80,14 +80,15 @@ const POOL := [
 	{"id": "venom_queen", "rarity": "epic"},
 	{"id": "absolute_zero", "rarity": "epic"},
 	{"id": "flame_staff", "rarity": "epic"},
-	{"id": "glacier_greatsword", "rarity": "rare"},
+	{"id": "glacier_greatsword", "rarity": "common"},
 	{"id": "inferno_axe", "rarity": "rare"},
 	{"id": "sunforged_blade", "rarity": "epic"},
 ]
 
 # D5 保证表（design baseline §D5）：16 把签名保留，但签名与稀有度解耦（2026-12-03）。
 # 口径：降档对象为火/冰冗余 epic（inferno_axe / glacier_greatsword → rare），
-# eclipse_blade / venom_queen 回 epic；plague_reaper / executioner_axe 仍为 common，
+# eclipse_blade / venom_queen 回 epic；executioner_axe 仍为 common（2026-12-03：毒系 rare 空档修正后
+# plague_reaper 回 rare、glacier_greatsword 降 common），
 # 专属签名资源继续有效；稀有度列只用于输出对照，不再作为「rare/epic 才配签名」的前置。
 # 2026-12-03 补齐第 15、16 条：cinder_cleaver / frozen_spear（uncommon，两条中档签名）。
 const D5 := [
@@ -97,9 +98,9 @@ const D5 := [
 	{"id": "ice_staff", "rarity": "rare", "sig": "SIG_W02_ICESTAFF"},
 	{"id": "ice_gun", "rarity": "rare", "sig": "SIG_W02_ICEGUN"},
 	{"id": "absolute_zero", "rarity": "epic", "sig": "SIG_W02_ZERO"},
-	{"id": "glacier_greatsword", "rarity": "rare", "sig": "SIG_W02_GLACIER"},
+	{"id": "glacier_greatsword", "rarity": "common", "sig": "SIG_W02_GLACIER"},
 	{"id": "venom_queen", "rarity": "epic", "sig": "SIG_W03_VENOMQUEEN"},
-	{"id": "plague_reaper", "rarity": "common", "sig": "SIG_W03_REAPER"},
+	{"id": "plague_reaper", "rarity": "rare", "sig": "SIG_W03_REAPER"},
 	{"id": "holy_sword", "rarity": "rare", "sig": "SIG_W04_HOLYSWORD"},
 	{"id": "sunforged_blade", "rarity": "epic", "sig": "SIG_W04_SUNFORGED"},
 	{"id": "night_scythe", "rarity": "rare", "sig": "SIG_W05_NIGHT"},
@@ -570,7 +571,7 @@ func _test_b_d5_audit() -> void:
 		reachable, str(missing)])
 	# B3 common 不要求专属组合；但降档后签名仍保留（签名与稀有度解耦，2026-12-02）。
 	# 只有显式登记的降档 common 可以绑定签名，其余 common 必须无签名，防止以后默默新增。
-	var decoupled_common_sigs := ["executioner_axe", "plague_reaper"]
+	var decoupled_common_sigs := ["executioner_axe", "glacier_greatsword"]
 	var bound_common: Array[String] = []
 	for row in POOL:
 		if String(row["rarity"]) != "common":

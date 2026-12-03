@@ -28,7 +28,11 @@ const GOD_HP := 1000000
 const SPECIAL_PIN_XOR := 0x5A17
 # 覆盖收敛：固定 seed + 重钉特殊房/Draft 后，checks 与合法跳过数必须每次一致。
 # 修改任何会影响逐回合断言上限的逻辑时，必须同步更新这两个常量（这是闸门，不是报告值）。
-const EXPECTED_CHECKS := 3385
+# 2026-12-03：稀有度互换（plague_reaper→rare / glacier_greatsword→common）改变 Draft 抽取与
+# 解锁序列，空档案下的 checks 3385→3476（打印 3478）。闸门内 APPDATA 隔离且每轮清空，
+# 所以该值是「空档案 + 固定种子」的常量，与玩家档案无关；单独跑本场景（不隔离档案）会因
+# meta.owned_weapons 不同而漂移（实测 3023），不是同一口径，不能用它更新本常量。
+const EXPECTED_CHECKS := 3476
 const EXPECTED_SKIPS := 14
 
 var _fails := 0
