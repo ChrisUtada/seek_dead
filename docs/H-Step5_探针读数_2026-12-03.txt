@@ -1,0 +1,111 @@
+# H5 控制技能探针原始读数（2026-12-03，HEAD c5daf726）
+# 命令：Godot --headless --fixed-fps 60 --path . res://tests/h5_control_skills_probe_test.tscn
+# 隔离 APPDATA；单进程；60 场全部结束、无 TIMEOUT、无跳过。
+# 仅保留 H5BATTLE/H5SKILL/H5PAIR/H5 行；控制台其余为 Godot 退出告警。
+H5BATTLE|chill|seed 20261211|WIN|turns 6|dmg 272.0|skill 24.0|status_hits 2|dot 0.0|atk_down 11.0|taken 133|kill 6|death -1
+H5BATTLE|chill|seed 20261212|LOSE|turns 6|dmg 228.8|skill 0.0|status_hits 0|dot 0.0|atk_down 0.0|taken 162|kill -1|death 6
+H5BATTLE|chill|seed 20261213|WIN|turns 6|dmg 300.4|skill 24.0|status_hits 2|dot 0.0|atk_down 11.0|taken 115|kill 6|death -1
+H5BATTLE|chill|seed 20261214|WIN|turns 4|dmg 323.0|skill 12.0|status_hits 1|dot 0.0|atk_down 0.0|taken 90|kill 4|death -1
+H5BATTLE|chill|seed 20261215|LOSE|turns 6|dmg 222.6|skill 24.0|status_hits 2|dot 0.0|atk_down 14.0|taken 166|kill -1|death 6
+H5BATTLE|chill|seed 20261216|WIN|turns 6|dmg 260.8|skill 12.0|status_hits 1|dot 0.0|atk_down 7.0|taken 137|kill 6|death -1
+H5SKILL|chill|battles 6|win 4|dmg_med 266.4|skill_med 18.0|status_med 1.5|dot_med 0.0|atk_down_med 9.0|turns_med 6.0|taken_med 135.0|kill_med 5.0|death_med -1.0
+H5BATTLE|ignite|seed 20261211|WIN|turns 5|dmg 237.0|skill 24.0|status_hits 2|dot 8.0|atk_down 0.0|taken 126|kill 5|death -1
+H5BATTLE|ignite|seed 20261212|LOSE|turns 6|dmg 228.8|skill 0.0|status_hits 0|dot 0.0|atk_down 0.0|taken 162|kill -1|death 6
+H5BATTLE|ignite|seed 20261213|WIN|turns 6|dmg 300.4|skill 24.0|status_hits 2|dot 24.0|atk_down 0.0|taken 126|kill 6|death -1
+H5BATTLE|ignite|seed 20261214|WIN|turns 4|dmg 323.0|skill 12.0|status_hits 1|dot 0.0|atk_down 0.0|taken 90|kill 4|death -1
+H5BATTLE|ignite|seed 20261215|LOSE|turns 6|dmg 222.6|skill 24.0|status_hits 2|dot 12.0|atk_down 0.0|taken 180|kill -1|death 6
+H5BATTLE|ignite|seed 20261216|WIN|turns 6|dmg 260.8|skill 12.0|status_hits 1|dot 12.0|atk_down 0.0|taken 144|kill 6|death -1
+H5SKILL|ignite|battles 6|win 4|dmg_med 248.9|skill_med 18.0|status_med 1.5|dot_med 10.0|atk_down_med 0.0|turns_med 6.0|taken_med 135.0|kill_med 4.5|death_med -1.0
+H5BATTLE|blight|seed 20261211|WIN|turns 5|dmg 267.0|skill 54.0|status_hits 2|dot 0.0|atk_down 7.0|taken 119|kill 5|death -1
+H5BATTLE|blight|seed 20261212|LOSE|turns 6|dmg 228.8|skill 0.0|status_hits 0|dot 0.0|atk_down 0.0|taken 162|kill -1|death 6
+H5BATTLE|blight|seed 20261213|WIN|turns 5|dmg 245.2|skill 54.0|status_hits 2|dot 28.0|atk_down 11.0|taken 79|kill 5|death -1
+H5BATTLE|blight|seed 20261214|WIN|turns 4|dmg 338.0|skill 27.0|status_hits 1|dot 0.0|atk_down 0.0|taken 90|kill 4|death -1
+H5BATTLE|blight|seed 20261215|WIN|turns 6|dmg 252.6|skill 54.0|status_hits 2|dot 0.0|atk_down 7.0|taken 137|kill 6|death -1
+H5BATTLE|blight|seed 20261216|WIN|turns 6|dmg 275.8|skill 27.0|status_hits 1|dot 14.0|atk_down 7.0|taken 137|kill 6|death -1
+H5SKILL|blight|battles 6|win 5|dmg_med 259.8|skill_med 40.5|status_med 1.5|dot_med 0.0|atk_down_med 7.0|turns_med 5.5|taken_med 128.0|kill_med 5.0|death_med -1.0
+H5BATTLE|ember|seed 20261211|WIN|turns 5|dmg 249.0|skill 36.0|status_hits 2|dot 0.0|atk_down 0.0|taken 126|kill 5|death -1
+H5BATTLE|ember|seed 20261212|LOSE|turns 6|dmg 228.8|skill 0.0|status_hits 0|dot 0.0|atk_down 0.0|taken 162|kill -1|death 6
+H5BATTLE|ember|seed 20261213|WIN|turns 5|dmg 227.2|skill 36.0|status_hits 2|dot 24.0|atk_down 0.0|taken 90|kill 5|death -1
+H5BATTLE|ember|seed 20261214|WIN|turns 4|dmg 329.0|skill 18.0|status_hits 1|dot 0.0|atk_down 0.0|taken 90|kill 4|death -1
+H5BATTLE|ember|seed 20261215|WIN|turns 6|dmg 234.6|skill 36.0|status_hits 2|dot 11.0|atk_down 0.0|taken 144|kill 6|death -1
+H5BATTLE|ember|seed 20261216|WIN|turns 6|dmg 266.8|skill 18.0|status_hits 1|dot 12.0|atk_down 0.0|taken 144|kill 6|death -1
+H5SKILL|ember|battles 6|win 5|dmg_med 241.8|skill_med 27.0|status_med 1.5|dot_med 5.5|atk_down_med 0.0|turns_med 5.5|taken_med 135.0|kill_med 5.0|death_med -1.0
+H5BATTLE|holy_sear|seed 20261211|WIN|turns 5|dmg 267.0|skill 54.0|status_hits 2|dot 0.0|atk_down 0.0|taken 126|kill 5|death -1
+H5BATTLE|holy_sear|seed 20261212|LOSE|turns 6|dmg 228.8|skill 0.0|status_hits 0|dot 0.0|atk_down 0.0|taken 162|kill -1|death 6
+H5BATTLE|holy_sear|seed 20261213|WIN|turns 5|dmg 245.2|skill 54.0|status_hits 2|dot 30.0|atk_down 0.0|taken 90|kill 5|death -1
+H5BATTLE|holy_sear|seed 20261214|WIN|turns 4|dmg 338.0|skill 27.0|status_hits 1|dot 0.0|atk_down 0.0|taken 90|kill 4|death -1
+H5BATTLE|holy_sear|seed 20261215|WIN|turns 6|dmg 252.6|skill 54.0|status_hits 2|dot 0.0|atk_down 0.0|taken 144|kill 6|death -1
+H5BATTLE|holy_sear|seed 20261216|WIN|turns 6|dmg 275.8|skill 27.0|status_hits 1|dot 15.0|atk_down 0.0|taken 144|kill 6|death -1
+H5SKILL|holy_sear|battles 6|win 5|dmg_med 259.8|skill_med 40.5|status_med 1.5|dot_med 0.0|atk_down_med 0.0|turns_med 5.5|taken_med 135.0|kill_med 5.0|death_med -1.0
+H5BATTLE|shadow_curse|seed 20261211|WIN|turns 5|dmg 243.6|skill 30.6|status_hits 2|dot 2.0|atk_down 0.0|taken 126|kill 5|death -1
+H5BATTLE|shadow_curse|seed 20261212|LOSE|turns 6|dmg 228.8|skill 0.0|status_hits 0|dot 0.0|atk_down 0.0|taken 162|kill -1|death 6
+H5BATTLE|shadow_curse|seed 20261213|WIN|turns 6|dmg 307.0|skill 30.6|status_hits 2|dot 18.0|atk_down 0.0|taken 126|kill 6|death -1
+H5BATTLE|shadow_curse|seed 20261214|WIN|turns 4|dmg 326.3|skill 15.3|status_hits 1|dot 0.0|atk_down 0.0|taken 90|kill 4|death -1
+H5BATTLE|shadow_curse|seed 20261215|LOSE|turns 6|dmg 229.2|skill 30.6|status_hits 2|dot 9.0|atk_down 0.0|taken 180|kill -1|death 6
+H5BATTLE|shadow_curse|seed 20261216|WIN|turns 6|dmg 264.1|skill 15.3|status_hits 1|dot 9.0|atk_down 0.0|taken 144|kill 6|death -1
+H5SKILL|shadow_curse|battles 6|win 4|dmg_med 253.9|skill_med 22.9|status_med 1.5|dot_med 5.5|atk_down_med 0.0|turns_med 6.0|taken_med 135.0|kill_med 4.5|death_med -1.0
+H5BATTLE|venom_bolt|seed 20261211|WIN|turns 5|dmg 279.0|skill 66.0|status_hits 0|dot 0.0|atk_down 0.0|taken 126|kill 5|death -1
+H5BATTLE|venom_bolt|seed 20261212|LOSE|turns 6|dmg 228.8|skill 0.0|status_hits 0|dot 0.0|atk_down 0.0|taken 162|kill -1|death 6
+H5BATTLE|venom_bolt|seed 20261213|WIN|turns 5|dmg 257.2|skill 66.0|status_hits 0|dot 0.0|atk_down 0.0|taken 90|kill 5|death -1
+H5BATTLE|venom_bolt|seed 20261214|WIN|turns 4|dmg 344.0|skill 33.0|status_hits 0|dot 0.0|atk_down 0.0|taken 90|kill 4|death -1
+H5BATTLE|venom_bolt|seed 20261215|WIN|turns 6|dmg 264.6|skill 66.0|status_hits 0|dot 0.0|atk_down 0.0|taken 144|kill 6|death -1
+H5BATTLE|venom_bolt|seed 20261216|WIN|turns 6|dmg 281.8|skill 33.0|status_hits 0|dot 0.0|atk_down 0.0|taken 144|kill 6|death -1
+H5SKILL|venom_bolt|battles 6|win 5|dmg_med 271.8|skill_med 49.5|status_med 0.0|dot_med 0.0|atk_down_med 0.0|turns_med 5.5|taken_med 135.0|kill_med 5.0|death_med -1.0
+H5BATTLE|radiant_lance|seed 20261211|WIN|turns 5|dmg 279.0|skill 66.0|status_hits 0|dot 0.0|atk_down 0.0|taken 126|kill 5|death -1
+H5BATTLE|radiant_lance|seed 20261212|LOSE|turns 6|dmg 228.8|skill 0.0|status_hits 0|dot 0.0|atk_down 0.0|taken 162|kill -1|death 6
+H5BATTLE|radiant_lance|seed 20261213|WIN|turns 5|dmg 257.2|skill 66.0|status_hits 0|dot 0.0|atk_down 0.0|taken 90|kill 5|death -1
+H5BATTLE|radiant_lance|seed 20261214|WIN|turns 4|dmg 344.0|skill 33.0|status_hits 0|dot 0.0|atk_down 0.0|taken 90|kill 4|death -1
+H5BATTLE|radiant_lance|seed 20261215|WIN|turns 6|dmg 264.6|skill 66.0|status_hits 0|dot 0.0|atk_down 0.0|taken 144|kill 6|death -1
+H5BATTLE|radiant_lance|seed 20261216|WIN|turns 6|dmg 281.8|skill 33.0|status_hits 0|dot 0.0|atk_down 0.0|taken 144|kill 6|death -1
+H5SKILL|radiant_lance|battles 6|win 5|dmg_med 271.8|skill_med 49.5|status_med 0.0|dot_med 0.0|atk_down_med 0.0|turns_med 5.5|taken_med 135.0|kill_med 5.0|death_med -1.0
+H5BATTLE|magic_bolt|seed 20261211|WIN|turns 5|dmg 297.0|skill 84.0|status_hits 0|dot 0.0|atk_down 0.0|taken 126|kill 5|death -1
+H5BATTLE|magic_bolt|seed 20261212|LOSE|turns 6|dmg 228.8|skill 0.0|status_hits 0|dot 0.0|atk_down 0.0|taken 162|kill -1|death 6
+H5BATTLE|magic_bolt|seed 20261213|WIN|turns 5|dmg 275.2|skill 84.0|status_hits 0|dot 0.0|atk_down 0.0|taken 90|kill 5|death -1
+H5BATTLE|magic_bolt|seed 20261214|WIN|turns 4|dmg 353.0|skill 42.0|status_hits 0|dot 0.0|atk_down 0.0|taken 90|kill 4|death -1
+H5BATTLE|magic_bolt|seed 20261215|WIN|turns 6|dmg 282.6|skill 84.0|status_hits 0|dot 0.0|atk_down 0.0|taken 144|kill 6|death -1
+H5BATTLE|magic_bolt|seed 20261216|WIN|turns 6|dmg 290.8|skill 42.0|status_hits 0|dot 0.0|atk_down 0.0|taken 144|kill 6|death -1
+H5SKILL|magic_bolt|battles 6|win 5|dmg_med 286.7|skill_med 63.0|status_med 0.0|dot_med 0.0|atk_down_med 0.0|turns_med 5.5|taken_med 135.0|kill_med 5.0|death_med -1.0
+H5BATTLE|flame_mark|seed 20261211|WIN|turns 5|dmg 269.0|skill 56.0|status_hits 0|dot 0.0|atk_down 0.0|taken 126|kill 5|death -1
+H5BATTLE|flame_mark|seed 20261212|LOSE|turns 6|dmg 228.8|skill 0.0|status_hits 0|dot 0.0|atk_down 0.0|taken 162|kill -1|death 6
+H5BATTLE|flame_mark|seed 20261213|WIN|turns 5|dmg 247.2|skill 56.0|status_hits 0|dot 0.0|atk_down 0.0|taken 90|kill 5|death -1
+H5BATTLE|flame_mark|seed 20261214|WIN|turns 4|dmg 339.0|skill 28.0|status_hits 0|dot 0.0|atk_down 0.0|taken 90|kill 4|death -1
+H5BATTLE|flame_mark|seed 20261215|WIN|turns 6|dmg 254.6|skill 56.0|status_hits 0|dot 0.0|atk_down 0.0|taken 144|kill 6|death -1
+H5BATTLE|flame_mark|seed 20261216|WIN|turns 6|dmg 276.8|skill 28.0|status_hits 0|dot 0.0|atk_down 0.0|taken 144|kill 6|death -1
+H5SKILL|flame_mark|battles 6|win 5|dmg_med 261.8|skill_med 42.0|status_med 0.0|dot_med 0.0|atk_down_med 0.0|turns_med 5.5|taken_med 135.0|kill_med 5.0|death_med -1.0
+H5PAIR|chill vs venom_bolt|dmg|median -14.0|min -42.0|max 43.2
+H5PAIR|chill vs venom_bolt|taken|median 3.5|min -7.0|max 25.0
+H5PAIR|chill vs venom_bolt|turns|median 0.0|min 0.0|max 1.0
+H5PAIR|chill vs radiant_lance|dmg|median -14.0|min -42.0|max 43.2
+H5PAIR|chill vs radiant_lance|taken|median 3.5|min -7.0|max 25.0
+H5PAIR|chill vs radiant_lance|turns|median 0.0|min 0.0|max 1.0
+H5PAIR|ignite vs venom_bolt|dmg|median -21.0|min -42.0|max 43.2
+H5PAIR|ignite vs venom_bolt|taken|median 0.0|min 0.0|max 36.0
+H5PAIR|ignite vs venom_bolt|turns|median 0.0|min 0.0|max 1.0
+H5PAIR|ignite vs radiant_lance|dmg|median -21.0|min -42.0|max 43.2
+H5PAIR|ignite vs radiant_lance|taken|median 0.0|min 0.0|max 36.0
+H5PAIR|ignite vs radiant_lance|turns|median 0.0|min 0.0|max 1.0
+H5PAIR|blight vs magic_bolt|dmg|median -22.5|min -30.0|max 0.0
+H5PAIR|blight vs magic_bolt|taken|median -7.0|min -11.0|max 0.0
+H5PAIR|blight vs magic_bolt|turns|median 0.0|min 0.0|max 0.0
+H5PAIR|blight vs flame_mark|dmg|median -1.5|min -2.0|max 0.0
+H5PAIR|blight vs flame_mark|taken|median -7.0|min -11.0|max 0.0
+H5PAIR|blight vs flame_mark|turns|median 0.0|min 0.0|max 0.0
+H5PAIR|ember vs magic_bolt|dmg|median -36.0|min -48.0|max 0.0
+H5PAIR|ember vs magic_bolt|taken|median 0.0|min 0.0|max 0.0
+H5PAIR|ember vs magic_bolt|turns|median 0.0|min 0.0|max 0.0
+H5PAIR|ember vs flame_mark|dmg|median -15.0|min -20.0|max 0.0
+H5PAIR|ember vs flame_mark|taken|median 0.0|min 0.0|max 0.0
+H5PAIR|ember vs flame_mark|turns|median 0.0|min 0.0|max 0.0
+H5PAIR|holy_sear vs magic_bolt|dmg|median -22.5|min -30.0|max 0.0
+H5PAIR|holy_sear vs magic_bolt|taken|median 0.0|min 0.0|max 0.0
+H5PAIR|holy_sear vs magic_bolt|turns|median 0.0|min 0.0|max 0.0
+H5PAIR|holy_sear vs flame_mark|dmg|median -1.5|min -2.0|max 0.0
+H5PAIR|holy_sear vs flame_mark|taken|median 0.0|min 0.0|max 0.0
+H5PAIR|holy_sear vs flame_mark|turns|median 0.0|min 0.0|max 0.0
+H5PAIR|shadow_curse vs magic_bolt|dmg|median -26.7|min -53.4|max 31.8
+H5PAIR|shadow_curse vs magic_bolt|taken|median 0.0|min 0.0|max 36.0
+H5PAIR|shadow_curse vs magic_bolt|turns|median 0.0|min 0.0|max 1.0
+H5PAIR|shadow_curse vs flame_mark|dmg|median -12.7|min -25.4|max 59.8
+H5PAIR|shadow_curse vs flame_mark|taken|median 0.0|min 0.0|max 36.0
+H5PAIR|shadow_curse vs flame_mark|turns|median 0.0|min 0.0|max 1.0
+H5|RESULT PASS (skills=10 battles=60 checks=123 fails=0)
