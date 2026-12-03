@@ -345,35 +345,11 @@ func _test_0b_source_path() -> void:
 	_check(all_weapon_ok, "0B 所有武器牌 source_path 非空且可载入 WeaponData")
 	_check(all_skill_ok, "0B 所有技能牌 source_path 为空串")
 
-	# 预览候选与实盘同源：同一符号的 source_kind / source_path 必须一致。
-	var cands: Array[Dictionary] = _duel._preview_candidate_cards()
-	var wcand := _find_cand(cands, SY_IRON_SLASH)
-	var scand := _find_cand(cands, SY_GUARD)
-	_check(not wcand.is_empty(), "0B 预览候选含铁斩")
-	_check(not scand.is_empty(), "0B 预览候选含守备")
-	if not wcand.is_empty():
-		_check(String(wcand.get("source_kind", "")) == String(c0.get("source_kind", "")) \
-				and String(wcand.get("source_path", "")) == String(c0.get("source_path", "")),
-			"0B 实盘与预览武器牌一致（实盘 %s / 预览 %s）" % [
-				_spath(c0), _spath(wcand)])
-	if not scand.is_empty():
-		_check(String(scand.get("source_kind", "")) == String(c1.get("source_kind", "")) \
-				and String(scand.get("source_path", "")) == String(c1.get("source_path", "")),
-			"0B 实盘与预览技能牌一致（实盘 %s / 预览 %s）" % [
-				_spath(c1), _spath(scand)])
-
 	# 非武器来源：金币 / MISS / 废铁 / 精华一律空串。
 	for p in [SY_GOLD, SY_MISS, SY_TRASH, SY_ESSENCE_FIRE]:
 		var m := _meta(String(p), "none", "")
 		_check(String(m.get("source_path", "")) == "",
 			"0B 非武器牌 source_path 为空串（%s → %s）" % [String(p).get_file(), _spath(m)])
-
-
-func _find_cand(cands: Array[Dictionary], path: String) -> Dictionary:
-	for c in cands:
-		if String(c.get("path", "")) == path:
-			return c
-	return {}
 
 
 func _spath(card: Dictionary) -> String:

@@ -156,8 +156,7 @@ func _run() -> void:
 	await _test_card_face()
 	await _test_combo_attribution()
 	await _test_panel_text()
-	await _test_preview_same_source()
-	await _test_six_preview_gap()
+	_test_panel_same_source()
 	_test_no_resource_binds_six()
 
 
@@ -281,64 +280,27 @@ func _test_panel_text() -> void:
 				String(u05_row.get("condition_text", "")), desc])
 
 
-# 4) 同源：同一 T04 在「面板行」与「第三格预览」两处文案一致，均来自资源。
-func _test_preview_same_source() -> void:
-	var iron := _skill("iron_wall")
-	var base := [
-		_weapon_card(SYM_IRON_SLASH, "none", "iron_sword"),
-		_weapon_card(SYM_AXE_SLASH, "none", "battle_axe"),
-	]
-	var cand := _skill_card(iron)
-	cand["path"] = iron.resource_path
-	cand["name"] = String(iron.buff_name)
-	var preview: Array[Dictionary] = CATALOG.preview_third_slot(
-		base, [cand], _ps, Callable(self, "_tag_of"))
-	_check(preview.size() == 1, "预览为候选产出一行（实测 %d）" % preview.size())
-	var preview_t04 := {}
-	for m in (preview[0].get("matched", []) if preview.size() > 0 else []):
-		if m is Dictionary and String((m as Dictionary).get("id", "")) == "T04":
-			preview_t04 = m
-	_check(not preview_t04.is_empty(), "预览命中 T04")
-
+# 4) 面板行与资源同源：T04 行名 == 资源 name，条件文本由资源的 match_rule 生成。
+#    2026-12-03：第三格预览已删除（用户裁定），这里不再比对预览，只钉面板。
+func _test_panel_same_source() -> void:
 	var rows: Array[Dictionary] = _catalog_rows({})
 	var row_t04 := _row(rows, "T04")
 	var t04 = _patterns_by_id.get("T04", null)
 	var res_name := String(t04.name) if t04 != null else ""
 	_check(res_name != "" and String(row_t04.get("name", "")) == res_name,
 		"面板 T04 行名 == 资源 name（%s）" % res_name)
-	_check(not preview_t04.is_empty() and String(preview_t04.get("name", "")) == res_name,
-		"预览 T04 名 == 资源 name（%s）" % String(preview_t04.get("name", "")))
+	if t04 != null and not row_t04.is_empty():
+		var cond_text := String(row_t04.get("condition_text", ""))
+		for cond in (t04.match_rule.get("all", []) as Array):
+			var label := PM.describe_condition(cond)
+			_check(label == "" or cond_text.contains(label),
+				"T04 条件文本含资源条件标签「%s」（实测 %s）" % [label, cond_text])
 
-	_panel.open(rows, [], preview)
-	var pline := _rendered_line(_panel.rendered_preview_texts, String(iron.buff_name))
-	_check(pline != "" and pline.contains(res_name),
-		"预览渲染行含同一 T04 名（%s）" % pline)
+	_panel.open(rows)
+	var pline := _rendered_line(_panel.rendered_texts, res_name)
+	_check(pline != "" and pline.contains(String(row_t04.get("condition_text", ""))),
+		"面板渲染行含同一条件文本（%s）" % pline)
 	_panel.close()
-
-
-# 5) 六个技能的第三格预览：U05 属 anomaly 轨，预览只跑 weapon_attack/skill_support，
-#    因此 U05 永不出现在预览；记录为 G4（B2 的 U05 两处一致不可验证）。
-func _test_six_preview_gap() -> void:
-	var six_without_u05 := 0
-	for id in SIX:
-		var sd := _skill(id)
-		if sd == null:
-			continue
-		var cand := _skill_card(sd)
-		cand["path"] = sd.resource_path
-		cand["name"] = String(sd.buff_name)
-		var preview: Array[Dictionary] = CATALOG.preview_third_slot(
-			_miss_cards(), [cand], _ps, Callable(self, "_tag_of"))
-		var has_u05 := false
-		for m in (preview[0].get("matched", []) if preview.size() > 0 else []):
-			if m is Dictionary and String((m as Dictionary).get("id", "")) == "U05":
-				has_u05 = true
-		if not has_u05:
-			six_without_u05 += 1
-	_check(six_without_u05 == SIX.size(),
-		"U05（anomaly 轨）不出现在任何六个技能的第三格预览（%d/%d）" % [
-			six_without_u05, SIX.size()])
-	_gap("G4 第三格预览只跑 weapon_attack/skill_support，U05（anomaly）不出现，B2 的 U05 两处一致不可验证")
 
 
 # 6) 资源层普查：没有任何牌谱把六个技能作为条件 → B1「每技能一条组合」无资源支撑。
