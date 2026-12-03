@@ -15,6 +15,7 @@ extends Node
 # ============================================================================
 
 const TABLE_EXPORT := preload("res://scripts/dev/candidate_table_export.gd")
+const TABLE_HEADER := preload("res://tests/tools/candidate_table_header.gd")
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const ICE_STAFF := "res://resources/weapon_templates/ice_staff.tres"
@@ -601,12 +602,12 @@ func _terminal_loss_path() -> bool:
 	return idem_ok and back_ok
 
 
-# C8 冻结表再生成零差异（与提交文件逐字节一致）。
+# C8 冻结表再生成零差异（与提交文件逐字节一致；头部由 TABLE_HEADER 统一拼装）。
 func _test_c8_freeze_zero_diff() -> void:
 	TABLE_EXPORT.prepare(_duel)
-	var gen1: String = TABLE_EXPORT.build(_duel)
+	var gen1: String = TABLE_HEADER.compose(TABLE_EXPORT.build(_duel))
 	TABLE_EXPORT.prepare(_duel)
-	var gen2: String = TABLE_EXPORT.build(_duel)
+	var gen2: String = TABLE_HEADER.compose(TABLE_EXPORT.build(_duel))
 	var committed := FileAccess.get_file_as_string(TABLE_EXPORT.DOC_PATH)
 	if gen1 != committed:
 		var n: int = mini(gen1.length(), committed.length())
