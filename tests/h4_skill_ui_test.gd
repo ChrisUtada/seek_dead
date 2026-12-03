@@ -271,14 +271,20 @@ func _test_panel_text() -> void:
 		_check(owners.is_empty(),
 			"%s 未被专属组合行认领（规则绑该技能的行：%s）" % [id, str(owners)])
 
-	# §512：面板行必须能写出触发与收益。触发（condition_text）有；收益/次数上限只在
-	# contribution_text（结算行）里，且仅命中时出现。这是 G3 的现状证据。
+	# §512（G3，2026-12-03 关闭）：U 行三要素齐全——触发 / 收益 / 次数上限。
+	# 收益文本由 ComboCatalog 从 effect_params 派生，这里只断言形态与同源，不写死数字。
 	if not u05_row.is_empty():
-		var desc := String(u05.desc) if u05 != null else ""
-		if desc != "" and not String(u05_row.get("condition_text", "")).contains(desc):
-			_gap("G3 U05 行只展示触发条件（%s），未展示收益/次数上限（desc=%s）" % [
-				String(u05_row.get("condition_text", "")), desc])
-
+		var eff := String(u05_row.get("effect_text", ""))
+		_check(eff.begins_with("收益：") and eff != "收益：无",
+			"§512 U05 行有收益文本（%s）" % eff)
+		_check(String(u05_row.get("cap_text", "")) \
+				== "上限：" + String(CATALOG.ANOMALY_CAP_TEXT),
+			"§512 U05 行有次数上限（%s）" % String(u05_row.get("cap_text", "")))
+		_panel.open(rows)
+		var uline := _rendered_line(_panel.rendered_texts, String(u05_row.get("name", "")))
+		_check(uline.contains(eff) and uline.contains(String(u05_row.get("cap_text", ""))),
+			"§512 U05 面板渲染行含收益与上限（%s）" % uline)
+		_panel.close()
 
 # 4) 面板行与资源同源：T04 行名 == 资源 name，条件文本由资源的 match_rule 生成。
 #    2026-12-03：第三格预览已删除（用户裁定），这里不再比对预览，只钉面板。
