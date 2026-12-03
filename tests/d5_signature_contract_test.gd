@@ -170,7 +170,7 @@ func _audit_d5() -> void:
 			"effect": "sunforged", "weapon": "sunforged_blade"},
 		"SIG_W01_CINDERCLEAVER": {"base": "W01", "tier": "uncommon_signature", "prio": 20,
 			"effect": "flame_resonance", "weapon": "cinder_cleaver"},
-		"SIG_W02_FROZENSPEAR": {"base": "W02", "tier": "uncommon_signature", "prio": 20,
+		"SIG_W02_FROZENSPEAR": {"base": "W02", "tier": "uncommon_signature", "prio": 21,
 			"effect": "elem_strike", "weapon": "frozen_spear"},
 	}
 	for sid in expect.keys():
@@ -272,8 +272,9 @@ const REACH_CASES := {
 	],
 	"SIG_W02_FROZENSPEAR": [
 		# W02 基础要求恰一张 ice_crystal 牌：frozen_spear 自身不产，必须由搭档补。
-		# 搭档不能是 ice_staff：ICESTAFF(rare/20) 在同样的 W02 手里恒满足且层级更高，
-		# 必然压过 FROZENSPEAR(uncommon/20)；absolute_zero 只在出现 ice_shot 时由 ZERO(epic) 接管。
+		# 2026-12-03：rationale 改为相对判据后 FROZENSPEAR 采用 priority=21，
+		# 冻原枪在场时优先于同基础的 ICESTAFF(rare/20) 与 ZERO(epic/20)——
+		# 「专属武器更具体者先说话」；不在场时不受影响。
 		{"weapons": ["frozen_spear", "absolute_zero"],
 			"syms": ["frost_shard", "frost_shard", "ice_crystal"],
 			"elems": ["ice", "ice", "ice"],
