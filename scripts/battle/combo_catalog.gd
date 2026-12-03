@@ -182,54 +182,9 @@ static func build_rows(pattern_system, loadout_paths: Array, tag_of: Callable,
 	return rows
 
 
-# T3-3 C 轮第 4 步（2026-11-26）：第三格只读预览（纯函数）。
-# base_cards 为已锁两格的真实牌卡（与 cards_from_grid 同构）。
-# candidates 为调用方（DuelController）用 PatternMatcher.card_meta 构造好的候选牌卡：
-#   7 个判定字段（sym/element/source/source_kind/source_element/skill_role/valid）
-#   + 展示用 "path" / "name"。元数据与实盘同源，因此元素/来源类条件与结算一致。
-# 对每个候选拼出三张卡，跑 weapon_attack / skill_support 牌谱的 solve_rule；
-# G01–G03 用 PatternMatcher.match(cards).patterns 一并记。每个候选都出一行（无命中也出）。
-# 铁律：不读 _ctrl、不写状态、不调用结算、不消耗 RNG。
-static func preview_third_slot(base_cards: Array, candidates: Array[Dictionary],
-		pattern_system, tag_of) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	if base_cards.size() != 2:
-		return out   # 未锁两格不产出预览
-	var patterns: Array = []
-	if pattern_system != null:
-		for p in (pattern_system.all_patterns() as Array):
-			if p == null or bool(p.get("archived")):
-				continue
-			var track := String(p.track)
-			if track == "weapon_attack" or track == "skill_support":
-				patterns.append(p)
-	for c in candidates:
-		var path := String(c.get("path", ""))
-		var sym = c.get("sym")
-		var cname := String(c.get("name", ""))
-		if cname == "":
-			cname = path.get_file().get_basename()
-		var cards: Array = base_cards.duplicate()
-		cards.append(c)
-		var matched: Array[Dictionary] = []
-		if sym != null:
-			for p in patterns:
-				if MATCHER.solve_rule(cards, p.match_rule):
-					matched.append({
-						"id": String(p.id),
-						"name": String(p.name),
-						"group": _group_of(p),
-					})
-			for g in (MATCHER.match(cards).get("patterns", []) as Array):
-				if not (g is Dictionary):
-					continue
-				matched.append({
-					"id": String((g as Dictionary).get("id", "")),
-					"name": String((g as Dictionary).get("name", "")),
-					"group": "base",
-				})
-		out.append({"candidate": path, "candidate_name": cname, "matched": matched})
-	return out
+# 2026-12-03 用户裁定：删除第三格预览。牌谱信息只走「停轮后横幅（自动）」与
+# 「整本组合面板（点击才开、默认关闭）」两个出口；不得在停轮前跑 solve_rule
+# 出候选表。原 preview_third_slot 已整体删除，不保留空壳。
 
 
 # 状态键 → 展示名（与工单示例一致；未收录的键回退原文）。
@@ -310,15 +265,19 @@ static func _source_label(key: String) -> String:
 	return base if base != "" else key
 
 
-# banner 形如 "<icon> <id> <name>[·signature]" → 取牌谱名（名字不含空格）。
+# banner 形如 "<icon> <id> <name>[·signature][｜symbol·symbol·symbol]" → 取牌谱名。
+# 2026-12-03：横幅尾缀加「｜三格符号」；名字在 "·"（签名）或 "｜"（符号尾缀）处截断。
 static func _banner_pattern_name(text: String) -> String:
 	var parts := text.strip_edges().split(" ", false)
 	if parts.size() < 3:
 		return ""
 	var nm := String(parts[2]).strip_edges()
-	var dot := nm.find("·")
-	if dot >= 0:
-		nm = nm.substr(0, dot)
+	var cut := nm.find("·")
+	var bar := nm.find("｜")
+	if cut < 0 or (bar >= 0 and bar < cut):
+		cut = bar
+	if cut >= 0:
+		nm = nm.substr(0, cut)
 	return nm
 
 

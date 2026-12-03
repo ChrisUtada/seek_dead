@@ -601,14 +601,15 @@ func _apply_patterns(acc: Dictionary) -> void:
 		acc["pattern_weapon"] = ""
 		acc["pattern_skill"] = ""
 		acc["pattern_signature"] = ""
+		var u_assign: Array = PATTERN_MATCHER.solve_rule_assignment(
+			all_cards, u_pick.match_rule, true)
 		if _ctrl.hud != null:
 			_ctrl.hud._log("🗂 异常牌谱 %s %s（W/T/签名本回合抑制）" % [
 				String(u_pick.id), String(u_pick.name)])
-			acc["pending_banners"].append({"text": "%s %s %s" % [
-				String(u_pick.icon), String(u_pick.id), String(u_pick.name)],
+			acc["pending_banners"].append({"text": "%s %s %s%s" % [
+				String(u_pick.icon), String(u_pick.id), String(u_pick.name),
+				_banner_cells(u_assign)],
 				"color": Palette.POP_GOLD})
-		var u_assign: Array = PATTERN_MATCHER.solve_rule_assignment(
-			all_cards, u_pick.match_rule, true)
 		PATTERN_EFFECTS.apply(acc, u_pick, {"ctrl": _ctrl, "assignment": u_assign})
 		# U 抑制了 W/T，但常驻面板仍要刷新（与未命中回合同源）。
 		if _ctrl.hud != null:
@@ -641,8 +642,11 @@ func _apply_patterns(acc: Dictionary) -> void:
 			var icon := String(sig.icon) if sig != null else String(w_pick.icon)
 			var banner_color := Palette.POP_DAMAGE if sig == null else Palette.POP_GOLD
 			# 入队，播报最开始统一放出（避免在"读格"之前抢跑）
-			acc["pending_banners"].append({"text": "%s %s %s%s" % [
-				icon, String(w_pick.id), String(w_pick.name), sig_txt], "color": banner_color})
+			var w_assign: Array = PATTERN_MATCHER.solve_rule_assignment(
+				weapon_cards, w_pick.match_rule)
+			acc["pending_banners"].append({"text": "%s %s %s%s%s" % [
+				icon, String(w_pick.id), String(w_pick.name), sig_txt,
+				_banner_cells(w_assign)], "color": banner_color})
 		PATTERN_EFFECTS.apply(acc, sig if sig != null else w_pick,
 			{"ctrl": _ctrl, "enemy_status_at_turn_start": turn_start_status})
 
@@ -667,8 +671,10 @@ func _apply_patterns(acc: Dictionary) -> void:
 						t_color = Palette.POP_HEAL
 					elif String(t_pick.effect_id) == "power_support":
 						t_color = Palette.POP_BUFF
-					acc["pending_banners"].append({"text": "%s %s %s" % [
-						String(t_pick.icon), String(t_pick.id), String(t_pick.name)], "color": t_color})
+					acc["pending_banners"].append({"text": "%s %s %s%s" % [
+						String(t_pick.icon), String(t_pick.id), String(t_pick.name),
+						_banner_cells(PATTERN_MATCHER.solve_rule_assignment(
+							all_cards, t_pick.match_rule))], "color": t_color})
 				PATTERN_EFFECTS.apply(acc, t_pick, {"ctrl": _ctrl})
 
 	# 常驻面板：本回合可用牌谱与组件状态（§9.1 两分区）
@@ -692,6 +698,26 @@ func _apply_patterns(acc: Dictionary) -> void:
 			_ctrl.enemy_status[key] = left
 		else:
 			_ctrl.enemy_status.erase(key)
+
+
+# 停轮后横幅的「哪三格」尾缀：本行实际分配到的符号名，按条件顺序拼接。
+# 2026-12-03：删除第三格预览后，横幅是停轮前唯一自动信息之后的落点，必须让玩家
+# 看得出这一步由哪三格凑成、触发了什么。拿不到完整分配时返回空串，横幅保持原格式。
+static func _banner_cells(assignment: Array) -> String:
+	if assignment.is_empty():
+		return ""
+	var names: Array[String] = []
+	for c in assignment:
+		if not (c is Dictionary):
+			return ""
+		var sym = (c as Dictionary).get("sym")
+		if sym == null:
+			return ""
+		var nm := String(sym.name)
+		if nm == "":
+			return ""
+		names.append(nm)
+	return "｜" + "·".join(names)
 
 
 # G4-3：本局回路结算。读本回合已收集的原始事件（三连/状态/破甲），按回路声明赔付。

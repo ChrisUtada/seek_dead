@@ -89,7 +89,7 @@ func build_all() -> void:
 func set_reel_enabled(reel: int, enabled: bool) -> void:
 	if cells.size() > reel and cells[reel].size() > 0:
 		cells[reel][0].disabled = not enabled
-	# 锁列落定/起转都会经过这里：战斗内预览入口的可见性在此同步。
+	# 锁列落定/起转都会经过这里：战斗内组合入口的可见性在此同步。
 	_sync_battle_combo_entry()
 
 
@@ -104,7 +104,7 @@ func set_interroom_enabled(on: bool) -> void:
 	if interroom_combo_btn != null:
 		interroom_combo_btn.visible = on
 		interroom_combo_btn.disabled = not on
-	# 间歇态不是战斗：战斗内预览入口一并收起（第三格已定，预览无意义）。
+	# 间歇态不是战斗：战斗内组合入口一并收起（间歇期用 interroom_combo_btn）。
 	if on and battle_combo_btn != null:
 		battle_combo_btn.visible = false
 		battle_combo_btn.disabled = true
@@ -126,16 +126,17 @@ func shop_screen_is_open() -> bool:
 		return false
 	return shop_screen.is_shown()
 func show_combo_panel(rows: Array[Dictionary], sources: Array[Dictionary] = [],
-		preview: Array[Dictionary] = [], battle := false) -> void:
+		battle := false) -> void:
 	if combo_panel == null:
 		return
-	combo_panel.open(rows, sources, preview, battle)
+	combo_panel.open(rows, sources, battle)
 	# 面板上若有按钮持有焦点，空格会被当成「按停」以外的第二次按键（同一事件双触发），
 	# 打开面板即释放焦点，把键盘交回战斗输入。
 	get_viewport().gui_release_focus()
 
 
-# T3-3 C 轮：战斗内预览入口（停第三列之前可见）。与间歇期组合入口共用 combo_requested。
+# 战斗内组合面板入口（可用时机沿用原预览窗口：前两列已停、第三列未停）。
+# 2026-12-03：预览已删除，入口只打开「整本组合面板」，不再做任何停轮前预测。
 func set_battle_combo_available(on: bool) -> void:
 	if battle_combo_btn == null:
 		return
@@ -149,14 +150,15 @@ func set_battle_combo_available(on: bool) -> void:
 		battle_combo_btn.release_focus()
 
 
-# 战斗内入口的可见性只由控制器判定（战斗窗口 = 前两列已停、第三列未停）。
+# 战斗内入口的可见性只由控制器判定（窗口 = 前两列已停、第三列未停；时机与本轮改动前一致）。
 func _sync_battle_combo_entry() -> void:
 	if controller == null or not controller.has_method("is_battle_combo_window"):
 		return
 	var can := bool(controller.is_battle_combo_window()) \
 		and not bool(controller.is_third_reel_settling())
 	set_battle_combo_available(can)
-	# 窗口一关就收面板：覆盖夺轮/自动停等不经过输入钩子的路径
+	# 窗口一关就收面板：覆盖夺轮/自动停等不经过输入钩子的路径。
+	# 注意只做「关」，从不自动打开（面板永远等玩家点击）。
 	if not can and not controller.in_interroom and combo_panel != null and combo_panel.visible:
 		combo_panel.close()
 
@@ -207,7 +209,7 @@ var shop_screen                         # 商店覆盖层（shop_screen.tscn 实
 var interroom_trim_btn = null
 # T3-3 C 轮：组合面板入口（房间歇态 opt-in）。与精简同一套动态按钮写法。
 var interroom_combo_btn = null
-# T3-3 C 轮第 5 步：战斗内预览入口（停第三列之前）。默认隐藏，窗口期由 controller 点亮。
+# 战斗内组合面板入口（可用时机沿用原预览窗口）。默认隐藏，窗口期由 controller 点亮。
 var battle_combo_btn = null
 var combo_panel: ComboPanel = null   # 只读组合面板（挂 duel 根节点，与武器藏库同级）
 var _interroom_on := false
@@ -492,9 +494,10 @@ func _build_ui() -> void:
 	info_bar.add_child(interroom_combo_btn)
 	info_bar.move_child(interroom_combo_btn, interroom_trim_btn.get_index())
 
-	# T3-3 C 轮第 5 步：战斗内预览入口。插在「组合」左边；只在停第三列之前的窗口期出现。
+	# 战斗内组合面板入口。插在「组合」左边；可用时机沿用原预览窗口（前两列已停、第三列未停）。
+	# 2026-12-03：不再叫「预览」，点开的是整本组合面板。
 	battle_combo_btn = UI_BUTTON.instantiate()
-	battle_combo_btn.text = "🗂 预览"
+	battle_combo_btn.text = "🗂 组合"
 	battle_combo_btn.custom_minimum_size = Vector2(52, 18)
 	battle_combo_btn.add_theme_font_size_override("font_size", 9)
 	battle_combo_btn.disabled = true
@@ -503,7 +506,7 @@ func _build_ui() -> void:
 	info_bar.add_child(battle_combo_btn)
 	info_bar.move_child(battle_combo_btn, interroom_combo_btn.get_index())
 
-	# T3-3 C 轮：组合面板遮罩（与武器藏库同级，挂 duel 根节点；棋盘隐藏 HUD 时仍可显示）。
+	# 组合面板遮罩（与武器藏库同级，挂 duel 根节点；棋盘隐藏 HUD 时仍可显示）。默认关闭。
 	# 锚点不再在这里写死：ComboPanel.open(battle_layout) 按战斗/间歇自己定（战斗=右侧抽屉）。
 	combo_panel = COMBO_PANEL_SCENE.instantiate() as ComboPanel
 	combo_panel.z_index = 96

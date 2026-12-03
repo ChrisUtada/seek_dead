@@ -1335,104 +1335,42 @@ func _on_next_room_pressed() -> void:
 	room_flow.on_next_room_pressed()
 
 
-# T3-3 C 轮：组合面板入口。间歇期给整本组合；战斗内只给第三格预览（停第三列之前）。
-# 只读 build_rows 输出，不消耗 RNG、不推进回合。
+# 组合面板入口（2026-12-03 用户裁定）。
+# 牌谱信息只有两个出口：停轮后的自动横幅（combat_system）与本面板。
+# 面板默认关闭、玩家点击才打开；停轮前不做任何收益/组合预测。
+# 间歇期给整本组合 + 本轮来源（上一场复盘）；战斗内只给整本组合目录，不注入上一轮结算态，
+# 避免被读成「本轮预测」。只读 build_rows 输出，不消耗 RNG、不推进回合。
 func _on_combo_requested() -> void:
 	var battle := is_battle_combo_window()
 	if not in_interroom and not battle:
 		return
-	# 战斗中不给「本轮来源 / 组合」：那是上一轮结算的复盘，第三列未停时看会误导。
+	var tag_cb := Callable(self, "_pattern_tag_of")
 	var rows: Array[Dictionary] = []
 	var sources: Array[Dictionary] = []
 	if in_interroom:
-		var tag_cb := Callable(self, "_pattern_tag_of")
 		rows.assign(ComboCatalog.build_rows(
 			_pattern_system, selected_loadout, tag_cb, last_settlement_acc))
 		sources.assign(ComboCatalog.build_sources(last_settlement_acc))
-	var preview: Array[Dictionary] = []
-	if battle:
-		preview = _combo_preview_rows()
-	hud.show_combo_panel(rows, sources, preview, battle)
+	else:
+		# 战斗内查阅整本目录：last_acc 传空，行只显示「可用/未解锁」，不声称本轮命中。
+		rows.assign(ComboCatalog.build_rows(
+			_pattern_system, selected_loadout, tag_cb, {}))
+	hud.show_combo_panel(rows, sources, battle)
 
 
-# 战斗内预览窗口：前两列已停、第三列仍在转（此时第三格未定，预览才有意义）。
+# 战斗内组合面板的可用窗口（前两列已停、第三列仍在转）。
+# 2026-12-03：窗口本身沿用原「第三格预览」时机——用户要求面板可用时机不扩大、不收窄；
+# 现在它只决定入口何时点亮，与任何预测无关。
 func is_battle_combo_window() -> bool:
 	if in_interroom or reel_system == null or not reel_system.spinning:
 		return false
-	if reel_system.reel_stopped.size() <= PREVIEW_REEL:
+	if reel_system.reel_stopped.size() <= THIRD_REEL:
 		return false
 	return bool(reel_system.reel_stopped[0]) and bool(reel_system.reel_stopped[1]) \
-		and not bool(reel_system.reel_stopped[PREVIEW_REEL])
+		and not bool(reel_system.reel_stopped[THIRD_REEL])
 
 
-# T3-3 C 轮第 4 步：第三格只读预览（纯匹配，不模拟结算）。
-# 「已锁两格」= 前两列均已停（reel_stopped[0]/[1]）；预览对象是第三列（reel 2）的候选符号。
-# 不读结算、不改 frozen_cols / grid、不消耗 RNG；未锁两格时返回空，面板不显示该区段。
-const PREVIEW_REEL := 2
-
-func _combo_preview_rows() -> Array[Dictionary]:
-	if reel_system == null or reel_system.reel_stopped.size() <= PREVIEW_REEL:
-		return []
-	if not bool(reel_system.reel_stopped[0]) or not bool(reel_system.reel_stopped[1]):
-		return []
-	var all_cards: Array = ComboCatalog.MATCHER.cards_from_grid(self)
-	var base: Array = []
-	for i in all_cards.size():
-		var col: int = int(PAYLINES[0][i][0])
-		if col != PREVIEW_REEL:
-			base.append(all_cards[i])
-	if base.size() != 2:
-		return []
-	return ComboCatalog.preview_third_slot(
-		base, _preview_candidate_cards(), _pattern_system, Callable(self, "_pattern_tag_of"))
-
-
-# 当前武器池里的候选符号（武器按 path 去重；技能按 path+来源去重；不含 MISS / 金币）。
-# 每项 {"path","element","source"}：元素取池段 s[2]（武器继承后），来源取 s[3]
-# （武器 id / "skill:<技能名>"；精华段无来源 id，留空串）。
-# 技能必须按来源保留多行：同一符号可能同时由武器与技能产出，牌谱条件可精确到 source。
-func _pool_symbol_candidates() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var seen := {}
-	for it in pool_items:
-		for s in (it.get("syms", []) as Array):
-			if s.size() <= 0:
-				continue
-			var sym = s[0]
-			if not (sym is Resource):
-				continue
-			var path := String((sym as Resource).resource_path)
-			if path == "":
-				continue
-			var src := String(s[3]) if s.size() > 3 else ""
-			# 武器/精华沿用 path 去重（C5 契约）；技能各自保留一行。
-			var key := path if not src.begins_with("skill:") else path + "|" + src
-			if seen.has(key):
-				continue
-			seen[key] = true
-			out.append({
-				"path": path,
-				"element": String(s[2]) if s.size() > 2 else "none",
-				"source": src,
-			})
-	return out
-
-
-# 候选卡（真实元数据）：由 duel 侧用 PatternMatcher.card_meta 构造后交给 catalog，
-# catalog 只做 solve_rule 判定，保持纯函数、不读 _ctrl。
-# 额外带 path/name 两个展示键（求解器只读固定字段，会忽略它们）。
-func _preview_candidate_cards() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for c in _pool_symbol_candidates():
-		var path := String(c.get("path", ""))
-		var sym = load(path)
-		var card: Dictionary = ComboCatalog.MATCHER.card_meta(
-			self, sym, String(c.get("element", "none")), String(c.get("source", "")))
-		card["path"] = path
-		card["name"] = String(sym.name) if sym != null and String(sym.name) != "" \
-			else path.get_file().get_basename()
-		out.append(card)
-	return out
+const THIRD_REEL := 2   # 原 PREVIEW_REEL；预览删除后只用于「第三列是否已落定」判定
 
 
 # M-02b：ACT1 开幕信息公开。房间已经开起来（_start_room(0) 不自动 spin），
@@ -2128,13 +2066,14 @@ func _stop_next_column() -> void:
 # 第三列是否已进入落定（吸附中或已落定；被缠绕/缓冲拒绝的不算）。
 # 唯一实现：HUD 也读这一份，不再各自维护。
 func is_third_reel_settling() -> bool:
-	if reel_system.reel_stopped.size() <= PREVIEW_REEL:
+	if reel_system.reel_stopped.size() <= THIRD_REEL:
 		return false
-	return bool(reel_system.reel_stopped[PREVIEW_REEL]) \
-		or reel_system.is_absorbing(PREVIEW_REEL)
+	return bool(reel_system.reel_stopped[THIRD_REEL]) \
+		or reel_system.is_absorbing(THIRD_REEL)
 
 
-# T3-3 C 轮：战斗内预览面板随窗口关闭（吸附落定前先收，避免看到已定格的第三列）。
+# 战斗内组合面板随窗口关闭（第三列开始吸附/落定即收）。
+# 2026-12-03：预览删除后仍保留——面板可用时机不扩大，窗口一关就不再常驻打开。
 func _close_combo_panel_if_open() -> void:
 	if hud == null or hud.combo_panel == null:
 		return
@@ -2148,7 +2087,7 @@ func _on_reel_clicked(r: int) -> void:
 		return
 	var was_battle_window := is_battle_combo_window()
 	reel_system.lock_reel(r)
-	if was_battle_window and r == PREVIEW_REEL and is_third_reel_settling():
+	if was_battle_window and r == THIRD_REEL and is_third_reel_settling():
 		_close_combo_panel_if_open()
 	hud.set_battle_combo_available(is_battle_combo_window())
 
