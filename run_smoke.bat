@@ -1,7 +1,7 @@
 @echo off
 REM ============================================================================
 REM One-click smoke entry: run all regression suites after changes.
-REM Usage: run_smoke.bat [--full] [godot console exe]
+REM Usage: run_smoke.bat [--full] [godot console exe]   (argument order does not matter)
 REM   default: FAST tier (contract suites + smoke_root + steps measured <= 45s).
 REM   --full:  all 93 steps. Use it before/after touching protected paths.
 REM   default godot: D:\Godot\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe
@@ -23,6 +23,10 @@ REM     with 50 and is skipped together. The DEV summary also reads step 50.
 REM   - Re-measure after adding steps; update SLOW_STEPS only from a timed table.
 REM ============================================================================
 setlocal
+REM Pin the script directory BEFORE any shift: shift rotates %0..%9, so %~dp0 after
+REM the parse loop points at a leftover ARGUMENT, not this script. That silently sent
+REM `cd /d "%~dp0"` into the Godot folder for `run_smoke.bat --full "<godot>"`.
+set "SCRIPT_DIR=%~dp0"
 del /q "%TEMP%\smoke_*.log" 2>nul
 del /q "%TEMP%\smoke_timing.log" 2>nul
 
@@ -64,7 +68,11 @@ if not exist "%GODOT%" (
   exit /b 1
 )
 set FAIL=0
-cd /d "%~dp0"
+cd /d "%SCRIPT_DIR%"
+if not exist "tests\p0a_intent_act_gate_test.gd" (
+  echo [smoke] WRONG WORKING DIRECTORY: %CD%
+  exit /b 1
+)
 
 if /i "%TIER%"=="FULL" (
   echo [smoke] TIER: FULL ^(all 93 steps^)
@@ -1140,7 +1148,10 @@ echo [summary] signature out-of-band count skipped: step 50 did not run in this 
 
 echo [logcheck] whitelist scan: only this run's expected step logs, missing log = FAIL ...
 set "SKIP_ARG="
-if defined SKIP_LIST set "SKIP_ARG=-SkipSteps %SKIP_LIST%"
+REM Quote the step list: inside `for /f ... in (`cmd`)` an unquoted "6,44,50,51,64"
+REM is cut at the comma by cmd's parser, so the checker saw a truncated/empty
+REM argument and -EmitExpected returned nothing -> FAST always failed logcheck.
+if defined SKIP_LIST set "SKIP_ARG=-SkipSteps "%SKIP_LIST%""
 REM The step table above is the only list: ask the checker to emit this run's expected
 REM logs, then hand the result straight back. No second list can drift.
 set "EXPECTED_LOGS="
