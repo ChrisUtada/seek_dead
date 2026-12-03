@@ -1,14 +1,17 @@
 extends "res://tests/smoke_root.gd"
 
 # ============================================================================
-# H5 六改造技能数值采集（2026-11-30；只记录，不调平衡）
+# H5 六改造技能数值采集（2026-11-30；2026-12-03 扩样本；只记录，不调平衡）
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/h5_control_skills_probe_test.tscn
 #
 # 固定场景（D1）：房间 a2_brute_dark、构筑 iron_sword + battle_axe、
-# 每次只装备一个被测技能、6 个预注册种子、入口 HP=100、停轮与消耗策略沿用 smoke_root。
+# 每次只装备一个被测技能、入口 HP=100、停轮与消耗策略沿用 smoke_root。
 # 记录（D2）：直接伤害、技能自身伤害、状态命中次数、DoT 兑现、减攻兑现、
 # 击杀回合、承伤、死亡点。只打印数据表；不修改任何数值。
 # 同稀有度对照（D3）只给同种子配对差值（中位 + 极值），不取平均掩盖分布。
+# 2026-12-03 扩样本：对照集 4 → 全部 13 条攻击类技能（symbol.kind=damage/special）；
+# ember/ignite 及其 4 条配对对照扩到 12 种子，其余保持 6；配对行追加方向计数
+# neg/zero/pos 与样本数 n（方向一致性判据）。
 # ============================================================================
 
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
@@ -18,10 +21,19 @@ const ENTRY_HP := 100
 const TURN_CAP := 80
 const BATTLE_DEADLINE_MS := 90000
 const SEEDS := [20261211, 20261212, 20261213, 20261214, 20261215, 20261216]
+# 扩样本复测（2026-12-03）：ember/ignite 及其配对对照扩到 12 种子，其余保持 6。
+const EXTRA_SEEDS := [20261217, 20261218, 20261219, 20261220, 20261221, 20261222]
+const SEED12 := ["ember", "ignite", "venom_bolt", "radiant_lance", "magic_bolt", "flame_mark"]
 
 const SKILL_DIR := "res://resources/skills/"
 const CONTROLS := ["chill", "ignite", "blight", "ember", "holy_sear", "shadow_curse"]
-const COMPARATORS := ["venom_bolt", "radiant_lance", "magic_bolt", "flame_mark"]
+# 对照集扩到全部攻击类技能（symbol.kind = damage / special，共 13 条）；
+# 有状态的对照同样按其自身资源结算，不做特殊处理。
+const COMPARATORS := [
+	"abyssal_nova", "ember_spark", "flame_mark", "frost_shard", "glacier_spear",
+	"holy_verdict", "magic_bolt", "meteor_judgment", "plague_orb", "radiant_lance",
+	"shadow_bolt", "stone_shot", "venom_bolt",
+]
 const PAIRS := [
 	["chill", "venom_bolt"], ["chill", "radiant_lance"],
 	["ignite", "venom_bolt"], ["ignite", "radiant_lance"],
@@ -51,16 +63,39 @@ func _ready() -> void:
 	skills.append_array(COMPARATORS)
 	for sid in skills:
 		_data[sid] = {}
-		for s in SEEDS:
+		for s in _seeds_for(String(sid)):
 			await _fight(duel, String(sid), int(s))
 		_print_skill_summary(String(sid))
 	_print_pairs()
 
 	print("H5|RESULT %s (skills=%d battles=%d checks=%d fails=%d)" % [
 		"PASS" if _fails == 0 else "FAIL", skills.size(),
-		skills.size() * SEEDS.size(), _checks, _fails])
+		_battle_count(), _checks, _fails])
 	SaveSystem.reset_lobby_data()
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _seeds_for(sid: String) -> Array:
+	var out: Array = SEEDS.duplicate()
+	if SEED12.has(sid):
+		out.append_array(EXTRA_SEEDS)
+	return out
+
+
+func _battle_count() -> int:
+	var n := 0
+	for sid in _data:
+		n += (_data[sid] as Dictionary).size()
+	return n
+
+
+func _common_seeds(a: String, b: String) -> Array:
+	var out: Array = []
+	for s in _data[a].keys():
+		if (_data[b] as Dictionary).has(s):
+			out.append(s)
+	out.sort()
+	return out
 
 
 func _deadline_hit() -> bool:
@@ -182,7 +217,7 @@ func _setup_build(duel: DuelController, skill_path: String) -> void:
 
 func _print_skill_summary(sid: String) -> void:
 	var rows: Array = []
-	for s in SEEDS:
+	for s in _data[sid].keys():
 		rows.append(_data[sid][s])
 	var wins := 0
 	for r in rows:
@@ -203,12 +238,23 @@ func _print_pairs() -> void:
 		var k := String(p[1])
 		for metric in ["dmg", "taken", "turns"]:
 			var diffs: Array = []
-			for s in SEEDS:
+			for s in _common_seeds(c, k):
 				diffs.append(float(_data[c][s][metric]) - float(_data[k][s][metric]))
 			diffs.sort()
 			var med := _median(diffs)
-			print("H5PAIR|%s vs %s|%s|median %.1f|min %.1f|max %.1f" % [
-				c, k, metric, med, float(diffs[0]), float(diffs[diffs.size() - 1])])
+			var neg := 0
+			var zero := 0
+			var pos := 0
+			for d in diffs:
+				if float(d) < 0.0:
+					neg += 1
+				elif float(d) > 0.0:
+					pos += 1
+				else:
+					zero += 1
+			print("H5PAIR|%s vs %s|%s|median %.1f|min %.1f|max %.1f|neg %d|zero %d|pos %d|n %d" % [
+				c, k, metric, med, float(diffs[0]), float(diffs[diffs.size() - 1]),
+				neg, zero, pos, diffs.size()])
 
 
 func _collect(rows: Array, key: String) -> Array:
