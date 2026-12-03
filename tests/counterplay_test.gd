@@ -66,6 +66,9 @@ func _run() -> void:
 		return
 	_meta_backup = _duel.meta.duplicate(true)
 
+	# A 组（2026-12-03）：先把「P3 判定只认勇者的阴影」钉成断言，再跑长流程。
+	_test_p3_gate()
+
 	var t0 := Time.get_ticks_msec()
 	_test_debuff_counterplay()
 	_section("debuff_counterplay", t0)
@@ -459,18 +462,37 @@ func _any_absorbing() -> bool:
 
 
 # ---- P3 和解（bot 能力，不改生产机制）----
+# A 组（2026-12-03）：_phase3 同名不同义——shadow_projection 是和解，abyss_erosion /
+# shame_counter / split_ego 是战斗阶段（HP<33%）。判定必须按脚本身份收口，否则任何一种
+# 带 _phase3 的战斗机制都会让 bot 误入和解模式。此断言对旧写法（只看字段）必然红。
+func _test_p3_gate() -> void:
+	var saved = _duel.current_gimmick
+	var abyss = load("res://scripts/battle/gimmicks/abyss_erosion_gimmick.gd").new()
+	abyss.set("_phase3", true)
+	_duel.current_gimmick = abyss
+	_check(not _p3_active(), "P3 判定收口：带 _phase3 的战斗机制（深渊侵蚀）不得进入和解")
+	var shadow = load("res://scripts/battle/gimmicks/shadow_projection_gimmick.gd").new()
+	shadow.set("_phase3", true)
+	_duel.current_gimmick = shadow
+	_check(_p3_active(), "P3 判定收口：勇者的阴影 _phase3=true 时进入和解")
+	_duel.current_gimmick = saved
+
+
+# 真·最终 P3 只存在于「勇者的阴影」。abyss_erosion / shame_counter / split_ego 也声明
+# _phase3，但那是战斗阶段（HP<33%），其 on_consumable_used 是基类空实现；只看字段名会让
+# bot 在那些房间误入和解模式、空耗消耗品后自报 P3_NO_RECONCILE。必须按脚本身份限定。
 func _p3_active() -> bool:
 	var g = _duel.current_gimmick
 	if g == null:
 		return false
-	# 5b：探测字段漂移守卫——仅对「勇者的阴影」要求 _phase3 字段存在；
-	# 其它 BOSS gimmick 本就没有该字段，不能误报。
-	if String(g.get_script().resource_path).ends_with("shadow_projection_gimmick.gd"):
-		if g.get("_phase3") == null:
-			if not _p3_drift_reported:
-				_p3_drift_reported = true
-				_check(false, "P3 探测字段漂移：勇者的阴影 gimmick 无 _phase3 字段")
-			return false
+	if not String(g.get_script().resource_path).ends_with("shadow_projection_gimmick.gd"):
+		return false
+	# 5b：探测字段漂移守卫——仅对「勇者的阴影」要求 _phase3 字段存在。
+	if g.get("_phase3") == null:
+		if not _p3_drift_reported:
+			_p3_drift_reported = true
+			_check(false, "P3 探测字段漂移：勇者的阴影 gimmick 无 _phase3 字段")
+		return false
 	return g.get("_phase3") == true
 
 

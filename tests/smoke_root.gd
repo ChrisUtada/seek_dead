@@ -369,8 +369,15 @@ func _spam_consumables_for_peace(duel: DuelController) -> void:
 	# 2026-11-28：P3 之前不得使用恢复品。治疗消耗品每房限一次，若在敌人 HP 尚未锁 1 时
 	# 提前用掉，血锁期就只剩「任意三连」一条路，Run B 会偶发卡到 150 回合预算。
 	# 以 gimmick 的 _phase3（P3 是否已进入）为准，而不是敌人 HP 比例。
+	# 2026-12-03：_phase3 同名不同义——只有「勇者的阴影」是和解，abyss_erosion 等是战斗阶段。
+	# 调用点已由 duel._is_run_final() 限定在末房，今天行为不变；此处按脚本身份收口，
+	# 防止未来末房机制漂移后误烧恢复/净化品（回归见 counterplay_test 的 _test_p3_gate）。
 	var g = duel.current_gimmick
-	var p3 = g.get("_phase3") if g != null else null
+	if g == null:
+		return
+	if not String(g.get_script().resource_path).ends_with("shadow_projection_gimmick.gd"):
+		return
+	var p3 = g.get("_phase3")
 	if p3 == null or not bool(p3):
 		return
 	var snapshot := duel.consumable_slots.duplicate()
