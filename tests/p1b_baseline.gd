@@ -264,17 +264,21 @@ func _play_one_turn(duel: DuelController) -> String:
 
 
 # ---- P3 和解（bot 能力，三个脚本同构；不改生产机制/数值/和解条件）----
+# 真·最终 P3 只存在于「勇者的阴影」。abyss_erosion 等 gimmick 也有 _phase3，但那是战斗阶段、
+# 不是和解阶段（其 on_consumable_used 为空实现）；误判会让 bot 在 24 房（深渊监视者）自行放弃，
+# 永远到不了 25 房的真·最终。必须按脚本身份限定。
 func _p3_active(duel: DuelController) -> bool:
 	var g = duel.current_gimmick
 	if g == null:
 		return false
+	if not String(g.get_script().resource_path).ends_with("shadow_projection_gimmick.gd"):
+		return false
 	# 5b：仅「勇者的阴影」要求 _phase3 字段存在，防止探测字段漂移被静默当 false。
-	if String(g.get_script().resource_path).ends_with("shadow_projection_gimmick.gd"):
-		if g.get("_phase3") == null:
-			if not _p3_drift_reported:
-				_p3_drift_reported = true
-				_check(false, "P3 探测字段漂移：勇者的阴影 gimmick 无 _phase3 字段")
-			return false
+	if g.get("_phase3") == null:
+		if not _p3_drift_reported:
+			_p3_drift_reported = true
+			_check(false, "P3 探测字段漂移：勇者的阴影 gimmick 无 _phase3 字段")
+		return false
 	return g.get("_phase3") == true
 
 

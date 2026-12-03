@@ -2,7 +2,9 @@ extends Node
 
 # ============================================================================
 # P0 · 转轮目押基线探针（docs/转轮目押_成长与减带优化_执行方案.md §10 P0）
-# 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/p0_reel_baseline.tscn
+# 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/_archive/p0_reel_baseline.tscn
+# 注意（2026-12-03 归档）：目标符号 burn 在 T3-1 后已整体离池，此套件必然 12 条 FAIL；
+# 归档依据见 docs/基线重跑记录_2026-12-03.md 与 tests/_archive/README.md。
 #
 # 目的：固定当前速度/预览/输入/建带规则作为对照组，输出代表性配装的
 #   实际带长、未平铺带长、目标格数、目标占比、理论循环时间与目标反应窗口。
