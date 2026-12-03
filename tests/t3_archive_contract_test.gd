@@ -5,7 +5,8 @@ extends Node
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/t3_archive_contract_test.tscn
 # 覆盖：
 #   A-1 武器扫描（总数由资源目录推导）：保留集合 ID 与 KEEP 一致、归档 = 总数 - 保留，
-#   A-2 六个状态技能 archived==false（改造不归档；仍因 kind=status 不进轮池）
+#   A-2 六个状态技能 archived==false；符号已迁为 damage（A1-1）；
+#       无武器引用六个技能资源、无武器引用六技能改造前的旧状态符号（A1-3）
 #   A-3 starter 集合 == battle_axe / iron_sword / fire_sword / ice_staff；
 #       iron_sword 带 start 标签、dagger 不带
 #   A-4 demo 白名单 10 条 ⊆ 正式 30 把，且 starter 在池内
@@ -13,7 +14,7 @@ extends Node
 #   A-6 商店阶梯采样 100 次不含归档武器
 #   A-7 新获取/换装候选跳过归档武器（meta / 本局仓库注入归档样本）
 #   A-8 战斗建池不过滤归档：已装备归档武器仍产出其符号（老档兼容）
-#   A-9 携带六个状态技能时符号池/转轮带均不含其状态符号（归档状态已撤销）
+#   A-9 六个技能符号正常进入符号池与转轮带（A1-2；改造后为伤害技能，不再离池）
 #   A-10 归档武器图鉴标注「已归档」；六个改造技能不标注归档、详情不隐藏
 #   A-11 归档武器不新增熟练成长（已有熟练仍可展示）
 #   A-12 阶段 3：31 把归档状态武器完成迁移（字段合法、无 status 符号）
@@ -31,6 +32,16 @@ const STATUS_SKILLS := [
 	"res://resources/skills/blight.tres", "res://resources/skills/chill.tres",
 	"res://resources/skills/ember.tres", "res://resources/skills/holy_sear.tres",
 	"res://resources/skills/ignite.tres", "res://resources/skills/shadow_curse.tres",
+]
+# 六个技能改造前使用的状态符号（8b397925 起技能改指 damage 符号，见 A-2/A1-1）。
+# A1-3 要求武器不得再引用这些旧状态符号：状态已改由武器 status_* 字段承载。
+const LEGACY_SKILL_SYMBOLS := [
+	"res://resources/symbols/blight.tres",
+	"res://resources/symbols/chill.tres",
+	"res://resources/symbols/ember.tres",
+	"res://resources/symbols/holy_burn.tres",
+	"res://resources/symbols/ignite.tres",
+	"res://resources/symbols/shadow_blight.tres",
 ]
 const STARTER := [BATTLE_AXE, IRON_SWORD, FIRE_SWORD, ICE_STAFF]
 # 阶段 3 冻结名单：31 把归档且原带状态符号的武器（按 basename 字典序）。
@@ -164,14 +175,42 @@ func _test_a2_status_skills() -> void:
 		if sd == null or _archived(sd):
 			bad.append(String(p).get_file())
 	_check(bad.is_empty(), "A-2 六个状态技能 archived=false / 改造不归档（仍归档 %s）" % str(bad))
-	# 中间态说明：不归档不等于已产牌；kind=status 仍让它们整体离池（A-9 验证）。
+	# A1-1：六个技能现已改指攻击（damage）符号，不再由 kind=status 过滤离池。
 	var still_status: Array[String] = []
 	for p in STATUS_SKILLS:
 		var sd = load(String(p))
-		if sd == null or sd.symbol == null or String(sd.symbol.kind) != "status":
+		if sd == null or sd.symbol == null or String(sd.symbol.kind) != "damage":
 			still_status.append(String(p).get_file())
 	_check(still_status.is_empty(),
-		"A-2 六个技能符号仍为 status（离池由 kind 过滤，非归档；异常 %s）" % str(still_status))
+		"A-2 [A1-1] 六个技能符号已迁为 damage（异常 %s）" % str(still_status))
+	_test_a2_no_weapon_refs()
+
+
+# A1-3：武器不得白嫖技能——既不得引用技能资源本身，也不得引用技能改造前的旧状态符号。
+func _test_a2_no_weapon_refs() -> void:
+	var skill_refs: Array[String] = []
+	var legacy_refs: Array[String] = []
+	var legacy := {}
+	for p in LEGACY_SKILL_SYMBOLS:
+		legacy[String(p)] = true
+	for wpath in _scan_weapons():
+		var raw := FileAccess.get_file_as_string(wpath)
+		for sp in STATUS_SKILLS:
+			if raw.contains(String(sp)):
+				skill_refs.append("%s→%s" % [wpath.get_file().get_basename(), String(sp).get_file()])
+		var w = load(wpath)
+		if w == null:
+			continue
+		for entry in w.symbols:
+			if entry == null or entry.symbol == null:
+				continue
+			var sym_path := String(entry.symbol.resource_path)
+			if legacy.has(sym_path):
+				legacy_refs.append("%s→%s" % [wpath.get_file().get_basename(), sym_path.get_file()])
+	_check(skill_refs.is_empty(),
+		"A-2 [A1-3] 无武器引用六个技能资源（命中 %s）" % str(skill_refs))
+	_check(legacy_refs.is_empty(),
+		"A-2 [A1-3] 无武器引用六技能改造前旧状态符号（命中 %s）" % str(legacy_refs))
 
 
 func _test_a3_starter() -> void:
@@ -293,15 +332,17 @@ func _test_a8_battle_pool_compat() -> void:
 	_duel._build_pool(_duel.selected_loadout)
 
 
-# 六个状态技能改造不归档；老档仍可装备，但 kind=status 使其符号不进入轮池/带子。
+# A1-2：六个技能改造为伤害技能后，符号正常进入符号池与转轮带（不再整体离池）。
 func _test_a9_archived_skill_pool() -> void:
 	var old_loadout: Array = _duel.selected_loadout.duplicate()
 	var old_skills: Array = _duel.selected_skills.duplicate()
-	var leaked_pool: Array[String] = []
-	var leaked_strip: Array[String] = []
+	var miss_pool: Array[String] = []
+	var miss_strip: Array[String] = []
 	for p in STATUS_SKILLS:
 		var sd = load(String(p))
 		if sd == null or sd.symbol == null:
+			miss_pool.append(String(p).get_file())
+			miss_strip.append(String(p).get_file())
 			continue
 		var sym_path := String(sd.symbol.resource_path)
 		_duel.selected_skills.assign([p])
@@ -312,8 +353,8 @@ func _test_a9_archived_skill_pool() -> void:
 				var sym = s[0]
 				if sym != null and String(sym.resource_path) == sym_path:
 					found = true
-		if found:
-			leaked_pool.append(String(p).get_file())
+		if not found:
+			miss_pool.append(String(p).get_file())
 		_duel.reel_system.build_strips()
 		var strip_has := false
 		for row in _duel.reel_system.reel_strips:
@@ -321,12 +362,12 @@ func _test_a9_archived_skill_pool() -> void:
 				var sym = (c as Array)[0] if c is Array and (c as Array).size() > 0 else null
 				if sym != null and String(sym.resource_path) == sym_path:
 					strip_has = true
-		if strip_has:
-			leaked_strip.append(String(p).get_file())
-	_check(leaked_pool.is_empty(),
-		"A-9 六个状态技能均不入池（漏入 %s）" % str(leaked_pool))
-	_check(leaked_strip.is_empty(),
-		"A-9 六个状态技能符号均不进入转轮带（漏入 %s）" % str(leaked_strip))
+		if not strip_has:
+			miss_strip.append(String(p).get_file())
+	_check(miss_pool.is_empty(),
+		"A-9 [A1-2] 六个技能符号均进入符号池（缺失 %s）" % str(miss_pool))
+	_check(miss_strip.is_empty(),
+		"A-9 [A1-2] 六个技能符号均进入转轮带（缺失 %s）" % str(miss_strip))
 	# 老档保留装备位，不隐藏、不清空。
 	_duel.selected_skills.assign([EMBER_SKILL])
 	_check(_duel.selected_skills.has(EMBER_SKILL),
