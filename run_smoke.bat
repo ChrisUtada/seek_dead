@@ -1132,7 +1132,7 @@ if errorlevel 1 (
 call :mark END 93
 if not exist "%TEMP%\smoke_patternsample.log" goto no_dev_summary
 echo [summary] signature out-of-band count (display only, does not affect exit code) ...
-powershell -NoProfile -Command "$m=[regex]::Match((Get-Content -LiteralPath '%TEMP%\smoke_patternsample.log' -Encoding UTF8 -Raw), 'PATTERNSIG\|RESULT[^\r\n]*out_of_band=(\d+)'); if($m.Success){ Write-Host ('[smoke] DEV: ' + $m.Groups[1].Value + ' (signature out-of-band)') } else { Write-Host '[smoke] DEV: unknown (PATTERNSIG missing)' }"
+powershell -NoProfile -Command "$m=[regex]::Match((Get-Content -LiteralPath '%TEMP%\smoke_patternsample.log' -Encoding UTF8 -Raw), 'PATTERNSIG\|RESULT[^\r\n]*out_of_band=(\d+)[^\r\n]*exempt=(\d+)'); if($m.Success){ $n=[int]$m.Groups[1].Value+[int]$m.Groups[2].Value; Write-Host ('[smoke] DEV: ' + $n + ' (signature out-of-band + structural exceptions)') } else { Write-Host '[smoke] DEV: unknown (PATTERNSIG missing)' }"
 goto dev_summary_done
 :no_dev_summary
 echo [summary] signature out-of-band count skipped: step 50 did not run in this tier

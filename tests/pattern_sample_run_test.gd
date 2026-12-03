@@ -90,7 +90,9 @@ var _fails := 0
 var _b_checks := 0
 var _b_fails := 0
 var _sig_checks := 0
+var _sig_in_band := 0
 var _sig_out_of_band := 0
+var _sig_structural := 0
 var _duel
 var _rng := RandomNumberGenerator.new()
 var _report: Array = []
@@ -305,11 +307,20 @@ const SIG_MIN_RATE := 8.0
 const SIG_MAX_RATE := 25.0
 # 已登记的签名越界（2026-12-01）：只有「无法修的历史越界」才写入并注明原因；当前为空。
 # 新引入越界不进清单 → 输出 越界-新引入 并让整套 FAIL；清单内的只报告（越界-已登记）。
-# 2026-12-03：FROZENSPEAR 频率 5.7% 结构性低于 8% 下界，登记为已知偏差（不另设带宽、
-# 不计 DEV）：W02 的 ice_crystal 仅 ice_staff / absolute_zero 能产；ice_staff 路径下
-# ICESTAFF(rare/20) 与基础同构且层级更高恒接管，absolute_zero 路径下出现 ice_shot 即被
-# ZERO(epic/20) 接管。要在不改既有签名决胜的前提下抬进带内，需调 priority/tier（本单未授权）。
-const SIGNATURE_REGISTERED_DEVIATIONS := ["SIG_W02_FROZENSPEAR"]
+const SIGNATURE_REGISTERED_DEVIATIONS: Array[String] = []
+# 结构性遮蔽例外（2026-12-03，B 组）：只允许「因同基础更高层签名遮蔽导致的下限不足」。
+# 与「已登记历史越界」分开：清单内输出「越界-结构性例外」并带上界推导，计入 smoke 的
+# DEV 显示（不静默通过），但不改变 PATTERNSIG|RESULT PASS / 第 51 步闸门。
+# 上限 2 条：例外多了说明体系本身有问题，超过即整套 FAIL（B3）。
+# SIG_W02_FROZENSPEAR 上界推导：W02 的 ice_crystal 仅 ice_staff / absolute_zero 能产；
+# 本构筑（冻原枪 + 绝对零度）不带 ice_staff，ICESTAFF 不参与；ice_shot 在场时
+# SIG_W02_ZERO(epic/20) 同优先级按层级接管，故 priority=20 时 5.7% 是上界。
+# 抬到 21 实测 28.4%（种子 27.8/28.2/28.4/29.3/30.3），越过 25% 上限 3.4pp，
+# 说明条件本身偏宽而非优先级偏低；已回退 20，登记为本条结构性例外。
+const SIGNATURE_STRUCTURAL_EXCEPTIONS := {
+	"SIG_W02_FROZENSPEAR": "W02 冰霜晶弹仅 ice_staff/absolute_zero 能产；本构筑不带冰杖，ice_shot 在场时 SIG_W02_ZERO(epic/20) 按层级接管；priority=21 实测 28.4% 越上限，故 20 为结构上界",
+}
+const STRUCTURAL_EXCEPTION_MAX := 2
 const SIG_CASES := [
 	{"id": "SIG_W01_FIRESWORD", "weapons": [FIRE_SWORD, CINDER_SABER]},
 	{"id": "SIG_W01_FLAMESTAFF", "weapons": [FLAME_STAFF, INFERNO_AXE]},
@@ -583,6 +594,10 @@ func _test_signatures() -> void:
 # 触发手牌/单源统计保留为附注，不参与判定。
 func _test_new_signature_gate() -> void:
 	print("=== H 六条 D5 签名判定：8%–25% 且 ≤ 基础中位（5 种子×1200 轮）===")
+	# B3：例外清单本身是硬上限——超过 2 条直接红，防止「什么都能登记」。
+	_check(SIGNATURE_STRUCTURAL_EXCEPTIONS.size() <= STRUCTURAL_EXCEPTION_MAX,
+		"结构性例外不超过 %d 条（实际 %d）" % [
+			STRUCTURAL_EXCEPTION_MAX, SIGNATURE_STRUCTURAL_EXCEPTIONS.size()])
 	for c in NEW_SIG_CASES:
 		var m: Dictionary = _measure_signature(c, true)
 		_judge_signature(c, m)
@@ -652,6 +667,7 @@ func _judge_signature(c: Dictionary, m: Dictionary) -> void:
 	var base_txt := ("基础 %s %.1f%%" % [base_id, base_med]) \
 		if has_base else "无基础中位（跳过相对判定）"
 	if in_band and below_base:
+		_sig_in_band += 1
 		print("PATTERNSIG|%s|入带（8%%–25%% 且 ≤ 基础中位）|%s" % [sig_id, base_txt])
 		return
 	var why: Array[String] = []
@@ -660,6 +676,12 @@ func _judge_signature(c: Dictionary, m: Dictionary) -> void:
 	if not below_base:
 		why.append("高于基础中位 %.1f%%（%.1f%%）" % [base_med, med_rate])
 	var reason := "；".join(why)
+	# 结构性例外（B2）：输出独立标签 + 上界推导，计入 DEV 显示，但不像新引入那样拉红。
+	if SIGNATURE_STRUCTURAL_EXCEPTIONS.has(sig_id):
+		_sig_structural += 1
+		print("PATTERNSIG|%s|越界-结构性例外（%s）|%s" % [
+			sig_id, reason, String(SIGNATURE_STRUCTURAL_EXCEPTIONS[sig_id])])
+		return
 	if SIGNATURE_REGISTERED_DEVIATIONS.has(sig_id):
 		print("PATTERNSIG|%s|越界-已登记（%s）" % [sig_id, reason])
 		return
@@ -896,9 +918,9 @@ func _finish() -> void:
 		"PASS" if _fails == 0 else "FAIL", _checks, _fails])
 	print("PATTERNSAMPLE_B|RESULT %s (checks=%d fails=%d)" % [
 		"PASS" if _b_fails == 0 else "FAIL", _b_checks, _b_fails])
-	print("PATTERNSIG|RESULT %s (checks=%d in_band=%d out_of_band=%d)" % [
+	print("PATTERNSIG|RESULT %s (checks=%d in_band=%d out_of_band=%d exempt=%d)" % [
 		"PASS" if _sig_out_of_band == 0 else "DEVIATION",
-		_sig_checks, _sig_checks - _sig_out_of_band, _sig_out_of_band])
+		_sig_checks, _sig_in_band, _sig_out_of_band, _sig_structural])
 	get_tree().quit(0 if _fails == 0 else 1)
 
 
