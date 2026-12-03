@@ -151,7 +151,16 @@ func _row_text(row: Dictionary) -> String:
 		status = "可用"
 	else:
 		status = "未解锁"
-	var text := "%s｜条件：%s｜%s" % [name_text, cond, status]
+	# G3（2026-12-03）：U 行的收益与次数上限三要素。文本由 ComboCatalog 派生，
+	# 面板不做任何数值换算、不硬编码数字；W/T/G 行的这两个字段为空，不追加。
+	var text := "%s｜条件：%s" % [name_text, cond]
+	var effect: String = String(row.get("effect_text", ""))
+	if effect != "":
+		text += "｜%s" % effect
+	var cap: String = String(row.get("cap_text", ""))
+	if cap != "":
+		text += "｜%s" % cap
+	text += "｜%s" % status
 	if bool(row.get("matched_now", false)):
 		var contrib: String = String(row.get("contribution_text", ""))
 		if contrib != "":

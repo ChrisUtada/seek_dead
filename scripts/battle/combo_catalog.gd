@@ -135,6 +135,56 @@ static func _contribution_text(pattern, last_acc: Dictionary) -> String:
 	return ""
 
 
+# G3（2026-12-03）：U 行收益文本的「字段名 → 中文单位」映射。
+# 数值一律从 PatternData.effect_params 读出，UI 不硬编码任何数字。
+# 未登记字段不得静默忽略：输出「未知收益字段：<key>」，并让 g3_u_effect_test 变红。
+const EFFECT_FIELD_SPECS := {
+	"bonus_ratio": {"label": "金币", "percent": true},
+	"pierce_ratio": {"label": "穿透", "percent": true},
+	"shield_flat": {"label": "护盾", "percent": false},
+	"gold_flat": {"label": "金币", "percent": false},
+	"damage_ratio": {"label": "伤害", "percent": true},
+}
+
+# 异常轨次数上限：资源没有 per-pattern 上限字段，统一为全局规则（§T3-0「每 SPIN 最多一次」）。
+# 文案集中在此常量，UI 不得另写字面量。
+const ANOMALY_CAP_TEXT := "每 SPIN 最多 1 次"
+
+
+# U 行收益文本：「收益：金币 +20%、穿透 +10%」。非异常轨返回空串（W/T/G 行不显示收益）。
+static func effect_text(pattern) -> String:
+	if pattern == null or String(pattern.track) != "anomaly":
+		return ""
+	var params = pattern.get("effect_params")
+	var parts: Array[String] = []
+	if params is Dictionary:
+		for key in (params as Dictionary):
+			var k := String(key)
+			var spec = EFFECT_FIELD_SPECS.get(k, null)
+			if spec == null:
+				parts.append("未知收益字段：%s" % k)
+				continue
+			parts.append("%s +%s" % [
+				String(spec["label"]),
+				_effect_value((params as Dictionary)[key], bool(spec["percent"]))])
+	if parts.is_empty():
+		return "收益：无"
+	return "收益：" + "、".join(parts)
+
+
+static func _effect_value(raw, percent: bool) -> String:
+	if percent:
+		return "%d%%" % int(roundf(float(raw) * 100.0))
+	return "%d" % int(roundf(float(raw)))
+
+
+# U 行次数上限文本。cap 只属于异常轨；W/T/G 行返回空串（B5 回归）。
+static func cap_text(pattern) -> String:
+	if pattern == null or String(pattern.track) != "anomaly":
+		return ""
+	return "上限：" + ANOMALY_CAP_TEXT
+
+
 static func build_rows(pattern_system, loadout_paths: Array, tag_of: Callable,
 		last_acc: Dictionary) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
@@ -158,6 +208,8 @@ static func build_rows(pattern_system, loadout_paths: Array, tag_of: Callable,
 			"matched_now": matched.has(id),
 			"condition_text": _condition_text(p),
 			"contribution_text": _contribution_text(p, last_acc),
+			"effect_text": effect_text(p),
+			"cap_text": cap_text(p),
 		})
 
 	# G 系三行（合成、非资源、恒定 unlocked，matched_now 读 acc["pattern_match"]）
