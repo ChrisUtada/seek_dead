@@ -61,6 +61,19 @@ func _init(seed_value: int = -1) -> void:
 	_resolver = CategoryResolver.new(_rng)
 
 
+# run_seed → Draft 专用 RNG 种子的唯一派生规则（2026-12-04）。
+# 产品（DuelController._reset_run_state）与测试/探针共用，任何夹具都不得再自写异或式。
+# 0x2B7F 沿用 2026-12-02 测试夹具的既有取值，保证派生结果稳定。
+const RUN_SEED_DERIVE_XOR := 0x2B7F
+
+static func derive_run_seed(run_seed: int) -> int:
+	return maxi(1, int(run_seed) ^ RUN_SEED_DERIVE_XOR)
+
+
+func reseed_from_run(run_seed: int) -> void:
+	_rng.seed = derive_run_seed(run_seed)
+
+
 # ---------------------------------------------------------------------------
 # 公共入口
 # ---------------------------------------------------------------------------

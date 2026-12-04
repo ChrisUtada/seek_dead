@@ -194,9 +194,15 @@ var selected_loadout: Array[String] = []          # 玩家勾选的武器路径�
 # 与 meta["owned_weapons"]（局外永久解锁/图鉴资格）严格分离：本字段不落盘，每局重置。
 var run_weapon_inventory: Array[String] = []
 # 本局固定种子（每局重置一次，不消耗战斗/奖励 RNG）。
-# 固定目录价后不再参与定价；现仅供 RunSetup 的特殊房 RNG 播种（special_rng.seed = seed ^ 0x5A17），
-# 保证同种子同输入下特殊房类型/内容可复现。名称保留沿用，勿删。
+# 固定目录价后不再参与定价；现供 RunSetup 特殊房 RNG（special_rng.seed = seed ^ 0x5A17）
+# 与 DraftComposer RNG（DraftComposer.derive_run_seed）派生，保证同种子同输入下可复现。
+# 名称保留沿用，勿删。
 var shop_run_seed: int = 0
+# 测试/探针用显式 run_seed 入口（2026-12-04）。
+# -1 = 生产默认：每局取墙钟（行为与旧版一致，跨进程随机）。
+# >= 0 = 固定种子：本局所有派生随机（特殊房 / Draft）都由它决定，跨进程逐项一致。
+# 产品代码不得写死；只有测试驱动 / 探针设置它。
+var forced_run_seed: int = -1
 var selected_consumables: Array[String] = []      # 玩家勾选的消耗品路径
 var selected_charms: Array[String] = []           # 玩家勾选的护符路径
 var selected_skills: Array[String] = []           # 玩家勾选的主动技能路径（Phase C 重构：原「增益」改名「技能」）
@@ -1470,7 +1476,12 @@ func _reset_run_state() -> void:
 	if _chapter_intro != null:
 		_chapter_intro.reset_shown()
 		_chapter_intro.hide()
-	shop_run_seed = maxi(1, Time.get_ticks_msec())   # 每局固定一次，不消耗 RNG；供特殊房 RNG 播种（固定目录价后不再用于定价）
+	# 每局固定一次，不消耗 RNG；供特殊房 RNG 播种（固定目录价后不再用于定价）。
+	# forced_run_seed >= 0 时优先取它（测试/探针可复现入口）；-1 仍取墙钟，生产默认行为不变。
+	shop_run_seed = maxi(1, forced_run_seed) if forced_run_seed >= 0 else maxi(1, Time.get_ticks_msec())
+	# Draft 随机流由 run_seed 统一派生（规则只写在 DraftComposer.derive_run_seed 一处）。
+	if _reward_system != null and _reward_system._draft_composer != null:
+		_reward_system._draft_composer.reseed_from_run(shop_run_seed)
 	if weapon_slots != null:
 		weapon_slots.reset_run()   # 只清本局槽位成长，不动图鉴 / 历史最高熟练 / 横向铸式
 	if room_flow != null:
