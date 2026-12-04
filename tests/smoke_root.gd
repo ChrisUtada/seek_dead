@@ -23,19 +23,20 @@ const TURN_BUDGET_ASSIST := 150
 const GOD_HP := 1000000
 # BOSS HP 相位免检清单（唯一豁免来源；清单与设计说明见 tests/boss_phase_exempt.gd）。
 const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
-# 特殊房（宝箱/事件）内容必须与战斗随机流一样可复现：
-# DuelController._reset_run_state 用 Time.get_ticks_msec() 播 shop_run_seed，
-# 每次进程都会冻结出不同内容，进而改变金币/物品与后续回合数（checks 漂移的根因）。
-# 测试驱动在 build 之后按 run_seed 重钉特殊房；房位/房数/战斗房池顺序不动。
-const SPECIAL_PIN_XOR := 0x5A17
-# 覆盖收敛：固定 seed + 重钉特殊房/Draft 后，checks 与合法跳过数必须每次一致。
+# 特殊房（宝箱/事件）与 Draft 内容都由 DuelController.forced_run_seed 在每局重置时派生：
+#   特殊房 special_rng.seed = shop_run_seed ^ 0x5A17（RunSetup）
+#   Draft    _rng.seed        = DraftComposer.derive_run_seed(shop_run_seed)
+# 2026-12-04 起测试驱动只设 forced_run_seed，不再在夹具里重钉 shop_run_seed / Draft RNG
+# 或重建特殊房；派生规则只存在于产品代码。
+# 覆盖收敛：固定 forced_run_seed 后，参与判定的 checks 与合法跳过数必须每次一致。
 # 修改任何会影响逐回合断言上限的逻辑时，必须同步更新这两个常量（这是闸门，不是报告值）。
 # 2026-12-03：稀有度互换（plague_reaper→rare / glacier_greatsword→common）改变 Draft 抽取与
-# 解锁序列，空档案下的 checks 3385→3476（打印 3478）。闸门内 APPDATA 隔离且每轮清空，
+# 解锁序列，空档案下的 checks 3385→3476。2026-12-04：run_seed 入口把特殊房/Draft 派生收到
+# 产品代码，测试只设 forced_run_seed；数值按本轮实跑重钉。闸门内 APPDATA 隔离且每轮清空，
 # 所以该值是「空档案 + 固定种子」的常量，与玩家档案无关；单独跑本场景（不隔离档案）会因
-# meta.owned_weapons 不同而漂移（实测 3023），不是同一口径，不能用它更新本常量。
+# 档案里的回路（CircuitSystem.restore_for_run → Draft 的 owned 过滤）不同而漂移（实测 3021；
+# 清空 circuit_inventory 后回到 3476），不是同一口径，不能用它更新本常量。
 const EXPECTED_CHECKS := 3476
-const EXPECTED_SKIPS := 14
 
 var _fails := 0
 var _checks := 0
@@ -156,27 +157,8 @@ func _setup_loadout(duel: DuelController) -> void:
 	duel.hud.relic_ceremony_enabled = false   # T4.1：自动化整跑跳过佩戴仪式确认层（纯表现）
 
 
-# 特殊房内容重钉：生产路径 shop_run_seed 取 Time.get_ticks_msec()（每次进程不同），
-# 会让宝箱/事件冻结出不同内容，改变金币/物品与后续回合数。测试按 run_seed 派生固定值，
-# 并按 run_setup 同式（seed ^ SPECIAL_PIN_XOR）重建特殊房；只改测试驱动，不碰生产数值。
-func _pin_special_rooms(duel: DuelController, run_seed: int) -> void:
-	duel.shop_run_seed = maxi(1, run_seed ^ SPECIAL_PIN_XOR)
-	# DraftComposer 在 RewardSystem 构造时用未播种的 randi() 建流（早于本局 seed()），
-	# 会让战后三选一跨进程漂移，进而改变物品/金币与后续回合数。测试按 run_seed 重钉。
-	var composer = duel._reward_system._draft_composer
-	if composer != null and composer._rng != null:
-		composer._rng.seed = maxi(1, run_seed ^ 0x2B7F)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = maxi(1, int(duel.shop_run_seed) ^ SPECIAL_PIN_XOR)
-	var used: Array = []
-	for i in duel.ROOMS.size():
-		var old: RoomData = duel.ROOMS[i]
-		if old.kind != "chest" and old.kind != "event":
-			continue
-		duel.ROOMS[i] = duel.run_setup._make_special_room(int(old.act), rng, used)
-		var eid := String(duel.ROOMS[i].gimmick_params.get("id", ""))
-		if eid != "" and not used.has(eid):
-			used.append(eid)
+# 特殊房内容与 Draft 随机流已由 forced_run_seed 在生产路径派生（见文件头），
+# 测试不再重钉 shop_run_seed / Draft RNG，也不再重建宝箱/事件房。
 
 
 func _god_hp(duel: DuelController) -> void:
@@ -189,8 +171,8 @@ func _god_hp(duel: DuelController) -> void:
 
 func _run_a_survival(duel: DuelController) -> void:
 	seed(101)
+	duel.forced_run_seed = 101
 	_setup_loadout(duel)
-	_pin_special_rooms(duel, 101)
 	var res := await _drive_run(duel, false, false)
 	var won: int = int(res["rooms_won"])
 	_check(res["terminal"] in ["WON_GAME", "LOST"], "Run A 终局分支合法（%s @ 已胜%d房）" % [res["terminal"], won])
@@ -201,8 +183,8 @@ func _run_a_survival(duel: DuelController) -> void:
 
 func _run_b_completion(duel: DuelController) -> void:
 	seed(202)
+	duel.forced_run_seed = 202
 	_setup_loadout(duel)
-	_pin_special_rooms(duel, 202)
 	_god_hp(duel)
 	var orig: float = DuelController.BALANCE.player_dmg_mult
 	var bal: Resource = DuelController.BALANCE   # 经变量中转赋值（const 链直接成员赋值会被解析器拒绝）
@@ -216,8 +198,8 @@ func _run_b_completion(duel: DuelController) -> void:
 
 func _run_c_fair_completion(duel: DuelController) -> void:
 	seed(303)
+	duel.forced_run_seed = 303
 	_setup_loadout(duel)
-	_pin_special_rooms(duel, 303)
 	_god_hp(duel)
 	var res := await _drive_run(duel, false, true)
 	var won: int = int(res["rooms_won"])
@@ -518,6 +500,7 @@ func _probe_boss(duel: DuelController, r: RoomData) -> void:
 		var still = g.get(name)
 		_check(still != null and bool(still), "%s %s 保持置位" % [r.name, name])
 	_log("PROBE|ok|%s|phases=%s" % [r.name, ",".join(flipped.keys()) if not flipped.is_empty() else "cycle-only"])
+
 
 # 免检清单查询：返回 "" = 不在清单（探针应判 FAIL）。
 func _phase_exempt_reason(boss_name: String, field: String) -> String:

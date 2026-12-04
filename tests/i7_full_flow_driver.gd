@@ -13,7 +13,7 @@ extends Node
 #     槽满时替换评分最低（攻击力最低）的已装备项；没有可买项就离开。
 #   · 成长位：优先取真实成长（技艺/铭印）；没有则放弃。
 # 复现口径（沿用 T3M0/M2a 预注册约定，仅测试侧）：
-#   · seed(RUN_SEED) 固定战斗池随机流；shop_run_seed 钉为 RUN_SEED ^ 0x5A17 并按同式重建特殊房；
+#   · seed(RUN_SEED) 固定战斗池随机流；forced_run_seed=RUN_SEED 经产品入口派生特殊房/Draft；
 #   · 每房边界重播派生全局随机流（进房 / 奖励阶段各一次），消除演出侧 RNG 消耗的进程漂移。
 # 约束：不改生产数值/权重/牌谱/种子/构筑顺序；不开无敌、不跳房、不改伤害。
 # 记录：逐房 act/kind/name/HP/回合/BOSS 相位窗口，终局结算与完整 JSON 路径。
@@ -21,7 +21,6 @@ extends Node
 
 var RUN_SEED := 20261130
 const TIME_SCALE := 40.0
-const PIN_XOR := 0x5A17
 const OUT_PATH := "user://i7_full_flow_path.json"
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
@@ -49,8 +48,10 @@ func _ready() -> void:
 	add_child(duel)
 	await _wait(0.35)
 	duel.readability.apply_preset("readable")
+	# 复现口径：固定 run_seed，特殊房/Draft 随机流由产品入口派生的 shop_run_seed 决定。
+	duel.forced_run_seed = RUN_SEED
 	duel._confirm_loadout()
-	_pin_special_rooms()
+	_special_tags = _collect_special_tags()
 	await _wait(0.15)
 	_result["loadout"] = duel.selected_loadout.duplicate()
 	_result["skills"] = duel.selected_skills.duplicate()
@@ -164,28 +165,18 @@ func _drive() -> void:
 	_result["end_room"] = int(duel.room_index) + 1
 
 
-# 复现口径：把本局特殊房随机流钉到 RUN_SEED 派生值，并按同式（run_setup 的 seed ^ 0x5A17）重建
-# 宝箱/事件房；房位/房数与战斗房池顺序不动。只改测试驱动，生产赋值与数值不碰。
-func _pin_special_rooms() -> void:
-	var want := maxi(1, RUN_SEED ^ PIN_XOR)
-	duel.shop_run_seed = want
-	var rng := RandomNumberGenerator.new()
-	rng.seed = maxi(1, int(duel.shop_run_seed) ^ PIN_XOR)
-	var used: Array = []
-	var tags: Array[String] = []
-	for i in duel.ROOMS.size():
-		var old: RoomData = duel.ROOMS[i]
-		if old.kind != "chest" and old.kind != "event":
+# 复现口径：forced_run_seed 经 _confirm_loadout → _reset_run_state 派生 shop_run_seed，
+# 特殊房由生产路径 RunSetup 用同一 shop_run_seed 构建；这里只读取结果做记录，不再重建。
+func _collect_special_tags() -> Array:
+	var tags: Array = []
+	for r in duel.ROOMS:
+		if r.kind != "chest" and r.kind != "event":
 			continue
-		var sp: RoomData = duel.run_setup._make_special_room(int(old.act), rng, used)
-		duel.ROOMS[i] = sp
-		var eid := String(sp.gimmick_params.get("id", ""))
-		if eid != "" and not used.has(eid):
-			used.append(eid)
-		tags.append("%d:%s:%s" % [int(old.act), String(sp.kind),
-			String(sp.gimmick_params.get("item_path", eid))])
-	_special_tags = tags
-	print("I7DRIVER|PIN|shop_seed=%d|special=%s" % [want, ",".join(tags)])
+		var gp: Dictionary = r.gimmick_params
+		tags.append("%d:%s:%s" % [int(r.act), String(r.kind),
+			String(gp.get("item_path", gp.get("id", "")))])
+	print("I7DRIVER|PIN|shop_seed=%d|special=%s" % [int(duel.shop_run_seed), ",".join(tags)])
+	return tags
 
 
 func _room_seed(idx: int, phase: int) -> int:

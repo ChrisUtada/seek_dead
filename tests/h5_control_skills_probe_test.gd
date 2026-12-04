@@ -104,6 +104,8 @@ func _deadline_hit() -> bool:
 
 func _fight(duel: DuelController, sid: String, s: int) -> void:
 	var skill_path := SKILL_DIR + sid + ".tres"
+	# 探针种子走产品入口：构建（含 _confirm_loadout）派生特殊房/Draft 随机流。
+	duel.forced_run_seed = s
 	_setup_build(duel, skill_path)
 	var room: RoomData = load(ROOM)
 	if room == null:
@@ -111,7 +113,6 @@ func _fight(duel: DuelController, sid: String, s: int) -> void:
 		return
 	duel.ROOMS.clear()
 	duel.ROOMS.append(room)
-	duel.shop_run_seed = maxi(1, s ^ 0x5A17)
 	duel.player_hp_max = ENTRY_HP
 	duel.player_hp = ENTRY_HP
 	duel.player_shield = 0
