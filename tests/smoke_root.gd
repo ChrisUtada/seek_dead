@@ -21,6 +21,8 @@ const DEADLINE_MS := 300000
 const TURN_BUDGET_NORMAL := 400
 const TURN_BUDGET_ASSIST := 150
 const GOD_HP := 1000000
+# BOSS HP 相位免检清单（唯一豁免来源；清单与设计说明见 tests/boss_phase_exempt.gd）。
+const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 特殊房（宝箱/事件）内容必须与战斗随机流一样可复现：
 # DuelController._reset_run_state 用 Time.get_ticks_msec() 播 shop_run_seed，
 # 每次进程都会冻结出不同内容，进而改变金币/物品与后续回合数（checks 漂移的根因）。
@@ -74,15 +76,18 @@ func _run() -> void:
 	_probe_all_bosses(duel)
 	_check_loot_summary()
 	# 覆盖收敛断言：固定输入下 checks/跳过数恒定，杜绝「某些分支这次没跑到」的静默覆盖下降。
-	_check(_checks == EXPECTED_CHECKS,
-		"覆盖收敛：checks 恒为 %d（本次 %d）" % [EXPECTED_CHECKS, _checks])
-	_check(_skipped == EXPECTED_SKIPS,
-		"合法跳过恒定：skipped=%d（本次 %d；周期型相位机无 _phase 字段）" % [EXPECTED_SKIPS, _skipped])
+	# gate_checks 在两条 meta 断言之前捕获，是「参与收敛判定」的 checks 数（不含这两条自身）。
+	var gate_checks := _checks
+	_check(gate_checks == EXPECTED_CHECKS,
+		"覆盖收敛：checks 恒为 %d（本次 %d）" % [EXPECTED_CHECKS, gate_checks])
+	_check(_skipped == _phase_exempt_total(),
+		"合法跳过 = 免检清单长度（%d，本次 %d；清单外多一条即红）" % [_phase_exempt_total(), _skipped])
 
 	print("---")
 	for line in _report:
 		print(line)
-	print("SMOKE|RESULT %s (checks=%d fails=%d skipped=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails, _skipped])
+	print("SMOKE|RESULT %s (checks=%d total_checks=%d fails=%d skipped=%d)" % [
+		"PASS" if _fails == 0 else "FAIL", gate_checks, _checks, _fails, _skipped])
 	get_tree().quit(1 if _fails > 0 else 0)
 
 
@@ -482,12 +487,17 @@ func _probe_boss(duel: DuelController, r: RoomData) -> void:
 		duel.enemy_system.take_turn()
 		_check(duel.player_hp >= 0, "%s 第%d轮敌攻后状态一致" % [r.name, i + 1])
 		duel.player_hp = GOD_HP    # 探针专注相位机
-	# 逐阈值压血：跨 _phase2/_phase3 血线后 on_damaged 应置位对应布尔（周期型无此字段则跳过）
+	# 逐阈值压血：跨 _phase2/_phase3 血线后 on_damaged 应置位对应布尔。
+	# 字段缺失/为零**只**在显式免检清单内才合法 SKIP；清单外一律 FAIL。
 	for stage in [["2", "_phase2_hp_ratio", "_phase2"], ["3", "_phase3_hp_ratio", "_phase3"]]:
 		var ratio_v = g.get(stage[1])
 		var flag: String = stage[2]
 		if ratio_v == null or float(ratio_v) <= 0.0:
-			_skip("%s 无 %s（周期型相位机）" % [r.name, stage[1]])
+			var why := _phase_exempt_reason(r.name, stage[1])
+			if why == "":
+				_fail("%s 缺 %s 且不在免检清单（新 BOSS 必须显式登记，不得默默跳过）" % [r.name, stage[1]])
+			else:
+				_skip("%s 设计上无 %s（免检：%s）" % [r.name, stage[1], why])
 			continue
 		duel.enemy_hp = maxi(1, int(float(duel.enemy_hp_max) * float(ratio_v)) - 1)
 		g.on_damaged(duel, 5)
@@ -496,7 +506,7 @@ func _probe_boss(duel: DuelController, r: RoomData) -> void:
 			_check(bool(fv), "%s 跨越 %s → %s 置位" % [r.name, stage[1], flag])
 			flipped[flag] = true
 		else:
-			_skip("%s 无 %s（周期型相位机）" % [r.name, flag])
+			_fail("%s 有 %s 但没有 %s 标志（相位实现不完整）" % [r.name, stage[1], flag])
 	g.on_special_triple(duel)
 	if g.has_method("on_turn_resolved"):
 		g.on_turn_resolved(duel)
@@ -508,6 +518,15 @@ func _probe_boss(duel: DuelController, r: RoomData) -> void:
 		var still = g.get(name)
 		_check(still != null and bool(still), "%s %s 保持置位" % [r.name, name])
 	_log("PROBE|ok|%s|phases=%s" % [r.name, ",".join(flipped.keys()) if not flipped.is_empty() else "cycle-only"])
+
+# 免检清单查询：返回 "" = 不在清单（探针应判 FAIL）。
+func _phase_exempt_reason(boss_name: String, field: String) -> String:
+	return BossPhaseExempt.reason(boss_name, field)
+
+
+# 免检清单总长度 = 本次运行合法的 skipped 上限/定值。
+func _phase_exempt_total() -> int:
+	return BossPhaseExempt.total()
 
 
 # ---------------------------------------------------------------- 工具
