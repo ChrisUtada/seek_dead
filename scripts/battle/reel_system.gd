@@ -45,7 +45,7 @@ const SFX_COIN_DB := -6.0
 # 依据经典 slot 音频预算：高频良性事件交给视觉（图标亮起/飘字）表达，
 # 声音只留给有打击感、低频次的攻击 + 金币 + 胜负。避免 10,000 次 spin 下的听觉疲劳。
 const SFX_SYM_ATTACK: AudioStream = preload("res://assets/audio/reel/sym_attack.wav")   # Mixkit 1487 Dagger woosh 280ms
-const SFX_HEAL: AudioStream = preload("res://assets/audio/reel/sym_heal.wav")          # Mixkit 2830 magic potion 1.0s（血条增长帧播）
+const SFX_HEAL: AudioStream = preload("res://assets/audio/reel/sym_heal.wav")          # Mixkit 2830 magic potion 实测 1.50s；可听内容约至 1.45s（血条增长帧播）
 const SFX_SYM_DB := -8.0
 const SFX_SYM_DB_SOFT := -20.0   # 增益符号：同一素材压低音量，攻击重/增益轻（Feedback scale）
 const SFX_START_DB := -6.0

@@ -46,7 +46,7 @@ var _pending_damage_charms: Array = []
 # T4（2026-12-05）：读格 0.42→0.32、治疗 1.55→1.10、收尾 0.85→0.60。
 # 只改表现等待，结算顺序/数值/RNG 不变；planned_* 仍按新值累计。
 const CELL_PRESENT_STEP := 0.32      # 逐格播报：每格亮起 + 出数后的停留（所有回合统一）
-const HEAL_SFX_HOLD := 1.10           # 治愈音 sym_heal.wav 约 1.0s，留 0.1s 余量避免与下一格相接
+const HEAL_SFX_HOLD := 1.45           # 治愈音 sym_heal.wav 实测 1.50s，可听内容约至 1.45s；停留 1.45s 保证两段治疗音不重叠，余 0.05s 衰减尾允许与下一格轻微相接
 const ATTACK_FLASH_HOLD := 0.36     # 攻击格齐亮后、总伤害数字出现前的停顿
 const TURN_TAIL_HOLD := 0.60        # 播报结束到敌方回合之间的留白
 # T3-M1（2026-11-28）：≥2 个护盾格合并为「齐亮 + 单次汇总飘字 + 单次等待」。
@@ -1361,7 +1361,7 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 		if is_heal:
 			_ctrl.hud.release_heal_display()   # 血条真涨才有效，满血无锁直接跳过
 			_ctrl.reel_system.play_heal_sfx()
-		# 治愈音(1.0s)比逐格间隔长，播完再进下一格，避免与上一段治愈音重叠。
+		# 治愈音实测 1.50s（可听内容约至 1.45s），比逐格间隔长，播完再进下一格，避免与上一段治愈音重叠。
 		var step: float = maxf(PRESENT_STEP, HEAL_SFX_HOLD) if is_heal else PRESENT_STEP
 		await _present_wait(tree, step, is_shield)
 
