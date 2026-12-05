@@ -43,7 +43,7 @@ var _charm_pulsed_this_turn: bool = false
 var _pending_defense_charms: Array = []
 var _pending_damage_charms: Array = []
 # 播报节奏
-# T4（2026-12-05）：读格 0.42→0.32、治疗 1.55→1.10、收尾 0.85→0.60。
+# T4（2026-12-05）：读格 0.42→0.32、治疗 1.55→1.45、收尾 0.85→0.60。
 # 只改表现等待，结算顺序/数值/RNG 不变；planned_* 仍按新值累计。
 const CELL_PRESENT_STEP := 0.32      # 逐格播报：每格亮起 + 出数后的停留（所有回合统一）
 const HEAL_SFX_HOLD := 1.45           # 治愈音 sym_heal.wav 实测 1.50s，可听内容约至 1.45s；停留 1.45s 保证两段治疗音不重叠，余 0.05s 衰减尾允许与下一格轻微相接
