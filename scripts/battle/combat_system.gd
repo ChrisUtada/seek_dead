@@ -43,14 +43,17 @@ var _charm_pulsed_this_turn: bool = false
 var _pending_defense_charms: Array = []
 var _pending_damage_charms: Array = []
 # 播报节奏
-const CELL_PRESENT_STEP := 0.42      # 逐格播报：每格亮起 + 出数后的停留（所有回合统一）
-const HEAL_SFX_HOLD := 1.55           # 治愈音(1.5s)播完所需的停留，避免与下一格重叠
+# T4（2026-12-05）：读格 0.42→0.32、治疗 1.55→1.10、收尾 0.85→0.60。
+# 只改表现等待，结算顺序/数值/RNG 不变；planned_* 仍按新值累计。
+const CELL_PRESENT_STEP := 0.32      # 逐格播报：每格亮起 + 出数后的停留（所有回合统一）
+const HEAL_SFX_HOLD := 1.10           # 治愈音 sym_heal.wav 约 1.0s，留 0.1s 余量避免与下一格相接
 const ATTACK_FLASH_HOLD := 0.36     # 攻击格齐亮后、总伤害数字出现前的停顿
-const TURN_TAIL_HOLD := 0.85        # 播报结束到敌方回合之间的留白
+const TURN_TAIL_HOLD := 0.60        # 播报结束到敌方回合之间的留白
 # T3-M1（2026-11-28）：≥2 个护盾格合并为「齐亮 + 单次汇总飘字 + 单次等待」。
-# 合并等待仍取逐格间隔 0.42s：2 格时护盾段 0.84→0.42（恰降 50.0%，达标边界），
-# 3 格时 1.26→0.42（降 66.7%）；单盾格回合沿用原逐格路径，时长不变。
-const SHIELD_MERGE_HOLD := 0.42
+# 合并等待跟随即逐格间隔 CELL_PRESENT_STEP；T4 起 0.42→0.32：
+# 2 格时护盾段 0.64→0.32（恰降 50.0%，达标边界），3 格时 0.96→0.32（降 66.7%）；
+# 单盾格回合沿用原逐格路径，时长随 CELL_PRESENT_STEP 同步。
+const SHIELD_MERGE_HOLD := 0.32
 # N-04（2026-11-21）：牌谱提示时序——只在牌谱实际触发时增加短停顿，普通 SPIN 零额外等待。
 const PATTERN_BANNER_HOLD := 0.34   # 牌谱名称短提示：先看清牌型，再看到伤害数字
 const PATTERN_CONTRIB_HOLD := 0.30  # 符号/牌谱追加贡献 → 总伤害之间的短停顿

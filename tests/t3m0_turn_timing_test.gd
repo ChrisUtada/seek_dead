@@ -7,8 +7,8 @@ extends Node
 # 固定构筑 4 种、每种预注册 1 个种子、固定 12 回合；转轮输入按种子从真实转轮带取格
 # （与 t3_phase3 同法，确定性），结算走真实阶段链，表现走 _present_turn（skip 开，
 # 只把等待压到 0，planned 仍在 skip 判断之前累计）。
-# 断言：每回合 planned > 0；护盾段 planned ==（有盾则 0.42s，否则 0）。
-# T3-M1 起 ≥2 护盾格合并为一次 0.42s 等待（单盾格仍 0.42s），不再按格数线性累加。
+# 断言：每回合 planned > 0；护盾段 planned ==（有盾则 0.32s，否则 0）。
+# T3-M1 起 ≥2 护盾格合并为一次短等待（T4 起 0.32s，单盾格同样 0.32s），不再按格数线性累加。
 # ============================================================================
 
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
@@ -21,7 +21,7 @@ const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const BATTLE_AXE := "res://resources/weapon_templates/battle_axe.tres"
 
 const TURNS := 12
-const CELL_STEP := 0.42
+const CELL_STEP := 0.32
 
 # 预注册：构筑 → 种子（跑之前冻结，写入 docs/_evidence 同表）。
 const BUILDS := [

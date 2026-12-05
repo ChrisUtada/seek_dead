@@ -17,7 +17,7 @@ extends Node
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const FLAME_STAFF := "res://resources/weapon_templates/flame_staff.tres"
 const SEED := 20261128
-const CELL_STEP := 0.42
+const CELL_STEP := 0.32
 
 var _duel: DuelController
 var _shared: DuelController
@@ -57,7 +57,7 @@ func _ready() -> void:
 			"%d盾 只合并为一组（groups=%d cells=%d）" % [n, int(r["groups"]), int(r["cells"])])
 		print("T3M1ROW|%d盾|%s|N=%d" % [n, String(r["popup_text"]), r["popup_n"]])
 
-	# 单盾格：不走合并，仍是逐格 0.42s；开关前后 planned 完全一致。
+	# 单盾格：不走合并，仍走逐格路径（T4 起 0.32s）；开关前后 planned 完全一致。
 	var one_off := await _run_case(1, "attack", false, true)
 	var one_on := await _run_case(1, "attack", true, true)
 	_check(int(one_on["groups"]) == 0 and int(one_on["cells"]) == 0,
