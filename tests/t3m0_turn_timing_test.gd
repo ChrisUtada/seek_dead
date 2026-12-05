@@ -53,10 +53,34 @@ func _ready() -> void:
 	for b in BUILDS:
 		await _measure_build(b)
 
+	# A1：守卫放在计时循环之后，避免影响既有 96 条 planned 读数与随机流顺序。
+	_test_heal_sfx_hold()
+
 	print("T3M0TURN|RESULT %s (checks=%d fails=%d)" % [
 		"PASS" if _fails == 0 else "FAIL", _checks, _fails])
 	SaveSystem.reset_lobby_data()
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _test_heal_sfx_hold() -> void:
+	# 防常量与素材再次脱钩：素材可加载、时长合理、停留覆盖可听主体。
+	const HEAL_SFX_PATH := "res://assets/audio/reel/sym_heal.wav"
+	var stream = load(HEAL_SFX_PATH)
+	_check(stream != null and stream is AudioStreamWAV,
+		"治愈音素材可加载且为 AudioStreamWAV（%s）" % HEAL_SFX_PATH)
+	var length := 0.0
+	if stream is AudioStreamWAV:
+		length = float((stream as AudioStreamWAV).get_length())
+	_check(length >= 1.40 and length <= 1.60,
+		"治愈音素材时长在 1.40–1.60s（实测 %.3fs）" % length)
+	var hold := float(CombatSystem.HEAL_SFX_HOLD)
+	var cells := float(CombatSystem.CELL_PRESENT_STEP)
+	# 0.06s 为允许的衰减尾重叠；当前 1.45 vs 1.50 恰通过。
+	_check(hold >= length - 0.06,
+		"HEAL_SFX_HOLD 停留未覆盖素材时长（hold %.2fs，素材 %.2fs，允许尾差 0.06s）" % [hold, length])
+	_check(hold > cells,
+		"HEAL_SFX_HOLD 必须大于逐格间隔（hold %.2fs > cells %.2fs）" % [hold, cells])
+	print("T3M0|HEALSFX|hold=%.2f|len=%.2f|cells=%.2f" % [hold, length, cells])
 
 
 func _measure_build(b: Dictionary) -> void:
