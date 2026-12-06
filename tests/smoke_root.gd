@@ -36,7 +36,48 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 所以该值是「空档案 + 固定种子」的常量，与玩家档案无关；单独跑本场景（不隔离档案）会因
 # 档案里的回路（CircuitSystem.restore_for_run → Draft 的 owned 过滤）不同而漂移（实测 3021；
 # 清空 circuit_inventory 后回到 3476），不是同一口径，不能用它更新本常量。
-const EXPECTED_CHECKS := 3476
+#
+# 2026-12-06 W1-R1：按 W0 §11 重定基线一次（3476→3049）。这不是用重定掩盖覆盖下降
+# （没有删套件、跳过数仍为 14），而是设计内行为改变导致分支改道后的确定性读数：
+#   ① C9 注废/锁轮列号改为「宣告时确定」（status_system.declared_reel），干扰落到与旧随机的不同列，
+#      后续指令分支改道，走到不同的断言数量；执行期 randi() 已按 §10 保流（enemy_system._do_jam/
+#      _do_lock 无条件抽样后丢弃），这两处抽样与旧版逐位一致（loot_ui 由 FAIL 回 PASS 即此证据）。
+#   ② C3 boss_atk_mult>1.0 时意图强制转为直接攻击，多出攻击结算、少一次干扰分支。
+#   ③ C6 阶段切换不再重抽意图：删掉的 randf 是被修复 bug 的随机消耗，登记为【随机流变更点】，
+#      阶段切换之后的序列与旧版不同，属允许变化，不补 dummy 抽样。
+#   ④ C7 阶段推进改由 on_hp_changed 驱动，DoT 可更早进入下一阶段 / P3 提前结束。
+# 重定证据：同一构建连跑两次 --full 均为 checks=3049（total_checks=3051 / fails=0 / skipped=14），
+# 其余同种子套件（i7_full_flow / pattern_sample / t3m0_turn_timing / t3b_combination / loot_ui）全部保持绿。
+#
+# 2026-12-06 W2：按 W0 §11 重定基线一次（3049→3056；本单获授权的唯一一次）。变化来自设计内行为：
+#   ① ACT1 12 只普通怪配置 intent_cycle，宣告期不再调用 roll_intent 的 randf（W2 §2.1 明令「循环路径不消耗 RNG」），
+#      登记为【随机流变更点】；战斗轨迹改道（房数 54→55、回合 524→535），条件性断言的实例数随之变化。
+#   ② 覆写白名单按触发源收口到「调度器自有意图」（cycle 房）；回退房的相位剖面改写（律法宣告 rule、
+#      split_ego/shadow_projection 的 P2/P3 意图表）保持原样，律法达成/恢复拍等分支恢复覆盖。
+#   ③ 连续非攻击约束在覆写之后生效，ACT2+/Boss 偶发强制攻击（本次取证：终焉守望×2、湮灭领主×1），改道后续分支。
+# 重定证据：同一工作树连跑两次 --full 均为 checks=3056（total_checks=3058 / fails=1 / skipped=14；
+# 唯一 fails 就是本条常量断言本身），两次 step-4 轨迹一致（rooms=55 / turns=535 / forced=3）；
+# 检查类别集合未变（归一化后 176 类不变），只是同类实例数净 +7。
+# 2026-12-06 W3：按 W0 §11 重定基线一次（3056→3336；本单获授权的唯一一次）。变化来自设计内行为：
+#   ① 锁轮组合无效（W3 §3.3）：锁轮列不进 counts，只走「1 格基础通道」，三连/共鸣/克制核爆/回路/牌谱分支改道，
+#      原本「锁轮列参与组合」的整段结算消失，后续条件性断言实例数随之变化。
+#   ② 夺轮改单列第 2 跳（W3 §3.5）：旧 auto_stop 逐列停轮的分支被单列 forced 取代，玩家可控列从 0 变 2，
+#      转轮/停轮相关的覆盖分布改变。
+#   ③ 乱权改原地污染真实带（W3 §3.4）：旧实现只置 pending 标志、唯一消费点在 rebuild，实际零效果；
+#      现在 SPIN 时真实注入废铁格，落点与后续判定改道。
+# 随机流：_do_steal 照旧无条件 randi()%REELS 保流（结果仅在缺列时兜底）；scramble/lock/jam 不新增抽样。
+# 重定证据：同一工作树连跑两次 --full 均为 checks=3336（total_checks=3338 / fails=1 / skipped=14；
+# 唯一 fails 就是本条常量断言本身，LOGCHECK 的 1 条 BAD 也同源），两次 step-4 读数逐字节一致。
+#
+# 2026-12-06 W6：按 W6 工单 §7 重定基线一次（3336→3420）。变化来自设计内行为：
+#   ① ACT1 12 只普通怪改为 intent_cycle 确定性循环 + trait 重写（W6 §2），入场/边界的意图与行动改写点改道，
+#      条件性断言实例数随之变化（循环拍数、破甲窗口、毒液拍等）。
+#   ② double（R1）登记为正式意图并接入调度/执行，凡 cycle 含 double 或 gimmick 改写为 double 的拍，
+#      结算路径从「attack + extra」改为两条 enemy_deal_damage，后续断言的命中分布改变。
+#   ③ 余烬失衡（enemy_vulnerable_turns）与寒鳞霜层反击插入玩家伤害闸口，部分伤害值/回合分支改道。
+# 重定证据：同一工作树连跑两次（隔离 APPDATA，固定 forced_run_seed）均为 checks=3420
+# （total_checks=3422 / fails=1 / skipped=14；唯一 fails 就是本条常量断言本身）。
+const EXPECTED_CHECKS := 3420
 
 var _fails := 0
 var _checks := 0

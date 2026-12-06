@@ -20,6 +20,8 @@ const P2_INTENTS := [
 # 单侧性纪律：只操作本 BOSS 的 enemy_hp/enemy_armor/enemy_intent/boss_atk_mult + 玩家侧锁槽字段（惩罚语义），无跨侧共享。
 
 const RULE_NAMES := {"same_element": "纯律", "all_distinct": "清规", "all_damage": "杀律"}
+# W4（2026-12-06）：三连/组合判定单一真源（无 class_name，preload 取用）
+const TripleRule = preload("res://scripts/battle/triple_rule.gd")
 
 var _rule_pool: Array = ["same_element", "all_distinct", "all_damage"]
 var _rule_every := 2
@@ -89,14 +91,20 @@ func on_turn_resolved(ctrl) -> void:
 		_recovery_pending = true
 		ctrl.hud._log("⚖ 律法遵从：敌方攻击 ×%s（安全窗口），下一回合不宣告新律法" % _rule_reward_atk_mult)
 		return
-	ctrl.boss_atk_mult *= _rule_punish_mult
-	var hv: int = int(round(ctrl.enemy_atk * ctrl.boss_atk_mult))
-	ctrl.enemy_intent = {"data": null, "type": "heavy", "value": hv}
+	# W1/C10（2026-12-06）：惩罚倍率只在这里算一次，并复位 boss_atk_mult——旧实现先把倍率乘进 hv，
+	# 再被 enemy_deal_damage 的闸口乘第二次（17 × 2 × 2 ≈ 68），与 W0 §7「预告值 = 结算真实值」冲突。
+	ctrl.boss_atk_mult = 1.0
+	var hv: int = int(round(float(ctrl.enemy_atk) * _rule_punish_mult))
+	ctrl.enemy_intent = {"data": ctrl.status_system.intent_def("heavy"), "type": "heavy", "value": hv}
 	ctrl.hud._log("⚖ 律法违逆：重击惩戒 %d！" % hv)
 	if _phase2 and _p2_lock_consumable and not ctrl.consumable_slots.is_empty():
 		ctrl.locked_consumable_slot = randi() % ctrl.consumable_slots.size()
 		ctrl.hud._log("⚖ 严刑封印：腰带第 %d 格被律法锁定（本回合不可用）" % (ctrl.locked_consumable_slot + 1))
 		ctrl.hud._refresh_consumable_panel()
+
+# W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
+func on_hp_changed(ctrl) -> void:
+	on_damaged(ctrl, 0)
 
 func on_damaged(ctrl, _dmg: int) -> void:
 	if _phase2 or _phase2_hp_ratio <= 0.0:
@@ -121,24 +129,19 @@ func _rule_intent(rule: String) -> Dictionary:
 	return {"data": rd, "type": "rule", "value": 0}
 
 # 判定基于停轮后三列顶格（grid[reel][0] 符号 / grid_elem[reel][0] 有效元素）
+# W4（2026-12-06）：三条律法收口到 TripleRule（行为等价：同元素含 none / 全异按 resource_path / 全攻击仅 damage）。
 func _rule_met(ctrl, rule: String) -> bool:
 	var g: Array = ctrl.grid
 	var ge: Array = ctrl.grid_elem
 	if g.size() < 3 or ge.size() < 3:
 		return false
-	var s0 = g[0][0]
-	var s1 = g[1][0]
-	var s2 = g[2][0]
-	if s0 == null or s1 == null or s2 == null:
-		return false
 	match rule:
 		"same_element":
-			var e0: String = ge[0][0]
-			return e0 == ge[1][0] and e0 == ge[2][0]
+			return TripleRule.same_element(ge)
 		"all_distinct":
-			return s0.resource_path != s1.resource_path and s0.resource_path != s2.resource_path and s1.resource_path != s2.resource_path
+			return TripleRule.all_distinct(g)
 		"all_damage":
-			return s0.kind == "damage" and s1.kind == "damage" and s2.kind == "damage"
+			return TripleRule.all_damage(g)
 	return false
 
 

@@ -26,6 +26,9 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 	if tick_dotdmg:
 		_ctrl.combat.tick_status()
 	_ctrl.invalidate_state()
+	# W3（2026-12-06）：上一回合已生效的乱权/夺轮在此清除（jam/lock 仍消费即清）。
+	# 清除点必须在任何提前 return 之前：眩晕/被 DoT 击倒的回合同样算「该回合敌人行动结束」。
+	_ctrl.clear_interference_pending()
 	if _ctrl.enemy_hp <= 0:
 		_ctrl.hud._log("☠ %s 被状态伤害击倒，本回合行动中断" % _ctrl.enemy_name)
 		_ctrl.enemy_intent = {}
@@ -46,13 +49,19 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		_ctrl.invalidate_state()
 		return
 	var it: Dictionary = _ctrl.enemy_intent
+	# W5：真正执行的意图计数（眩晕/被 DoT 击倒在上面已 return，不计入分母）。
+	if _ctrl._telemetry != null:
+		_ctrl._telemetry.on_enemy_action(String(it.get("type", "attack")))
 	_ctrl.last_enemy_intent = it.duplicate(true)   # Step 3：供「重复上一意图」读取（复制，防后续改字典）
 	match it.get("type", "attack"):
 		"attack", "heavy": _do_attack(it)
-		"jam":             _do_jam()
-		"lock":            _do_lock()
-		"chaos":           _do_chaos()
-		"auto_stop":       _do_auto_stop()
+		"double":          _do_double(it)
+		"jam":             _do_jam(it)
+		"lock":            _do_lock(it)
+		"chaos", "scramble": _do_scramble()
+		"auto_stop", "steal": _do_steal(it)
+		"attune":          _do_attune(it)
+		"confuse":         _do_confuse(it)
 		"none":            _ctrl.hud._log("敌人意图落空（已被净化）")
 	_resolve_extra_attacks()
 	_resolve_self_damage_after()
@@ -84,6 +93,18 @@ func _do_attack(it: Dictionary) -> void:
 		_ctrl.hud._log("🧪 毒针：玩家中毒 +%d 层（共 %d）" % [stacks, int(_ctrl.player_status["poison"])])
 
 
+# W6/R1（2026-12-06）：多段攻击——主段 + 追加段各走一次统一伤害闸口。
+# value 是单段值（IntentDirector 按 60% 计算）；两段逐段结算，护盾/易伤/狂暴各自生效。
+# 不消耗 RNG。追加段不再复用 enemy_extra_attacks（那条路径留给 ACT2/3 的旧机制）。
+func _do_double(it: Dictionary) -> void:
+	var raw: int = int(it.get("value", 0))
+	if raw <= 0:
+		raw = maxi(1, int(round(float(_ctrl.enemy_atk) * 0.6)))
+	_ctrl.hud._log("⚔ %s：多段攻击——两段各 %d（合计 %d）" % [_ctrl.enemy_name, raw, raw * 2])
+	_ctrl.combat.enemy_deal_damage(raw, "attack")
+	_ctrl.combat.enemy_deal_damage(raw, "attack")
+
+
 # Step 3：一次行动的多段攻击（炎锋群蝠 / 毒针群蝠），逐段走统一伤害闸口。
 func _resolve_extra_attacks() -> void:
 	var list: Array = _ctrl.enemy_extra_attacks
@@ -100,37 +121,89 @@ func _resolve_extra_attacks() -> void:
 			_ctrl.hud._log("🧪 追加一击附带毒 +%d 层（共 %d）" % [poison, int(_ctrl.player_status["poison"])])
 
 
-# Step 3：行动后自损（湮灭使徒）——走敌人 HP 直扣，不吃护甲，可被任何上限/下限钩子收口。
+# Step 3：行动后自损（湮灭使徒）——W1/C2（2026-12-06）：统一走 ctrl.enemy_self_damage()，
+# 自损永远不能把敌人打到 0（旧实现 maxi(0,…) 会让敌人在自损回合"自杀"，与 W0 §6 冲突）。
 func _resolve_self_damage_after() -> void:
 	var dmg: int = int(_ctrl.enemy_self_damage_after)
 	_ctrl.enemy_self_damage_after = 0
 	if dmg <= 0:
 		return
-	_ctrl.enemy_hp = maxi(0, int(_ctrl.enemy_hp) - dmg)
-	_ctrl.hud._log("💥 反噬自身：%s -%d HP（剩余 %d）" % [_ctrl.enemy_name, dmg, int(_ctrl.enemy_hp)])
+	_ctrl.enemy_self_damage(dmg, "反噬自身")
 
 
-# 注废：下一轮随机一列被废铁占据（锁定时落实，见 ReelSystem.lock_reel）
-func _do_jam() -> void:
-	_ctrl.pending_jam_reel = randi() % DuelController.REELS
-	_ctrl.hud._log("敌人注废 → 下一轮第 %d 列被废铁占据" % (_ctrl.pending_jam_reel + 1))
+# 注废：下一轮指定列被废铁占据（锁定时落实，见 ReelSystem.lock_reel）
+# W1/C9：列号在意图宣告时就已确定（it["reel"]），执行时沿用同一列；缺失才回落随机（兼容旧路径）。
+func _do_jam(it: Dictionary = {}) -> void:
+	# 保流（W0 §10，2026-12-06）：W1 之前这里用 randi() 决定列；现在列在宣告期已确定（it["reel"]），
+	# 但全局随机流必须与基线逐位一致，否则 smoke_root 覆盖收敛与同种子断言全部漂移。
+	# 这行不是死代码，禁止删除；必须无条件抽样，即使 it 里已有 reel。
+	var _stream_keep: int = randi() % DuelController.REELS
+	var col: int = int(it.get("reel", -1))
+	if col < 0:
+		col = _stream_keep            # 旧路径（无宣告列）仍用抽样结果兜底
+	_ctrl.request_jam(col)
+	_ctrl.hud._log("敌人注废 → 下一轮第 %d 列被废铁占据（宣告时已定列）" % (_ctrl.pending_jam_reel + 1))
 
 
-# 锁轮：下一轮随机一列固定不变（保留旋转前符号）
-func _do_lock() -> void:
-	_ctrl.pending_lock_reel = randi() % DuelController.REELS
-	_ctrl.hud._log("敌人锁轮 → 下一轮第 %d 列固定不变" % (_ctrl.pending_lock_reel + 1))
+# 锁轮：下一轮指定列固定不变（保留旋转前符号）
+# W1/C9：同注废，列号来自宣告时的 it["reel"]。
+func _do_lock(it: Dictionary = {}) -> void:
+	# 保流：同 _do_jam，无条件抽样一次并丢弃，禁止删除。
+	var _stream_keep: int = randi() % DuelController.REELS
+	var col: int = int(it.get("reel", -1))
+	if col < 0:
+		col = _stream_keep
+	_ctrl.request_lock(col)
+	_ctrl.hud._log("敌人锁轮 → 下一轮第 %d 列固定不变（宣告时已定列）" % (_ctrl.pending_lock_reel + 1))
 
 
-# 乱权：下一轮权重被打乱（向整带注入废铁等比重削弱，见 ReelSystem.build_strips）
+# 乱权（W3 起 = scramble）：本回合 SPIN 开始原地污染真实带（ReelSystem.apply_scramble），
+# 回合结束还原；不重建条带、不消耗 RNG。旧 id chaos 经 match 别名走同一分支。
+func _do_scramble() -> void:
+	_ctrl.request_scramble()
+	_ctrl.hud._log("敌人乱权 → 本回合主攻符号族被注入废铁（优势符号被削弱）")
+
+
+# 兼容旧调用点（W3 起无内部调用；保留一版别名，W13 清理）。
 func _do_chaos() -> void:
-	_ctrl.pending_chaos = true
-	_ctrl.hud._log("敌人乱权 → 下一轮权重被打乱（优势符号被削弱）")
+	_do_scramble()
 
 
-# 夺轮（2026-08-14 v2）：下一轮转轮自动停止——每跳自动停一列（落点随机，玩家无法目押停轮时机，
-# 见 ReelSystem.on_spin_tick）+ 顺带注废 1 列（转轮完全失控），净化药剂可抵消
+# 夺轮（W3 起 = steal）：宣告期定一列，该列转到第 2 跳自动停止，其余两列玩家可控。
+# 不再附带注废；pending_auto_stop 只作旧诊断的兼容镜像。
+# 保流（W0 §10）：旧 _do_auto_stop 消耗一次 randi() 定列；这里照旧抽一次，
+# 但列号优先用宣告期的 it["reel"]（declared_reel 确定性），抽样结果仅在缺列时兜底。
+func _do_steal(it: Dictionary = {}) -> void:
+	var _stream_keep: int = randi() % DuelController.REELS
+	var col: int = int(it.get("reel", -1))
+	if col < 0:
+		col = _stream_keep
+	_ctrl.request_steal(col)
+	_ctrl.hud._log("敌人夺轮 → 下一轮第 %d 列转到第 2 跳自动停止（其余两列仍可控）" % (_ctrl.pending_steal_reel + 1))
+
+
+# 兼容旧调用点（normal_trait 迷魂灯笼等旧路径；W13 清理）。
 func _do_auto_stop() -> void:
-	_ctrl.pending_auto_stop = true
-	_ctrl.pending_jam_reel = randi() % DuelController.REELS
-	_ctrl.hud._log("敌人夺轮 → 下一轮转轮自动停止并注入废铁（第 %d 列被占据）" % (_ctrl.pending_jam_reel + 1))
+	_do_steal({})
+
+
+# W4（2026-12-06）：同调——宣告拍同时是一次直接攻击（W0 §6「禁止零行动拍」）。
+# 伤害走统一闸口 enemy_deal_damage(enemy_atk, "attack")，预告值 = 结算值。
+# 意图 value_mult=0、无列号；不消耗 RNG。
+func _do_attune(it: Dictionary) -> void:
+	_ctrl.request_attune()
+	var raw: int = int(it.get("value", 0))
+	if raw <= 0:
+		raw = int(_ctrl.enemy_atk)
+	_ctrl.hud._log("🎼 敌人同调 → 下一回合需整行同符号（非有效三连则本轮收益全部无效）")
+	_do_attack({"value": raw, "type": "attack"})
+
+
+# W4（2026-12-06）：混乱——宣告期定一列，下一回合该列攻击符号转为玩家自伤。
+# 列号优先读宣告期 it["reel"]（declared_reel 确定性）；缺失回落同一确定性轮转，不消耗 RNG。
+func _do_confuse(it: Dictionary) -> void:
+	var col: int = int(it.get("reel", -1))
+	if col < 0:
+		col = _ctrl.status_system.declared_reel()
+	_ctrl.request_confuse(col)
+	_ctrl.hud._log("💫 敌人混乱 → 下一回合第 %d 列攻击符号转为自伤（非攻击符号照常）" % (int(_ctrl.pending_confuse_reel) + 1))

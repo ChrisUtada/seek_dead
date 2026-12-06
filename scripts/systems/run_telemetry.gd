@@ -40,6 +40,55 @@ var heal_by_source: Dictionary = {}
 var _spin_started := -1
 var _room_started := -1
 
+# ---------------------------------------------------------------------------
+# W5（2026-12-06）：按房压力读数（字段名即 CSV 列名，见 W5 工单 §3.1）
+# 只读累计，不参与结算、不消耗 RNG；每房在 on_room_start 开行，on_room_clear /
+# on_room_lost 落一行。probe（tools/enemy_pressure_probe.gd）直接读 room_rows。
+# ---------------------------------------------------------------------------
+const DIRECT_TYPES := ["attack", "heavy", "double"]
+const ROOM_CSV_COLUMNS := [
+	"room_name", "act", "kind", "turns",
+	"actions_attack", "actions_heavy", "actions_double",
+	"actions_jam", "actions_lock", "actions_scramble", "actions_steal",
+	"actions_attune", "actions_confuse", "actions_rule", "actions_none",
+	"non_attack_ratio", "max_non_attack_streak",
+	"forced_attack_streak", "forced_attack_mult",
+	"interf_cast", "interf_purified", "interf_applied",
+	"attune_declared", "attune_success", "attune_fail",
+	"confuse_marks", "confuse_self_damage",
+	"enemy_self_damage_total", "enemy_self_damage_count",
+	"player_damage_taken", "player_min_hp_ratio", "killed_turn",
+]
+var room_rows: Array[Dictionary] = []
+var _row: Dictionary = {}
+var _action_seq: Array[String] = []
+var _room_turns := 0
+var _room_flushed := false
+
+
+func _canon_action(t: String) -> String:
+	match t:
+		"chaos": return "scramble"
+		"auto_stop": return "steal"
+	return t
+
+
+func _empty_room_row(room_name: String, act: int, kind: String) -> Dictionary:
+	return {
+		"room_name": room_name, "act": act, "kind": kind, "turns": 0,
+		"actions_attack": 0, "actions_heavy": 0, "actions_double": 0,
+		"actions_jam": 0, "actions_lock": 0, "actions_scramble": 0, "actions_steal": 0,
+		"actions_attune": 0, "actions_confuse": 0, "actions_rule": 0, "actions_none": 0,
+		"non_attack_ratio": 0.0, "max_non_attack_streak": 0,
+		"forced_attack_streak": 0, "forced_attack_mult": 0,
+		"interf_cast": 0, "interf_purified": 0, "interf_applied": 0,
+		"attune_declared": 0, "attune_success": 0, "attune_fail": 0,
+		"confuse_marks": 0, "confuse_self_damage": 0,
+		"enemy_self_damage_total": 0, "enemy_self_damage_count": 0,
+		"player_damage_taken": 0, "player_min_hp_ratio": 1.0, "killed_turn": 0,
+	}
+
+
 
 func reset() -> void:
 	spins = 0
@@ -79,6 +128,11 @@ func reset() -> void:
 	draft_already_settled = 0
 	draft_events = []
 	draft_events_all = []
+	room_rows = []
+	_row = {}
+	_action_seq = []
+	_room_turns = 0
+	_room_flushed = false
 	_spin_started = -1
 	_room_started = -1
 
@@ -98,6 +152,9 @@ func on_turn(triple: bool) -> void:
 	turns += 1
 	if triple:
 		triples += 1
+	_room_turns += 1
+	if not _row.is_empty():
+		_row["turns"] = _room_turns
 
 
 # P1：一次落子（玩家/机制）。forced=true 仅用于敌人夺轮等非玩家目押。
@@ -147,14 +204,162 @@ func on_heal(hp_gain: int, overflow_shield: int, source: String = "symbol") -> v
 		heal_by_source[key] = int(heal_by_source.get(key, 0)) + hp_gain
 
 
-func on_room_start() -> void:
+func on_room_start(room_name: String = "", act: int = 0, kind: String = "") -> void:
 	_room_started = Time.get_ticks_msec()
+	_row = _empty_room_row(room_name, act, kind)
+	_action_seq = []
+	_room_turns = 0
+	_room_flushed = false
 
 
 func on_room_clear() -> void:
 	if _room_started >= 0:
 		room_times.append(float(Time.get_ticks_msec() - _room_started) / 1000.0)
 		_room_started = -1
+	_flush_room("clear")
+
+
+# W5：战败房同样落一行（否则死亡房压力数据全部丢失）。该行 outcome=lost，
+# killed_turn 保持 0；CSV 列不变（outcome 不是 §3.1 列，通过行数为 probe 所用）。
+func on_room_lost() -> void:
+	if _room_started >= 0:
+		_room_started = -1
+	_flush_room("lost")
+
+
+func _flush_room(outcome: String) -> void:
+	if _row.is_empty() or _room_flushed:
+		return
+	_room_flushed = true
+	var actions := 0
+	var non_attack := 0
+	var streak := 0
+	var best := 0
+	for t in _action_seq:
+		actions += 1
+		if String(t) in DIRECT_TYPES:
+			streak = 0
+		else:
+			non_attack += 1
+			streak += 1
+			best = maxi(best, streak)
+	_row["max_non_attack_streak"] = best
+	_row["non_attack_ratio"] = float(non_attack) / float(actions) if actions > 0 else 0.0
+	_row["outcome"] = outcome   # 仅内存/摘要用；CSV 导出不写（列集合严格按 §3.1）
+	room_rows.append(_row.duplicate(true))
+	_row = {}
+
+
+# —— 敌人行动计数（enemy_system.take_turn 真正执行意图时调用；眩晕/DoT 击倒不记）——
+func on_enemy_action(t: String) -> void:
+	if _row.is_empty():
+		return
+	var ct := _canon_action(t)
+	var key := "actions_" + ct
+	if _row.has(key):
+		_row[key] = int(_row[key]) + 1
+	_action_seq.append(ct)
+
+
+# —— 调度器强制改写（intent_director.finalize）：streak=连续非攻击上限，mult=强化拍兜底 ——
+func on_forced_attack(reason: String) -> void:
+	if _row.is_empty():
+		return
+	var key := "forced_attack_streak" if reason == "streak" else "forced_attack_mult"
+	_row[key] = int(_row[key]) + 1
+
+
+# —— 干扰置位/净化/生效（W3/W4 生命周期）——
+func on_interf_cast(t: String) -> void:
+	if _row.is_empty():
+		return
+	var ct := _canon_action(t)
+	_row["interf_cast"] = int(_row["interf_cast"]) + 1
+	if ct == "attune":
+		_row["attune_declared"] = int(_row["attune_declared"]) + 1
+	elif ct == "confuse":
+		_row["confuse_marks"] = int(_row["confuse_marks"]) + 1
+
+
+func on_interf_purified(t: String) -> void:
+	if _row.is_empty():
+		return
+	_row["interf_purified"] = int(_row["interf_purified"]) + 1
+
+
+func on_interf_applied(t: String) -> void:
+	if _row.is_empty():
+		return
+	_row["interf_applied"] = int(_row["interf_applied"]) + 1
+
+
+# —— 同调/混乱结算读数 ——
+func on_attune_result(valid: bool) -> void:
+	if _row.is_empty():
+		return
+	if valid:
+		_row["attune_success"] = int(_row["attune_success"]) + 1
+	else:
+		_row["attune_fail"] = int(_row["attune_fail"]) + 1
+
+
+func on_confuse_self_damage(dmg: int) -> void:
+	if _row.is_empty() or dmg <= 0:
+		return
+	_row["confuse_self_damage"] = int(_row["confuse_self_damage"]) + int(dmg)
+
+
+# —— 敌方自损（唯一出口 enemy_self_damage）——
+func on_enemy_self_damage(lost: int) -> void:
+	if _row.is_empty() or lost <= 0:
+		return
+	_row["enemy_self_damage_total"] = int(_row["enemy_self_damage_total"]) + int(lost)
+	_row["enemy_self_damage_count"] = int(_row["enemy_self_damage_count"]) + 1
+
+
+# —— 承伤 / 最低血线（enemy_deal_damage 与混乱自伤后采样）——
+func on_player_damage(dealt: int) -> void:
+	if _row.is_empty() or dealt <= 0:
+		return
+	_row["player_damage_taken"] = int(_row["player_damage_taken"]) + int(dealt)
+
+
+func sample_player_hp(hp: int, hp_max: int) -> void:
+	if _row.is_empty() or hp_max <= 0:
+		return
+	var ratio := clampf(float(hp) / float(hp_max), 0.0, 1.0)
+	if ratio < float(_row["player_min_hp_ratio"]):
+		_row["player_min_hp_ratio"] = ratio
+
+
+func on_kill(turn: int) -> void:
+	if _row.is_empty():
+		return
+	_row["killed_turn"] = maxi(1, turn)
+
+
+# —— W5 读数导出（probe 用；纯字符串拼接，不含时间/路径，保证同种子逐字节一致）——
+func room_csv_header() -> String:
+	return ",".join(ROOM_CSV_COLUMNS)
+
+
+func room_csv_line(r: Dictionary) -> String:
+	var cells: Array[String] = []
+	for c in ROOM_CSV_COLUMNS:
+		var v = r.get(c, "")
+		if typeof(v) == TYPE_FLOAT:
+			cells.append("%.4f" % float(v))
+		else:
+			cells.append(str(v))
+	return ",".join(cells)
+
+
+func room_csv(rows: Array = []) -> String:
+	var use: Array = rows if not rows.is_empty() else room_rows
+	var lines: Array[String] = [room_csv_header()]
+	for r in use:
+		lines.append(room_csv_line(r))
+	return "\n".join(lines) + "\n"
 
 
 func on_weapon_swap() -> void:

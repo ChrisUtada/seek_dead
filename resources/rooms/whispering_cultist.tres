@@ -31,6 +31,7 @@ atk = 20
 element = "dark"
 kind = "boss"
 act = 2
+max_non_attack_streak = 1
 armor = 25
 gimmick_script = ExtResource("2")
 gimmick_params = {"lock_every": 3, "attack_mult": 1.5, "phase2_hp_ratio": 0, "first_lock_turn": 2}

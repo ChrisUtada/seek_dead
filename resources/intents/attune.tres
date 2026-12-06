@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="IntentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/intent_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "attune"
+display_name = "同调"
+icon = "🎼"
+desc = "同调：下一回合需整行同符号（三列同 resource_path，MISS/废铁/金币不算），否则本轮收益全部无效；宣告拍同时是一次直接攻击，净化药剂可解"
+weight = 1.0
+purifiable = true
+value_mult = 0.0

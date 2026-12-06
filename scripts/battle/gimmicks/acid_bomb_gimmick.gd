@@ -69,14 +69,15 @@ func on_turn_begin(ctrl) -> void:
 	if _strip_every > 0 and _turns % _strip_every == 0:
 		ctrl.apply_debuff("strip")
 		stripped = true
-	# 自损换毒（邪颂祭司）
+	# 自损换毒（邪颂祭司）——W1/C2：自损走统一出口钳 1 HP（不吃护甲、不判胜）。
 	var bonus := 0
 	if _self_damage_every > 0 and _turns % _self_damage_every == 0:
-		var loss: int = maxi(1, int(round(float(ctrl.enemy_hp_max) * _self_damage_pct)))
-		ctrl.enemy_hp = maxi(1, int(ctrl.enemy_hp) - loss)
-		bonus = maxi(0, _self_poison_stacks)
-		ctrl.hud._popup("🕯 -%d" % loss, Palette.POP_DAMAGE, ctrl.hud._enemy_sprite_anchor())
-		ctrl.hud._log("🕯 献祭：自损 %d HP，额外挂毒 %d 层" % [loss, bonus])
+		var want: int = maxi(1, int(round(float(ctrl.enemy_hp_max) * _self_damage_pct)))
+		var loss: int = ctrl.enemy_self_damage(want, "献祭")
+		if loss > 0:
+			bonus = maxi(0, _self_poison_stacks)
+			ctrl.hud._popup("🕯 -%d" % loss, Palette.POP_DAMAGE, ctrl.hud._enemy_sprite_anchor())
+			ctrl.hud._log("🕯 献祭：自损 %d HP，额外挂毒 %d 层" % [loss, bonus])
 	# 爆炸 / 剥增益后的恢复窗：爆炸当回合不挂毒，随后 N 个回合继续停止挂毒
 	if bombed and _pause_after_bomb_turns > 0:
 		_pause_left = maxi(_pause_left, _pause_after_bomb_turns)

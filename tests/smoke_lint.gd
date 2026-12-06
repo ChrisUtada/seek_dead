@@ -17,6 +17,7 @@ func _initialize() -> void:
 	_check_items()
 	_check_elements()
 	_check_intents()
+	_check_intent_cycles()
 	_check_balance()
 	_check_battle_math()
 	print("---")
@@ -197,7 +198,9 @@ func _check_elements() -> void:
 
 func _check_intents() -> void:
 	var defs: Dictionary = StatusSystem.INTENT_DEFS
-	for id in ["attack", "heavy", "jam", "lock", "chaos", "auto_stop"]:
+	# W3（2026-12-06）：新 id scramble/steal 必须与旧 id 一并定义（旧 id 保留一个版本，见 StatusSystem.INTERF_ALIAS）。
+	# W4（2026-12-06）：重型干扰 attune/confuse 同步登记（不进权重表）。
+	for id in ["attack", "heavy", "jam", "lock", "chaos", "auto_stop", "scramble", "steal", "attune", "confuse"]:
 		_check(defs.has(id), "意图已定义 %s" % id)
 	var purif: Dictionary = StatusSystem.INTENT_UNLOCK_ACT
 	for k in purif.keys():
@@ -216,6 +219,54 @@ func _check_intents() -> void:
 		var tbl1: Dictionary = StatusSystem.ACT_INTENT_WEIGHTS[1][kind]
 		for k in tbl1.keys():
 			_check(int(purif.get(k, 1)) <= 1, "Act1 分档仅含解锁幕≤1 的意图（实测含 %s）" % k)
+	# W6/R1（2026-12-06）：DIRECT_TYPES 单一真源——每个直接攻击意图都必须有定义 + 执行分支。
+	var dir_script = load("res://scripts/battle/intent_director.gd")
+	var exec_src: String = FileAccess.get_file_as_string("res://scripts/battle/enemy_system.gd")
+	for id in dir_script.DIRECT_TYPES:
+		_check(defs.has(id), "直接攻击意图已定义 %s" % id)
+		_check(exec_src.contains('"%s"' % id), "直接攻击意图有执行分支 %s" % id)
+
+
+# W2（2026-12-06）：固定短循环内容 lint——
+#   1) 循环里的意图 id 必须已在 INTENT_DEFS 定义；
+#   2) 循环自身不得出现 max+1 连续非攻击（含回绕），否则运行时会被强制改写、循环形同虚设；
+#   3) ACT1 12 只普通怪必须全部配置非空循环（逐敌定稿草案 §2.1 的落地检查）。
+func _check_intent_cycles() -> void:
+	const DIRECT := ["attack", "heavy", "double"]
+	var act1_normals := 0
+	for fp in _all_tres("res://resources/rooms"):
+		var r: RoomData = load(fp)
+		if r == null:
+			continue
+		if int(r.act) == 1 and String(r.kind) == "normal":
+			act1_normals += 1
+			_check(r.intent_cycle.size() > 0, "ACT1 普通怪配置循环 %s" % fp)
+		if r.intent_cycle.is_empty():
+			continue
+		var all_non := true
+		for id in r.intent_cycle:
+			_check(StatusSystem.INTENT_DEFS.has(String(id)), "循环意图 id 已定义 %s (%s)" % [fp, String(id)])
+			if String(id) in DIRECT:
+				all_non = false
+		var maxs: int = int(r.max_non_attack_streak)
+		_check(maxs >= 0, "连续非攻击上限 ≥0 %s" % fp)
+		if maxs <= 0:
+			continue
+		if all_non:
+			_fail("循环全为干扰但上限 >0（运行时会整段被改写）%s" % fp)
+			continue
+		# 展开两遍：第二遍跨越循环首尾，捕获回绕处的连续段。
+		var best := 0
+		var run := 0
+		for rep in 2:
+			for id in r.intent_cycle:
+				if String(id) in DIRECT:
+					run = 0
+				else:
+					run += 1
+					best = maxi(best, run)
+		_check(best <= maxs, "循环连续干扰 ≤%d %s（实测 %d）" % [maxs, fp, best])
+	_check(act1_normals == 12, "ACT1 普通怪 12 只（实测 %d）" % act1_normals)
 
 
 func _check_balance() -> void:

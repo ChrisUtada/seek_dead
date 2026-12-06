@@ -41,7 +41,7 @@ func on_turn_begin(ctrl) -> void:
 		ctrl.hud._log("🌫 终焉目盲：本回合隐藏后续预览（看当前格/净化）")
 	else:
 		var col: int = randi() % DuelController.REELS
-		ctrl.pending_lock_reel = col
+		ctrl.request_lock(col)
 		ctrl.hud._log("🔒 终焉锁轮：第 %d 列固定不变" % (col + 1))
 	_next_blind = not _next_blind
 	if float(ctrl.enemy_hp) / float(maxi(1, int(ctrl.enemy_hp_max))) <= _hp_ratio:

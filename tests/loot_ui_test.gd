@@ -315,14 +315,19 @@ func _snapshot() -> String:
 	# 2026-11-21：一次补全 reward_definition 新效果写入的本局状态字段，
 	# 避免"点了确实结算但旧快照看不到"的假失败（reel_control / symbol_weight /
 	# symbol_effect / pattern_bonus / flame_affinity / 既有治疗均未覆盖）。
-	return "%d|%d|%s|%s|%s|%d|%d|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [
+	# 2026-12-06 W6：消耗品类奖励只改腰带内容、不一定改槽位数（旧快照只看 size）；
+	# 补入每个槽的 item_id，避免「治疗药剂入腰带」被误判为未结算（offer 随全局 RNG 变化）。
+	var belt := ""
+	for cs in _duel.consumable_slots:
+		belt += (String(cs.item_id) if cs != null else "-") + ","
+	return "%d|%d|%s|%s|%s|%d|%d|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [
 		_duel.gold, _duel.player_hp, str(_duel.selected_loadout), str(_duel.selected_charms),
 		str(_duel.consumable_slots.size()),
 		_duel._reward_system.run_power_bonus, _duel._reward_system.run_shield_next,
 		str(_duel.mastery.imprints), str(_duel.growth.perk_ids), cir,
 		str(_duel.reel_controls), str(_duel._reward_system.run_symbol_bonus),
 		str(_duel.symbol_effect_overrides), str(_duel.pattern_param_overrides),
-		str(_duel.element_affinity), cir_inv]
+		str(_duel.element_affinity), cir_inv, belt]
 
 
 func _test_skip_settles_once() -> void:

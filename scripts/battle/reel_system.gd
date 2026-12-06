@@ -67,6 +67,9 @@ const ABSORB_DECEL_CELLS := 1.0        # 名义减速格数 d（t = 2d/v 的分�
 # 2026-11-12 Step 3：逐列基础停顿（方案 §5）——自动/夺轮停列的基础间隔与递增。
 const AUTO_STOP_BASE_WAIT := 0.25      # 第 1 列自动停下的基础停顿（方案 0.22–0.28）
 const AUTO_STOP_STEP_WAIT := 0.07      # 后续每列递增（方案 0.06–0.08）
+# W3（2026-12-06）：夺轮改为「单列第 2 跳 forced」——保留上面的旧逐列间隔常量仅作历史口径，
+# 新逻辑只数目标列自己的跳数（不与其他列耦合）。
+const STEAL_FORCED_TICK := 2
 # 2026-08-09 传统 slots 频率（拍板）：格子数 = 权重档位（保底 2 = 目押下限），
 # rare/epic 符号封顶 2 格（≤ 普通——大奖罕见，推翻旧「稀有度不影响次数」决策）。
 # 2026-11-13 Step 2：品质（rarity）不再参与格数/频率。符号占格只由聚合权重与带规则决定；
@@ -74,6 +77,14 @@ const AUTO_STOP_STEP_WAIT := 0.07      # 后续每列递增（方案 0.06–0.08
 
 var _ctrl                                # DuelController
 var _timer: Timer
+# —— W1/C4（2026-12-06）：乱权（scramble）原地污染记录 ——
+# 旧实现只置 pending_chaos，唯一消费点在 build_strips()（只在进房/元素精华重建时调用），
+# 而 finish_spin() 会直接清标志 → 乱权意图实际零效果。这里改为「SPIN 开始时原地污染真实带、
+# 回合结束还原」：不重建条带、不消耗 RNG。
+const SCRAMBLE_FAMILY_CAP := 2           # 每族最多污染 2 格
+const SCRAMBLE_RATIO := 0.25             # 每族约 25% 格
+var _scramble_restore: Array = []        # [[reel, idx, sym, elem, src], ...] 还原表
+var _scramble_targets: Array = []        # 本回合被污染的资源路径（供日志/HUD）
 # 音效播放器：三个 tick 轮换（短音效重播需独立 player，避免叠音），其余各一个
 var _sfx_start: AudioStreamPlayer
 var _sfx_tick_players: Array[AudioStreamPlayer] = []
@@ -109,6 +120,7 @@ var _trash_choice: Dictionary = {}
 # 2026-11-12 Step 3：逐列自动停轮节奏与本次旋转的模型耗时（秒）。
 var _auto_stop_index := 0
 var _auto_stop_left := AUTO_STOP_BASE_WAIT
+var _steal_ticks := 0                  # W3：夺轮目标列已转跳数（第 2 跳 forced）
 var _spin_model_seconds := 0.0
 var _spin_end_model := 0.0
 var _last_spin_seconds := 0.0
@@ -234,6 +246,7 @@ func auto_stop_interval(index: int) -> float:
 func _reset_auto_stop() -> void:
 	_auto_stop_index = 0
 	_auto_stop_left = AUTO_STOP_BASE_WAIT
+	_steal_ticks = 0
 
 
 func _init(ctrl) -> void:
@@ -275,6 +288,102 @@ func _play_one(p: AudioStreamPlayer) -> void:
 
 
 
+# —— W1/C4：乱权（scramble）原地污染 ——
+# 规则（W0 §3）：SPIN 前公开真实带中格数最多的两个**有效攻击符号族**，各约 25% 格子被污染为废铁，
+# 每族最多 2 格；只作用于本回合带，回合结束还原；不重建条带、不消耗 RNG。
+# 有效族口径：只看 damage/special，排除 MISS / 废铁 / 金币 / 治疗 / 护盾 / 增益（W0「不污染非攻击功能符号」）。
+func apply_scramble() -> void:
+	restore_scramble()
+	if reel_strips.is_empty():
+		return
+	var fam := {}
+	for r in DuelController.REELS:
+		if r >= reel_strips.size():
+			continue
+		var strip: Array = reel_strips[r]
+		for i in strip.size():
+			var cell = strip[i]
+			if cell == null or cell.size() < 1 or cell[0] == null:
+				continue
+			var sym = cell[0]
+			if not (sym is SymbolData):
+				continue
+			if String(sym.kind) != "damage" and String(sym.kind) != "special":
+				continue
+			var key := String(sym.resource_path)
+			fam[key] = int(fam.get(key, 0)) + 1
+	if fam.is_empty():
+		return
+	# 格数降序、并列按资源路径升序（确定性，无 RNG）
+	var paths: Array = fam.keys()
+	paths.sort_custom(func(a, b):
+		if int(fam[a]) != int(fam[b]):
+			return int(fam[a]) > int(fam[b])
+		return String(a) < String(b))
+	var take: int = mini(2, paths.size())
+	_scramble_targets = []
+	for pi in take:
+		var path: String = String(paths[pi])
+		var quota: int = mini(SCRAMBLE_FAMILY_CAP, maxi(1, int(ceil(float(fam[path]) * SCRAMBLE_RATIO))))
+		var polluted := 0
+		_scramble_targets.append(path)
+		# 按「列 0→2、格 0→末」的固定顺序取格，保证同一带每次污染位置一致
+		for r in DuelController.REELS:
+			if r >= reel_strips.size() or polluted >= quota:
+				continue
+			var strip2: Array = reel_strips[r]
+			for i in strip2.size():
+				if polluted >= quota:
+					break
+				var cell2 = strip2[i]
+				if cell2 == null or cell2.size() < 1 or cell2[0] == null:
+					continue
+				var sym2 = cell2[0]
+				if not (sym2 is SymbolData) or String(sym2.resource_path) != path:
+					continue
+				_scramble_restore.append([r, i, cell2[0], cell2[1] if cell2.size() > 1 else "none",
+					String(cell2[2]) if cell2.size() > 2 else ""])
+				strip2[i] = [DuelController.TRASH_SYMBOL, "none", ""]
+				polluted += 1
+			reel_strips[r] = strip2
+	if not _scramble_restore.is_empty():
+		# W5：乱权真正生效（污染落到真实带）。cast 记在 request_scramble；这里记 applied。
+		if _ctrl._telemetry != null:
+			_ctrl._telemetry.on_interf_applied("scramble")
+		var names: Array = []
+		for p in _scramble_targets:
+			var sd: SymbolData = load(String(p))
+			names.append(sd.name if sd != null else String(p).get_file())
+		_ctrl.hud._log("🌀 乱权：污染主符号族「%s」，共 %d 格（本回合有效，回合结束恢复）"
+			% ["/".join(names), _scramble_restore.size()])
+		# W3：污染目标写进 HUD tooltip（该次 apply 后立即刷新；之后 SPIN 内的刷新保持可见）
+		if _ctrl.hud != null:
+			_ctrl.hud._refresh_meta()
+
+
+# 还原 apply_scramble 的污染（回合结束/条带重建前调用）；幂等。
+func restore_scramble() -> void:
+	if _scramble_restore.is_empty():
+		return
+	for rec in _scramble_restore:
+		var r: int = int(rec[0])
+		var i: int = int(rec[1])
+		if r < reel_strips.size() and i < (reel_strips[r] as Array).size():
+			reel_strips[r][i] = [rec[2], rec[3], rec[4]]
+	_scramble_restore = []
+	_scramble_targets = []
+
+
+# 本回合被乱权污染的资源路径（诊断/断言用，只读副本）
+func scramble_targets() -> Array:
+	return _scramble_targets.duplicate()
+
+
+# 当前是否处于乱权污染中
+func scramble_active() -> bool:
+	return not _scramble_restore.is_empty()
+
+
 # 开始一次旋转：构建转轮带、随机起点、启动节拍器。结果在 spin_finished 后结算。
 # 冻结列已在回合一开始（_begin_player_turn）声明——此处仅让冻结列不转、其余正常转。
 func begin_spin() -> void:
@@ -286,6 +395,9 @@ func begin_spin() -> void:
 	_locked_prev_sym = []
 	_locked_prev_elem = []
 	_locked_prev_src = []
+	# W3：本轮锁轮列（基础收益有效 / 组合无效）——由 begin_spin 唯一记录，evaluate 读取。
+	# 用 clear() 而非赋 []：lock_cols 声明为 Array[int]，赋无类型数组会运行时报错。
+	_ctrl.lock_cols.clear()
 	for r in DuelController.REELS:
 		if r in _ctrl.frozen_cols:
 			# 冻结列：本轮不转、不可按停（锁定 spin 前的符号；结算时该格失效，见 _evaluate）
@@ -307,6 +419,7 @@ func begin_spin() -> void:
 			_locked_prev_src.append(String(_ctrl.grid_src[r][0]) if _ctrl.grid_src.size() > r and _ctrl.grid_src[r].size() > 0 else "")
 			_ctrl.hud.set_reel_enabled(r, false)
 			_ctrl.hud._refresh_cell(r, 0)   # spin 前刷新：金框 + 固定符号立即可见
+			_ctrl.lock_cols.append(r)       # W3：该列结算时只走「1 格基础通道」
 			_ctrl.hud._log("🔒 第 %d 列被锁轮：本轮固定不转（符号照常结算）" % (r + 1))
 			continue
 		var strip_len = reel_strips[r].size() if reel_strips.size() > r and not reel_strips[r].is_empty() else 1
@@ -341,6 +454,7 @@ func begin_spin() -> void:
 # 每条带子 entry = [SymbolData, 有效元素, 来源武器id]；同族可连线，每格按来源结算。
 # MISS 仍按各装备权重与命中率聚合，最小带长平铺不改变分源比例。
 func build_strips() -> void:
+	restore_scramble()   # W1/C4：重建条带前先还原，避免污染被固化进新带
 	reel_strips = []
 	if _ctrl.pool_items.is_empty():
 		for r in DuelController.REELS:
@@ -514,14 +628,21 @@ func on_spin_tick() -> void:
 	if not _spinning:
 		return   # 缓冲落子可能刚好停完最后一列，finish_spin 已接管
 	_ctrl.hud._refresh_p1_previews()
-	# 敌人夺轮（auto_stop）：Step 3 改为按「逐列基础停顿」节奏停列——
-	# 第 1 列 0.25s，之后每列 +0.07s；仍走与手动相同的 stop_next_reel/吸附入口。
-	if _ctrl.pending_auto_stop:
-		_auto_stop_left -= current_spin_wait()
-		if _auto_stop_left <= 0.0:
-			stop_next_reel(false, "forced")
-			_auto_stop_index += 1
-			_auto_stop_left = auto_stop_interval(_auto_stop_index)
+	# 敌人夺轮（W3 = steal）：只锁宣告期定下的那一列，转到第 2 跳 forced；
+	# 其余两列完全由玩家控制。玩家先按停该列 = 已消费，自动停不再触发。
+	# 消费即清 pending_steal_reel；未被消费的由 enemy_system.take_turn 回合末统一清。
+	if int(_ctrl.pending_steal_reel) >= 0:
+		var sc: int = int(_ctrl.pending_steal_reel)
+		if sc >= DuelController.REELS or reel_stopped[sc] or is_absorbing(sc):
+			_ctrl.pending_steal_reel = -1
+			_ctrl.pending_auto_stop = false
+		else:
+			_steal_ticks += 1
+			if _steal_ticks >= STEAL_FORCED_TICK:
+				_ctrl.hud._log("⏹ 夺轮：第 %d 列转满 %d 跳，自动停止（其余两列仍可控）" % [sc + 1, STEAL_FORCED_TICK])
+				lock_reel(sc, false, "forced")
+				_ctrl.pending_steal_reel = -1
+				_ctrl.pending_auto_stop = false
 	_timer.wait_time = _spin_wait_at(_spin_model_seconds, _spin_ticks, _startup_ticks)
 
 
@@ -869,6 +990,12 @@ func _lock_at(r: int, idx: int, reason: String) -> void:
 			_ctrl.grid_elem[r][0] = "none"
 			_set_grid_src(r, 0, "")
 	reel_stopped[r] = true
+	# W5：干扰真正生效（注废/锁轮落点被替换、夺轮被强制停）——只统计机制接管的那一列。
+	if _ctrl._telemetry != null:
+		match reason:
+			"jam": _ctrl._telemetry.on_interf_applied("jam")
+			"lock": _ctrl._telemetry.on_interf_applied("lock")
+			"forced": _ctrl._telemetry.on_interf_applied("steal")
 	_ctrl.hud._refresh_cell(r, 0)
 	_ctrl.hud.set_reel_enabled(r, false)
 	if _ctrl.readability != null:
@@ -917,10 +1044,12 @@ func finish_spin() -> void:
 		_ctrl._telemetry.spin_end()
 	for r in DuelController.REELS:
 		_ctrl.hud.set_reel_enabled(r, false)
+	# W3（2026-12-06）：乱权污染不在 SPIN 结束还原——持续到下一回合玩家回合开始
+	# （turn_flow.begin_player_turn 调用 restore_scramble），免费重转同样受污染。
 	_ctrl.pending_jam_reel = -1
 	_ctrl.pending_lock_reel = -1
-	_ctrl.pending_chaos = false
-	_ctrl.pending_auto_stop = false
+	# scramble/steal 的 pending 由 enemy_system.take_turn 统一清（clear_interference_pending）；
+	# 此处不再清 pending_chaos/pending_auto_stop，否则免费重转与下一回合预告会丢失干扰。
 	if _ctrl.readability != null:
 		_ctrl.readability.finish_spin()
 	_ctrl.hud._refresh_p1_previews()

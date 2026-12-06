@@ -185,6 +185,7 @@ var player_dot_bomb_stacks: int = 10     # 2026-08-09：玩家 DoT 爆炸阈值�
 var current_gimmick = null              # 当前房间 BOSS 机制实例（S10 T2 赋值；非 BOSS 房为 null，钩子空安全跳过）
 var boss_atk_mult := 1.0                # S10 T2：敌人→玩家伤害倍率（whisper_lock 呓语锁轮强化），每玩家回合重置为 1.0 后由 gimmick 命中时设 1.5
 var boss_trash := 0                     # S10 T2：深渊侵蚀注入的额外废铁格数（每列），_build_strips 落实，默认 0
+var boss_trash_purify_used := false      # W1/C5：净化「部分净化」每房只能生效一次
 
 # 整备（M3–M6）：玩家自由勾选武器 / 消耗品 / 护符三分类
 var in_loadout := false
@@ -251,10 +252,24 @@ var enemy_intent: Dictionary = {}      # 当前敌人意图 {"data": IntentData,
 var enemy_element: String = "none"     # 敌人属性元素（用于单向克制：玩家符号元素 → 敌人元素）
 var pending_jam_reel = -1              # 敌人注废 → 下一轮强制废铁列索引（-1 无）
 var pending_lock_reel = -1             # 敌人锁轮 → 下一轮该列固定为当前符号（-1 无）
-var pending_chaos = false              # 敌人乱权 → 下一轮权重削弱优势符号
-var pending_auto_stop = false          # 敌人夺轮（auto_stop）→ 下一轮转轮自动停止（落点随机，无法目押）
+var pending_chaos = false              # 敌人乱权 → 下一轮权重削弱优势符号（W3 起语义=scramble 原地污染）
+var pending_auto_stop = false          # 敌人夺轮（auto_stop）→ 旧逐列全停语义；W3 起仅作 steal 的兼容镜像
+# —— W3（2026-12-06）：轻量干扰统一状态 ——
+var pending_steal_reel = -1            # 夺轮目标列（单列第 2 跳 forced；-1 无）
+var lock_cols: Array[int] = []         # 本轮锁轮列：基础收益有效、组合无效（begin_spin 记录，evaluate 读取）
+var pending_interf_types: Array[String] = []   # 本回合已置位的干扰类型（禁搭校验/诊断用）
+# —— W4（2026-12-06）：重型干扰（同调/混乱）——
+# 生命周期沿用 W3：宣告拍置位 → 下一回合 SPIN 生效 → 敌人行动开始时清除。
+# 同调的清除点必须是「敌人行动开始」而不是 finish_spin：免费重转属于同一行动回合，同样受限。
+var pending_attune := false            # 同调：下一回合仅「有效三连」完整生效（失谐则本轮收益全废）
+var pending_confuse_reel = -1          # 混乱目标列（宣告期定列 / 机制指定；-1 无）
+var confused_cols: Array[int] = []     # 本轮实际混乱列（由 pending_confuse_reel 派生；结算/HUD 读取，最多一列）
 var enemy_stunned := 0                 # 2026-11-12 Step 2：敌人下一次行动失效（裂石像破甲窗口），由 EnemySystem 消耗
+# W6（2026-12-06）：敌人侧易伤（余烬傀儡「失衡」）。口径复用 DebuffSystem.VULNERABLE_TAKEN_MULT（承伤 +25%），
+# 结算点 = apply_enemy_damage 唯一入口；按玩家回合递减（触发当回合生效，下一回合末归零）。
+var enemy_vulnerable_turns := 0
 var turn_damage_elems: Array[String] = []   # 2026-11-12 Step 2：本回合实际造成伤害的元素（余烬傀儡等元素触发读取）
+var turn_damage_non_fire := false           # W6：本回合是否造成过非火伤害（余烬傀儡失衡触发，含 none 元素）
 # —— 2026-11-12 Step 3：普通怪机制通用支撑（全部确定性，不消耗 RNG）——
 var turn_resolved := false             # 本回合是否已进入结算（debuff 计时区分「转轮前/后施加」）
 var last_enemy_intent: Dictionary = {} # 上一次敌人实际执行的意图（虚空低语者/回响复制用）
@@ -423,6 +438,8 @@ var reel_system: ReelSystem             # 2026-08-09 拆分：转轮带/旋转/�
 var bgm_system: BgmSystem              # 2026-11-23：战斗 BGM（单曲循环+淡入淡出，bgm_system.gd）
 var combat: CombatSystem                # 2026-08-09 拆分：回合结算/符号贡献/敌我攻防（combat_system.gd）
 var status_system: StatusSystem         # 2026-08-09 拆分：意图/状态定义与查询（status_system.gd）
+var intent_director                    # W2（2026-12-06）：意图调度器（不注册 class_name；preload(...).new(self)）
+var intent_history: Array[String] = []  # W2：实际输出意图类型历史（只读诊断；由调度器持有引用）
 var debuffs                             # 2026-11-12 Step 1：玩家侧共用减益模块（debuff_system.gd；怪物经 apply_debuff 施加）
 var consumable_system: ConsumableSystem # 2026-08-09 拆分：消耗品使用/效果分发（consumable_system.gd）
 var enemy_system: EnemySystem           # 2026-08-09 拆分：敌人回合/意图执行（enemy_system.gd）
@@ -487,6 +504,8 @@ func _ready() -> void:
 	bgm_system = BgmSystem.new(self)   # 2026-11-23：BGM 系统（进入战斗房时启动）
 	combat = CombatSystem.new(self)
 	status_system = StatusSystem.new(self)
+	# W2（2026-12-06）：意图调度器——固定短循环 + 覆写白名单 + 强化拍兜底 + 连续非攻击约束。
+	intent_director = preload("res://scripts/battle/intent_director.gd").new(self)
 	debuffs = preload("res://scripts/battle/debuff_system.gd").new()   # Step 1：玩家侧减益（不注册全局 class_name，避免 headless 类缓存）
 	consumable_system = ConsumableSystem.new(self)
 	enemy_system = EnemySystem.new(self)
@@ -1590,7 +1609,7 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	current_act = int(r.act)
 	current_room_ria = ria_override
 	if _telemetry != null:
-		_telemetry.on_room_start()   # M1-06：TTK 观测起点
+		_telemetry.on_room_start(r.name, int(r.act), String(r.kind))   # M1-06：TTK 观测起点；W5：按房读数开行
 	enemy_name = r.name
 	# ante 难度曲线：RoomData.hp/atk 视为基础值（T5：为 0 时取行为族基准），按「幕间台阶 × 幕内爬升」缩放。
 	var s = _ante_scale(r, room_index, ria_override)
@@ -1629,8 +1648,17 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	pending_lock_reel = -1
 	pending_chaos = false
 	pending_auto_stop = false
+	pending_steal_reel = -1
+	pending_attune = false
+	pending_confuse_reel = -1
+	confused_cols.clear()
+	lock_cols.clear()
+	pending_interf_types.clear()
+	steal_all_columns = false
 	enemy_stunned = 0                     # 2026-11-12 Step 2：行动失效不跨房
+	enemy_vulnerable_turns = 0            # W6：敌人侧易伤不跨房
 	turn_damage_elems.clear()             # 2026-11-12 Step 2：元素触发记录每房清零
+	turn_damage_non_fire = false          # W6：本回合是否造成过非火伤害（余烬傀儡失衡）
 	turn_resolved = false                 # 2026-11-12 Step 3：debuff 计时相位
 	last_enemy_intent = {}
 	enemy_extra_attacks.clear()
@@ -1642,6 +1670,8 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	_refresh_consumable_panel()
 	turn_count = 0   # 首回合由 _begin_player_turn 统一 +1（经典回合结构：计数在回合开始）
 	enemy_intent = {}
+	# W2：每房清空「实际输出意图」历史（连续非攻击约束按房独立）
+	intent_director.begin_room()
 	hud._hide_overlay()
 	reel_system.build_strips()
 	reel_system.reset_grid()
@@ -1651,6 +1681,7 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	current_gimmick = null
 	boss_atk_mult = 1.0
 	boss_trash = 0
+	boss_trash_purify_used = false   # W1/C5：每房一次净化额度复位
 	# 课程化（2026-08-24）：精英房挂 BOSS gimmick 弱化版（mini 机制）——门控从「仅 boss」
 	# 放宽为「凡配置了 gimmick_script 即实例化」；普通房不配脚本，行为不变。
 	if r.gimmick_script != null:
@@ -2051,6 +2082,174 @@ func _roll_intent(room: RoomData) -> Dictionary:
 	return status_system.roll_intent(room)
 
 
+# W1/C3（2026-12-06）：强化倍率必须落到攻击行动上。
+# 旧实现里 gimmick 只设 boss_atk_mult、意图仍可能抽到干扰/非攻击：倍率在 enemy_deal_damage 之外
+# 没有任何消费点（纯空转），还会打一行「敌人攻击 ×1.5」的误导日志——原反馈 #10「迷宫低语者偏弱」的直接根因。
+# 口径（W0 §6）：仅当本回合是「强化」（boss_atk_mult > 1.0）时兜底把非攻击意图升级为直接攻击；
+# 阶段减益（< 1.0）不改意图，避免误伤设计好的低攻干扰拍。不消耗 RNG。
+# W2（2026-12-06）：C3 已并入 IntentDirector.finalize（同一顺序：白名单 → 强化兜底 → 连续非攻击）；
+# 本方法保留为公开入口（W1 契约测试直接调用），内部委托，行为与 W1 一致。
+func _enforce_attack_mult_intent() -> void:
+	enemy_intent = intent_director.finalize(enemy_intent)
+
+
+# ---------------------------------------------------------------------------
+# W3（2026-12-06）：轻量干扰统一入口与禁搭校验。
+# gimmick / enemy_system 只调 request_*，不直写 pending_*；这样「置位 → 下回合生效 → 回合末清除」
+# 与禁搭校验只有一个观测点。列号仍由宣告期决定（declared_reel / 机制指定），不新增 RNG。
+# ---------------------------------------------------------------------------
+# 旧「全列夺轮」配置已删除；该标志供禁搭校验第 6 条静态识别（生产恒 false）。
+var steal_all_columns := false
+
+
+func _note_interf(t: String) -> void:
+	if not pending_interf_types.has(t):
+		pending_interf_types.append(t)
+	# W5：干扰置位数（request_* 统一入口；净化/生效另有独立计数）
+	if _telemetry != null:
+		_telemetry.on_interf_cast(t)
+
+
+func request_jam(col: int) -> void:
+	pending_jam_reel = clampi(col, 0, REELS - 1)
+	_note_interf("jam")
+
+
+func request_lock(col: int) -> void:
+	pending_lock_reel = clampi(col, 0, REELS - 1)
+	_note_interf("lock")
+
+
+func request_steal(col: int) -> void:
+	pending_steal_reel = clampi(col, 0, REELS - 1)
+	pending_auto_stop = true   # 兼容镜像：旧诊断/断言读它；W3 起 reel_system 不再据此逐列停
+	_note_interf("steal")
+
+
+func request_scramble() -> void:
+	pending_chaos = true
+	_note_interf("scramble")
+
+
+# W4（2026-12-06）：同调——宣告下一回合「仅有效三连」完整生效。无列号；不消耗 RNG。
+func request_attune() -> void:
+	pending_attune = true
+	_note_interf("attune")
+
+
+# W4（2026-12-06）：混乱——标记一列（持续一个行动回合）。confused_cols 同步派生，供结算/HUD 直接读取。
+func request_confuse(col: int) -> void:
+	var c := clampi(col, 0, REELS - 1)
+	pending_confuse_reel = c
+	confused_cols.clear()
+	confused_cols.append(c)
+	_note_interf("confuse")
+
+
+# 上一回合遗留的干扰 pending 在敌人行动开始时兜底清除。
+# jam/lock 正常路径下已在落子/finish_spin 消费即清（幂等）；这里覆盖「整轮未消费」的残留，
+# 保证 W3 §3.6「置位 → 下一回合生效 → 回合末清除」不会跨回合累积。
+# 选「敌人行动开头」而不是字面「行动结束后」：行动末尾的 _do_* 会置位新 pending，
+# 末尾清会误清新值；行动开头清等价于上一回合已结束，且不会碰新置位。
+# W4：同调/混乱同走此清除点——同调覆盖免费重转（free_spin 不再触发敌人行动，故 pending 仍在），
+# 混乱在 evaluate 之后才被清，SPIN 期间全程可见。
+func clear_interference_pending() -> void:
+	pending_chaos = false
+	pending_steal_reel = -1
+	pending_auto_stop = false
+	pending_jam_reel = -1
+	pending_lock_reel = -1
+	pending_attune = false
+	pending_confuse_reel = -1
+	confused_cols.clear()
+	pending_interf_types.clear()
+
+
+# 禁搭校验用的「当前挂起集合」：以实际 pending 字段为准（不依赖 pending_interf_types，
+# 净化可以在中途清字段而列表仍有旧值——W4 的运行时规则必须读真实状态）。
+func _collect_pending_interf() -> Array[String]:
+	var all: Array[String] = []
+	for t in pending_interf_types:
+		var ct := status_system.canonical_intent_id(String(t))
+		if not all.has(ct):
+			all.append(ct)
+	if int(pending_jam_reel) >= 0 and not all.has("jam"):
+		all.append("jam")
+	if int(pending_lock_reel) >= 0 and not all.has("lock"):
+		all.append("lock")
+	if bool(pending_chaos) and not all.has("scramble"):
+		all.append("scramble")
+	if int(pending_steal_reel) >= 0 and not all.has("steal"):
+		all.append("steal")
+	if bool(pending_attune) and not all.has("attune"):
+		all.append("attune")
+	if int(pending_confuse_reel) >= 0 and not all.has("confuse"):
+		all.append("confuse")
+	return all
+
+
+# W3 §3.7：禁搭校验（空数组 = 合法）。在意图定稿后、SPIN 前调用；运行时只报不拦（W0 §6 冻结表）。
+# 1 同调＋强控制 / 2 混乱＋夺轮 / 3 混乱＋目盲 / 4 锁轮＋夺轮同列 / 5 乱权＋目盲 /
+# 6 全列夺轮＋注废（静态）/ 7 干扰＋已预告直接攻击=允许 / 8 连续两拍各带一类干扰（上一拍仍挂起才算）。
+func validate_interference_stack() -> Array[String]:
+	var v: Array[String] = []
+	var all := _collect_pending_interf()
+	var intent_t := String(enemy_intent.get("type", ""))
+	var canon := status_system.canonical_intent_id(intent_t)
+	if _is_interf(canon) and not all.has(canon):
+		all.append(canon)
+	if all.has("attune") and _has_strong_control(all):
+		v.append("同调＋强控制")
+	if all.has("confuse") and all.has("steal"):
+		v.append("混乱＋夺轮")
+	if all.has("confuse") and debuffs != null and debuffs.has("blind"):
+		v.append("混乱＋目盲")
+	if all.has("lock") and all.has("steal") and int(pending_lock_reel) == int(pending_steal_reel):
+		v.append("锁轮＋夺轮同列")
+	if all.has("scramble") and debuffs != null and debuffs.has("blind"):
+		v.append("乱权＋目盲")
+	if steal_all_columns and all.has("jam"):
+		v.append("全列夺轮＋注废")
+	# 8：上一拍执行的是干扰，且该干扰仍挂起（未被消费/净化），本拍又引入另一类干扰。
+	var prev: Array = intent_director.history_summary().get("last_types", [])
+	if not prev.is_empty():
+		var prev_t := status_system.canonical_intent_id(String(prev[prev.size() - 1]))
+		var cur := _primary_interf(all)
+		if _is_interf(prev_t) and cur != "" and cur != prev_t and _is_pending_type(prev_t):
+			v.append("连续两拍各带一类干扰")
+	return v
+
+
+func _is_interf(t: String) -> bool:
+	return t in ["jam", "lock", "scramble", "steal", "attune", "confuse"]
+
+
+func _has_strong_control(types: Array[String]) -> bool:
+	for t in ["jam", "lock", "scramble", "steal"]:
+		if types.has(t):
+			return true
+	return false
+
+
+func _primary_interf(types: Array[String]) -> String:
+	for t in ["attune", "confuse", "scramble", "steal", "lock", "jam"]:
+		if types.has(t):
+			return t
+	return ""
+
+
+func _is_pending_type(t: String) -> bool:
+	match t:
+		"jam": return int(pending_jam_reel) >= 0
+		"lock": return int(pending_lock_reel) >= 0
+		"scramble": return bool(pending_chaos)
+		"steal": return int(pending_steal_reel) >= 0
+		"attune": return bool(pending_attune)
+		"confuse": return int(pending_confuse_reel) >= 0
+	return false
+
+
+
 func _on_spin_pressed() -> void:
 	hud.set_battle_combo_available(false)   # 起转后第三列未定，先收起战斗内预览入口
 	turn_flow.on_spin_pressed()   # 协程体在 TurnFlow（fire-and-forget，调用方不 await——语义同前）
@@ -2169,6 +2368,87 @@ func _input(event) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ENTER:
 		if _busy:
 			presentation_skip = true
+
+
+# ---------------------------------------------------------------------------
+# W5（2026-12-06）：软狂暴（W0 §6 冻结值）
+# 普通：第 7 回合起，每 2 回合 +1 级，每级 +12%（线性），上限 5 级；
+# 精英：第 9 回合起，每 2 回合 +1 级，每级 +10%（线性），上限 6 级；
+# Boss：不套用（含显式 enrage_start_turn，恒 Lv0）。
+# 等级只由本房 turn_count 推导（无缓存、无写回）——阶段切换/gimmick 钩子无法重置它。
+# 乘区唯一消费点在 combat.enemy_attack_effective()（W1/C8 单一真源）。
+# ---------------------------------------------------------------------------
+const ENRAGE_DEFAULT_START := {"normal": 7, "elite": 9}
+const ENRAGE_CAP := {"normal": 5, "elite": 6}
+const ENRAGE_STEP := {"normal": 0.12, "elite": 0.10}
+
+
+func _enrage_room() -> RoomData:
+	if current_room != null:
+		return current_room
+	if room_index >= 0 and room_index < ROOMS.size():
+		return ROOMS[room_index] as RoomData
+	return null
+
+
+# 起算回合：0 = 按 kind 默认；Boss/非战斗房恒 0（不启用）。
+func enrage_start_turn() -> int:
+	var r := _enrage_room()
+	if r == null:
+		return 0
+	var kind := String(r.kind)
+	if not ENRAGE_DEFAULT_START.has(kind):
+		return 0
+	if int(r.enrage_start_turn) > 0:
+		return int(r.enrage_start_turn)
+	return int(ENRAGE_DEFAULT_START[kind])
+
+
+# 等级 = clamp(floor((turn - start) / 2) + 1, 0, cap)。
+# 用浮点 floor 而不是整数除法：GDScript 整数除法向零截断，第 6 回合 (6-7)/2 会得 0 而非 -1。
+func enrage_level() -> int:
+	var start := enrage_start_turn()
+	if start <= 0:
+		return 0
+	var r := _enrage_room()
+	var kind := String(r.kind) if r != null else ""
+	var cap: int = int(ENRAGE_CAP.get(kind, 0))
+	if cap <= 0:
+		return 0
+	var lv: int = int(floor(float(int(turn_count) - start) / 2.0)) + 1
+	return clampi(lv, 0, cap)
+
+
+func enrage_step() -> float:
+	var r := _enrage_room()
+	var kind := String(r.kind) if r != null else ""
+	return float(ENRAGE_STEP.get(kind, 0.0))
+
+
+# 加在基础 ATK 上的线性乘区（1 + level × step）。
+func enrage_mult() -> float:
+	var lv := enrage_level()
+	if lv <= 0:
+		return 1.0
+	return 1.0 + float(lv) * enrage_step()
+
+
+## W1/C2（2026-12-06）：敌方自损唯一出口——自损永远不能把敌人打到 0。
+## 口径来自 W0 §6「自损统一钳 1 HP」：所有 gimmick / enemy_system 的自损分支都走这里，
+## 禁止各自写 maxi(0,…) 或 maxi(1,…)。不吃护甲、不触发 on_damaged（自损不是玩家造成的伤害），
+## 不消耗 RNG；返回真实损失（可能小于请求值）。
+func enemy_self_damage(amount: int, tag: String = "反噬") -> int:
+	var dmg: int = maxi(0, amount)
+	if dmg <= 0:
+		return 0
+	var before: int = int(enemy_hp)
+	enemy_hp = maxi(1, before - dmg)
+	var lost: int = before - int(enemy_hp)
+	if lost > 0:
+		if _telemetry != null:
+			_telemetry.on_enemy_self_damage(lost)
+		hud._log("💥 %s：%s -%d HP（剩余 %d，自损不致死）" % [tag, enemy_name, lost, int(enemy_hp)])
+	return lost
 
 
 ## P-审计 P1（2026-08-24）：不可击杀锁血统一收口。

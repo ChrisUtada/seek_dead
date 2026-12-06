@@ -23,6 +23,9 @@ func _settle_kill_async(log_msg: String) -> void:
 	_ctrl.reel_system.play_result_sfx(true)   # 结算胜：confirmation_001
 	_ctrl.game_state = _ctrl.FlowState.WON
 	_ctrl.invalidate_state()
+	# W5：击杀回合（本房 turn_count；按房读数用）
+	if _ctrl._telemetry != null:
+		_ctrl._telemetry.on_kill(int(_ctrl.turn_count))
 	_ctrl.hud._refresh_meta()   # 敌人 HP/血条明确归零（真实值），死亡溶解叠在其上
 	_ctrl.hud._popup("击败", Palette.ACCENT_GOLD, _ctrl.hud._enemy_sprite_anchor())
 	# 死亡溶解：复用 play_kill，await 真实 tween 完成；非致命回合不会进到这里。
@@ -38,6 +41,9 @@ func _settle_kill_async(log_msg: String) -> void:
 
 # 回合开始：持续效果衰减（frozen 先衰减再挂新层）→ 敌人声明意图 → gimmick 回合钩子 → 冻结列声明。
 func begin_player_turn() -> void:
+	# W3（2026-12-06）：乱权污染只在「下一回合玩家回合开始」还原——免费重转（free_spin）不经过这里，
+	# 因此仍受同一份污染；build_strips 前另有还原兜底。
+	_ctrl.reel_system.restore_scramble()
 	# P-审计补充（2026-08-24）：上一回合收尾阶段的 DoT/爆炸击杀不经过任何胜利检查点，
 	# 会留下「尸体局」软锁——在此统一收口声明胜利。
 	if _ctrl.enemy_hp <= 0 and _ctrl.game_state == DuelController.FlowState.PLAYING and not _ctrl.peaceful_win:
@@ -48,6 +54,11 @@ func begin_player_turn() -> void:
 		return
 	_ctrl.turn_count += 1
 	_ctrl.turn_resolved = false   # 2026-11-12 Step 3：进入转轮前相位（debuff 计时用）
+	# W6：敌人侧易伤（余烬傀儡失衡）按玩家回合递减——触发当回合生效，下一回合末归零。
+	if int(_ctrl.enemy_vulnerable_turns) > 0:
+		_ctrl.enemy_vulnerable_turns -= 1
+		if int(_ctrl.enemy_vulnerable_turns) == 0:
+			_ctrl.hud._log("🩸 失衡结束：%s 的承伤恢复正常" % _ctrl.enemy_name)
 	# 2026-11-16 DoT 相位：上回合结算中/敌人回合新挂的层，从本回合起允许 tick
 	_ctrl.enemy_status_pending.clear()
 	# 深渊凝视（信物）：每回合开始元素充能 +N（不触发爆发，爆发仍由克制命中驱动）
@@ -60,11 +71,22 @@ func begin_player_turn() -> void:
 		var sd: StatusDef = _ctrl._status_def("frozen")   # 单侧性纪律：玩家侧冻结 = frozen（frost 回归纯敌人侧）
 		_ctrl.player_frost = max(0, _ctrl.player_frost - (sd.decay if sd != null else 1))
 		_ctrl.frozen_cols.clear()
-	_ctrl.enemy_intent = _ctrl._roll_intent(_ctrl.ROOMS[_ctrl.room_index] if _ctrl.room_index >= 0 and _ctrl.room_index < _ctrl.ROOMS.size() else null)
+	var room: RoomData = _ctrl.ROOMS[_ctrl.room_index] if _ctrl.room_index >= 0 and _ctrl.room_index < _ctrl.ROOMS.size() else null
+	# W2（2026-12-06）：有 intent_cycle 走确定性短循环（零 RNG）；无循环回退加权抽取（语义不变）。
+	var base_intent: Dictionary = _ctrl.intent_director.next_intent(room)
+	_ctrl.enemy_intent = base_intent
 	# 每玩家回合重置 BOSS 倍率，再由 gimmick 钩子按本回合状态设定
 	_ctrl.boss_atk_mult = 1.0
 	if _ctrl.current_gimmick != null:
 		_ctrl.current_gimmick.on_turn_begin(_ctrl)
+	# W2：收口顺序固定「覆写白名单 → 强化兜底 → 连续非攻击」（C3 已并入调度器，不再单步调用）
+	_ctrl.enemy_intent = _ctrl.intent_director.finalize(base_intent)
+	# W3 §3.7：禁搭校验（意图定稿后、SPIN 前）。运行时只报不拦，不改变行为。
+	var stack_viol: Array[String] = _ctrl.validate_interference_stack()
+	if not stack_viol.is_empty():
+		if OS.is_debug_build():
+			push_error("INTERF|禁搭违规：%s（%s）" % ["/".join(stack_viol), _ctrl.enemy_name])
+		_ctrl.hud._log("⚠ 干扰禁搭：%s" % "/".join(stack_viol))
 	# 2026-11-16 P2：玩家 DoT 在 on_turn_begin 结算（酸液/中毒/灼烧）。
 	# 若致死立即判负——否则玩家已经死了还能完整转一轮，敌人照常出手。
 	if _ctrl.player_hp <= 0:
@@ -72,6 +94,7 @@ func begin_player_turn() -> void:
 		_ctrl.reel_system.play_result_sfx(false)   # 结算负：impactPunch_heavy
 		_ctrl.game_state = _ctrl.FlowState.LOST
 		if _ctrl._telemetry != null:
+			_ctrl._telemetry.on_room_lost()   # W5：战败房也落一行（killed_turn=0）
 			_ctrl.room_flow.log_telemetry()
 		if _ctrl._codex != null:
 			_ctrl._codex.record_run(_ctrl.mastery)
@@ -100,7 +123,13 @@ func on_spin_pressed() -> void:
 	if _ctrl.in_loadout or _ctrl.in_interroom or _ctrl.game_state != _ctrl.FlowState.PLAYING or _ctrl._busy:
 		return
 	_ctrl._busy = true
+	# W5/R5：SPIN 前强制刷新同调横幅——不依赖上一拍是否恰好动了格子/血量。
+	if _ctrl.hud != null:
+		_ctrl.hud._refresh_attune_banner()
 	# 阶段 0：旋转（实体转轮带滚动，玩家按停止键锁定落点；不立即结算）
+	# W1/C4：乱权在 SPIN 开始时原地污染真实带（不重建、不消耗 RNG），finish_spin 时还原
+	if bool(_ctrl.pending_chaos):
+		_ctrl.reel_system.apply_scramble()
 	_ctrl.reel_system.begin_spin()
 	await _ctrl.reel_system.spin_finished
 	await _ctrl.get_tree().create_timer(0.15).timeout
@@ -134,7 +163,12 @@ func on_spin_pressed() -> void:
 	if dot_dmg > 0 and _ctrl.enemy_hp > 0:
 		await _ctrl.get_tree().create_timer(DOT_LEAD).timeout
 	var intent_type := String(_ctrl.enemy_intent.get("type", ""))
+	# W2：只有敌人真正出手才记入连续非攻击历史——停手/眩晕（玩家破甲打断）/被击杀跳过都不记。
+	var enemy_acted: bool = int(_ctrl.enemy_stunned) <= 0 and _ctrl.enemy_hp > 0 \
+		and intent_type != "" and intent_type != "none"
 	_ctrl.enemy_system.take_turn(false)   # DoT 已在上方结算，跳过 take_turn 内的重复 tick
+	if enemy_acted:
+		_ctrl.intent_director.note_executed(intent_type)
 	_ctrl.apply_enemy_hp_floor()   # P-审计 P1：DoT/爆炸等敌人回合内扣血的旁路收口
 	_ctrl.hud._refresh_meta()
 	# 2026-11-16 P0：DoT 已前置到敌人回合开始。若敌人被状态伤害击倒，
@@ -157,6 +191,7 @@ func on_spin_pressed() -> void:
 		_ctrl.reel_system.play_result_sfx(false)   # 结算负：impactPunch_heavy
 		_ctrl.game_state = _ctrl.FlowState.LOST
 		if _ctrl._telemetry != null:
+			_ctrl._telemetry.on_room_lost()   # W5：战败房也落一行（killed_turn=0）
 			_ctrl.room_flow.log_telemetry()   # M1-06：战败局也记录遥测
 		if _ctrl._codex != null:
 			_ctrl._codex.record_run(_ctrl.mastery)   # G6-04：战败也保留本局武器最高熟练
@@ -178,6 +213,9 @@ func free_spin() -> void:
 	if _ctrl._busy:
 		return
 	_ctrl._busy = true
+	# W5/R5：免费重转同样在 SPIN 前刷新横幅（同调/混乱在重转中仍生效）。
+	if _ctrl.hud != null:
+		_ctrl.hud._refresh_attune_banner()
 	_ctrl.reel_system.begin_spin()
 	await _ctrl.reel_system.spin_finished
 	await _ctrl.get_tree().create_timer(0.15).timeout

@@ -1,0 +1,226 @@
+[gd_resource type="SpriteFrames" load_steps=56 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_00.png" id="tex_00"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_01.png" id="tex_01"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_02.png" id="tex_02"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_03.png" id="tex_03"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_04.png" id="tex_04"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_05.png" id="tex_05"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_06.png" id="tex_06"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_07.png" id="tex_07"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_08.png" id="tex_08"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_09.png" id="tex_09"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_10.png" id="tex_10"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_11.png" id="tex_11"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_12.png" id="tex_12"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_13.png" id="tex_13"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_14.png" id="tex_14"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_15.png" id="tex_15"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_16.png" id="tex_16"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_17.png" id="tex_17"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_18.png" id="tex_18"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_19.png" id="tex_19"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_20.png" id="tex_20"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_21.png" id="tex_21"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_22.png" id="tex_22"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_23.png" id="tex_23"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_24.png" id="tex_24"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_25.png" id="tex_25"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_26.png" id="tex_26"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_27.png" id="tex_27"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_28.png" id="tex_28"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_29.png" id="tex_29"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_30.png" id="tex_30"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_31.png" id="tex_31"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_32.png" id="tex_32"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_33.png" id="tex_33"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_34.png" id="tex_34"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_35.png" id="tex_35"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_36.png" id="tex_36"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_37.png" id="tex_37"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_38.png" id="tex_38"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_39.png" id="tex_39"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_40.png" id="tex_40"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_41.png" id="tex_41"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_42.png" id="tex_42"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_43.png" id="tex_43"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_44.png" id="tex_44"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_45.png" id="tex_45"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_46.png" id="tex_46"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_47.png" id="tex_47"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_48.png" id="tex_48"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_49.png" id="tex_49"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_50.png" id="tex_50"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_51.png" id="tex_51"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_52.png" id="tex_52"]
+[ext_resource type="Texture2D" path="res://assets/characters/knight_v1/attack_whiteblade/attack_53.png" id="tex_53"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("tex_00")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_01")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_02")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_03")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_04")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_05")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_06")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_07")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_08")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_09")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_10")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_11")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_12")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_13")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_14")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_15")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_16")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_17")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_18")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_19")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_20")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_21")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_22")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_23")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_24")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_25")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_26")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_27")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_28")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_29")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_30")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_31")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_32")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_33")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_34")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_35")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_36")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_37")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_38")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_39")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_40")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_41")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_42")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_43")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_44")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_45")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_46")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_47")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_48")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_49")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_50")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_51")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_52")
+}, {
+"duration": 1.0,
+"texture": ExtResource("tex_53")
+}],
+"loop": false,
+"name": &"default",
+"speed": 12.0
+}]

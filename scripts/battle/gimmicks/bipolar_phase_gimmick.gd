@@ -66,10 +66,14 @@ func on_turn_begin(ctrl) -> void:
 		return
 	var self_dmg := int(ceil(float(ctrl.enemy_hp_max) * _manic_self_damage_pct))
 	if self_dmg > 0:
-		ctrl.enemy_hp = maxi(1, ctrl.enemy_hp - self_dmg)
-		ctrl.hud._log("🌊 躁狂失控：自扣 %d（HP %d/%d）" % [self_dmg, int(ctrl.enemy_hp), int(ctrl.enemy_hp_max)])
+		# W1/C2：自损走统一出口钳 1 HP（不吃护甲、不判胜、不触发 on_damaged）
+		ctrl.enemy_self_damage(self_dmg, "躁狂失控")
 		ctrl.hud._refresh_meta()
 		_try_enter_phase2(ctrl)
+
+# W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
+func on_hp_changed(ctrl) -> void:
+	on_damaged(ctrl, 0)
 
 func on_damaged(ctrl, _dmg: int) -> void:
 	# _dmg 未使用：阶段切换只依赖 HP 阈值（_try_enter_phase2 读 enemy_hp），不依赖本次伤害量
@@ -87,8 +91,8 @@ func _try_enter_phase2(ctrl) -> void:
 		ctrl.enemy_armor_max = _p2_armor
 		ctrl.enemy_armor = _p2_armor
 		ctrl.boss_atk_mult = _depressed_atk_mult
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p2_room_data)
-		ctrl.hud._log("🌊 情绪坠入深渊：冰封防御展开——属性→冰（弱火），护甲 %d，攻击 ×%s，意图转入抑郁剖面" % [_p2_armor, _depressed_atk_mult])
+		# W1/C6：阶段切换不得改本回合已公布的意图
+		ctrl.hud._log("🌊 情绪坠入深渊：冰封防御展开——属性→冰（弱火），护甲 %d，攻击 ×%s，意图下一回合转入抑郁剖面" % [_p2_armor, _depressed_atk_mult])
 		ctrl.hud._popup("🌊 冰封防御展开！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 

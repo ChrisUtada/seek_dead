@@ -11,19 +11,17 @@ extends BossGimmick
 # - 只改本房临时状态，不根据玩家 Build 动态调值；所有提示与计时确定性，不消耗 RNG；
 # - 周期类统一用 turn_count % N == 0（首回合为 1），ACT2/ACT3 难度来自「不同的问题」而非更高数值。
 #
-# ACT1（Step 2）
-#   shell          入场获得一次性护甲（破甲后不再补充）                 毒壳壁垒
-#   frost_open     首回合冻结 1 列（次回合自消，清净可解）                冰锋群蝠
-#   jam_open       首次转轮前注废 1 列（仅一次）                          窃语咒师
-#   first_hit_ward 首次受击后获得一次性护甲（不挡当次）                   辉光游侠
-#   charge         入场蓄力：下一次行动改为重击                           重锤蛮兵
-#   break_skip     首次破甲：下一次行动失效                               裂石像
-#   rust_jam       首次受击：下一轮注废一列                               锈盲蝠
-#   poison_hit     首次受击：玩家中毒 1 层                                腐化史莱姆
-#   ember_heal     每回合首次受火伤：回复 6 HP                            余烬傀儡
-#   frost_hit      每次受击：自身 +1 层霜                                 寒鳞蝠
-#   spore          HP 首次 <50%：玩家中毒 2 层                            毒孢菌
-#   lock_open      首次转轮前：锁定一列当前符号                           暗影诡匠
+# ACT1（W6 2026-12-06：机制循环落地；非攻击/周期拍全部由 intent_cycle 承载）
+#   shell          入场 20 甲；破甲后本拍+下拍不攻击；每 3 拍补甲至 20      毒壳壁垒
+#   ward_cycle     每 3 拍第 2 拍架 12 甲；当拍未破则第 3 拍重击 ×1.5       辉光游侠
+#   frost_open     首拍冻结 1 列；HP≤50% 后每 3 拍改双段（60%×2）           冰锋群蝠
+#   break_skip     首次破甲：下一次行动失效                                 裂石像
+#   rust_jam       首次受击：下一轮注废 1 列；此后由循环第 4 拍 J 承载        锈盲蝠
+#   venom_cycle    每 3 拍第 3 拍攻击附带中毒 1 层                          腐化史莱姆
+#   ember_heal     每回合首次受火伤回 6；非火伤害后失衡 2 回合（承伤 +25%）   余烬傀儡
+#   frost_hit      每次受击 +1 霜（上限 5）；满 4 层本拍改重击并清霜         寒鳞蝠
+#   spore          HP 首次 <50% / <25% 各放一次毒孢（玩家毒 +2，两档独立）    毒孢菌
+# 重锤蛮兵 / 窃语咒师 / 暗影诡匠：无敌方 trait，机制完全由 intent_cycle 承载。
 #
 # ACT2（Step 3）
 #   periodic_heavy   每 3 回合重击                                       暮色蛮兵
@@ -53,7 +51,7 @@ extends BossGimmick
 #   entangle_cycle   每 3 回合缠绕 1 回合（方向逐次交替）                  裂界游魂
 #   echo_full        每 4 回合完整重复上一意图                             虚空回响
 #
-# 玩家 DoT（poison_hit / spore / double_poison / burn_on_hit）：
+# 玩家 DoT（spore / double_poison / burn_on_hit）：
 # 本脚本在玩家回合开始结算「每层 poison_base 点、每回合 -1 层」，
 # 走 enemy_deal_damage 唯一闸口（护盾可挡、飘字/动画自动），清净药剂可清零。
 # ============================================================================
@@ -70,6 +68,11 @@ var _burn_base := 2
 var _regen_at := -1           # 圣壳壁垒：护甲补回的计划回合
 var _paused := false          # 深渊蛮兵：破甲后暂停一次重击
 var _flip := false            # 裂界游魂：缠绕方向交替
+var _ward_unbroken := false   # W6 辉光游侠：上一拍架盾后未被击破
+var _imb_turn := -1           # W6 余烬傀儡：本回合已触发失衡
+var _frost_react_turn := -1   # W6 寒鳞蝠：本回合已触发冰刺反击
+var _spore_50 := false        # W6 毒孢菌：<50% 档
+var _spore_25 := false        # W6 毒孢菌：<25% 档
 
 
 func on_room_start(ctrl) -> void:
@@ -83,6 +86,11 @@ func on_room_start(ctrl) -> void:
 	_regen_at = -1
 	_paused = false
 	_flip = false
+	_ward_unbroken = false
+	_imb_turn = -1
+	_frost_react_turn = -1
+	_spore_50 = false
+	_spore_25 = false
 	var room: RoomData = ctrl.current_room
 	if room != null:
 		_params = room.gimmick_params
@@ -95,30 +103,26 @@ func on_room_start(ctrl) -> void:
 			if armor > 0:
 				ctrl.enemy_armor_max += armor
 				ctrl.enemy_armor += armor
-				ctrl.hud._log("🐚 硬壳：入场即拥有 %d 护甲（破甲后不再补充）" % armor)
+				ctrl.hud._log("🐚 %s：硬壳——入场即拥有 %d 护甲（破甲后本拍+下拍不攻击，每 3 拍补甲）" % [ctrl.enemy_name, armor])
 		"frost_open":
-			ctrl.hud._log("❄ 寒意先至：首回合冻结 1 列（次回合自消，清净药剂可当回合解除）")
-		"jam_open":
-			ctrl.hud._log("🗣 窃语：首次转轮前第 %d 列将被注废（仅一次）" % (_int_param("column", 0) + 1))
-		"first_hit_ward":
-			ctrl.hud._log("✨ 辉光护体：首次受击后获得 %d 护甲（仅一次）" % _int_param("ward", 10))
-		"charge":
-			ctrl.hud._log("🔨 蓄力：下一次行动改为重击，之后恢复普通攻击（入场即可见）")
+			ctrl.hud._log("❄ %s：寒意先至——首回合冻结 1 列；HP≤50%% 后每 3 拍改为双段攻击" % ctrl.enemy_name)
+		"ward_cycle":
+			ctrl.hud._log("✨ %s：辉光架盾——每 3 拍第 2 拍获得 %d 甲；当拍未破则第 3 拍重击 ×1.5" % [ctrl.enemy_name, _int_param("ward", 12)])
 		"break_skip":
-			ctrl.hud._log("🪨 裂壳：首次破甲后下一次行动失效（集中输出窗口）")
+			ctrl.hud._log("🪨 %s：裂壳——首次破甲后下一次行动失效（集中输出窗口）" % ctrl.enemy_name)
 		"rust_jam":
-			ctrl.hud._log("🦇 锈蚀：首次受击后下一轮注废 1 列（仅一次，净化可解）")
-		"poison_hit":
-			ctrl.hud._log("🟢 腐蚀黏液：首次受击使你中毒 %d 层（清净可解）" % _int_param("stacks", 1))
+			ctrl.hud._log("🦇 %s：锈蚀——首次受击后下一轮注废 1 列；此后随循环第 4 拍注废（不叠加）" % ctrl.enemy_name)
+		"venom_cycle":
+			ctrl.hud._log("🟢 %s：毒液——每 3 拍第 3 拍攻击附带中毒 %d 层（清净可解）" % [ctrl.enemy_name, _int_param("poison", 1)])
 		"ember_heal":
-			ctrl.hud._log("🔥 余烬：每回合首次受到火系伤害会回复 %d HP（换元素或集中爆发）" % _int_param("heal", 6))
+			ctrl.hud._log("🔥 %s：余烬——每回合首次受到火系伤害会回复 %d HP；非火伤害使其失衡 2 回合（承伤 +25%%）"
+				% [ctrl.enemy_name, _int_param("heal", 6)])
 		"frost_hit":
-			ctrl.hud._log("❄ 寒鳞：每次受击获得 1 层霜（下一次攻击降低，可连续小攻击削弱）")
+			ctrl.hud._log("❄ %s：寒鳞——每次受击获得 1 层霜（上限 5）；满 4 层本拍改为冰刺重击并清霜" % ctrl.enemy_name)
 		"spore":
-			ctrl.hud._log("🍄 毒孢：HP 首次低于 %d%% 时使你中毒 %d 层（爆发收尾或清净）" % [
-				int(float(_params.get("hp", 0.5)) * 100.0), _int_param("stacks", 2)])
-		"lock_open":
-			ctrl.hud._log("🔒 诡计：首次转轮前锁定 1 列当前符号（照常结算，本轮后解除）")
+			ctrl.hud._log("🍄 %s：毒孢——HP 首次低于 %d%% / %d%% 时各使你中毒 %d 层（两档独立，清净可解）" % [
+				ctrl.enemy_name, int(float(_params.get("hp", 0.5)) * 100.0), int(float(_params.get("hp2", 0.25)) * 100.0),
+				_int_param("stacks", 2)])
 		# —— ACT2 ——
 		"periodic_heavy":
 			ctrl.hud._log("🪓 暮色重锤：每 3 回合一次重击（提前留盾或抢在重击前击杀）")
@@ -131,7 +135,7 @@ func on_room_start(ctrl) -> void:
 		"chaos_open":
 			ctrl.hud._log("🌫 毒雾：入场乱权，整轮转轮带被注入 20% 废铁（净化无效，靠目押）")
 			# build_strips 在 on_room_start 之前已执行一次；此处重排以让乱权立即生效。
-			ctrl.pending_chaos = true
+			ctrl.request_scramble()   # W3：统一入口（等价旧直写 pending_chaos）
 			ctrl.reel_system.build_strips()
 			ctrl.reel_system.reset_grid()
 		"blind_open":
@@ -183,8 +187,13 @@ func on_room_start(ctrl) -> void:
 func on_turn_begin(ctrl) -> void:
 	if _trait == "":
 		return
+	# 行动失效的拍：意图显示「无行动」，避免 HUD 预告一次不会发生的攻击（裂石像 / 毒壳壁垒）。
+	# 只改展示；后续与攻击无关的周期（补甲等）照常处理。
+	if int(ctrl.enemy_stunned) > 0:
+		ctrl.enemy_intent = {"data": null, "type": "none", "value": 0}
+		ctrl.hud._log("🪨 %s：行动失效——本拍不攻击（输出窗口）" % String(ctrl.enemy_name))
 	# 玩家 DoT：每回合开始结算一次（护盾可挡），每回合 -1 层；清净可提前清零。
-	if _trait == "poison_hit" or _trait == "spore" or _trait == "double_poison":
+	if _trait == "spore" or _trait == "double_poison":
 		_tick_player_poison(ctrl)
 	if _trait == "burn_on_hit":
 		_tick_player_burn(ctrl)
@@ -195,25 +204,14 @@ func on_turn_begin(ctrl) -> void:
 		ctrl.enemy_armor_max += amt
 		ctrl.enemy_armor += amt
 		ctrl.hud._log("🏛 圣壳回补：获得 %d 护甲（再次破甲才能重置）" % amt)
+	# —— W6 ACT1：周期机制（与一次性 _done 解耦）——
+	_shell_rearm(ctrl)
+	_ward_turn(ctrl)
+	_frost_open_turn(ctrl)
+	_venom_turn(ctrl)
 	if _done:
 		return
 	match _trait:
-		"frost_open":
-			_done = true
-			ctrl.player_frost = maxi(int(ctrl.player_frost), 1)
-		"jam_open":
-			_done = true
-			ctrl.pending_jam_reel = clampi(_int_param("column", 0), 0, 2)
-		"charge":
-			_done = true
-			_set_heavy(ctrl, "🔨 蓄力完成：本次行动为重击")
-		"lock_open":
-			_done = true
-			var col := _int_param("column", -1)
-			if col < 0:
-				col = randi() % DuelController.REELS
-			ctrl.pending_lock_reel = clampi(col, 0, DuelController.REELS - 1)
-			ctrl.hud._log("🔒 暗影诡匠锁定第 %d 列：本轮固定不转，符号照常结算" % (ctrl.pending_lock_reel + 1))
 		# —— ACT2 周期 ——
 		"periodic_heavy":
 			if _every(ctrl, 3):
@@ -223,13 +221,15 @@ func on_turn_begin(ctrl) -> void:
 				_set_double(ctrl, 0, 0.6)
 		"auto_stop_cycle":
 			if _every(ctrl, 3):
-				ctrl.pending_auto_stop = true
-				ctrl.hud._log("🏮 迷魂夺轮：下轮转轮将自动停止，无法目押")
+				# W3：夺轮改为单列第 2 跳（宣告期确定性定列）；pending_auto_stop 仅兼容镜像。
+				ctrl.request_steal(ctrl.status_system.declared_reel())
+				ctrl.hud._log("🏮 迷魂夺轮：下轮第 %d 列转到第 2 跳自动停止，其余两列仍可控" % (ctrl.pending_steal_reel + 1))
 		"sacrifice_heavy":
 			if _every(ctrl, 4):
 				var loss := maxi(1, int(round(float(ctrl.enemy_hp_max) * _float_param("self_pct", 0.04))))
-				ctrl.enemy_hp = maxi(1, int(ctrl.enemy_hp) - loss)
-				ctrl.hud._log("🕯 献祭：自损 %d HP（剩余 %d），本次行动为重击" % [loss, int(ctrl.enemy_hp)])
+				# W5/C2 审计：自损必须走唯一出口（钳 1 HP、不吃甲、不判胜），禁止直写 enemy_hp。
+				var lost: int = ctrl.enemy_self_damage(loss, "献祭")
+				ctrl.hud._log("🕯 献祭：自损 %d HP（剩余 %d），本次行动为重击" % [lost, int(ctrl.enemy_hp)])
 				_set_heavy(ctrl, "🕯 献祭后的重击")
 		"echo_half":
 			if _every(ctrl, 3):
@@ -276,63 +276,126 @@ func on_turn_begin(ctrl) -> void:
 				_echo(ctrl, 1.0, "🌀 虚空回响：完整重复上一行动")
 
 
+# —— W6 ACT1 周期机制 ——
+# 毒壳壁垒：每 3 拍补甲至 20（与意图循环 A A H 的第 3 拍对齐，补甲拍仍攻击）。
+func _shell_rearm(ctrl) -> void:
+	if _trait != "shell" or not _every(ctrl, 3):
+		return
+	var cap := _int_param("armor", 20)
+	if int(ctrl.enemy_armor) >= cap:
+		return
+	ctrl.enemy_armor = cap
+	ctrl.enemy_armor_max = maxi(int(ctrl.enemy_armor_max), cap)
+	ctrl.hud._log("🐚 %s：硬壳回补——护甲补至 %d（补甲拍仍攻击）" % [ctrl.enemy_name, cap])
+
+
+# 辉光游侠：循环第 2 拍架盾 12；第 3 拍开场读取「上一拍结算后是否仍未破」。
+func _ward_turn(ctrl) -> void:
+	if _trait != "ward_cycle":
+		return
+	var beat := int(ctrl.turn_count) % 3
+	if beat == 2:
+		var ward := _int_param("ward", 12)
+		if int(ctrl.enemy_armor) < ward:
+			ctrl.enemy_armor = ward
+		ctrl.enemy_armor_max = maxi(int(ctrl.enemy_armor_max), int(ctrl.enemy_armor))
+		_ward_unbroken = false   # 当拍结算后（on_turn_resolved）再判定
+		ctrl.hud._log("✨ %s：辉光架盾——获得 %d 甲（当拍未破则下拍重击 ×1.5）" % [ctrl.enemy_name, ward])
+	elif beat == 0 and _ward_unbroken:
+		_ward_unbroken = false
+		_set_heavy(ctrl, "✨ %s：护盾未破——冰晶重击 ×1.5" % ctrl.enemy_name, 0.0, 3.0)
+
+
+# W6 辉光游侠：架盾拍的结算后判定——护甲仍有盈余 = 当拍未破（破甲/穿透可打断）。
+func on_turn_resolved(ctrl) -> void:
+	if _trait == "ward_cycle" and int(ctrl.turn_count) % 3 == 2:
+		_ward_unbroken = int(ctrl.enemy_armor) > 0
+		if _ward_unbroken:
+			ctrl.hud._log("✨ %s：辉光护盾未被击破——下拍重击 ×1.5（破甲可打断）" % ctrl.enemy_name)
+
+
+# 冰锋群蝠：首拍冻结 1 列；HP≤50% 后每 3 拍改 double（60%×2）。
+func _frost_open_turn(ctrl) -> void:
+	if _trait != "frost_open":
+		return
+	if not _done:
+		_done = true
+		ctrl.player_frost = maxi(int(ctrl.player_frost), 1)
+		return
+	if int(ctrl.turn_count) % 3 != 0:
+		return
+	if float(ctrl.enemy_hp) / float(maxi(1, int(ctrl.enemy_hp_max))) > 0.5:
+		return
+	_set_double_intent(ctrl, "❄ %s：冰锋暴走——HP≤50%%，本拍改为双段攻击（60%%×2）" % ctrl.enemy_name)
+
+
+# 腐化史莱姆：循环第 3 拍为毒液攻击（伤害 + 玩家毒 +1）。
+func _venom_turn(ctrl) -> void:
+	if _trait != "venom_cycle" or int(ctrl.turn_count) % 3 != 0:
+		return
+	var add := maxi(1, _int_param("poison", 1))
+	ctrl.enemy_attack_poison = add
+	ctrl.hud._log("🟢 %s：毒液——本拍攻击附带中毒 %d 层（可清净）" % [ctrl.enemy_name, add])
+
+
 func on_damaged(ctrl, dmg: int) -> void:
 	if _trait == "" or dmg <= 0:
 		return
 	match _trait:
-		"first_hit_ward":
-			if _done:
-				return
-			_done = true
-			var ward := _int_param("ward", 10)
-			if ward > 0:
-				ctrl.enemy_armor_max += ward
-				ctrl.enemy_armor += ward
-				ctrl.hud._log("✨ 辉光护体：获得 %d 护甲（仅一次，之后不再触发）" % ward)
 		"rust_jam":
 			if _done:
 				return
 			_done = true
-			var col := _int_param("column", -1)
-			if col < 0:
-				col = randi() % DuelController.REELS
-			ctrl.pending_jam_reel = clampi(col, 0, DuelController.REELS - 1)
-			ctrl.hud._log("🦇 锈蚀：下一轮第 %d 列被注废（仅一次，净化可解）" % (ctrl.pending_jam_reel + 1))
-		"poison_hit":
-			if _done:
+			# 保流（W0 §10）：旧实现此处无条件抽一次 randi()%REELS；保留抽样，列号改用宣告期确定性列。
+			var _stream_keep: int = randi() % DuelController.REELS
+			if int(ctrl.turn_count) % 4 == 0:
+				# 与循环第 4 拍的 J 同拍：合并为一次，不叠两次。
+				ctrl.hud._log("🦇 %s：锈蚀——本拍与循环注废对齐，合并为一次（不叠加）" % ctrl.enemy_name)
 				return
-			_done = true
-			var add := maxi(1, _int_param("stacks", 1))
-			ctrl.player_status["poison"] = int(ctrl.player_status.get("poison", 0)) + add
-			ctrl.hud._log("🟢 腐蚀黏液：你中毒 %d 层（现 %d 层，清净可解）" % [add, int(ctrl.player_status.get("poison", 0))])
+			ctrl.request_jam(ctrl.status_system.declared_reel())
+			ctrl.hud._log("🦇 %s：锈蚀——下一轮第 %d 列被注废（净化可解）" % [ctrl.enemy_name, ctrl.pending_jam_reel + 1])
 		"ember_heal":
-			if _ember_turn == int(ctrl.turn_count):
-				return
-			if not ctrl.turn_damage_elems.has("fire"):
-				return
-			_ember_turn = int(ctrl.turn_count)
-			var heal := _int_param("heal", 6)
-			var before: int = int(ctrl.enemy_hp)
-			ctrl.enemy_hp = mini(int(ctrl.enemy_hp_max), before + heal)
-			var gained: int = int(ctrl.enemy_hp) - before
-			if gained > 0:
-				ctrl.hud._popup("🔥+%d" % gained, Palette.POP_HEAL, ctrl.hud._enemy_sprite_anchor())
-				ctrl.hud._log("🔥 余烬：火系伤害被吸收，回复 %d HP（每回合一次）" % gained)
-			else:
-				ctrl.hud._log("🔥 余烬：火系伤害被吸收，但已满血（每回合一次）")
+			# ① 火伤回血（每回合首次，不变）
+			if _ember_turn != int(ctrl.turn_count) and ctrl.turn_damage_elems.has("fire"):
+				_ember_turn = int(ctrl.turn_count)
+				var heal := _int_param("heal", 6)
+				var before: int = int(ctrl.enemy_hp)
+				ctrl.enemy_hp = mini(int(ctrl.enemy_hp_max), before + heal)
+				var gained: int = int(ctrl.enemy_hp) - before
+				if gained > 0:
+					ctrl.hud._popup("🔥+%d" % gained, Palette.POP_HEAL, ctrl.hud._enemy_sprite_anchor())
+					ctrl.hud._log("🔥 %s：余烬——火系伤害被吸收，回复 %d HP（每回合一次）" % [ctrl.enemy_name, gained])
+				else:
+					ctrl.hud._log("🔥 %s：余烬——火系伤害被吸收，但已满血（每回合一次）" % ctrl.enemy_name)
+			# ② W6：非火伤害后失衡 2 回合（承伤 +25%，口径复用玩家侧 vulnerable）
+			if _imb_turn != int(ctrl.turn_count) and bool(ctrl.turn_damage_non_fire):
+				_imb_turn = int(ctrl.turn_count)
+				ctrl.enemy_vulnerable_turns = 2
+				ctrl.hud._log("🔥 %s：余烬失衡——非火伤害使傀儡失衡 2 回合（承伤 +25%%，集中输出）" % ctrl.enemy_name)
 		"frost_hit":
-			ctrl.add_enemy_status("frost", 1)
-			ctrl.hud._log("❄ 寒鳞：自身获得 1 层霜（现 %d 层，下一次攻击降低）" % int(ctrl.enemy_status["frost"]))
+			# W6：每次受击 +1 霜（上限 5）；满 4 层 → 本拍改重击并清霜（每回合一次）。
+			if int(ctrl.enemy_status.get("frost", 0)) < 5:
+				ctrl.add_enemy_status("frost", 1)
+			var now := int(ctrl.enemy_status.get("frost", 0))
+			if now >= 4 and _frost_react_turn != int(ctrl.turn_count):
+				_frost_react_turn = int(ctrl.turn_count)
+				ctrl.enemy_status.erase("frost")
+				ctrl.enemy_status_pending.erase("frost")
+				_set_heavy(ctrl, "❄ %s：冰刺反击——霜满 4 层，本拍改为重击并清霜" % ctrl.enemy_name, 0.0, 2.0)
+			else:
+				ctrl.hud._log("❄ %s：寒鳞——自身获得霜（现 %d 层，上限 5）" % [ctrl.enemy_name, now])
 		"spore":
-			if _done:
-				return
-			var pct: float = float(_params.get("hp", 0.5))
-			if float(ctrl.enemy_hp) / float(maxi(1, int(ctrl.enemy_hp_max))) > pct:
-				return
-			_done = true
+			# W6：两档独立阈值——首次 <50% 与首次 <25% 各放一次毒孢（同一击跨两档则各放一次）。
+			var ratio := float(ctrl.enemy_hp) / float(maxi(1, int(ctrl.enemy_hp_max)))
 			var add2 := maxi(1, _int_param("stacks", 2))
-			ctrl.player_status["poison"] = int(ctrl.player_status.get("poison", 0)) + add2
-			ctrl.hud._log("🍄 毒孢爆裂：你中毒 %d 层（现 %d 层，清净可解）" % [add2, int(ctrl.player_status.get("poison", 0))])
+			if not _spore_50 and ratio < float(_params.get("hp", 0.5)):
+				_spore_50 = true
+				ctrl.player_status["poison"] = int(ctrl.player_status.get("poison", 0)) + add2
+				ctrl.hud._log("🍄 %s：毒孢爆裂（50%%）——你中毒 %d 层（现 %d 层，清净可解）" % [ctrl.enemy_name, add2, int(ctrl.player_status.get("poison", 0))])
+			if not _spore_25 and ratio < float(_params.get("hp2", 0.25)):
+				_spore_25 = true
+				ctrl.player_status["poison"] = int(ctrl.player_status.get("poison", 0)) + add2
+				ctrl.hud._log("🍄 %s：毒孢爆裂（25%%）——你中毒 %d 层（现 %d 层，清净可解）" % [ctrl.enemy_name, add2, int(ctrl.player_status.get("poison", 0))])
 		# —— ACT2 ——
 		"first_hit_heavy":
 			if _done:
@@ -365,6 +428,11 @@ func on_damaged(ctrl, dmg: int) -> void:
 
 func on_armor_break(ctrl) -> void:
 	match _trait:
+		"shell":
+			# W6：破甲 → 本拍与下一拍不攻击（短输出窗）。每次破甲都触发（补甲后可再次制造窗口）。
+			ctrl.enemy_stunned = maxi(int(ctrl.enemy_stunned), 2)
+			ctrl.enemy_intent = {"data": null, "type": "none", "value": 0}
+			ctrl.hud._log("🐚 %s：硬壳崩解——本拍与下一拍不攻击（集中输出窗口）" % ctrl.enemy_name)
 		"break_skip":
 			if _done:
 				return
@@ -372,7 +440,7 @@ func on_armor_break(ctrl) -> void:
 			# 「下一回合不攻击」= 本次玩家结算后的敌人行动失效；清掉意图显示，避免玩家以为还会挨打。
 			ctrl.enemy_stunned = maxi(int(ctrl.enemy_stunned), 1)
 			ctrl.enemy_intent = {"data": null, "type": "none", "value": 0}
-			ctrl.hud._log("🪨 裂石像崩解：下一次行动失效（本次是输出窗口）")
+			ctrl.hud._log("🪨 %s：裂石像崩解——下一次行动失效（本次是输出窗口）" % ctrl.enemy_name)
 		"armor_regen":
 			if _done:
 				return
@@ -421,6 +489,15 @@ func _set_double(ctrl, poison_per_hit: int, mult: float) -> void:
 		ctrl.hud._log("🧪 双段毒针：两次 %d 攻击，各附 %d 层毒" % [v, poison_per_hit])
 	else:
 		ctrl.hud._log("🦇 双段攻击：两次 %d（合计 %d）" % [v, v * 2])
+
+
+# W6/R1：真正的 double 意图（单段 60%，执行层由 enemy_system._do_double 结算两段）。
+func _set_double_intent(ctrl, msg := "") -> void:
+	var sd: IntentData = ctrl.status_system.intent_def("double")
+	var v: int = maxi(1, int(round(float(ctrl.enemy_atk) * 0.6)))
+	ctrl.enemy_intent = {"data": sd, "type": "double", "value": v}
+	if msg != "":
+		ctrl.hud._log("%s（两段各 %d）" % [msg, v])
 
 
 func _echo(ctrl, scale: float, msg: String) -> void:

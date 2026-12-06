@@ -1,0 +1,138 @@
+extends RefCounted
+
+# W2 意图调度器（2026-12-06）：固定短循环 + 覆写白名单 + 强化拍兜底 + 连续非攻击约束。
+# 规则真源：W0 §6 §7 §10；逐敌数据：逐敌定稿草案 §2.1。
+# 不注册 class_name（headless 不刷新类缓存），由 DuelController 用 preload(...).new(self) 持有。
+#
+# finalize 内顺序固定：① 覆写白名单（可判定部分）→ ② 强化拍兜底 → ③ 连续非攻击约束。
+# 纪律：循环路径不消耗 RNG；回退路径完全委托 StatusSystem.roll_intent，语义不变。
+#
+# 覆写白名单说明：允许 (a) 宣告期改写（含相位剖面）(b) 受击/破甲/HP 阶段触发改写
+# (c) HP 阶段停手 (d) 调倍率；禁止 (e) 无条件周期重掷 (f) 阶段切换一次性重掷 (g) 攻击拍改成非攻击。
+# (g) 的机械判定只对 cycle 房（调度器自有的确定性意图）执行；回退房的 (a)/(b)/(c) 站点保持原样
+# （W2 §6.1「不改 gimmick」），逐条审计见 W2 回报。none 停手显式放行。
+
+const DIRECT_TYPES := ["attack", "heavy", "double"]
+# W6/R1：多段攻击固定为「两段 × 60%」。value 存单段值，执行层按 value 结算两段。
+const DOUBLE_HIT_MULT := 0.6
+
+var _ctrl
+var history: Array[String] = []   # 实际输出给玩家的意图类型（不含 none）
+
+
+func _init(ctrl) -> void:
+	_ctrl = ctrl
+	# 历史对外只读副本挂在 controller（§3.2 intent_history：只存类型）；同一数组引用，天然同步。
+	if ctrl != null and ctrl.get("intent_history") != null:
+		ctrl.intent_history = history
+
+
+func begin_room() -> void:
+	history.clear()
+
+
+# 产生本回合基线意图：有 intent_cycle 走确定性循环（零 RNG），否则回退加权抽取（行为不变）。
+func next_intent(room: RoomData) -> Dictionary:
+	if room != null and room.intent_cycle.size() > 0:
+		return _cycle_intent(room)
+	return _ctrl._roll_intent(room)
+
+
+func _cycle_intent(room: RoomData) -> Dictionary:
+	var n: int = room.intent_cycle.size()
+	var idx: int = (int(_ctrl.turn_count) - 1) % n
+	if idx < 0:
+		idx += n
+	var tid: String = String(room.intent_cycle[idx])
+	var sd: IntentData = _ctrl.status_system.intent_def(tid)
+	var value := 0
+	match tid:
+		"attack":
+			value = int(_ctrl.enemy_atk)
+		"double":
+			# W6/R1：value = 单段伤害（60%），HUD 显示「N×2」，执行层结算两段。
+			value = maxi(1, int(round(float(_ctrl.enemy_atk) * DOUBLE_HIT_MULT)))
+		"heavy":
+			value = int(_ctrl.enemy_atk * sd.value_mult) if sd != null else int(_ctrl.enemy_atk) * 2
+	var out := {"data": sd, "type": tid, "value": value}
+	if tid == "jam" or tid == "lock":
+		out["reel"] = _ctrl.status_system.declared_reel()
+	return out
+
+
+# 对 gimmick 覆写后的意图做收口。base = 覆写前的基线意图（白名单用）。
+func finalize(base: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	if _ctrl.enemy_intent is Dictionary:
+		out = (_ctrl.enemy_intent as Dictionary).duplicate(true)
+	if out.is_empty():
+		out = base.duplicate(true)
+	# ① 覆写白名单（可判定部分）：攻击拍不得被改成非攻击；none 停手除外。
+	#    只对「调度器自有的确定性意图」（intent_cycle 房）执行本判定：
+	#    回退房（ACT2/3/Boss）的基线本就是加权抽取，gimmick 的相位剖面改写属于 §3.3(a) 允许项
+	#    （如 compulsion_rule 的律法宣告「rule」、split_ego/shadow_projection 的 P2/P3 意图表），
+	#    按类型差一刀切会把设计内的 (a)/(b)/(c) 站点全部打回，违反 W2 §9「不改 gimmick」。
+	#    (e)/(f) 无法只凭前后类型判定，本调度器不新增周期/阶段重掷；残留站点在回报中逐条登记。
+	var cyc_room: RoomData = _current_room()
+	var has_cycle: bool = cyc_room != null and cyc_room.intent_cycle.size() > 0
+	var bt := String(base.get("type", "attack"))
+	var ot := String(out.get("type", bt))
+	if has_cycle and bt in DIRECT_TYPES and not (ot in DIRECT_TYPES) and ot != "none":
+		print("INTENTDIR|覆盖被拒：%s → %s（攻击拍不得改成非攻击，保留基线）" % [bt, ot])
+		out = base.duplicate(true)
+		ot = bt
+	# ② 强化拍兜底：机制可调倍率，但本拍必须落成直接攻击。
+	if float(_ctrl.boss_atk_mult) > 1.0 and not (ot in DIRECT_TYPES):
+		var sd_atk: IntentData = _ctrl.status_system.intent_def("attack")
+		out = {"data": sd_atk, "type": "attack", "value": int(_ctrl.enemy_atk)}
+		ot = "attack"
+		if _ctrl._telemetry != null:
+			_ctrl._telemetry.on_forced_attack("mult")   # W5：被调度器强制改写的次数（按原因）
+		_ctrl.hud._log("🔒 强化拍兑现：本回合机制要打强化攻击，基线意图「%s」已升级为直接攻击（×%s）"
+			% [_ctrl.status_system.intent_name(bt), ElementCounter.fmt_mult(_ctrl.boss_atk_mult)])
+	# ③ 连续非攻击约束：普通/精英默认 2，干扰型 Boss 房显式 1，0 = 不约束。
+	#    none（机制主动停手）不计入历史，也不被改写。
+	if ot != "none":
+		var room: RoomData = _current_room()
+		var maxs: int = 2
+		if room != null:
+			maxs = int(room.max_non_attack_streak)
+		if maxs > 0 and not (ot in DIRECT_TYPES) and _tail_non_attack() >= maxs:
+			var sd2: IntentData = _ctrl.status_system.intent_def("attack")
+			out = {"data": sd2, "type": "attack", "value": int(_ctrl.enemy_atk)}
+			ot = "attack"
+			if _ctrl._telemetry != null:
+				_ctrl._telemetry.on_forced_attack("streak")
+			_ctrl.hud._log("⏱ 连续干扰上限：本回合强制直接攻击（上限 %d）" % maxs)
+	return out
+
+
+# 敌人真正行动后由 turn_flow 调用；停手/眩晕/击杀不记历史。
+func note_executed(intent_type: String) -> void:
+	if intent_type == "" or intent_type == "none":
+		return
+	history.append(intent_type)
+	if history.size() > 8:
+		history.pop_front()
+
+
+func history_summary() -> Dictionary:
+	return {"last_types": history.duplicate(), "non_attack_streak": _tail_non_attack()}
+
+
+func _tail_non_attack() -> int:
+	var n := 0
+	for i in range(history.size() - 1, -1, -1):
+		if String(history[i]) in DIRECT_TYPES:
+			break
+		n += 1
+	return n
+
+
+func _current_room() -> RoomData:
+	if _ctrl == null:
+		return null
+	var idx: int = int(_ctrl.room_index)
+	if idx < 0 or idx >= _ctrl.ROOMS.size():
+		return null
+	return _ctrl.ROOMS[idx] as RoomData

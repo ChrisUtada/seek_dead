@@ -97,6 +97,9 @@ func _fresh(duel: DuelController) -> void:
 	duel.enemy_hp = 10000
 	duel.charge_points = 0
 	duel.current_gimmick = null
+	# W5（2026-12-06）：软狂暴按本房 turn_count 派生。夹具必须显式归零，
+	# 否则前一用例留下的回合数会让「基线承伤」类断言吃到狂暴乘区（Lv2=+24%）。
+	duel.turn_count = 0
 	duel.assault_next_spin = 1
 	duel.charm_damage_mult = 1.0
 	duel.charm_shield_trickle = 0

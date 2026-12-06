@@ -31,6 +31,10 @@
     Steps executed by this run. Only feeds the "assertion steps" count; derived from the
     step table minus -SkipSteps when omitted.
 
+.PARAMETER TierQuick
+    QUICK tier: derive the expected set from ALWAYS_STEPS in run_smoke.bat instead of
+    from "all steps minus SkipSteps". Step numbers and denominators stay /102.
+
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_smoke_logs.ps1 -LogDir "%TEMP%" -SkipSteps "6,44,50,51,64" -TotalSteps 67
 
@@ -43,7 +47,8 @@ param(
     [string]$SkipSteps = '',
     [int]$TotalSteps = 0,
     [string]$SmokeBat = '',
-    [switch]$EmitExpected
+    [switch]$EmitExpected,
+    [switch]$TierQuick
 )
 
 if ([string]::IsNullOrEmpty($SmokeBat)) {
@@ -54,6 +59,19 @@ $skip = @{}
 foreach ($s in ($SkipSteps -split ',')) {
     $t = $s.Trim()
     if ($t -match '^\d+$') { $skip[[int]$t] = $true }
+}
+
+# QUICK tier runs exactly ALWAYS_STEPS: parse that one list from the script itself.
+$always = @{}
+if ($TierQuick -and (Test-Path -LiteralPath $SmokeBat)) {
+    $batText = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($SmokeBat))
+    $mAlways = [regex]::Match($batText, '(?m)^\s*set "ALWAYS_STEPS=([0-9,]+)"')
+    if ($mAlways.Success) {
+        foreach ($s in ($mAlways.Groups[1].Value -split ',')) {
+            $t = $s.Trim()
+            if ($t -match '^\d+$') { $always[[int]$t] = $true }
+        }
+    }
 }
 
 # step -> log name, parsed from the step table (single source of truth: no second list to drift).
@@ -84,8 +102,10 @@ $stepOf = @{}
 # passes it back via -ExpectedLogs. One parser, one source of truth; no second list.
 if ($EmitExpected) {
     if ($stepLog.Count -eq 0) { exit 1 }
+    if ($TierQuick -and $always.Count -eq 0) { exit 1 }
     foreach ($k in ($stepLog.Keys | Sort-Object)) {
         if ($skip.ContainsKey($k)) { continue }
+        if ($TierQuick -and -not $always.ContainsKey($k)) { continue }
         $n = $stepLog[$k]
         if (-not $seenLog.ContainsKey($n)) {
             $seenLog[$n] = $true
@@ -132,8 +152,12 @@ if ($expected.Count -eq 0) {
 }
 
 if ($TotalSteps -le 0) {
-    $TotalSteps = $tableSteps
-    if ($skip.Count -gt 0 -and $tableSteps -gt 0) { $TotalSteps = $tableSteps - $skip.Count }
+    if ($TierQuick -and $always.Count -gt 0) {
+        $TotalSteps = $always.Count
+    } else {
+        $TotalSteps = $tableSteps
+        if ($skip.Count -gt 0 -and $tableSteps -gt 0) { $TotalSteps = $tableSteps - $skip.Count }
+    }
 }
 
 $bad = 0

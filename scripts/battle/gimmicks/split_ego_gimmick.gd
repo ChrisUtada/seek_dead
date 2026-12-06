@@ -96,6 +96,10 @@ func on_turn_begin(ctrl) -> void:
 		return
 	ctrl.boss_atk_mult = _anger_atk_mult
 
+# W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
+func on_hp_changed(ctrl) -> void:
+	on_damaged(ctrl, 0)
+
 func on_damaged(ctrl, _dmg: int) -> void:
 	if not _phase2 and _phase2_hp_ratio > 0.0 and ctrl.enemy_hp <= int(float(ctrl.enemy_hp_max) * _phase2_hp_ratio):
 		_phase2 = true
@@ -103,8 +107,8 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.enemy_element = "ice"
 		ctrl.hud._update_enemy_element()
 		ctrl.boss_atk_mult = _fear_atk_mult
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p2_room_data)
-		ctrl.hud._log("❄️ 恐惧人格：寒冰壁垒层层加固——属性→冰（弱火），攻击 ×%s，每回合叠甲 +%d（上限 %d）" % [_fear_atk_mult, _fear_armor_step, _fear_armor_cap])
+		# W1/C6：阶段切换不得改本回合已公布的意图（改由下一回合 on_turn_begin 生效）
+		ctrl.hud._log("❄️ 恐惧人格：寒冰壁垒层层加固——属性→冰（弱火），攻击 ×%s，每回合叠甲 +%d（上限 %d）；本回合行动不变" % [_fear_atk_mult, _fear_armor_step, _fear_armor_cap])
 		ctrl.hud._popup("❄️ 恐惧人格！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 		return
@@ -114,8 +118,8 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.enemy_element = "poison"
 		ctrl.hud._update_enemy_element()
 		ctrl.boss_atk_mult = 1.0
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p3_room_data)
-		ctrl.hud._log("☣ 悲伤人格：毒泪弥漫——属性→毒（弱光），每回合挂毒 %d 层（清净药剂可解）" % _grief_dot_per_turn)
+		# W1/C6：阶段切换不得改本回合已公布的意图
+		ctrl.hud._log("☣ 悲伤人格：毒泪弥漫——属性→毒（弱光），每回合挂毒 %d 层（清净药剂可解）；本回合行动不变" % _grief_dot_per_turn)
 		ctrl.hud._popup("☣ 悲伤人格！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 

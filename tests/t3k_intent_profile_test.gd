@@ -29,7 +29,10 @@ const LOCK := "res://resources/intents/lock.tres"
 
 # E1 护栏：全部敌人配置 + 按幕/抗扰行为的稳定哈希（本轮改动前后必须一致）。
 # 首次采集后钉死；任何敌人 HP/攻击/意图权重/按幕开放/抗扰公式变化都会使其变红。
-const EXPECTED_SNAPSHOT := "dd49a7ed7a5028e9d07d3a6e86b413d0f132af80586c6a5fc1e54efad46c623a"
+# 2026-12-06 W6：ACT1 12 只普通怪的 intent_cycle / gimmick_params / mechanic_summary / counter_tags
+# 按 W6 §2/§4 正式改写（HP/ATK/护甲未动），快照哈希按新内容重钉一次：
+#   旧 dd49a7ed...623a → 新 85c63bbe...29fd（同一工作树两次运行一致）。
+const EXPECTED_SNAPSHOT := "85c63bbef90c038036de59a1cebd78be3160651126e266df9c8da719480529fd"
 
 var _checks := 0
 var _fails := 0
@@ -221,7 +224,11 @@ func _test_ui_removed() -> void:
 	_check(not d.has_method("intent_share_rows"), "F5 意图比例归一化接口已移除")
 	_check(not ("seen_enemy_profiles" in d), "F6 seen_enemy_profiles 持久化已移除")
 	_check(String(hud.enemy_mechanic_label.tooltip_text) == "", "F7 敌人机制说明 tooltip 为空")
-	_check(String(hud.enemy_intent_label.tooltip_text) == "", "F8 下一意图不再附对策提示")
+	# W2（2026-12-06）：固定短循环房会在 tooltip 显示「循环 k/n」进度（§3.5），
+	# 这不是攻略式建议；F8 的原意是禁止对策提示，故允许空串或纯循环进度。
+	var intent_tip := String(hud.enemy_intent_label.tooltip_text)
+	_check(intent_tip == "" or intent_tip.begins_with("循环 "),
+		"F8 下一意图不再附对策提示（仅允许循环进度；实测「%s」）" % intent_tip)
 	_check(String(hud.p1_target_label.text) == "" and String(hud.p1_target_label.tooltip_text) == "",
 		"F9 目标推荐行不输出任何建议")
 	var rs_src := FileAccess.get_file_as_string("res://scripts/systems/run_summary.gd")

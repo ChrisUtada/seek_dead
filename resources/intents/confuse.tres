@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="IntentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/intent_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "confuse"
+display_name = "混乱"
+icon = "💫"
+desc = "混乱：标记一列一个行动回合，该列攻击符号不伤害敌人、转为玩家自伤（基数×0.5，单次≤maxHP×8%，护盾可挡，钳 1 HP）；非攻击符号正常生效，净化药剂可解"
+weight = 1.0
+purifiable = true
+value_mult = 0.0

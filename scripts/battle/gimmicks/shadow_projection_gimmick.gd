@@ -1,6 +1,8 @@
 extends BossGimmick
 
 const ICON := "🌘"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
+# W4（2026-12-06）：三连判定单一真源（无 class_name，preload 取用）
+const TripleRule = preload("res://scripts/battle/triple_rule.gd")
 const P2_INTENTS := [
 	preload("res://resources/intents/attack.tres"),
 	preload("res://resources/intents/heavy.tres"),
@@ -108,17 +110,11 @@ func on_turn_resolved(ctrl) -> void:
 	# 进 P3 会死局。此处直接读 grid 三列，补上「任意三连」的基线口径（§5 T1 / gimmick:17）。
 	# 排除 trash/gold：废铁/金币的三列不算「符号三连」，不可和解。
 	# 4c：三列同符号按 resource_path 比较而非对象引用——同一符号的多份实例也应算三连。
-	if g.size() >= 3 and g[0].size() > 0 and g[1].size() > 0 and g[2].size() > 0:
-		var s0 = g[0][0]
-		var s1 = g[1][0]
-		var s2 = g[2][0]
-		if s0 != null and s1 != null and s2 != null:
-			var p0 := String(s0.resource_path)
-			if p0 != "" and p0 == String(s1.resource_path) and p0 == String(s2.resource_path):
-				var kind := String(s0.kind)
-				if kind not in ["trash", "gold"]:
-					ctrl.resolve_peaceful_win()
-					return
+	# W4（2026-12-06）：判定收口到 TripleRule.is_valid_triple（行为等价重构；口径 = grid 三列路径相同、
+	# 排除 MISS/废铁/金币）。与 combat counts 口径的已知差异见 triple_rule.gd 头部说明。
+	if TripleRule.is_valid_triple(g, ctrl.grid_elem):
+		ctrl.resolve_peaceful_win()
+		return
 	# 和解条件 b)：本回合转轮打出治疗（heal）符号
 	for reel in g:
 		if reel.size() > 0 and reel[0] != null and reel[0].kind == "heal":
@@ -138,6 +134,10 @@ func on_consumable_used(ctrl, effect: String) -> void:
 # P0-FINAL：阶段推进与血锁的唯一入口，on_damaged 与 hp_floor 共用，不复制第二套状态机。
 # 依据「当前 enemy_hp 比例」而非「单次扣血事件」推进，覆盖直击/穿透/DoT/元素爆发所有扣血路径，
 # 包括从 20% 以上一击压到 0 的跨阈值场景（旧 on_damaged 用 return 早退会漏掉 P3）。
+# W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
+func on_hp_changed(ctrl) -> void:
+	on_damaged(ctrl, 0)
+
 func on_damaged(ctrl, _dmg: int) -> void:
 	_sync_phase_by_hp(ctrl)
 

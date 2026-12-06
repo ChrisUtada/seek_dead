@@ -103,14 +103,18 @@ func on_turn_resolved(ctrl) -> void:
 	_last_enemy_hp = float(ctrl.enemy_hp)
 	_last_survival = float(ctrl.player_hp + ctrl.player_shield)   # 受击检测基准：玩家结算后快照
 
+# W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
+func on_hp_changed(ctrl) -> void:
+	on_damaged(ctrl, 0)
+
 func on_damaged(ctrl, _dmg: int) -> void:
 	if not _phase2 and _phase2_hp_ratio > 0.0 and ctrl.enemy_hp <= int(float(ctrl.enemy_hp_max) * _phase2_hp_ratio):
 		_phase2 = true
 		ctrl.player_shield = 0
 		_last_survival = float(ctrl.player_hp)
 		ctrl.boss_atk_mult = _phase2_atk_mult * (1.0 + _sins * _sin_atk_per)
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p2_room_data)
-		ctrl.hud._log("⚖ 拷问心防：护盾剥离——纯血量承伤（攻击 ×%s，每回合剥盾）" % _phase2_atk_mult)
+		# W1/C6：阶段切换不得改本回合已公布的意图
+		ctrl.hud._log("⚖ 拷问心防：护盾剥离——纯血量承伤（攻击 ×%s，每回合剥盾）；本回合行动不变" % _phase2_atk_mult)
 		ctrl.hud._popup("⚖ 拷问心防！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 		return
@@ -119,8 +123,8 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		_sins = 0                      # Step 5：终极审判前清算——罪业归零
 		_recovery_pending = true       # 下一回合喘息（不追加罪业压力）
 		ctrl.boss_atk_mult = _phase3_atk_mult * (1.0 + _sins * _sin_atk_per)
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p3_room_data)
-		ctrl.hud._log("⚖ 终极审判：罪无可赦——攻击 ×%s，玩家血量 <50%% 时伤害再 ×%s" % [_phase3_atk_mult, _low_hp_mult])
+		# W1/C6：阶段切换不得改本回合已公布的意图
+		ctrl.hud._log("⚖ 终极审判：罪无可赦——攻击 ×%s，玩家血量 <50%% 时伤害再 ×%s；本回合行动不变" % [_phase3_atk_mult, _low_hp_mult])
 		ctrl.hud._popup("⚖ 终极审判！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 

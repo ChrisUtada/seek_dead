@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="IntentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/intent_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "double"
+display_name = "多段攻击"
+icon = "⚔"
+desc = "多段攻击：本拍进行两段攻击，每段为 60% 攻击力（合计 120%，护盾逐段吸收）"
+weight = 1.0
+purifiable = false
+value_mult = 0.0

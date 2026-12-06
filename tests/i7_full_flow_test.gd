@@ -603,11 +603,36 @@ func _terminal_loss_path() -> bool:
 
 
 # C8 冻结表再生成零差异（与提交文件逐字节一致；头部由 TABLE_HEADER 统一拼装）。
+# C8 冻结表再生成零差异（与提交文件逐字节一致；头部由 TABLE_HEADER 统一拼装）。
+# 规范状态（W1-R1 P0-1）：生成只读 TABLE_EXPORT.prepare() 显式钉住的字段，与 i7 流程走到哪一房无关：
+#   current_act（prepare:41）→ reward_system.gd:181/217 精英克制武器与缓存键；
+#   room_index=-1（prepare:42）→ reward_system.gd:1578-1580 无房间元素主题、:218 缓存键；
+#   selected_loadout（prepare:26-28）→ reward_system.gd:182/1583 排除已持有武器；
+#   run_weapon_inventory（prepare:37）→ reward_system.gd:182 排除本局仓库；
+#   _reward_system._loot 新实例 + ELITE_SEED（prepare:51-52）→ 精英克制武器抽取；
+#   elite_counter_offered_acts / _elite_draft_cache（reset_run:81-82）→ 本幕是否已出克制候选。
 func _test_c8_freeze_zero_diff() -> void:
-	TABLE_EXPORT.prepare(_duel)
-	var gen1: String = TABLE_HEADER.compose(TABLE_EXPORT.build(_duel))
-	TABLE_EXPORT.prepare(_duel)
-	var gen2: String = TABLE_HEADER.compose(TABLE_EXPORT.build(_duel))
+	var gen1: String = _freeze_regen(0)
+	var gen2: String = _freeze_regen(0)
+	# 解耦证明：把 _duel 推到别的幕/房/构筑，换 3 个全局种子并先消耗随机流，再回到规范状态生成，
+	# 结果必须与 gen1 逐字节一致（生成既不依赖 i7 流程状态，也不依赖全局 RNG）。
+	var drift: Array[String] = []
+	for s in [1, 20261206, 987654321]:
+		_duel.current_act = 3
+		_duel.room_index = 7
+		_duel.selected_loadout.clear()
+		_duel.selected_loadout.append("res://resources/weapon_templates/holy_sword.tres")
+		_duel.run_weapon_inventory.clear()
+		_duel.run_weapon_inventory.append("res://resources/weapon_templates/night_scythe.tres")
+		_duel._reward_system.elite_counter_offered_acts.clear()
+		_duel._reward_system._elite_draft_cache.clear()
+		seed(s)
+		randi()
+		randf()
+		if _freeze_regen(s) != gen1:
+			drift.append(str(s))
+	_check(drift.is_empty(),
+		"C8 生成与流程状态/全局随机流解耦（扰动种子 %s）" % ("1/20261206/987654321 全部一致" if drift.is_empty() else "、".join(drift) + " 出现漂移"))
 	var committed := FileAccess.get_file_as_string(TABLE_EXPORT.DOC_PATH)
 	if gen1 != committed:
 		var n: int = mini(gen1.length(), committed.length())
@@ -625,6 +650,13 @@ func _test_c8_freeze_zero_diff() -> void:
 	_check(gen1 == gen2 and gen1 == committed and committed.length() > 0,
 		"C8 冻结表再生成两次与提交文件零差异（%d bytes，%d 行）" % [
 			committed.length(), committed.count("\n| ") - 6])
+
+
+# C8 规范状态再生成：prepare() 重钉 act/room/loadout/HP 与奖励池 seed；外部种子只用于证明不被读取。
+func _freeze_regen(s: int) -> String:
+	TABLE_EXPORT.prepare(_duel)
+	seed(s)
+	return TABLE_HEADER.compose(TABLE_EXPORT.build(_duel))
 
 
 # C8 导出预设存在且结构完整；真正导出由独立命令使用真实 APPDATA 执行。

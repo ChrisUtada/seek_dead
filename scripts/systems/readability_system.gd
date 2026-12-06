@@ -396,7 +396,8 @@ func update_turn_target() -> void:
 			_armor_counters())
 		_refresh_ui()
 		return
-	var interfered: bool = _ctrl.pending_jam_reel >= 0 or _ctrl.pending_lock_reel >= 0 or _ctrl.pending_chaos or _ctrl.pending_auto_stop
+	var interfered: bool = _ctrl.pending_jam_reel >= 0 or _ctrl.pending_lock_reel >= 0 or _ctrl.pending_chaos or _ctrl.pending_auto_stop \
+		or int(_ctrl.pending_steal_reel) >= 0 or bool(_ctrl.pending_attune) or int(_ctrl.pending_confuse_reel) >= 0
 	var data: IntentData = intent.get("data")
 	interfered = interfered or (data != null and data.purifiable)
 	var status_key := ""
@@ -414,6 +415,12 @@ func update_turn_target() -> void:
 				itype = "lock"
 			elif _ctrl.pending_chaos:
 				itype = "chaos"
+			elif int(_ctrl.pending_steal_reel) >= 0:
+				itype = "steal"
+			elif bool(_ctrl.pending_attune):
+				itype = "attune"
+			elif int(_ctrl.pending_confuse_reel) >= 0:
+				itype = "confuse"
 			elif _ctrl.pending_auto_stop:
 				itype = "auto_stop"
 		var sit := "干扰"

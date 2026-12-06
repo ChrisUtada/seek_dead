@@ -38,6 +38,15 @@ var player_frost: int = 0                # T30 寒霜侵蚀：玩家 frost 层�
 var frozen_cols: Array = []              # T30 本回合冻结列（HUD 冻结格标记）
 var pending_jam_reel: int = -1           # 本回合干扰列（按停变废铁，HUD 红框标记；-1 无）——2026-08-14 UX
 var pending_lock_reel: int = -1          # 本回合锁轮列（按停保留旋转前符号，HUD 黄框标记；-1 无）——2026-08-14 UX
+# W3（2026-12-06）：轻量干扰统一状态的对读快照
+var pending_steal_reel: int = -1         # 夺轮目标列（-1 无）
+var pending_chaos: bool = false          # 乱权（scramble）已置位
+var pending_auto_stop: bool = false      # 旧夺轮兼容镜像（W3 起不驱动逐列停）
+var lock_cols: Array = []                # 本轮锁轮列（基础有效/组合无效）
+# W4（2026-12-06）：重型干扰（同调/混乱）对读快照
+var pending_attune: bool = false         # 同调已置位（下一回合仅有效三连）
+var pending_confuse_reel: int = -1       # 混乱目标列（HUD 紫框标记；-1 无）
+var confused_cols: Array = []            # 本轮混乱列（结算/HUD 读取，最多一列）
 var player_status: Dictionary = {}       # 2026-08-09：玩家侧 DoT（{"poison": 层数}，HUD 状态行读取）
 var player_dot_bomb_stacks: int = 10     # 2026-08-09：玩家 DoT 爆炸阈值（HUD 警示色判定）
 var shop_reroll_used: int = 0            # 2026-08-09 商店刷新：本房间歇期已刷次数（价格 = base + used×step）
@@ -114,6 +123,13 @@ static func build(ctrl) -> BattleState:
 	s.frozen_cols = ctrl.frozen_cols
 	s.pending_jam_reel = ctrl.pending_jam_reel
 	s.pending_lock_reel = ctrl.pending_lock_reel
+	s.pending_steal_reel = ctrl.pending_steal_reel
+	s.pending_chaos = ctrl.pending_chaos
+	s.pending_auto_stop = ctrl.pending_auto_stop
+	s.lock_cols = ctrl.lock_cols
+	s.pending_attune = ctrl.pending_attune
+	s.pending_confuse_reel = ctrl.pending_confuse_reel
+	s.confused_cols = ctrl.confused_cols
 	s.player_status = ctrl.player_status
 	s.player_dot_bomb_stacks = ctrl.player_dot_bomb_stacks
 	s.enemy_armor_max = ctrl.enemy_armor_max

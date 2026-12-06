@@ -331,6 +331,14 @@ func reset_loadout_visible_state() -> void:
 	_ctrl.deprived_level = 0
 	_ctrl.room_element_mult = {}
 	_ctrl.pending_chaos = false
+	_ctrl.pending_steal_reel = -1
+	_ctrl.pending_auto_stop = false
+	_ctrl.pending_attune = false
+	_ctrl.pending_confuse_reel = -1
+	_ctrl.confused_cols.clear()
+	_ctrl.lock_cols.clear()
+	_ctrl.pending_interf_types.clear()
+	_ctrl.steal_all_columns = false
 	_ctrl.boss_trash = 0
 
 

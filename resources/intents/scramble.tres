@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="IntentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/intent_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "scramble"
+display_name = "乱权"
+icon = "🌀"
+desc = "乱权：本回合真实带中两个主攻符号族各被注入废铁（约25%，每族≤2格，回合结束恢复），净化药剂可解"
+weight = 1.0
+purifiable = true
+value_mult = 0.0

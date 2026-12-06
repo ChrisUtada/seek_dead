@@ -308,9 +308,27 @@ func _pending_active(id: String) -> bool:
 	match id:
 		"jam":       return int(_duel.pending_jam_reel) >= 0
 		"lock":      return int(_duel.pending_lock_reel) >= 0
-		"chaos":     return bool(_duel.pending_chaos)
-		"auto_stop": return bool(_duel.pending_auto_stop)
+		"chaos":
+			# W3（2026-12-06）：不再只断言标志位——把乱权真正打到真实带上，
+			# 断言主攻符号族格数下降（旧断言是假阳性，W1 审查已列）。
+			var before: int = _scramble_family_cells()
+			if bool(_duel.pending_chaos):
+				_duel.reel_system.apply_scramble()
+			return _scramble_family_cells() < before
+		"auto_stop": return int(_duel.pending_steal_reel) >= 0
 	return false
+
+
+# 真实带中 damage/special 符号格总数（乱权目标族的可用格口径）。
+func _scramble_family_cells() -> int:
+	var n := 0
+	for strip in _duel.reel_system.reel_strips:
+		for cell in strip:
+			if cell is Array and cell.size() > 0 and cell[0] != null:
+				var k := String(cell[0].kind)
+				if k == "damage" or k == "special":
+					n += 1
+	return n
 
 
 # ---------------------------------------------------------------------------

@@ -43,7 +43,7 @@ func on_turn_begin(ctrl) -> void:
 	var col: int = _lock_column
 	if col < 0:
 		col = randi() % DuelController.REELS
-	ctrl.pending_lock_reel = clampi(col, 0, DuelController.REELS - 1)
+	ctrl.request_lock(col)
 	ctrl.hud._log("⚠ 圣盾爆发：补 %d 护甲（现 %d），第 %d 列被锁定" % [
 		_per_stack, int(ctrl.enemy_armor), ctrl.pending_lock_reel + 1])
 

@@ -36,7 +36,7 @@ func on_turn_begin(ctrl) -> void:
 	var col: int = _jam_column
 	if col < 0:
 		col = randi() % DuelController.REELS
-	ctrl.pending_jam_reel = clampi(col, 0, DuelController.REELS - 1)
+	ctrl.request_jam(col)
 	ctrl.apply_debuff("backlash", _backlash_turns)
 	ctrl.hud._log("🎴 庄家发牌：第 %d 列被注废；反噬生效 %d 回合" % [ctrl.pending_jam_reel + 1, _backlash_turns])
 

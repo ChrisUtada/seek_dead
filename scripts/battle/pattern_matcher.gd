@@ -476,6 +476,11 @@ static func cards_from_grid(ctrl, reel: int = 0) -> Array:
 		if ctrl.grid_src.size() > col and ctrl.grid_src[col].size() > row:
 			src = String(ctrl.grid_src[col][row])
 		var entry := card_meta(ctrl, sym, elem, src)
-		entry["valid"] = not (col in ctrl.frozen_cols)
+		# 冻结列按「无效牌」处理：不参与牌型，与 combat_system 跳过 frozen_cols 一致。
+		# W3（2026-12-06）：锁轮列同样组合无效（不参与牌谱/签名/回路），基础值由
+		# combat_system 的「锁轮基础通道」单独补发。lock_cols 对旧 FakeCtrl 可能不存在，容错读取。
+		var locks = ctrl.get("lock_cols")
+		var lock_hit: bool = locks != null and col in locks
+		entry["valid"] = not (col in ctrl.frozen_cols) and not lock_hit
 		cards.append(entry)
 	return cards

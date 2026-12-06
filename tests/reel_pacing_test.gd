@@ -8,7 +8,7 @@ extends Node
 #   1. 巡航/封顶与 ReadabilitySystem 的缩放后常量一致（2026-11-12：5.7 / 7.6 格/秒）
 #   2. 加速段逐步逼近封顶，且永不超过封顶
 #   3. 手动按停立即响应（不额外加延迟）
-#   4. 自动/夺轮停列按 0.25s + 0.07s 递增的逐列节奏，而不是同一拍全部停下
+#   4. 夺轮（W3）只停宣告期定下的那一列（第 2 跳 forced），其余两列不被接管
 #   5. 完整旋转模型耗时被记录，且没有无意义等待
 #   6. 手动与自动停轮落点算法一致
 #   7. 加速与自动停轮节奏不消耗全局 RNG
@@ -178,32 +178,19 @@ func _run() -> void:
 	rs.lock_reel(0, false, "player")
 	_check(rs.is_absorbing(0), "手动按停立即进入吸附")
 
-	# 4. 自动夺轮：按 0.25s / +0.07s 的逐列节奏停下
+	# 4. 夺轮（W3）：只停宣告期定下的那一列，第 2 跳 forced；其余两列不被接管
 	_start(duel, [false, false, false])
-	duel.pending_auto_stop = true
-	var stop_times: Array = []
-	var sim := 0.0
-	for _i in 400:
-		rs._timer.wait_time = 0.05   # 统一 20 帧/秒的模拟节拍，便于核对间隔
-		rs.on_spin_tick()
-		sim += 0.05
-		var absorbing := 0
-		for r in 3:
-			if rs.is_absorbing(r):
-				absorbing += 1
-		while stop_times.size() < absorbing:
-			stop_times.append(sim)
-		if stop_times.size() >= 3:
-			break
-	_check(stop_times.size() == 3, "自动停轮依次停下三列")
-	if stop_times.size() == 3:
-		var t1: float = float(stop_times[0])
-		var t2: float = float(stop_times[1])
-		var t3: float = float(stop_times[2])
-		_check(absf(t1 - 0.25) <= 0.051, "第 1 列在约 0.25s 停下（实测 %.2f）" % t1)
-		_check(absf((t2 - t1) - 0.32) <= 0.051, "第 2 列间隔约 0.32s（实测 %.2f）" % (t2 - t1))
-		_check(absf((t3 - t2) - 0.39) <= 0.051, "第 3 列间隔约 0.39s（实测 %.2f）" % (t3 - t2))
-		_check(t1 < t2 and t2 < t3, "逐列停轮时间严格递增")
+	duel.request_steal(1)
+	rs._steal_ticks = 0
+	rs._timer.wait_time = 0.05
+	rs.on_spin_tick()   # 第 1 跳：不停
+	var stopped_after_one: bool = rs.reel_stopped[1] or rs.is_absorbing(1)
+	rs.on_spin_tick()   # 第 2 跳：forced
+	_check(not stopped_after_one, "夺轮第 1 跳不停目标列")
+	_check(rs.reel_stopped[1] or rs.is_absorbing(1), "夺轮只停目标列（第 2 列）")
+	_check(not rs.reel_stopped[0] and not rs.reel_stopped[2], "夺轮不接管其余两列")
+	_check(int(duel.pending_jam_reel) == -1, "夺轮不再附带注废")
+	duel.pending_steal_reel = -1
 	duel.pending_auto_stop = false
 
 	# 5. 完整旋转耗时：几拍旋转 + 三列吸附完成后记录，且没有无意义等待
@@ -230,9 +217,10 @@ func _run() -> void:
 	var auto_landing: int = rs.absorb_target(0)
 	_check(manual_landing == auto_landing, "手动/自动停轮落点一致（%d/%d）" % [manual_landing, auto_landing])
 
-	# 7. 加速与自动停轮节奏不消耗 RNG
+	# 7. 加速与夺轮节奏不消耗 RNG
 	_start(duel, [false, false, false])
-	duel.pending_auto_stop = true
+	duel.request_steal(1)
+	rs._steal_ticks = 0
 	seed(919191)
 	var expected: Array = []
 	for _i in 16:
@@ -244,4 +232,6 @@ func _run() -> void:
 	var after: Array = []
 	for _i in 16:
 		after.append(randi())
-	_check(expected == after, "加速/自动停轮不消耗全局 RNG")
+	_check(expected == after, "加速/夺轮不消耗全局 RNG")
+	duel.pending_steal_reel = -1
+	duel.pending_auto_stop = false

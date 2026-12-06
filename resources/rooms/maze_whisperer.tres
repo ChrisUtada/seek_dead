@@ -40,6 +40,7 @@ atk = 16
 element = "dark"
 kind = "boss"
 act = 2
+max_non_attack_streak = 1
 boss_role = "rotating"
 armor = 25
 intents = Array[IntentData]([SubResource("intent_attack"), SubResource("intent_jam"), SubResource("intent_lock")])

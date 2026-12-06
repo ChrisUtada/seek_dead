@@ -67,7 +67,7 @@ func on_turn_begin(ctrl) -> void:
 	# P2 乱权呓语：每回合概率直置 pending_chaos（不占意图槽位，意图预告仍显示 attack/jam/lock）
 	# Step 5：锁轮间隙不追加乱权，保证「锁轮后不追加其他新干扰」。
 	if _phase2 and not _recovering and _chaos_chance > 0.0 and randf() < _chaos_chance:
-		ctrl.pending_chaos = true
+		ctrl.request_scramble()   # W3：统一入口（等价旧直写 pending_chaos）
 		ctrl.hud._log("🌀 疯狂呓语：乱权降临（整带注废）")
 	# 呓语锁轮：P2 周期更短、攻击更凶；锁轮后的下一回合留间隙。
 	var every: int = _phase2_lock_every if _phase2 else _lock_every
@@ -78,7 +78,7 @@ func on_turn_begin(ctrl) -> void:
 			if _lock_col < 0:
 				_lock_col = clampi(_lock_column, 0, ctrl.REELS - 1) if _lock_column >= 0 else col
 			col = _lock_col
-		ctrl.pending_lock_reel = col
+		ctrl.request_lock(col)
 		ctrl.boss_atk_mult = mult
 		_recovery_next = true
 		ctrl.hud._log("🌀 呓语锁轮：第 %d 列被锁定，本回合敌方攻击 ×%s" % [col + 1, mult])
@@ -134,6 +134,10 @@ func _jam_column_strip(ctrl, col: int) -> void:
 	var idx: int = randi() % strips[col].size()
 	strips[col].insert(idx, [DuelController.TRASH_SYMBOL, "none"])
 	ctrl.hud._log("🗑 咒师注废：第 %d 列转轮带 +1 废铁（该列后续更脏）" % (col + 1))
+
+# W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
+func on_hp_changed(ctrl) -> void:
+	on_damaged(ctrl, 0)
 
 func on_damaged(ctrl, _dmg: int) -> void:
 	# P2 一次性触发：HP 跌破阈值进入疯狂呓语（不重复触发）

@@ -98,14 +98,19 @@ func on_turn_begin(ctrl) -> void:
 	elif _phase2:
 		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p2_room_data)
 
+# W1/C7（2026-12-06）：阶段阈值必须能从任何扣血路径推进（DoT/元素爆发/道具走
+# apply_enemy_hp_floor → on_hp_changed），不能只挂在玩家直击的 on_damaged 上，否则阶段会被旁路延后一回合。
+func on_hp_changed(ctrl) -> void:
+	on_damaged(ctrl, 0)
+
 func on_damaged(ctrl, _dmg: int) -> void:
 	if not _phase2 and _phase2_hp_ratio > 0.0 and ctrl.enemy_hp <= int(float(ctrl.enemy_hp_max) * _phase2_hp_ratio):
 		_phase2 = true
 		ctrl.enemy_armor_max = _phase2_armor
 		ctrl.enemy_armor = _phase2_armor
 		ctrl.boss_atk_mult = 1.0
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p2_room_data)
-		ctrl.hud._log("🕳 闪回暴走：噩梦闪回——停轮将被强制重转，注废加速，护甲 %d" % _phase2_armor)
+		# W1/C6：阶段切换不得改本回合已公布的意图（下一回合 on_turn_begin 起改用 P2 意图表）
+		ctrl.hud._log("🕳 闪回暴走：噩梦闪回——停轮将被强制重转，注废加速，护甲 %d；本回合行动不变" % _phase2_armor)
 		ctrl.hud._popup("🕳 闪回暴走！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 		return
@@ -115,8 +120,8 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.enemy_armor_max = _phase3_armor
 		ctrl.enemy_armor = _phase3_armor
 		ctrl.boss_atk_mult = _phase3_atk_mult
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p3_room_data)
-		ctrl.hud._log("🕳 深渊吞噬：废铁注入翻倍，攻击 ×%s，护甲 %d——终局降临" % [_phase3_atk_mult, _phase3_armor])
+		# W1/C6：阶段切换不得改本回合已公布的意图
+		ctrl.hud._log("🕳 深渊吞噬：废铁注入翻倍，攻击 ×%s，护甲 %d——终局降临；本回合行动不变" % [_phase3_atk_mult, _phase3_armor])
 		ctrl.hud._popup("🕳 深渊吞噬！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 

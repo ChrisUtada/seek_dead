@@ -15,6 +15,22 @@ const INTENT_DEFS := {
 	"lock": preload("res://resources/intents/lock.tres"),
 	"chaos": preload("res://resources/intents/chaos.tres"),
 	"auto_stop": preload("res://resources/intents/auto_stop.tres"),
+	# W3（2026-12-06）：新 id 落地（scramble=乱权原地污染 / steal=夺轮单列）。
+	# 旧 id chaos / auto_stop 保留一个版本供既有配置与测试读入，执行层走别名映射（见 INTERF_ALIAS）。
+	"scramble": preload("res://resources/intents/scramble.tres"),
+	"steal": preload("res://resources/intents/steal.tres"),
+	# W4（2026-12-06）：重型干扰。attune=同调（宣告拍附带一次直接攻击）；confuse=混乱（标记一列）。
+	# 本单只登记定义与解锁幕，**不进任何权重表**（W4 不接房间内容，避免改变随机意图流）。
+	"attune": preload("res://resources/intents/attune.tres"),
+	"confuse": preload("res://resources/intents/confuse.tres"),
+	# W6/R1（2026-12-06）：多段攻击（主段 + 追加段，固定 60%×2）。执行分支见 enemy_system.take_turn。
+	"double": preload("res://resources/intents/double.tres"),
+}
+# W3：旧 id → 新 id 的别名表。配置新写一律用新 id；旧配置（权重表、房间表、gimmick）
+# 仍可能产出旧 id，执行与展示层统一经 canonical_intent_id 映射，行为等价。
+const INTERF_ALIAS := {
+	"chaos": "scramble",
+	"auto_stop": "steal",
 }
 # 按幕渐进（P0-A，2026-08-24）：意图首次入池幕号——Act1 纯 attack/heavy 教学；Act2 干扰入门（jam/lock/chaos）；
 # Act3 夺轮入池（auto_stop）。作用于「行为族表」与「kind 默认表」两层；房间显式表（RoomData.intents）
@@ -24,6 +40,13 @@ const INTENT_UNLOCK_ACT := {
 	"lock": 2,
 	"chaos": 2,
 	"auto_stop": 3,
+	"scramble": 2,
+	"steal": 3,
+	# W4：同调/混乱属 Act2 起的重型干扰（未进权重表，仅登记解锁幕，供 W6–W11 接线读取）。
+	"attune": 2,
+	"confuse": 2,
+	# W6/R1：多段攻击 ACT1 即出现（冰锋群蝠 HP≤50% 后），unlock=1。
+	"double": 1,
 }
 # 按幕分档默认表（act → kind）：只分档 normal/elite；boss 不分档（专属表/gimmick 主导，走 DEFAULT_INTENT_WEIGHTS）。
 # Act3 行与旧全局表一致；被锁意图的权重按比例折入 attack/heavy（干扰总量随幕解锁逐步恢复）。
@@ -122,7 +145,41 @@ func roll_intent(room: RoomData) -> Dictionary:
 	match tid:
 		"heavy":  value = int(_ctrl.enemy_atk * sd2.value_mult) if sd2 != null else _ctrl.enemy_atk * 2
 		"attack": value = _ctrl.enemy_atk
-	return {"data": sd2, "type": tid, "value": value}
+		# W4（2026-12-06）：同调宣告拍同时附带一次直接攻击（W0 §6），预告值与结算值同源。
+		"attune": value = _ctrl.enemy_atk
+	# W1/C9（2026-12-06）：注废/锁轮的目标列在**宣告时**就确定，并随意图一起送到 HUD。
+	# 旧实现是执行时才 randi()，玩家无法在 SPIN 前知道哪一列会被动，违反 W0 §7「目标列 SPIN 前可读」。
+	# 定列用确定性轮转（不读玩家阵容，避免变成按 Build 动态针对），不消耗 RNG。
+	# W4：混乱同样在宣告期定列（§7 要求预告目标列）。
+	var out := {"data": sd2, "type": tid, "value": value}
+	if tid in ["jam", "lock", "steal", "auto_stop", "confuse"]:
+		out["reel"] = declared_reel()
+	return out
+
+
+# W3（2026-12-06）：旧 id → 新 id 的只读映射（chaos→scramble / auto_stop→steal）。
+# 不在抽取层改写，避免改变既有配置产出的意图 id 与显示；执行/校验/HUD 需要新语义时调此函数。
+func canonical_intent_id(id: String) -> String:
+	return String(INTERF_ALIAS.get(id, id))
+
+
+# W1/C9：意图宣告用的确定性列号轮转（0..REELS-1）。
+# 同一回合、同一房间稳定；跨房间/跨回合错开，玩家可预测但不会被针对。
+# 容错：单测会用不带 turn_count/room_index 的 FakeCtrl 调 roll_intent，这里只做只读取属性，
+# 取不到就退回 0（不得因为宣告列号抛 SCRIPT ERROR——闸门会把它判红）。
+func declared_reel() -> int:
+	var t := 0
+	var ri := 0
+	if _ctrl != null:
+		var tv = _ctrl.get("turn_count")
+		if tv != null and (typeof(tv) == TYPE_INT or typeof(tv) == TYPE_FLOAT):
+			t = int(tv)
+		var rv = _ctrl.get("room_index")
+		if rv != null and (typeof(rv) == TYPE_INT or typeof(rv) == TYPE_FLOAT):
+			ri = int(rv)
+	return (t + ri) % 3   # 3 = DuelController.REELS；本文件刻意不写 DuelController.REELS——
+	# 那会把 DuelController 拉进本文件的编译依赖，而 p0a 等单测用 `--script` 运行（无 autoload），
+	# 整条 reward/circuit/meta 依赖链会报 `Compile Error: Identifier not found: SaveSystem`，闸门判红。
 
 
 

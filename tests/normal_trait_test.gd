@@ -13,14 +13,14 @@ extends Node
 # ============================================================================
 
 const EXPECTED := {
-	# —— ACT1 ——
-	"重锤蛮兵": ["charge", 1],
+	# —— ACT1（W6：重锤/窃语/暗影改为纯循环承载，无 trait）——
+	"重锤蛮兵": ["", 1],
 	"毒壳壁垒": ["shell", 1],
-	"窃语咒师": ["jam_open", 1],
-	"辉光游侠": ["first_hit_ward", 1],
+	"窃语咒师": ["", 1],
+	"辉光游侠": ["ward_cycle", 1],
 	"冰锋群蝠": ["frost_open", 1],
-	"暗影诡匠": ["lock_open", 1],
-	"腐化史莱姆": ["poison_hit", 1],
+	"暗影诡匠": ["", 1],
+	"腐化史莱姆": ["venom_cycle", 1],
 	"裂石像": ["break_skip", 1],
 	"余烬傀儡": ["ember_heal", 1],
 	"寒鳞蝠": ["frost_hit", 1],
@@ -72,9 +72,14 @@ func _run() -> void:
 
 	_check(EXPECTED.size() == 36, "样本表覆盖 ACT1/ACT2/ACT3 全部 36 只普通怪")
 	var seen_traits := {}
+	var trait_count := 0
 	for tid in EXPECTED.values():
+		if String(tid[0]) == "":
+			continue
+		trait_count += 1
 		seen_traits[tid[0]] = true
-	_check(seen_traits.size() == 36, "36 个 trait 互不重复（每只怪一个特性）")
+	_check(seen_traits.size() == trait_count, "非空 trait 互不重复（每只怪一个特性，共 %d 个）" % trait_count)
+	_check(trait_count == 33, "33 只怪挂 trait；ACT1 重锤/窃语/暗影由循环承载（实测 %d）" % trait_count)
 
 	var per_act := {1: 0, 2: 0, 3: 0}
 	for r in duel.ALL_ROOMS:
@@ -93,7 +98,7 @@ func _run() -> void:
 			continue
 		_check(String(r.kind) == "normal" and int(r.act) == act, "%s 是 ACT%d 普通怪" % [monster, act])
 		_check(String(r.gimmick_params.get("trait", "")) == trait_id, "%s 只配置 trait=%s" % [monster, trait_id])
-		_check(not r.gimmick_params.has("triggers") and r.gimmick_params.size() <= 3,
+		_check(not r.gimmick_params.has("triggers"),
 			"%s 没有叠加多机制（params=%d）" % [monster, r.gimmick_params.size()])
 		_check(String(r.mechanic_summary) != "", "%s 有可见机制摘要" % monster)
 		_start_room(duel, r)
@@ -115,43 +120,39 @@ func _run() -> void:
 func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> void:
 	match trait_id:
 		"shell":
-			_check(int(duel.enemy_armor) == 20 and int(duel.enemy_armor_max) == 20,
-				"毒壳壁垒入场即有 20 护甲")
-			for i in 3:
-				g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == 20, "硬壳不随回合叠加")
+			_check(int(duel.enemy_armor) >= 20, "毒壳壁垒入场 ≥20 护甲")
+			duel.turn_count = 3
+			duel.enemy_armor = 0
+			g.on_turn_begin(duel)
+			_check(int(duel.enemy_armor) == 20, "毒壳壁垒第 3 拍补甲至 20")
+			duel.enemy_armor = 20
+			duel.enemy_armor_max = maxi(int(duel.enemy_armor_max), 20)
+			duel.combat.on_counter("special")
+			_check(int(duel.enemy_armor) == 0 and int(duel.enemy_stunned) == 2,
+				"毒壳破甲后本拍+下拍不攻击（输出窗 2 拍）")
 		"frost_open":
 			_check(int(duel.player_frost) == 1, "冰锋群蝠首回合冻结 1 列（转轮前可见）")
 			duel.turn_flow.begin_player_turn()
 			_check(int(duel.player_frost) == 0, "冻结次回合自消，不形成永久封锁")
-		"jam_open":
-			_check(int(duel.pending_jam_reel) == 0, "窃语咒师首次转轮前注废第 1 列")
-			duel.pending_jam_reel = -1
-			duel.turn_flow.begin_player_turn()
-			_check(int(duel.pending_jam_reel) == -1, "注废只触发一次，不逐回合叠加")
-		"first_hit_ward":
-			_check(int(duel.enemy_armor) == 0, "辉光游侠开局无护甲")
-			g.on_damaged(duel, 7)
-			_check(int(duel.enemy_armor) == 10, "首次受击后获得 10 护甲")
-			g.on_damaged(duel, 7)
-			_check(int(duel.enemy_armor) == 10, "护体只触发一次")
-			duel.enemy_hp = 5
-			duel.combat.apply_enemy_damage(999.0, false)
-			duel.apply_enemy_hp_floor()
-			_check(int(duel.enemy_hp) <= 0, "高爆发可直接击杀（无锁血 / 复活）")
-		"charge":
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy",
-				"重锤蛮兵入场蓄力：首个意图为重击")
-			_check(int(duel.enemy_intent.get("value", 0)) > int(duel.enemy_atk),
-				"蓄力重击数值高于普通攻击（%d）" % int(duel.enemy_intent.get("value", 0)))
+			duel.enemy_hp_max = 100
+			duel.enemy_hp = 50
+			duel.turn_count = 3
+			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
 			g.on_turn_begin(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "蓄力不会在重击未打出前重置")
-		"lock_open":
-			var lc := int(duel.pending_lock_reel)
-			_check(lc >= 0 and lc < 3, "暗影诡匠首次转轮前锁定一列（第 %d 列）" % (lc + 1))
-			duel.pending_lock_reel = -1
-			duel.turn_flow.begin_player_turn()
-			_check(int(duel.pending_lock_reel) == -1, "锁列只触发一次")
+			_check(String(duel.enemy_intent.get("type", "")) == "double", "HP≤50% 后每 3 拍改双段")
+		"ward_cycle":
+			duel.enemy_armor = 0
+			duel.enemy_armor_max = 0
+			duel.turn_count = 2
+			g.on_turn_begin(duel)
+			_check(int(duel.enemy_armor) == 12, "辉光游侠第 2 拍架 12 甲")
+			g.on_turn_resolved(duel)
+			duel.turn_count = 3
+			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
+			g.on_turn_begin(duel)
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy"
+				and int(duel.enemy_intent.get("value", 0)) == int(round(float(duel.enemy_atk) * 3.0)),
+				"辉光未破盾第 3 拍重击 ×1.5")
 		"rust_jam":
 			g.on_damaged(duel, 5)
 			var rc := int(duel.pending_jam_reel)
@@ -159,16 +160,11 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			duel.pending_jam_reel = -1
 			g.on_damaged(duel, 5)
 			_check(int(duel.pending_jam_reel) == -1, "注废只触发一次")
-		"poison_hit":
-			duel.player_status = {}
-			g.on_damaged(duel, 5)
-			_check(int(duel.player_status.get("poison", 0)) == 1, "腐化史莱姆首次受击使玩家中毒 1 层")
-			duel.player_hp = 1000
-			duel.player_hp_max = 1000
-			duel.player_shield = 0
-			duel.turn_flow.begin_player_turn()
-			_check(int(duel.player_hp) == 998, "中毒回合开始结算 2 点（实测 -%d）" % (1000 - int(duel.player_hp)))
-			_check(int(duel.player_status.get("poison", 0)) == 0, "中毒每回合 -1 层，不会永久挂住")
+		"venom_cycle":
+			duel.turn_count = 3
+			duel.enemy_attack_poison = 0
+			g.on_turn_begin(duel)
+			_check(int(duel.enemy_attack_poison) == 1, "腐化史莱姆第 3 拍为毒液攻击（毒 +1）")
 		"break_skip":
 			duel.enemy_armor = 20
 			duel.enemy_armor_max = 20

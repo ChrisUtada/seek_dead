@@ -90,8 +90,15 @@ func use_trim_belt(data: Resource) -> void:
 
 
 func use_purify(data: Resource) -> void:
+	# W1/C11（2026-12-06）：先清「已生效的 pending 干扰」——旧实现只改 enemy_intent，
+	# 对上一回合已经落地的 pending_jam_reel / pending_lock_reel（含 gimmick 直写的那些）完全无效，
+	# 与 W0 §3「净化是每类干扰的应对」冲突。一次使用可以同时清 pending + 抵消已宣告意图 + 解目盲/缠绕。
+	var neg_pending: String = _clear_pending_interference()
+	# W1/C5：持续污染（boss_trash）也能被部分净化——一次净化减 30%（向上取整，至少 1），每房 1 次。
+	# 旧实现净化完全不碰 boss_trash，深渊监视者的污染只增不减，等于没有应对手段。
+	var neg_trash: String = _purify_boss_trash()
 	var it_data: IntentData = _ctrl.enemy_intent.get("data")
-	var purifiable: bool = it_data.purifiable if it_data != null else _ctrl.enemy_intent.get("type") in ["jam", "lock", "chaos", "auto_stop"]
+	var purifiable: bool = it_data.purifiable if it_data != null else _ctrl.enemy_intent.get("type") in ["jam", "lock", "chaos", "auto_stop", "scramble", "steal", "attune", "confuse"]
 	var negated := ""
 	if purifiable:
 		var t = _ctrl.enemy_intent.get("type")
@@ -105,17 +112,89 @@ func use_purify(data: Resource) -> void:
 		cleared = _ctrl.debuffs.clear_interference(_ctrl)
 		if not cleared.is_empty():
 			_ctrl.hud._log("%s：解除 %s" % [data.item_name, "、".join(cleared)])
-	if negated == "" and cleared.is_empty():
+	if neg_pending == "" and negated == "" and cleared.is_empty() and neg_trash == "":
 		_ctrl.hud._log("%s：当前无干扰意图/转轮减益可清除" % data.item_name)
 		_ctrl.hud._show_action_feedback("净化：无目标")
 		return
+	var tags: Array[String] = []
+	if neg_pending != "":
+		tags.append("解除" + neg_pending)
+	if neg_trash != "":
+		tags.append(neg_trash)
 	if negated != "":
-		var fb := "净化：抵消" + negated
-		if not cleared.is_empty():
-			fb += "·" + "、".join(cleared)
-		_ctrl.hud._show_action_feedback(fb)
-	else:
-		_ctrl.hud._show_action_feedback("净化：" + "、".join(cleared))
+		tags.append("抵消" + negated)
+	for nm in cleared:
+		tags.append(nm)
+	_ctrl.hud._show_action_feedback("净化：" + "·".join(tags))
+
+
+# W1/C11：清一个「已生效待发」的转轮干扰。优先级 = 即将影响本回合 SPIN 的那个（注废 > 锁轮 > 乱权 > 夺轮）。
+# 只清 pending，不改 enemy_intent；返回被清的中文名（无则 ""）。
+# W5：每清一类记一次 interf_purified（只统计真正被移除的 pending；宣告期抵消另计，不混入）。
+func _note_purified(t: String) -> void:
+	if _ctrl._telemetry != null:
+		_ctrl._telemetry.on_interf_purified(t)
+
+
+func _clear_pending_interference() -> String:
+	if int(_ctrl.pending_jam_reel) >= 0:
+		var col: int = int(_ctrl.pending_jam_reel)
+		_ctrl.pending_jam_reel = -1
+		_note_purified("jam")
+		_ctrl.hud._log("✨ 净化：第 %d 列注废已解除（该列恢复正常落点）" % (col + 1))
+		return "注废"
+	if int(_ctrl.pending_lock_reel) >= 0:
+		var col2: int = int(_ctrl.pending_lock_reel)
+		_ctrl.pending_lock_reel = -1
+		_note_purified("lock")
+		_ctrl.hud._log("✨ 净化：第 %d 列锁轮已解除（该列恢复转动）" % (col2 + 1))
+		return "锁轮"
+	if bool(_ctrl.pending_chaos):
+		_ctrl.pending_chaos = false
+		_note_purified("scramble")
+		_ctrl.hud._log("✨ 净化：乱权已解除（本回合不再污染符号族）")
+		return "乱权"
+	if bool(_ctrl.pending_auto_stop) or int(_ctrl.pending_steal_reel) >= 0:
+		_ctrl.pending_steal_reel = -1
+		_ctrl.pending_auto_stop = false
+		_note_purified("steal")
+		_ctrl.hud._log("✨ 净化：夺轮已解除（该列恢复正常转动，转轮恢复由你控制）")
+		return "夺轮"
+	# W4（2026-12-06）：同调/混乱同样可净化（W0 §4/§5 边界列「净化」）。
+	if bool(_ctrl.pending_attune):
+		_ctrl.pending_attune = false
+		_note_purified("attune")
+		_ctrl.hud._log("✨ 净化：同调已解除（本回合不再要求整行同符号）")
+		return "同调"
+	if int(_ctrl.pending_confuse_reel) >= 0:
+		var col3: int = int(_ctrl.pending_confuse_reel)
+		_ctrl.pending_confuse_reel = -1
+		_ctrl.confused_cols.clear()
+		_note_purified("confuse")
+		_ctrl.hud._log("✨ 净化：第 %d 列混乱已解除（攻击符号不再反噬）" % (col3 + 1))
+		return "混乱"
+	return ""
+
+
+# W1/C5：持续污染（深渊侵蚀 boss_trash）的部分净化。每房 1 次、减 30%（向上取整、至少 1）。
+# 返回反馈用短语；无污染或额度已用则返回 ""。
+const TRASH_PURIFY_RATIO := 0.30
+
+func _purify_boss_trash() -> String:
+	if bool(_ctrl.boss_trash_purify_used):
+		return ""
+	var cur: int = int(_ctrl.boss_trash)
+	if cur <= 0:
+		return ""
+	var cut: int = maxi(1, int(ceil(float(cur) * TRASH_PURIFY_RATIO)))
+	_ctrl.boss_trash = maxi(0, cur - cut)
+	_ctrl.boss_trash_purify_used = true
+	# 污染格数变化要立刻反映到本回合的真实带（下一回合 build_strips 也会用新值）
+	if _ctrl.reel_system != null:
+		_ctrl.reel_system.build_strips()
+		_ctrl.reel_system.reset_grid()
+	_ctrl.hud._log("✨ 净化：深渊污染 %d → %d（减 %d，本房额度已用）" % [cur, int(_ctrl.boss_trash), cut])
+	return "污染-%d" % cut
 
 
 # 清净药剂（2026-08-09 新增）：解除玩家自身负面状态——frost 冻结解冻 + DoT 毒层清零。

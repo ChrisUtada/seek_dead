@@ -77,6 +77,10 @@ func on_turn_begin(ctrl) -> void:
 		if _recovering:
 			ctrl.hud._log("⚫ 麻木静默：本回合攻击降低且不注废，可整理武器/消耗品")
 
+# W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
+func on_hp_changed(ctrl) -> void:
+	on_damaged(ctrl, 0)
+
 func on_damaged(ctrl, _dmg: int) -> void:
 	if _phase2 or _phase2_hp_ratio <= 0.0:
 		return

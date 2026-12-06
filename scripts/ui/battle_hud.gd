@@ -21,6 +21,8 @@ const SHOP_SCENE = preload("res://scenes/ui/shop_screen.tscn")
 const LOADOUT_SCENE = preload("res://scenes/ui/loadout_scene.tscn")
 const COMBO_PANEL_SCENE = preload("res://scenes/ui/combo_panel.tscn")   # T3-3 C 轮：组合面板（只读）
 const CARD_FACTORY = preload("res://scripts/ui/card_factory.gd")   # G8 第二切片：卡片构造外迁
+# W4（2026-12-06）：有效三连判定（同调横幅「已失谐」预判用）
+const TripleRule = preload("res://scripts/battle/triple_rule.gd")
 
 var controller   # DuelController 引用（运行时由 _ready 设置）
 var _cards       # CardFactory（build_all 内实例化；只造控件，不持有状态）
@@ -190,6 +192,7 @@ var loadout_screen                     # 整备场景（scenes/ui/loadout_scene.
 # 位置：左栏 PlayerPanel/VBox（GearBox 之后、PlayerBuffLabel 之前），保持 4 格子 2x2 形态
 # 与 CONSUMABLE_CAP=4 对齐，玩家一眼能数清剩余消耗品。
 var feedback_label: Control = null
+var attune_banner: Label = null   # W4：同调短横幅（敌人面板意图行下方；pending_attune 时可见）
 # 2026-11-17：转轮下方文字提示已移除（用户要求）；所有调用点均有判空，恒 null 即自动跳过
 @onready var consumable_cells: Array = [
 	$ConsumablePanel/Cell1,
@@ -441,6 +444,18 @@ func _build_ui() -> void:
 
 	# P1：在转轮与 SPIN 之间插入「下一格预览 / 目标与停轮结果」两行（纯展示）。
 	_build_p1_ui()
+
+	# W4（2026-12-06）：同调短横幅——紧凑一行，挂在敌人面板意图行下方。
+	# 不用全屏 modal（W4 §2.4）；转轮底栏在 480×270 下已无空行，避免遮挡格位。
+	attune_banner = Label.new()
+	attune_banner.name = "AttuneBanner"
+	attune_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	attune_banner.add_theme_font_size_override("font_size", TypeScale.TINY)
+	attune_banner.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
+	attune_banner.visible = false
+	var ep_vbox: VBoxContainer = enemy_intent_label.get_parent().get_parent()
+	ep_vbox.add_child(attune_banner)
+	ep_vbox.move_child(attune_banner, enemy_intent_label.get_parent().get_index() + 1)
 
 	# 底部操作栏按钮（SpinBar 在转轮下方居中）：由 .tscn 提供，这里连信号与快捷键。
 	# 注：原"重置"按钮（Ctrl+R → _full_reset 放弃整局重开）已删除——其为无确认的一键自毁本局陷阱，
@@ -1005,8 +1020,32 @@ func _on_cell_hover(reel: int, row: int) -> void:
 		detail = "%s · %s（不结算、不参与牌型）" % [String(s.name), src]
 	else:
 		detail = "%s · %s%s" % [_kind_name(s.kind), (ElementCounter.label(elem) if elem != "none" else "无属性"), rel_text]
+	# W4（2026-12-06）：混乱列 tooltip 附带自伤预览值（W0 §5：面板基础×50%，上限 maxHP×8%）。
+	if controller.state.pending_confuse_reel == reel or controller.state.confused_cols.has(reel):
+		if s.kind in ["damage", "special"]:
+			detail = "混乱：攻击符号转为自伤（约 %d，护盾可挡、不致死）\n%s" % [_confuse_self_preview(reel), detail]
+		else:
+			detail = "混乱：非攻击符号照常生效\n%s" % detail
 	# 定位到格子上方并夹紧 HUD 边界
 	symbol_tooltip.show_tip(title, detail, cells[reel][row].get_global_rect(), get_global_rect())
+
+
+# W4：混乱自伤预览——基数取该格来源武器面板值，取不到回落 sym.base；与 CombatSystem._phase_confuse 同口径。
+func _confuse_self_preview(reel: int) -> int:
+	if controller.state.grid.size() <= reel or controller.state.grid[reel].is_empty():
+		return 0
+	var s: SymbolData = controller.state.grid[reel][0]
+	if s == null:
+		return 0
+	var src := ""
+	if controller.grid_src.size() > reel and not controller.grid_src[reel].is_empty():
+		src = String(controller.grid_src[reel][0])
+	var sk := ReelSystem.source_key(s.resource_path, src)
+	var panel := float(controller._weapon_power_map.get(sk, controller._weapon_power_map.get(s.resource_path, 0.0)))
+	var base: float = panel if panel > 0.0 else float(s.base)
+	var dmg := int(round(base * 0.5))
+	var cap := int(maxf(1.0, round(float(controller.state.player_hp_max) * 0.08)))
+	return mini(dmg, cap)
 
 
 func _on_cell_unhover() -> void:
@@ -2071,6 +2110,8 @@ func _refresh_cell(reel: int, row: int) -> void:
 	# 敌人声明意图后即显示（spin 前可见），旋转中随列位持续；不再"按下去才知道被吞"
 	var jammed: bool = controller.state.pending_jam_reel == reel
 	var locked: bool = controller.state.pending_lock_reel == reel
+	# W4（2026-12-06）：混乱列紫框——该列攻击符号转自伤，SPIN 前可见。
+	var confused: bool = controller.state.pending_confuse_reel == reel or controller.state.confused_cols.has(reel)
 	if not frozen:
 		b.add_theme_color_override("font_color", fc)
 		b.add_theme_color_override("font_disabled_color", fc)
@@ -2084,6 +2125,8 @@ func _refresh_cell(reel: int, row: int) -> void:
 		warn = Palette.POP_DAMAGE               # 干扰列：红框，按停即废铁
 	elif locked:
 		warn = Palette.ACCENT_GOLD              # 锁轮列：金框，按停保留旋转前符号
+	elif confused:
+		warn = Palette.POP_BUFF                 # 混乱列：紫框，攻击符号转为自伤
 	var sb: StyleBox = _cell_style(elem)
 	if warn.a > 0.0:
 		var wsb := StyleBoxFlat.new()
@@ -2096,6 +2139,8 @@ func _refresh_cell(reel: int, row: int) -> void:
 	b.add_theme_stylebox_override("hover", sb)
 	b.add_theme_stylebox_override("pressed", sb)
 	b.add_theme_stylebox_override("disabled", sb)
+	# W4：每次落格都刷新同调短条——前两列就能判失谐，不必等结算后的 _refresh_meta。
+	_refresh_attune_banner()
 
 
 func _refresh_meta() -> void:
@@ -2199,12 +2244,27 @@ func _refresh_meta() -> void:
 	enemy_armor_label.text = "%d/%d" % [max(controller.state.enemy_armor, 0), controller.state.enemy_armor_max]
 	enemy_armor_label.tooltip_text = "护甲 %d/%d" % [max(controller.state.enemy_armor, 0), controller.state.enemy_armor_max]
 	enemy_status_label.text = "状态: " + ("无" if controller.state.enemy_status.is_empty() else controller.status_system.status_summary(controller.state.enemy_status))
+	# W6：敌人侧易伤（余烬傀儡失衡）——与结算同源，常驻可见。
+	if int(controller.enemy_vulnerable_turns) > 0:
+		enemy_status_label.text += " · 🩸失衡×%d（承伤+25%%）" % int(controller.enemy_vulnerable_turns)
 	# 2026-12-01：删除完整机制说明 tooltip——面板只留极短的节奏窗口标签，
 	# 机制本身由战斗过程呈现，不再用文字讲解。
 	var rhythm := ""
 	if controller.current_gimmick != null:
 		rhythm = String(controller.current_gimmick.rhythm_window(controller))
-	var short_txt: String = "【%s】" % rhythm if rhythm != "" else ""
+	# W5：常驻压力状态（狂暴 / 深渊污染 / 呪语强化）——有则显示，无则不占位。
+	# 全部复用本槽位，不新增全屏组件；狂暴等级与结算同源于 DuelController（只读）。
+	var mech_parts: Array[String] = []
+	if rhythm != "":
+		mech_parts.append("【%s】" % rhythm)
+	var enrage_lv: int = controller.enrage_level()
+	if enrage_lv > 0:
+		mech_parts.append("狂暴 Lv.%d" % enrage_lv)
+	if int(controller.boss_trash) > 0:
+		mech_parts.append("深渊污染 %d" % int(controller.boss_trash))
+	if abs(float(controller.boss_atk_mult) - 1.0) > 0.001:
+		mech_parts.append("呪语 ×%s" % ElementCounter.fmt_mult(float(controller.boss_atk_mult)))
+	var short_txt: String = " · ".join(mech_parts)
 	enemy_mechanic_label.text = short_txt
 	enemy_mechanic_label.visible = short_txt != ""
 	enemy_mechanic_label.tooltip_text = ""
@@ -2212,7 +2272,11 @@ func _refresh_meta() -> void:
 		"爆发": enemy_mechanic_label.add_theme_color_override("font_color", Palette.POP_DAMAGE)
 		"恢复": enemy_mechanic_label.add_theme_color_override("font_color", Palette.POP_HEAL)
 		"蓄势": enemy_mechanic_label.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
-		_: enemy_mechanic_label.add_theme_color_override("font_color", Palette.MUTED)
+		_:
+			if enrage_lv > 0 or int(controller.boss_trash) > 0:
+				enemy_mechanic_label.add_theme_color_override("font_color", Palette.POP_DAMAGE)
+			else:
+				enemy_mechanic_label.add_theme_color_override("font_color", Palette.MUTED)
 	# T21 元素充能条：克制命中进度（满额释放元素爆发）+ 主导元素（2026-08-14：本回合命中最多的元素）
 	if controller.state.charge_points > 0:
 		var lead_txt := ""
@@ -2274,28 +2338,127 @@ func _refresh_meta() -> void:
 			name_txt = data.display_name
 		match t:
 			"attack", "heavy":
-				enemy_intent_label.text = "%s %d" % [name_txt, controller.state.enemy_intent["value"]]
+				# W1/C8：显示真实伤害（含 boss_atk_mult / 虚弱 / 易伤 / 霜封），与结算同源
+				var shown: int = controller.combat.enemy_attack_effective(int(controller.state.enemy_intent["value"]))
+				enemy_intent_label.text = "%s %d" % [name_txt, shown]
 				enemy_intent_icon.visible = true
 				stage_intent_txt = enemy_intent_label.text
-			"jam", "lock", "chaos", "auto_stop":
-				enemy_intent_label.text = "%s%s" % [icon if icon != "" else "☣", name_txt]
+			"double":
+				# W6/R1：多段攻击——value 是单段值，显示「N×2」，与两段结算同源。
+				var shown_d: int = controller.combat.enemy_attack_effective(int(controller.state.enemy_intent["value"]))
+				enemy_intent_label.text = "%s %d×2" % [name_txt, shown_d]
+				enemy_intent_icon.visible = true
+				stage_intent_txt = enemy_intent_label.text
+			"jam", "lock", "chaos", "auto_stop", "scramble", "steal", "confuse":
+				# W1/C9：注废/锁轮的目标列在宣告时已确定，直接显示列号（SPIN 前可读）
+				# W3：夺轮（steal）同样在宣告期定列，复用同一行内展示
+				var col_txt := ""
+				if controller.state.enemy_intent.has("reel"):
+					col_txt = " 第%d列" % (int(controller.state.enemy_intent["reel"]) + 1)
+				enemy_intent_label.text = "%s%s%s" % [icon if icon != "" else "☣", name_txt, col_txt]
 			"none":   enemy_intent_label.text = "—"
 			_:        enemy_intent_label.text = "%s%s" % [icon if icon != "" else "", name_txt]
 		# 2026-12-01：删除重击预警与净化提示——下一意图只保留名称/图标/数值，
 		# 玩家需要自己从数值与状态判断药水与按停，不再给对策文案。
-		enemy_intent_label.tooltip_text = ""
+		# W2（2026-12-06）：固定短循环房间在 tooltip 补「循环 k/n」进度（只读展示，不参与结算）。
+		enemy_intent_label.tooltip_text = _intent_cycle_tooltip()
 	# Step 5 层级：下一意图是右栏第一重点——伤害类意图用危险红，干扰类（可用净化解除）用交互金，
 	# 无意图回落弱信息；字号升到正文档，避免与状态/充能同等亮度。
 	var has_intent: bool = not controller.state.enemy_intent.is_empty() and String(controller.state.enemy_intent.get("type", "none")) != "none"
 	var intent_color: Color = Palette.MUTED
 	if has_intent:
 		match String(controller.state.enemy_intent.get("type", "none")):
-			"attack", "heavy": intent_color = Palette.POP_DAMAGE
+			"attack", "heavy", "double": intent_color = Palette.POP_DAMAGE
 			_:                  intent_color = Palette.ACCENT_GOLD
 	enemy_intent_label.add_theme_color_override("font_color", intent_color)
 	enemy_intent_label.add_theme_font_size_override("font_size", TypeScale.BODY)
 	enemy_stage_intent.visible = is_boss and stage_intent_txt != ""
 	enemy_stage_intent_label.text = stage_intent_txt
+	_refresh_attune_banner()
+
+
+# W4（2026-12-06）：同调短横幅。两态（W4 §2.4）：生效中 / 已失谐。
+# 「前两列失谐后立即显示已失谐」= 已停列里出现 MISS/废铁/金币或路径不一致；不替玩家停第三列。
+func _refresh_attune_banner() -> void:
+	if attune_banner == null:
+		return
+	var text := _attune_banner_text()
+	var want_vis := text != ""
+	if attune_banner.text == text and attune_banner.visible == want_vis:
+		return   # 旋转中每跳都会进来，文本不变时不做主题重刷
+	attune_banner.visible = want_vis
+	attune_banner.text = text
+	attune_banner.add_theme_color_override("font_color",
+		Palette.POP_DAMAGE if text == "本轮已失谐" else Palette.ACCENT_GOLD)
+
+
+func _attune_banner_text() -> String:
+	if not bool(controller.pending_attune):
+		return ""
+	# 读活字段而非 state 快照：本函数由 _refresh_cell 在每次落格时调用，
+	# state 是惰性重建的，旋转中途可能还没 invalidate（同 _refresh_cell 读 state 的口径之外，这里必须实时）。
+	var g: Array = controller.grid
+	var stopped: Array = []
+	if controller.reel_system != null and controller.reel_system.reel_stopped.size() >= controller.state.REELS:
+		for r in controller.state.REELS:
+			if controller.reel_system.reel_stopped[r]:
+				stopped.append(r)
+	elif controller.reel_system == null:
+		for r in controller.state.REELS:
+			stopped.append(r)
+	else:
+		return "本轮：同调 · 仅三连有效"   # 尚未开转：只提示规则，不做失谐预判
+	if stopped.size() >= controller.state.REELS:
+		return "本轮：同调 · 仅三连有效" if TripleRule.is_valid_triple(g, controller.grid_elem) else "本轮已失谐"
+	var first_path := ""
+	for c in stopped:
+		if g.size() <= c or g[c].is_empty() or g[c][0] == null:
+			return "本轮已失谐"
+		var sym = g[c][0]
+		var p := String(sym.resource_path)
+		if p == "" or String(sym.kind) in ["trash", "gold"]:
+			return "本轮已失谐"
+		if first_path == "":
+			first_path = p
+		elif p != first_path:
+			return "本轮已失谐"
+	return "本轮：同调 · 仅三连有效"
+
+
+func _intent_cycle_tooltip() -> String:
+	# W2（2026-12-06）：固定短循环的可见化——「循环 k/n」，k 与执行共用同一取模口径。
+	# W3（2026-12-06）：追加乱权目标族 / 夺轮目标列（SPIN 前可读；不参与结算）。
+	var parts: Array[String] = []
+	var room: RoomData = controller.current_room
+	if room != null and room.intent_cycle.size() > 0:
+		var n: int = room.intent_cycle.size()
+		var k: int = (int(controller.state.turn_count) - 1) % n + 1
+		parts.append("循环 %d/%d" % [k, n])
+	if bool(controller.state.pending_chaos):
+		var tg: Array = controller.reel_system.scramble_targets() if controller.reel_system != null else []
+		if not tg.is_empty():
+			var names: Array[String] = []
+			for p in tg:
+				var sd: SymbolData = load(String(p))
+				names.append(sd.name if sd != null else String(p).get_file())
+			parts.append("乱权目标：%s（各 −≤2 格）" % "/".join(names))
+		else:
+			parts.append("乱权：本回合主攻符号族被注入废铁（SPIN 开始时生效）")
+	if int(controller.state.pending_steal_reel) >= 0:
+		parts.append("夺轮：第 %d 列转到第 2 跳自动停" % (int(controller.state.pending_steal_reel) + 1))
+	# W4（2026-12-06）：同调/混乱——宣告期与生效期都给 tooltip，满足 W0 §7「预告必须显示目标/规则」。
+	var et := String(controller.state.enemy_intent.get("type", ""))
+	if et == "attune" or bool(controller.state.pending_attune):
+		parts.append("同调：下一回合需整行同符号（三列同符号，MISS/废铁/金币不算）")
+	if et == "confuse" or int(controller.state.pending_confuse_reel) >= 0:
+		var cc := int(controller.state.pending_confuse_reel)
+		if cc < 0 and controller.state.enemy_intent.has("reel"):
+			cc = int(controller.state.enemy_intent["reel"])
+		if cc >= 0:
+			parts.append("混乱：第 %d 列攻击符号→自伤（非攻击符号照常）" % (cc + 1))
+		else:
+			parts.append("混乱：一列攻击符号转为自伤")
+	return "\n".join(parts)
 
 
 func _intent_display_name(t: String) -> String:
@@ -2304,9 +2467,13 @@ func _intent_display_name(t: String) -> String:
 		"jam":    return "注废"
 		"lock":   return "锁轮"
 		"chaos":  return "乱权"
+		"scramble": return "乱权"
 		"heavy":  return "重击"
 		"attack": return "攻击"
 		"auto_stop": return "夺轮"
+		"steal":  return "夺轮"
+		"attune": return "同调"
+		"confuse": return "混乱"
 	return t
 
 

@@ -10,6 +10,17 @@ extends Resource
 @export var atk: int = 0
 @export var archetype: EnemyArchetype = null  # T5 行为族引用（意图剖面/数值基准；空 = 走按幕分档默认表 + 自身数值）
 @export var intents: Array[IntentData] = []  # T20：本房意图加权表（空 = 行为族剖面/按幕分档默认表，见 StatusSystem.ACT_INTENT_WEIGHTS；显式表不受按幕过滤）
+# W2（2026-12-06）：固定短循环——非空时第 N 回合取 cycle[(N-1) % size]，不消耗 RNG；空 = 走加权回退。
+@export var intent_cycle: Array[String] = []
+# W2：连续非攻击上限——普通/精英默认 2，干扰型 BOSS 房显式 1，0 = 不约束。
+@export var max_non_attack_streak: int = 2
+# W5（2026-12-06）：软狂暴起算回合。0 = 按 kind 取默认（normal 7 / elite 9）；Boss 恒不套用。
+# >0 显式覆盖（仍只对 normal/elite 生效）。
+@export var enrage_start_turn: int = 0
+# W12 用：职责分类（本单只落字段，不消费）
+@export_enum("none", "base", "build", "operation", "output") var duty: String = "none"
+@export var mechanic_beats: Array[String] = []   # 只读说明（HUD/断言），本单不消费
+@export var counter_tags: Array[String] = []     # W6–W11 填，本单只落字段
 @export var armor: int = 0          # 护甲（扁平池）：伤害先破甲后掉血；0 = 无护甲（RPG 式破甲机制）
 # 检查器下拉：@export_enum 需字面量（Godot 限制），词汇与 ElementCounter.ELEMENT_ENUM 同步，
 # 漂移由 duel_controller._ready 的 is_valid_element 启动校验兜底。

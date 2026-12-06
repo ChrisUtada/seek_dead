@@ -1,0 +1,2 @@
+room_name,act,kind,turns,actions_attack,actions_heavy,actions_double,actions_jam,actions_lock,actions_scramble,actions_steal,actions_attune,actions_confuse,actions_rule,actions_none,non_attack_ratio,max_non_attack_streak,forced_attack_streak,forced_attack_mult,interf_cast,interf_purified,interf_applied,attune_declared,attune_success,attune_fail,confuse_marks,confuse_self_damage,enemy_self_damage_total,enemy_self_damage_count,player_damage_taken,player_min_hp_ratio,killed_turn
+毒孢菌,1,normal,2,1,0,0,0,0,0,0,0,0,0,0,0.0000,0,0,0,0,0,0,0,0,0,0,0,0,0,9,0.9100,2

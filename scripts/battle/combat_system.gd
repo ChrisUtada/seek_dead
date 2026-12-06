@@ -15,6 +15,11 @@ extends RefCounted
 
 const PATTERN_MATCHER = preload("res://scripts/battle/pattern_matcher.gd")
 const PATTERN_EFFECTS = preload("res://scripts/battle/pattern_effects.gd")
+# W4（2026-12-06）：三连判定单一真源（无 class_name，按 preload 常量取用）。
+const TripleRule = preload("res://scripts/battle/triple_rule.gd")
+# W4 混乱反噬（W0 §5 冻结值）：自伤 = 该格面板基础攻击 × 50%，单次上限 maxHP × 8%（至少 1）。
+const CONFUSE_SELF_RATIO := 0.5
+const CONFUSE_CAP_PCT := 0.08
 
 # 飘字节奏（2026-11-16）：同一回合内金币/护盾/治疗/状态会在不同阶段各自弹字，
 # 原先它们在同一帧出生，即使有堆叠偏移也像一次性刷屏。这里在「连续第二条及以后」的
@@ -306,7 +311,11 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 
 
 # 2026-11-12 Step 2：记录本回合造成伤害的元素（去重），供「每回合首次受到某元素伤害」类普通特性读取。
+# W6：同时记录「是否造成过非火伤害」——火元素之外的任何伤害（含 none）都算，
+# 余烬傀儡的失衡触发不再依赖 turn_damage_elems（该表跳过 none）。
 func _note_damage_elem(elem: String) -> void:
+	if elem != "fire":
+		_ctrl.turn_damage_non_fire = true
 	if elem == "none" or _ctrl.turn_damage_elems.has(elem):
 		return
 	_ctrl.turn_damage_elems.append(elem)
@@ -371,15 +380,30 @@ func evaluate() -> void:
 	# 2026-11-16 顺序优化：结算与表现彻底分离。
 	# 先跑完全部结算（不产生任何飘字/等待），再交给 _present_turn 按「读格 → 攻击齐亮」回放。
 	# 三连/连线倍率依赖整行，必须先算完才知道每格的分量，所以只能「先算后放」。
-	var counts := _phase_symbols(acc)
+	# W4（2026-12-06）：同调失谐——本轮 SPIN 的全部收益无效（W0 §4 无效域）。
+	# 判断读停轮后的真实 grid（resource_path 三列相同且非 MISS/废铁/金币）。
+	# ⚠ 跳过的是「收益阶段」，回合收口（tick/DoT 计时/机制回调/血锁）仍必须执行，见 _detune_turn。
+	var detuned: bool = bool(_ctrl.pending_attune) and not TripleRule.is_valid_triple(_ctrl.grid, _ctrl.grid_elem)
+	# W5：干扰生效读数（同调=本轮限制真正落到结算；混乱=标记列进入结算）。
+	if _ctrl._telemetry != null:
+		if bool(_ctrl.pending_attune):
+			_ctrl._telemetry.on_interf_applied("attune")
+			_ctrl._telemetry.on_attune_result(not detuned)
+		if int(_ctrl.pending_confuse_reel) >= 0:
+			_ctrl._telemetry.on_interf_applied("confuse")
+	var counts := {}
 	var settle_t0 := Time.get_ticks_usec()
-	_phase_defense(acc)
-	_phase_counter(counts, acc)
-	_apply_patterns(acc)
-	_apply_circuits(acc, counts)   # G4-3/G4-6：本局回路（牌谱后、攻击前，读本回合已收集事件）
-	_phase_attack(counts, acc)
-	_phase_migrated_status(acc)   # T3-1：已迁移武器在此（已造成伤害后）按概率挂状态；未迁移武器无操作
-	_phase_skill_status(acc)      # T3-H：技能命中赋状态，每技能每 SPIN 至多一次
+	if detuned:
+		_detune_turn(acc)
+	else:
+		counts = _phase_symbols(acc)
+		_phase_defense(acc)
+		_phase_counter(counts, acc)
+		_apply_patterns(acc)
+		_apply_circuits(acc, counts)   # G4-3/G4-6：本局回路（牌谱后、攻击前，读本回合已收集事件）
+		_phase_attack(counts, acc)
+		_phase_migrated_status(acc)   # T3-1：已迁移武器在此（已造成伤害后）按概率挂状态；未迁移武器无操作
+		_phase_skill_status(acc)      # T3-H：技能命中赋状态，每技能每 SPIN 至多一次
 	if presentation_timing_enabled:
 		var settle_usec := Time.get_ticks_usec() - settle_t0
 		presentation_settlement_usec_turn = settle_usec
@@ -454,6 +478,7 @@ func _reset_turn_state() -> void:
 	_ctrl._turn_hit_used = false   # 碎片王冠（信物）：每回合首击标记重置
 	_ctrl._charge_elem_counts = {}   # 主导元素统计每回合重置
 	_ctrl.turn_damage_elems.clear()  # 2026-11-12 Step 2：本回合伤害元素记录（余烬傀儡等读取）
+	_ctrl.turn_damage_non_fire = false   # W6：非火伤害记录每回合重置（余烬傀儡失衡）
 	_turn_armor_cleared = 0
 	_turn_counter_burst = 0
 	_turn_charge_burst = 0
@@ -476,6 +501,17 @@ func _phase_symbols(acc: Dictionary) -> Dictionary:
 	for p in _ctrl.PAYLINES[0]:
 		if p[0] in _ctrl.frozen_cols:
 			continue
+		# W3（2026-12-06）：锁轮列组合无效——不进 counts（三连/共鸣/核爆/回路/牌谱全不参与），
+		# 单格基础收益在计数循环后单独补发（见下方「锁轮基础通道」）。
+		if p[0] in _ctrl.lock_cols:
+			continue
+		# W4（2026-12-06）：混乱列的攻击类符号不进 counts——不伤害 Boss、不参与三连/共鸣/充能/
+		# 命中赋状态/牌谱/回路；反噬自伤在 counts 建完后单独结算（_phase_confuse）。
+		# 非攻击符号（治疗/护盾/增益/金币）不受影响，照常留在 counts 正常生效。
+		if p[0] in _ctrl.confused_cols:
+			var csym: SymbolData = _ctrl.grid[p[0]][p[1]]
+			if csym != null and String(csym.kind) in ["damage", "special"]:
+				continue
 		var sym: SymbolData = _ctrl.grid[p[0]][p[1]]
 		var elem: String = _ctrl.grid_elem[p[0]][p[1]]
 		var src := ""
@@ -535,6 +571,40 @@ func _phase_symbols(acc: Dictionary) -> Dictionary:
 
 	# 匹配角标（×N，N>=2）
 	_ctrl.hud._update_match_badges(counts)
+	# —— W3（2026-12-06）：锁轮基础通道 ——
+	# 锁轮列不进 counts（组合无效），但单格基础收益照常：攻击/特殊/护盾/治疗/状态走
+	# contribute(sym,1,acc,elem,src,1,false)（raw=1 / family_raw=1 / family_charge=false → 不涨充能、
+	# 不触发三连/克制核爆）；buff 走 grant_buff(sym,1)；金币按单枚入账；trash/MISS 跳过。
+	# 放在 counts 结算之后：正常攻击先吃「首击护符」等一次性加成，锁轮列只拿纯基础值。
+	for col in _ctrl.lock_cols:
+		if col < 0 or col >= _ctrl.grid.size() or _ctrl.grid[col].is_empty():
+			continue
+		var lsym: SymbolData = _ctrl.grid[col][0]
+		if lsym == null or String(lsym.kind) == "trash":
+			continue
+		var lelem := "none"
+		if _ctrl.grid_elem.size() > col and not _ctrl.grid_elem[col].is_empty():
+			lelem = String(_ctrl.grid_elem[col][0])
+		var lsrc := ""
+		if _ctrl.grid_src.size() > col and not _ctrl.grid_src[col].is_empty():
+			lsrc = String(_ctrl.grid_src[col][0])
+		if lsym == DuelController.GOLD_SYMBOL:
+			var lg: int = int(DuelController.BALANCE.gold_per_coin)
+			if lg > 0:
+				_ctrl.gold += lg
+				_ctrl.hud._log("💰 金币 +%d（锁轮列，仅基础格）" % lg)
+				acc["gold_gain"] = int(acc.get("gold_gain", 0)) + lg
+			continue
+		if String(lsym.kind) == "buff":
+			grant_buff(lsym, 1, acc)
+			continue
+		# W4：混乱列的攻击符号不提供基础收益（自伤由 _phase_confuse 结算，不能既打 Boss 又反噬）。
+		if col in _ctrl.confused_cols and String(lsym.kind) in ["damage", "special"]:
+			continue
+		_ctrl.mastery.note_settle(lsym.resource_path, lsrc)
+		contribute(lsym, 1, acc, lelem, lsrc, 1, false)
+	# W4（2026-12-06）：混乱反噬——被标记列的攻击符号转为玩家自伤。
+	_phase_confuse(acc)
 	# 2026-11-12 Step 1：反噬判定——连续使用上一回合出现过的符号时记小额代价（每回合最多一次）。
 	# 只读本回合停轮结果，不消耗 RNG；未挂反噬时仅更新「上一回合符号」记录。
 	if _ctrl.debuffs != null:
@@ -548,6 +618,44 @@ func _phase_symbols(acc: Dictionary) -> Dictionary:
 				turn_syms.append(p)
 		_ctrl.debuffs.note_turn_symbols(_ctrl, turn_syms)
 	return counts
+
+
+# W4（2026-12-06）：混乱反噬（W0 §5 冻结值）。
+# 基数 = 该格「当前面板基础攻击」：来源武器面板值 _weapon_power_map[source_key(path, src)]，
+# 取不到回落 sym.base；不含连线/暴击/元素/护符/牌谱/回路/强袭/核爆。
+# 自伤 = round(base × 0.5)，单次上限 max(1, round(maxHP × 8%))；护盾可挡；钳 1 HP，不致死。
+func _phase_confuse(acc: Dictionary) -> void:
+	var total_dealt := 0
+	for col in _ctrl.confused_cols:
+		if col < 0 or col >= _ctrl.grid.size() or _ctrl.grid[col].is_empty():
+			continue
+		var sym: SymbolData = _ctrl.grid[col][0]
+		if sym == null or not (String(sym.kind) in ["damage", "special"]):
+			continue
+		var src := ""
+		if _ctrl.grid_src.size() > col and not _ctrl.grid_src[col].is_empty():
+			src = String(_ctrl.grid_src[col][0])
+		var sk := ReelSystem.source_key(sym.resource_path, src)
+		var panel := float(_ctrl._weapon_power_map.get(sk, _ctrl._weapon_power_map.get(sym.resource_path, 0.0)))
+		var base: float = panel if panel > 0.0 else float(sym.base)
+		var dmg := int(round(base * CONFUSE_SELF_RATIO))
+		if dmg <= 0:
+			continue
+		var cap := int(maxf(1.0, round(float(_ctrl.player_hp_max) * CONFUSE_CAP_PCT)))
+		dmg = mini(dmg, cap)
+		var blocked: int = mini(int(_ctrl.player_shield), dmg)
+		_ctrl.player_shield -= blocked
+		var dealt: int = dmg - blocked
+		if dealt > 0:
+			_ctrl.player_hp = maxi(1, int(_ctrl.player_hp) - dealt)   # 钳 1 HP：混乱永不致死
+		total_dealt += dealt
+		var text := "💫 自伤 -%d" % dealt if dealt > 0 else "💫 混乱（盾挡 %d）" % blocked
+		(acc["pending_player_pops"] as Array).append({"text": text, "color": Palette.POP_DAMAGE})
+		_ctrl.hud._log("💫 混乱：第 %d 列攻击符号反噬，自伤 %d（盾挡 %d，上限 %d）" % [col + 1, dmg, blocked, cap])
+	acc["confuse_self_damage"] = int(acc.get("confuse_self_damage", 0)) + total_dealt
+	if _ctrl._telemetry != null:
+		_ctrl._telemetry.on_confuse_self_damage(total_dealt)
+		_ctrl._telemetry.sample_player_hp(int(_ctrl.player_hp), int(_ctrl.player_hp_max))
 
 
 # 转轮凑牌：四轨判定（2026-11-15 Step 2；2026-11-30 增加异常轨 U）。
@@ -1101,6 +1209,13 @@ func _phase_attack(counts: Dictionary, acc: Dictionary) -> void:
 	if _ctrl.charge_points >= DuelController.BALANCE.charge_max:
 		_ctrl.charge_points = 0
 		release_element_burst(acc)
+	_phase_turn_close(acc)
+
+
+# —— W4（2026-12-06）：回合收口（从 _phase_attack 末尾提取）——
+# 失谐分支必须照样执行这些步骤（W0 §4「仍执行 tick_buffs/tick_turn_end/on_turn_resolved/apply_enemy_hp_floor」），
+# 因此单独成函数；正常路径在 _phase_attack 末尾调用，执行顺序与提取前逐行一致。
+func _phase_turn_close(acc: Dictionary) -> void:
 	_ctrl.apply_enemy_hp_floor()   # P-审计 P1：爆发/穿透等一切扣血后统一收口（血锁防旁路）
 	# 底部短反馈 / 血条刷新 / 前摇动画全部移到 _present_turn，按「读格 → 攻击齐亮」的顺序播报
 	# 天平审判官：玩家转轮结算完成通知（空转/MISS 回合也触发，规则判定读 ctrl.grid 停轮结果）
@@ -1114,6 +1229,24 @@ func _phase_attack(counts: Dictionary, acc: Dictionary) -> void:
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_turn(bool(acc.get("triple", false)))   # M1-06：回合与三连率
 	_ctrl.invalidate_state()   # 伤害/护盾/充能/状态与 gimmick 钩子写入（on_special_triple/on_damaged/on_turn_resolved）统一在此覆盖
+
+
+# —— W4（2026-12-06）：同调失谐分支 ——
+# 无效域（W0 §4）：普通/技能攻击（含穿透/暴击/元素）、护盾、治疗、增益、金币、命中赋状态、充能、
+# 元素爆发、克制核爆、G/W/T/U、签名、回路、牌谱、护符触发、元素精华——一律不结算。
+# 保留：既有 DoT 层与既有 DoT 伤害、既有护盾、房间级状态、上回合已获增益的剩余回合。
+# 强袭（assault_next_spin）作废且不退次数：这里照常把倍率归 1（与 _phase_attack 的消费点一致）。
+func _detune_turn(acc: Dictionary) -> void:
+	if float(_ctrl.assault_next_spin) != 1.0:
+		_ctrl.hud._log("🎼 已失谐：强袭作废（次数不退）")
+	if _ctrl.hud != null:
+		_ctrl.hud._show_action_feedback("已失谐：本轮收益无效")
+	_ctrl.assault_next_spin = 1.0
+	_ctrl._elem_triple = false
+	acc["detuned"] = true
+	if _ctrl.hud != null:
+		_ctrl.hud._log("🎼 本轮已失谐：本次 SPIN 的全部收益无效")
+	_phase_turn_close(acc)
 
 
 # ---------------------------------------------------------------------------
@@ -1553,12 +1686,28 @@ func _dot_pop_color(tag: String) -> Color:
 # reason: attack = 敌人真实出手（播前冲+红闪+屏震）；dot / reflect = 持续伤害或反弹，
 # 只走同一结算闸口（护盾/飘字/日志/反弹），不播攻击演出——否则玩家掉血就误读成「敌人又打了一次」。
 # src_tag: 来源标签（如 "☣ 中毒" / "🔥 灼烧"），由调用方传入，用于 DoT/反弹飘字与日志的具体分类；留空则用 reason 默认文案。
+# W1/C8（2026-12-06）：敌人攻击的「有效伤害」单一真源。
+# 闸口 enemy_deal_damage 与 HUD 意图预告都调这里，保证「预告值 = 结算值」（W0 §7）。
+# 包含：敌人减攻（霜/毒层）、机制强化倍率（boss_atk_mult）、玩家易伤、牌谱霜封、软狂暴（W5）。
+# 不含：玩家护盾吸收（盾是结算结果，不是预告值的一部分）。
+# W5（2026-12-06）：软狂暴加在这里（W0 §7 要求 HUD 预告同步）。include_enrage=false 仅用于
+# DoT/反弹等非直接攻击——狂暴是「基础 ATK」倍率，不应抬高毒伤/爆炸/反弹。
+func enemy_attack_effective(raw: int, include_enrage: bool = true) -> int:
+	var atk_down = 1.0 - min(0.5, _ctrl.enemy_status.get("frost", 0) * 0.2 + _ctrl.enemy_status.get("poison", 0) * 0.2)
+	var taken_mult: float = _ctrl.debuffs.taken_mult() if _ctrl.debuffs != null else 1.0
+	var pattern_mult: float = float(_ctrl._pattern_enemy_atk_mult)
+	var enrage_mult: float = _ctrl.enrage_mult() if include_enrage else 1.0
+	return int(round(float(raw) * atk_down * _ctrl.boss_atk_mult * taken_mult * pattern_mult * enrage_mult))
+
+
 func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = "") -> void:
 	var atk_down = 1.0 - min(0.5, _ctrl.enemy_status.get("frost", 0) * 0.2 + _ctrl.enemy_status.get("poison", 0) * 0.2)
 	# 2026-11-12 Step 1：易伤在敌人→玩家唯一伤害闸口折算（+25%）。
 	var taken_mult: float = _ctrl.debuffs.taken_mult() if _ctrl.debuffs != null else 1.0
 	var pattern_mult: float = float(_ctrl._pattern_enemy_atk_mult)
-	var eff = int(round(float(raw) * atk_down * _ctrl.boss_atk_mult * taken_mult * pattern_mult))
+	# W1/C8：走单一真源，避免 HUD 与闸口各算一份公式而漂移。
+	# W5：软狂暴只作用于直接攻击（reason=="attack"），DoT/反弹不吃「基础 ATK」倍率。
+	var eff = enemy_attack_effective(raw, reason == "attack")
 	if pattern_mult < 1.0:
 		_ctrl.hud._log("❄ 霜封：敌人攻击 ×%s" % ElementCounter.fmt_mult(pattern_mult))
 	if taken_mult != 1.0:
@@ -1579,6 +1728,8 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 		_ctrl.damage_preview.add_player_segment(hp_before_hit, eff, blocked, dealt)
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_player_hit(eff, blocked, dealt)   # M1-06：意图出手/承伤/格挡
+		_ctrl._telemetry.on_player_damage(dealt)              # W5：按房承伤
+		_ctrl._telemetry.sample_player_hp(int(_ctrl.player_hp), int(_ctrl.player_hp_max))
 	if dealt > 0:
 		# 2026-11-16 P0：敌人真实出手时，数值同步结算，但掉血表现（血条/飘字/屏震）
 		# 延后到命中帧才释放——先看到前摇动作，命中瞬间才掉血，消除「突然掉血」。
@@ -1606,6 +1757,9 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 # 对敌人造成伤害（先破甲后掉血）：非穿透先扣护甲、溢出进 HP；穿透直接扣 HP。返回实际造成的总值。
 # N-03：在本唯一变更点顺带记分解值（只读账本），UI/测试不再重算——这是「预览 = 结算」的保证。
 func apply_enemy_damage(amount: float, pierce: bool) -> float:
+	# W6：敌人侧易伤（余烬傀儡失衡）在玩家→敌人唯一伤害口径上折算，与玩家侧易伤同倍率。
+	if int(_ctrl.enemy_vulnerable_turns) > 0:
+		amount *= preload("res://scripts/battle/debuff_system.gd").VULNERABLE_TAKEN_MULT
 	var dmg = max(0, int(round(amount)))
 	if dmg <= 0:
 		return 0.0
