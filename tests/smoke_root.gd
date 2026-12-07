@@ -100,7 +100,11 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # Run B/C 的战斗轨迹与条件性断言实例数改道（2717→2647，-70）；断言类别未删，只是同类实例
 # 随回合数变化。同一工作树连跑两次 --core 均为 checks=2647（total_checks=2649 / skipped=13，
 # 唯一 fails 就是本条常量断言本身）。Run A 仍止步 ACT1 BOSS 房 8（见 _run_a_survival 注释）。
-const EXPECTED_CHECKS := 2647
+# W11b F1 中间基线（2026-12-08）：最终 Boss 投影预告（T-1 抽、T 生效）与专用随机袋上线后，
+# 全流程两次独立读数一致（checks=2766 / total_checks=2768 / fails=0 / skipped=13），
+# 相对 W11a 的 2647 净 +119，来自两局全流程都推进到最终 Boss 并打满回合（25/30 回合）。
+# 注意：这是中间基线，条目数仍会随 F2–F5 改道；F6 才做唯一一次正式重定。
+const EXPECTED_CHECKS := 2766  # W11b F1 中间基线；F6 最终重定
 
 var _fails := 0
 var _checks := 0
