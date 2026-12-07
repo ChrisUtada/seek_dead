@@ -20,8 +20,9 @@
       8. The ONLY allowed skip reason is "no match" from the impact map. Any
          manual skip (env var, edited log, hand-picked step list) is a discipline
          violation; the printed SKIPSTEP lines are the audit trail.
+      9. 0 skips means the selection is equivalent to --full; a NOTE line says so.
 
-    Output is ASCII only (Windows PowerShell 5.1 + cmd pipes): no localized text.
+    Output is ASCII except the 0-skip NOTE line (no other localized text).
     Matching: ** = any path segment(s), * = within one segment, ? = one char.
 
 .PARAMETER SinceRef
@@ -245,4 +246,13 @@ for ($step = 1; $step -le $maxStep; $step++) {
 [Console]::Out.WriteLine(('SKIPLIST|{0}' -f (($skipped | Sort-Object) -join ',')))
 [Console]::Out.WriteLine(('RUNCOUNT|{0}' -f $selected.Count))
 [Console]::Out.WriteLine(('SUMMARY|run {0} / skip {1}' -f $selected.Count, $skipped.Count))
+if ($skipped.Count -eq 0) {
+    # 0 skip = execution-equivalent to --full (W0 section 6): run only --full.
+    # Build the localized NOTE from code points so this file stays ASCII (PS 5.1 reads
+    # BOM-less scripts as ANSI; a UTF-8 literal would be mangled).
+    $note = 'NOTE: ' + [char]0x9009 + [char]0x62E9 + [char]0x7ED3 + [char]0x679C + '=' +
+        [char]0x5168 + [char]0x91CF + [char]0xFF0C + [char]0x5EFA + [char]0x8BAE +
+        [char]0x76F4 + [char]0x63A5 + [char]0x8DD1 + ' --full'
+    [Console]::Out.WriteLine($note)
+}
 exit 0
