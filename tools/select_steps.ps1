@@ -15,6 +15,11 @@
       5. A step always runs when its OWN suite file changed (tests/<name>.gd/.tscn),
          and the whole gate runs when the gate tooling itself changed.
       6. A final RUNCOUNT/SELECTED/SKIPLIST line feeds the bat.
+      7. impact_map.txt may carry `@all=<glob>,...` lines (shared battle core):
+         when the diff matches any of them, every step runs.
+      8. The ONLY allowed skip reason is "no match" from the impact map. Any
+         manual skip (env var, edited log, hand-picked step list) is a discipline
+         violation; the printed SKIPSTEP lines are the audit trail.
 
     Output is ASCII only (Windows PowerShell 5.1 + cmd pipes): no localized text.
     Matching: ** = any path segment(s), * = within one segment, ? = one char.
@@ -30,6 +35,11 @@
 .PARAMETER CoreSteps
     Comma separated steps that must always run, e.g. "4,53,59".
 
+.PARAMETER Paths
+    Optional comma separated pathspecs passed to `git diff -- <paths>`. Used to
+    replay a domain-only slice of a commit (e.g. resources/rooms,resources/archetypes)
+    without its gate-wiring files forcing a full run.
+
 .PARAMETER ImpactMap
     Path to impact_map.txt (default: tools/impact_map.txt next to this script).
 
@@ -39,6 +49,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$SinceRef,
     [string]$UntilRef = '',
+    [string]$Paths = '',
     [string]$CoreSteps = '',
     [string]$ImpactMap = '',
     [string]$SmokeBat = ''
@@ -80,6 +91,13 @@ if ([string]::IsNullOrEmpty($UntilRef)) {
     $diffArgs += @($sinceHash)
 } else {
     $diffArgs += @($sinceHash, $untilHash)
+}
+if (-not [string]::IsNullOrEmpty($Paths)) {
+    $diffArgs += @('--')
+    foreach ($p in ($Paths -split ',')) {
+        $t = $p.Trim()
+        if ($t -ne '') { $diffArgs += $t }
+    }
 }$changed = @(& git @diffArgs 2>$null)
 if ($LASTEXITCODE -ne 0) {
     [Console]::Error.WriteLine("select_steps: git diff failed for $SinceRef")
@@ -87,6 +105,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 $changed = @($changed | ForEach-Object { ($_ -replace '\\', '/').Trim() } | Where-Object { $_ -ne '' })
 [Console]::Out.WriteLine(('RESOLVED|{0}|{1}' -f $sinceHash, $untilHash))
+if (-not [string]::IsNullOrEmpty($Paths)) {
+    [Console]::Out.WriteLine(('PATHS|{0}' -f $Paths))
+}
 if ($changed.Count -eq 0) {
     [Console]::Out.WriteLine('NODIFF|||')
     exit 0
@@ -122,9 +143,14 @@ if ($maxStep -le 0) {
 
 # ---- impact map ----------------------------------------------------------
 $map = @{}
+$allGlobs = @()
 foreach ($line in (Get-Content -LiteralPath $ImpactMap -Encoding ASCII)) {
     $t = $line.Trim()
     if ($t -eq '' -or $t.StartsWith('#')) { continue }
+    if ($t.StartsWith('@all=')) {
+        $allGlobs += @($t.Substring(5) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+        continue
+    }
     $m = [regex]::Match($t, '^(\d+)\s*=\s*(.+)$')
     if (-not $m.Success) { continue }
     $globs = @($m.Groups[2].Value -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
@@ -145,6 +171,16 @@ foreach ($s in ($CoreSteps -split ',')) {
     if ($t -match '^\d+$') { $core[[int]$t] = $true }
 }
 
+# Shared battle core (@all) changed -> every step runs, like gate tooling.
+$sharedTouched = $false
+foreach ($g in $allGlobs) {
+    $re = ConvertTo-GlobRegex $g
+    foreach ($f in $changed) {
+        if ($f -match $re) { $sharedTouched = $true; break }
+    }
+    if ($sharedTouched) { break }
+}
+
 $selected = @()
 $skipped = @()
 $matched = @()
@@ -158,6 +194,9 @@ for ($step = 1; $step -le $maxStep; $step++) {
     if ($gateTouched) {
         $run = $true
         $reason = 'gate tooling changed'
+    } elseif ($sharedTouched) {
+        $run = $true
+        $reason = 'shared battle core changed (@all)'
     } elseif ($core.ContainsKey($step)) {
         $run = $true
         $reason = 'CORE'

@@ -1,4 +1,4 @@
-# run_smoke.bat --since impact map (W8 gate work order, 2026-12-07)
+# run_smoke.bat --since impact map (W8 gate work order, 2026-12-07; expanded in W9 B1)
 #
 # Format: <step>=<glob>[,<glob>...]
 #   - Only steps listed here can be skipped. Unlisted steps ALWAYS run (conservative).
@@ -6,43 +6,211 @@
 #   - Globs are matched against `git diff --name-only`: ** spans path segments,
 #     * stays inside one segment.
 #   - Keep entries truthful: a wrong entry silently skips a needed step.
+#   - A line `@all=<glob>,...` marks SHARED BATTLE CORE: when the diff touches any
+#     of those paths, every step runs (same force as gate tooling). This covers the
+#     duel boot path whose changes can move any suite.
 #
-# 1  p0a intent act gating
-1=scripts/battle/status_system.gd,scripts/battle/intent_director.gd,resources/intents/**
-# 3  L1 content / math lint
-3=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**
+# Expansion policy (W9 B1): a step is registered only when its inputs are known
+# from the suite source. Suites that boot the duel scene additionally list the
+# content they actually exercise; suites with unclear dependencies stay
+# unregistered (they always run). Unsure -> do not register.
+#
+# W9 B1 groups: patterns 48-52/64/77/92; loot 5/6/9/15/34-43/45/47;
+# rooms+monsters 7/26/31/32/33/44/71/85/96/102-104; UI/readability 12/14/20/23/
+# 27-30/54-56/66/67/72-76/81/83/84/87/94; save/circuit 16/58/89.
+
+# ---------------------------------------------------------------------------
+# Shared battle core: any change here forces a full run.
+# ---------------------------------------------------------------------------
+@all=scenes/duel/**,scripts/battle/duel_controller.gd,scripts/battle/turn_flow.gd,scripts/battle/battle_state.gd,scripts/battle/room_data.gd,scripts/battle/room_flow.gd,scripts/battle/combat_system.gd,scripts/battle/enemy_system.gd,scripts/battle/status_system.gd,scripts/battle/debuff_system.gd,scripts/battle/damage_ledger.gd,scripts/battle/gimmicks/trigger_kit.gd,scripts/ui/battle_hud.gd,scripts/systems/meta_store.gd
+
+# 1  L0 intent act gating (reads the room/intent catalogue)
+1=resources/rooms/**,resources/archetypes/**,resources/intents/**,scripts/battle/status_system.gd,scripts/battle/intent_director.gd
+# 2  L0 boss loot theme (rooms -> boss theme pool)
+2=resources/rooms/**,resources/archetypes/**,resources/rewards/**,resources/charms/**,scripts/systems/loot_*.gd
+# 3  L1 content / math lint (scans every resource + battle scripts)
+3=resources/**,scripts/battle/**
 # 5  T8 drop channels
-5=resources/rewards/**,resources/consumables/**,resources/weapon_templates/**,resources/symbols/**,resources/charms/**
+5=resources/rewards/**,resources/consumables/**,resources/weapon_templates/**,resources/symbols/**,resources/charms/**,scripts/systems/loot_*.gd,scripts/systems/reward_system.gd,scripts/systems/shop_system.gd
 # 6  T7 acquisition weighting
-6=resources/rewards/**,resources/consumables/**,resources/weapon_templates/**,resources/symbols/**,resources/charms/**
+6=resources/rewards/**,resources/consumables/**,resources/weapon_templates/**,resources/symbols/**,resources/charms/**,scripts/systems/loot_*.gd,scripts/systems/reward_system.gd,scripts/systems/shop_system.gd
 # 7  curriculum mini-mechanics
-7=resources/rooms/**,resources/archetypes/**
+7=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**
+# 8  charge gating micro-probe (combat contribute + element counter)
+8=resources/weapon_templates/**,resources/symbols/**,scripts/battle/combat_system.gd,scripts/battle/element_counter.gd
+# 9  M1 reward reach / prepick / collection / preview / telemetry
+9=resources/rewards/**,resources/consumables/**,resources/weapon_templates/**,resources/symbols/**,resources/charms/**,scripts/systems/loot_*.gd,scripts/systems/reward_system.gd,scripts/systems/growth_loot_offer.gd
+# 11 M2-02 weapon mastery / imprints
+11=resources/weapon_templates/**,resources/symbols/**,resources/charms/**,scripts/systems/forge_style_system.gd
+# 12 M3 entity / symbol art binding
+12=resources/weapon_templates/**,resources/symbols/**,resources/skills/**,resources/charms/**,resources/consumables/**,scripts/ui/**,assets/**
+# 13 M4-01 ACT1 demo config / whitelist / growth coverage (asserts ROOMS counts)
+13=resources/rooms/**,resources/archetypes/**,resources/config/**,resources/weapon_templates/**,resources/skills/**,resources/charms/**,resources/consumables/**
+# 14 P1 reel readability presets / visual stop / buffer / telemetry
+14=scripts/systems/readability_system.gd,resources/symbols/**,resources/weapon_templates/**,scripts/battle/gimmicks/rust_armor_gimmick.gd,scripts/ui/**
+# 15 M1 post-battle: three-choice -> growth / queue / boss carryover
+15=resources/rewards/**,resources/consumables/**,resources/weapon_templates/**,resources/symbols/**,resources/charms/**,scripts/systems/loot_*.gd,scripts/systems/post_battle_system.gd,scripts/systems/reward_system.gd
+# 16 G6-01 career achievements / one-time unlock / old save
+16=scripts/systems/**,resources/weapon_templates/**,resources/skills/**,resources/charms/**,resources/consumables/**
+# 17 G6-04 codex detail / sources / uses / mastery / imprints
+17=scripts/systems/codex_system.gd,resources/charms/**,resources/consumables/**,resources/symbols/**,resources/weapon_templates/**
+# 18 G6-05 forge styles / 4 weapons / tradeoffs / real reel diff
+18=scripts/systems/codex_system.gd,scripts/systems/forge_style_system.gd,resources/symbols/**,resources/weapon_templates/**
+# 19 G5 run journal / JSON + prefilled record (journal lists rooms)
+19=resources/rooms/**,resources/archetypes/**,scripts/systems/run_journal.gd
+# 20 G8 loadout screen layout / card fit / bottom bar / dialogs
+20=scripts/ui/**,scenes/ui/**,resources/weapon_templates/**,resources/skills/**,resources/charms/**,resources/consumables/**
+# 21 G5 six-route slice: circuits / acquisition / trigger
+21=scripts/battle/circuit_system.gd,scripts/systems/chapter_info.gd,resources/config/**
+# 22 G7-B trim rules / preview = real band / per-act cap
+22=resources/consumables/**,resources/skills/**,resources/weapon_templates/**,resources/symbols/**,scripts/systems/loadout_system.gd
+# 23 G8-05 shop / reward / anvil+codex / meta screen layout
+23=scripts/ui/**,scenes/ui/**,resources/weapon_templates/**,resources/skills/**,resources/charms/**,resources/consumables/**
+# 24 G7-C skill collection semantics
+24=resources/skills/**,resources/weapon_templates/**,scripts/systems/codex_system.gd,scripts/ui/**
+# 25 G7-D decision depth (uses specific pressure rooms)
+25=resources/rooms/**,resources/archetypes/**,resources/consumables/**,resources/symbols/**,scripts/battle/gimmicks/**
 # 26 normal enemy early traits
 26=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**
+# 27 Reel clock (standalone --script probe)
+27=scripts/battle/reel_clock.gd
+# 28 Reel absorb (deferred stop / settle once)
+28=scripts/battle/reel_clock.gd,scripts/battle/combat_system.gd,resources/symbols/**,scripts/ui/reel_spin_view.gd
+# 29 Reel pacing (cruise / cap / stagger)
+29=scripts/battle/reel_clock.gd,scripts/systems/readability_system.gd,resources/symbols/**,scripts/ui/reel_spin_view.gd
+# 30 Reel feedback (stop-cell pulse / colors / combo cap)
+30=scripts/battle/reel_clock.gd,resources/symbols/**,resources/config/**,scripts/ui/**
 # 31 shared triggers / debuffs
-31=scripts/battle/gimmicks/**,scripts/battle/debuff_system.gd
+31=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**,scripts/battle/debuff_system.gd,resources/consumables/**
 # 32 elite combos
-32=resources/archetypes/**,resources/rooms/**
+32=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**
 # 33 boss rhythm / act pools
-33=resources/archetypes/**,resources/rooms/**,resources/bosses/**
+33=resources/rooms/**,resources/archetypes/**,resources/symbols/**,scripts/battle/gimmicks/**
+# 34 loot taxonomy (scans rooms + all item dirs)
+34=resources/rooms/**,resources/archetypes/**,resources/weapon_templates/**,resources/charms/**,resources/consumables/**,resources/skills/**,resources/rewards/**
+# 35 Reel shared-symbol sources
+35=resources/symbols/**,resources/weapon_templates/**,scripts/ui/reel_spin_view.gd
+# 36 weapon archetypes
+36=resources/symbols/**,resources/weapon_templates/**,scripts/battle/combat_system.gd
+# 37 loot frequency
+37=resources/weapon_templates/**,resources/symbols/**,scripts/systems/loot_*.gd
+# 38 loot source table + pool
+38=scripts/systems/loot_*.gd,resources/weapon_templates/**,resources/charms/**,resources/consumables/**,resources/skills/**,resources/symbols/**
+# 39 loot offer
+39=scripts/systems/loot_*.gd,resources/weapon_templates/**,resources/charms/**,resources/consumables/**,resources/skills/**,resources/symbols/**,resources/rewards/**
+# 40 loot explore (chest tags / frozen linear room items)
+40=scripts/systems/loot_*.gd,resources/weapon_templates/**,resources/charms/**,resources/consumables/**,resources/skills/**,resources/symbols/**,resources/rooms/**
+# 41 loot growth
+41=scripts/systems/loot_*.gd,resources/weapon_templates/**,resources/symbols/**
+# 42 loot UI
+42=scripts/ui/**,scenes/ui/**,scripts/systems/loot_*.gd,resources/weapon_templates/**,resources/charms/**,resources/consumables/**,resources/skills/**,resources/symbols/**
+# 43 loot balance
+43=scripts/systems/loot_*.gd,resources/weapon_templates/**,resources/charms/**,resources/consumables/**,resources/skills/**,resources/symbols/**,resources/rewards/**
 # 44 monster counterplay
-44=resources/rooms/**,resources/archetypes/**
+44=resources/rooms/**,resources/archetypes/**,resources/charms/**,resources/consumables/**,resources/symbols/**,scripts/battle/gimmicks/**
+# 45 growth loot
+45=resources/weapon_templates/**,resources/symbols/**,scripts/systems/loot_*.gd,scripts/systems/growth_system.gd
+# 46 weapon slot growth
+46=resources/weapon_templates/**,resources/symbols/**,scripts/systems/loadout_system.gd
 # 47 boss loot quality
-47=resources/archetypes/**,resources/rooms/**
-# 50 pattern sample run (slow) + 51 asserts on 50's log: same globs, always together
-50=resources/patterns/**,resources/symbols/**,scripts/battle/pattern_system.gd,scripts/battle/pattern_matcher.gd
-51=resources/patterns/**,resources/symbols/**,scripts/battle/pattern_system.gd,scripts/battle/pattern_matcher.gd
-# 53 T3 no-status pattern contract
-53=resources/patterns/**,scripts/battle/pattern_system.gd
-# 59 T3 no-status weapon contract
-59=resources/weapon_templates/**,resources/symbols/**
+47=resources/rooms/**,resources/archetypes/**,scripts/systems/loot_*.gd
+# 48 Pattern system
+48=resources/patterns/**,resources/skills/**,resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_*.gd
+# 49 Pattern flow baseline
+49=resources/patterns/**,resources/skills/**,resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_*.gd
+# 50 Pattern sample run (slow) - builds three enemy tiers from real rooms
+50=resources/patterns/**,resources/skills/**,resources/symbols/**,resources/weapon_templates/**,resources/rooms/**,resources/archetypes/**,resources/charms/**,scripts/battle/pattern_*.gd
+# 51 asserts on step 50's log: same globs, always together
+51=resources/patterns/**,resources/skills/**,resources/symbols/**,resources/weapon_templates/**,resources/rooms/**,resources/archetypes/**,resources/charms/**,scripts/battle/pattern_*.gd
+# 52 Pattern reachability
+52=resources/patterns/**,resources/skills/**,resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_matcher.gd
+# 54 chapter head info (data source = current run ROOMS)
+54=resources/rooms/**,resources/archetypes/**,scripts/systems/chapter_info.gd,scripts/battle/element_counter.gd
+# 55 chapter flow (linear act sequence comes from ROOMS)
+55=resources/rooms/**,resources/archetypes/**,scripts/systems/chapter_info.gd,scripts/ui/**
+# 56 chapter run / boss match consistency
+56=resources/rooms/**,resources/archetypes/**,scripts/systems/chapter_info.gd
+# 57 T19 mercy contract (per-turn gold)
+57=resources/symbols/**,resources/config/**,scripts/battle/turn_flow.gd
+# 58 G4 circuit reachability
+58=resources/symbols/**,resources/weapon_templates/**,scripts/battle/circuit_system.gd
+# 60 T3-J challenge contract
+60=resources/consumables/**,resources/symbols/**,scripts/battle/reel_clock.gd
+# 61 T3-H skill status contract
+61=resources/skills/**,resources/symbols/**,scripts/battle/pattern_matcher.gd
+# 62 T3-H skill strength source key
+62=resources/skills/**,resources/symbols/**,resources/weapon_templates/**
+# 63 T3 phase-3 ward contract
+63=resources/patterns/**,resources/symbols/**,resources/weapon_templates/**,resources/config/**
 # 64 T3 phase-3 frequency + A/B (same-seed battle diff reads rooms)
-64=resources/patterns/**,resources/rooms/**,resources/archetypes/**,scripts/battle/pattern_system.gd
-# 71 BOSS theme pool
+64=resources/patterns/**,resources/rooms/**,resources/archetypes/**,resources/symbols/**,scripts/battle/pattern_system.gd
+# 66 T3-M0 presentation hook equivalence
+66=resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_*.gd
+# 67 T3-M1 shield merge
+67=resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_*.gd,scripts/ui/**
+# 70 W01 status migration
+70=resources/patterns/**,resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_matcher.gd
+# 71 BOSS theme pool (reads the room catalogue)
 71=resources/rooms/**,resources/archetypes/**
+# 72 shop tooltip contract
+72=scripts/ui/**,scenes/ui/**,scripts/systems/loot_*.gd,scripts/systems/shop_system.gd,resources/weapon_templates/**,resources/charms/**,resources/consumables/**,resources/skills/**,resources/symbols/**,resources/rewards/**
+# 73 BOSS relic ceremony contract (picks a boss room)
+73=resources/charms/**,resources/rooms/**,resources/archetypes/**,scripts/ui/**,scripts/systems/reward_system.gd
+# 74 chest reveal contract
+74=resources/weapon_templates/**,resources/symbols/**,scripts/systems/loot_*.gd,scripts/ui/**
+# 75 BOSS ceremony flow (wear)
+75=resources/rooms/**,resources/archetypes/**,resources/charms/**,scripts/ui/**,scripts/systems/reward_system.gd
+# 76 BOSS ceremony flow (skip)
+76=resources/rooms/**,resources/archetypes/**,resources/charms/**,scripts/ui/**,scripts/systems/reward_system.gd
+# 77 D5 remaining signature contract
+77=resources/patterns/**,resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_*.gd
+# 78 stage 5 mastery and rarity
+78=resources/patterns/**,resources/skills/**,resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_*.gd
+# 79 stage 6 flow C/D/E
+79=resources/skills/**,resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_*.gd
+# 80 T3 step 0 contract
+80=resources/patterns/**,resources/skills/**,resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_matcher.gd,scripts/systems/codex_system.gd
+# 81 chest secrecy
+81=resources/charms/**,resources/consumables/**,resources/weapon_templates/**,resources/symbols/**,scripts/systems/loot_*.gd
+# 83 combo panel source breakdown
+83=resources/symbols/**,resources/weapon_templates/**,scripts/battle/combo_catalog.gd,scripts/battle/pattern_*.gd,scripts/ui/**
+# 84 combo panel component structure
+84=scenes/ui/**,scripts/ui/**,scripts/battle/combo_catalog.gd
 # 85 T3-K enemy intent readability
-85=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**
-# 96 W1 enemy bugfix contract
-96=scripts/battle/gimmicks/**,scripts/battle/duel_controller.gd,scripts/battle/enemy_system.gd
-# 98 W2 intent director contract
-98=scripts/battle/intent_director.gd,scripts/battle/status_system.gd
+85=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**,scripts/battle/intent_director.gd,scripts/battle/room_flow.gd,scripts/systems/onboarding_assist.gd
+# 86 T3-L element supply
+86=scripts/battle/combat_system.gd,scripts/battle/element_counter.gd,scripts/systems/chapter_info.gd,resources/weapon_templates/**
+# 87 H4 structure contract
+87=resources/patterns/**,resources/skills/**,resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_*.gd
+# 88 mastery channel consistency
+88=scripts/systems/loot_offer.gd,resources/weapon_templates/**,resources/symbols/**
+# 89 circuit save roundtrip
+89=scripts/systems/**,resources/skills/**,resources/charms/**
+# 90 charm 14 content
+90=resources/charms/**
+# 92 T3-3B W07 combination (same-seed settle A/B)
+92=resources/patterns/**,resources/skills/**,resources/symbols/**,resources/weapon_templates/**,scripts/battle/pattern_*.gd
+# 93 T4 damage event queue (direct calls, no room)
+93=scripts/battle/combat_system.gd,scripts/battle/status_system.gd,scripts/battle/damage_ledger.gd
+# 94 H4 skill UI presentation
+94=resources/skills/**,resources/patterns/**,resources/symbols/**,scripts/battle/combo_catalog.gd,scripts/battle/pattern_*.gd,scripts/ui/**,scenes/ui/**
+# 95 T3-M0 turn timing (planned waits)
+95=resources/weapon_templates/**,scripts/battle/turn_flow.gd,scripts/ui/**
+# 96 W1 enemy bugfix contract (starts real rooms)
+96=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**,scripts/battle/duel_controller.gd,scripts/battle/enemy_system.gd,resources/consumables/**,resources/symbols/**
+# 97 I7 full-flow contract (candidate freeze + real battles)
+97=resources/rooms/**,resources/archetypes/**,resources/weapon_templates/**,resources/charms/**,resources/consumables/**,resources/skills/**,resources/symbols/**,resources/patterns/**,scripts/dev/candidate_table_export.gd
+# 100 W4 triple/attune/confuse (asserts all rooms are empty of interference)
+100=resources/rooms/**,resources/archetypes/**,resources/consumables/**,resources/symbols/**,scripts/battle/triple_rule.gd,scripts/battle/gimmicks/**
+# 101 W5 self-damage audit / soft enrage / telemetry
+101=resources/rooms/**,resources/archetypes/**,resources/symbols/**,scripts/battle/gimmicks/**,scripts/systems/run_telemetry.gd
+# 102 W6 ACT1 normal enemies
+102=resources/rooms/**,resources/archetypes/**,scripts/battle/enemy_system.gd,scripts/battle/gimmicks/**,resources/consumables/**
+# 103 W7 ACT2 normal enemies
+103=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**,scripts/battle/enemy_system.gd,resources/consumables/**
+# 104 W8 ACT3 normal enemies
+104=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**,scripts/battle/enemy_system.gd,resources/consumables/**
+
+# Deliberately unregistered (dependencies not established -> always run):
+#   4, 53, 59, 65, 68, 69, 98, 99 (CORE_STEPS anyway)
+#   10 (growth/perk choices), 82 (final lethal intercept), 91 (event semantics)
