@@ -13,6 +13,7 @@ extends Node
 #   E 全局 RNG：投影抽取前后全局随机流不变（专用流 seed=shop_run_seed^0x5EED）。
 #   F 兼容矩阵：0-C 夺轮/锁轮/混乱 + 0-I 一刀切；非干扰投影在已有同调下仍可抽。
 #   G 锁列（0-I I-3）：预告拍定列并显示；override 生效、-1 回退原 randi。
+#   F2：HUD enemy_mechanic_label 在 SPIN 前同步显示预告/生效/顺延，且与呪语倍率拼接不被覆盖。
 #
 # 纪律：只读产品行为；断言全部走 gimmick 的只读接缝或既有字段；不改数值。
 # ============================================================================
@@ -37,7 +38,7 @@ func _run() -> void:
 		get_tree().quit(2)
 		return
 	_group_a_structure()
-	_group_b_preview()
+	await _group_b_preview()
 	_group_c_sequence()
 	_group_d_defer()
 	_group_e_global_rng()
@@ -87,10 +88,25 @@ func _group_b_preview() -> void:
 	_check(pending != "" and g.preview_text().begins_with("投影预告："),
 		"B 第 1 拍有可读预告（%s）" % g.preview_text())
 	_check(g.preview_text().contains(pending), "B 预告含投影名称：%s" % pending)
+	# F2：HUD 标签必须在 SPIN 前同步显示预告（不依赖下一帧/下一次回合刷新）。
+	var lbl: Label = _duel.hud.enemy_mechanic_label
+	_check(lbl.visible and lbl.text.contains("投影预告") and lbl.text.contains(pending),
+		"B SPIN 前 HUD 标签显示预告（%s）" % lbl.text)
+	await get_tree().process_frame   # 等容器重排后再查可见行数
+	_check(lbl.get_line_count() >= 1 and lbl.get_visible_line_count() == lbl.get_line_count(),
+		"B 预告标签无截断（lines=%d visible=%d）" % [lbl.get_line_count(), lbl.get_visible_line_count()])
+	# F2：预告排在 mech_parts 首位——狂暴/污染/呪语倍率拼接后仍保留预告文本。
+	_duel.boss_atk_mult = 1.5
+	_duel.hud._refresh_meta()
+	_check(lbl.text.contains("投影预告") and lbl.text.contains("呪语"),
+		"B 与呪语倍率拼接后预告仍在（%s）" % lbl.text)
+	_duel.boss_atk_mult = 1.0
 	_beat(g)
 	_check(g.applied_count() == 1 and g.last_projection_name() == pending,
 		"B 第 2 拍生效且与预告一致（预告=%s 生效=%s）" % [pending, g.last_projection_name()])
 	_check(g.preview_text().begins_with("投影生效："), "B 生效拍显示「投影生效」")
+	_check(lbl.visible and lbl.text.contains("投影生效") and lbl.text.contains(pending),
+		"B HUD 标签同步切到「投影生效」（%s）" % lbl.text)
 	_beat(g)
 	_check(g.applied_count() == 1 and g.draw_count() == 2 and g.pending_name() != "",
 		"B 第 3 拍重新抽下一项（draw=%d）" % g.draw_count())
@@ -135,6 +151,9 @@ func _group_d_defer() -> void:
 	_check(g.bag_size() == 1, "D 顺延放回袋底（袋内 %d 项）" % g.bag_size())
 	_check(g.preview_text().contains("顺延") and g.preview_text().contains("已有同调"),
 		"D 预告明确写出顺延与原因（%s）" % g.preview_text())
+	var lbl: Label = _duel.hud.enemy_mechanic_label
+	_check(lbl.visible and lbl.text.contains("顺延") and lbl.text.contains("已有同调"),
+		"D HUD 标签同步显示顺延与原因（%s）" % lbl.text)
 	var stats: Dictionary = g.defer_stats()
 	var has_key := false
 	for k in stats:

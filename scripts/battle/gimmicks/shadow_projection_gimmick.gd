@@ -157,6 +157,7 @@ func on_turn_begin(ctrl) -> void:
 		_preview_text = ""
 		ctrl.enemy_intent = {"data": null, "type": "none", "value": 0}
 		ctrl.boss_atk_mult = 1.0
+		_refresh_hud(ctrl)
 		return
 	ctrl.boss_atk_mult = 1.0
 	_projected = false
@@ -309,6 +310,7 @@ func _draw_next(ctrl) -> void:
 			PROJECTION_ICONS[idx], PROJECTION_NAMES[idx], reason]
 		ctrl.hud._log("🌘 投影顺延（%s，第 %d 拍）：【%s】与 %s 冲突 → 放袋底；本拍普通攻击" % [
 			_room_label(ctrl), _pending_turn, PROJECTION_NAMES[idx], reason])
+		_refresh_hud(ctrl)
 		return
 	_pending_idx = idx
 	_pending_defer = false
@@ -317,6 +319,7 @@ func _draw_next(ctrl) -> void:
 	_preview_text = "投影预告：%s %s — %s" % [PROJECTION_ICONS[idx], PROJECTION_NAMES[idx], brief]
 	ctrl.hud._log("🌘 投影预告（第 %d 拍）：%s %s — %s" % [
 		_pending_turn, PROJECTION_ICONS[idx], PROJECTION_NAMES[idx], brief])
+	_refresh_hud(ctrl)
 
 
 func _apply_pending(ctrl) -> void:
@@ -329,6 +332,7 @@ func _apply_pending(ctrl) -> void:
 		ctrl.enemy_intent = {"data": att, "type": "attack", "value": int(ctrl.enemy_atk)}
 		_preview_text = "投影顺延：本拍普通攻击（%d）" % int(ctrl.enemy_atk)
 		ctrl.hud._log("🌘 投影顺延：第 %d 拍普通攻击（%d）" % [_turns, int(ctrl.enemy_atk)])
+		_refresh_hud(ctrl)
 		return
 	if _pending_idx < 0:
 		return
@@ -348,6 +352,14 @@ func _apply_pending(ctrl) -> void:
 	if PROJECTION_TAGS[idx].has("lock"):
 		_instances[idx].lock_col_override = -1
 	_preview_text = "投影生效：%s %s — %s" % [PROJECTION_ICONS[idx], PROJECTION_NAMES[idx], _brief_for(idx)]
+	_refresh_hud(ctrl)
+
+
+# F2：预告/生效文案写入后立即刷新 HUD（enemy_mechanic_label 经 rhythm_window 读取）。
+# 不依赖回合流调用点恰好排在 on_turn_begin 之后：房间开场与直接钩子调用都能在 SPIN 前看到。
+func _refresh_hud(ctrl) -> void:
+	if ctrl != null and ctrl.hud != null:
+		ctrl.hud._refresh_meta()
 
 
 func _incompat_reason(idx: int, ctrl) -> String:
