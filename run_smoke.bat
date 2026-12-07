@@ -27,7 +27,7 @@ REM         Step 99 is W3 light interference contract (jam/lock/scramble/steal l
 REM         Step 100 is W4 triple/attune/confuse contract (TripleRule / detune / confuse / stack; ~5s).
 REM         Step 101 is W5 self-damage audit / soft enrage / telemetry + probe / persistent HUD (~8s).
 REM         Step 102 is W6 ACT1M 12 normal enemies mechanic contract (A-G groups; ~10s).
-REM         Step 103 is W7 ACT2M 12 normal enemies mechanic contract (A-H groups; ~10s).
+REM         Step 103 is W7 ACT2M 12 normal enemies mechanic contract (A-I groups; ~10s).
 REM         --quick runs exactly ALWAYS_STEPS; it never changes step numbers or /103 denominators.
 REM   - SAME-TIER RULE: an assertion step must share the tier of the step whose
 REM     log it reads. Step 51 asserts on step 50's log, so 51 sits in SLOW_STEPS

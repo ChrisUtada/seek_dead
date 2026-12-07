@@ -16,6 +16,7 @@ extends Node
 #   F R2 计数：ACT2 回退房 fallback_attack_to_nonattack_overrides == 0；其余分类计数打印。
 #   G 双拍：ACT2 不得出现「同一回合两次干扰落地」或「连续两拍同类干扰」。
 #   H 复制口径：虚空低语者只复制直接攻击；上一拍为干扰时退化为普通攻击。
+#   I steal 口径：ACT2 的 steal 只由 intent_cycle 产出；随机池 act≥3 才解锁（未改表）。
 #
 # 纪律：本套件只读产品行为；不改数值、不消耗额外 RNG 作为断言手段。
 # ============================================================================
@@ -80,6 +81,7 @@ func _run() -> void:
 	_group_f_r2_counter()
 	_group_g_no_double_interf()
 	_group_h_echo_direct_only()
+	_group_i_steal_cycle_only()
 	print("---")
 	print("ACT2M|RESULT %s (checks=%d fails=%d)"
 		% ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -592,6 +594,42 @@ func _group_h_echo_direct_only() -> void:
 	_duel.last_enemy_intent = {"data": _duel.status_system.intent_def("steal"), "type": "steal", "value": 0, "reel": 1}
 	_turn(void_w, 3)
 	_check(_intent_type() == "attack", "H 虚空真实 execution 后上一拍 steal → 本拍普通攻击")
+
+
+# ---------------------------------------------------------------------------
+# I · steal 口径：仅 intent_cycle 产出，随机池 act≥3 才解锁（不改解锁表）
+# ---------------------------------------------------------------------------
+func _group_i_steal_cycle_only() -> void:
+	# ① 循环里出现 steal 的 ACT2 房：act=2，且 steal 是房间显式声明的循环拍。
+	var hits := 0
+	for nm in EXPECTED:
+		var room := _room(nm)
+		if room == null:
+			continue
+		var has_steal := false
+		for id in room.intent_cycle:
+			if String(id) == "steal":
+				has_steal = true
+		if has_steal:
+			hits += 1
+			_check(int(room.act) == 2, "I %s 循环含 steal 且 act=2（仅循环产出）" % nm)
+			_check(room.intent_cycle.size() > 0 and String(room.intent_cycle[0]) == "steal",
+				"I %s 循环第 1 拍即 steal（房间显式声明，非随机池）" % nm)
+	_check(hits == 1, "I ACT2 只有迷魂灯笼的循环含 steal（实测 %d 只）" % hits)
+	# ② 随机池按幕过滤（与运行时 _gate_by_act 同一路径）：act=2 剔除 steal/auto_stop，act=3 保留。
+	var probe_pool := {"attack": 60, "heavy": 20, "jam": 8, "lock": 5, "chaos": 4, "auto_stop": 5, "steal": 5}
+	var p2: Dictionary = probe_pool.duplicate()
+	_duel.status_system._gate_by_act(p2, 2)
+	_check(not p2.has("steal") and not p2.has("auto_stop"),
+		"I act=2 随机池过滤剔除 steal/auto_stop（%s）" % str(p2.keys()))
+	_check(p2.has("jam") and p2.has("lock") and p2.has("chaos"),
+		"I act=2 随机池过滤保留 jam/lock/chaos（%s）" % str(p2.keys()))
+	var p3: Dictionary = probe_pool.duplicate()
+	_duel.status_system._gate_by_act(p3, 3)
+	_check(p3.has("steal") and p3.has("auto_stop"), "I act=3 随机池过滤保留 steal/auto_stop")
+	# ③ 未改解锁表：steal 仍为 3。
+	_check(int(StatusSystem.INTENT_UNLOCK_ACT.get("steal", 0)) == 3,
+		"I steal 解锁幕仍为 3（未修改 INTENT_UNLOCK_ACT）")
 
 
 # ---------------------------------------------------------------------------

@@ -42,6 +42,9 @@ const INTENT_UNLOCK_ACT := {
 	"auto_stop": 3,
 	"scramble": 2,
 	"steal": 3,
+	# W7：ACT2 迷魂灯笼的 steal 由 RoomData.intent_cycle 直接产出，不走本表；
+	# _gate_by_act 仍按 act≥3 过滤随机池（canonical 别名 auto_stop 同受此限）。
+	# 改本值会波及 ACT1/ACT2 的随机意图池，勿动。
 	# W4：同调/混乱属 Act2 起的重型干扰（未进权重表，仅登记解锁幕，供 W6–W11 接线读取）。
 	"attune": 2,
 	"confuse": 2,
