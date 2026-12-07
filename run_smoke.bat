@@ -1,9 +1,10 @@
 @echo off
 REM ============================================================================
 REM One-click smoke entry: run all regression suites after changes.
-REM Usage: run_smoke.bat [--full|--quick] [godot console exe]   (argument order does not matter)
+REM Usage: run_smoke.bat [--full|--quick|--core] [godot console exe]   (argument order does not matter)
 REM   default: FAST tier (contract suites + smoke_root + steps measured <= 45s).
 REM   --full:  all 103 steps. Use it before/after touching protected paths.
+REM   --core:  only CORE_STEPS (smoke_root + key contracts + ACT1M/ACT2M; ~2 min).
 REM   --quick: only ALWAYS_STEPS (contract/invariant + smoke_root; ~5 min).
 REM            Step numbering and denominators stay /103 in every tier.
 REM   default godot: D:\Godot\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe
@@ -15,6 +16,7 @@ REM
 REM TIER RULES (2026-12-01; measured with tools\smoke_timing.ps1 - do not guess):
 REM   - slow = one measured step > 45s.
 REM   - FAST = every step - slow. FULL = all steps.
+REM   - CORE_STEPS run in EVERY tier.
 REM   - ALWAYS_STEPS run in BOTH tiers:
 REM       * 4 = smoke_root (the only end-to-end full-run guard)
 REM       * contract/invariant suites: 53,59,60,61,62,63,65,68,69,70,71,73,74,75,76
@@ -50,6 +52,8 @@ if /i "%~1"=="--full" (
   set "TIER=FULL"
 ) else if /i "%~1"=="--quick" (
   set "TIER=QUICK"
+) else if /i "%~1"=="--core" (
+  set "TIER=CORE"
 ) else (
   set "GODOT=%~1"
 )
@@ -63,18 +67,23 @@ REM stays in FAST via ALWAYS_STEPS. Keep these two lists disjoint: SKIP_COUNT
 REM below subtracts every SLOW_STEPS entry.
 set "SLOW_STEPS=6,44,50,51,64"
 set "ALWAYS_STEPS=4,53,59,60,61,62,63,65,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,95,96,97,98,99,100,101,102,103"
+REM W8 fast tier: smoke_root + key contracts + ACT1M/ACT2M. Always runs, in every tier.
+set "CORE_STEPS=4,53,59,65,68,69,71,72,98,99,102,103"
 
 set /a SKIP_COUNT=0
 for %%S in (%SLOW_STEPS%) do set /a SKIP_COUNT+=1
 set /a RUN_STEPS=103-SKIP_COUNT
 set /a QUICK_STEPS=0
 for %%S in (%ALWAYS_STEPS%) do set /a QUICK_STEPS+=1
+set /a CORE_COUNT=0
+for %%S in (%CORE_STEPS%) do set /a CORE_COUNT+=1
 set "SKIP_LIST=%SLOW_STEPS%"
 if /i "%TIER%"=="FULL" (
   set /a RUN_STEPS=103
   set "SKIP_LIST="
 )
 if /i "%TIER%"=="QUICK" set /a RUN_STEPS=%QUICK_STEPS%
+if /i "%TIER%"=="CORE" set /a RUN_STEPS=%CORE_COUNT%
 if not defined SD_SMOKE_APPDATA set "SD_SMOKE_APPDATA=%TEMP%\seek_dead_smoke_appdata"
 if exist "%SD_SMOKE_APPDATA%" rmdir /s /q "%SD_SMOKE_APPDATA%" 2>nul
 mkdir "%SD_SMOKE_APPDATA%" 2>nul
@@ -91,10 +100,17 @@ if not exist "tests\p0a_intent_act_gate_test.gd" (
   exit /b 1
 )
 
+REM ---- CORE: skipped list = every step outside CORE_STEPS (printed in the banner) ----
+if /i "%TIER%"=="CORE" for /f "usebackq delims=" %%C in (`powershell -NoProfile -Command "$c=@(%CORE_STEPS%); $s=@(); foreach($i in 1..103){ if($c -notcontains $i){$s+=$i} }; $s -join ','"`) do set "SKIP_LIST=%%C"
+
 if /i "%TIER%"=="FULL" (
-  echo [smoke] TIER: FULL ^(all 102 steps^)
+  echo [smoke] TIER: FULL ^(all 103 steps^)
 ) else if /i "%TIER%"=="QUICK" (
   echo [smoke] TIER: QUICK ^(ALWAYS_STEPS only: %QUICK_STEPS% steps^)
+  echo [smoke] full gate: run_smoke.bat --full
+) else if /i "%TIER%"=="CORE" (
+  echo [smoke] TIER: CORE ^(CORE_STEPS only: %CORE_COUNT% steps^)
+  echo [smoke] skipped: %SKIP_LIST% ^(not in CORE_STEPS^)
   echo [smoke] full gate: run_smoke.bat --full
 ) else (
   echo [smoke] TIER: FAST ^(skipped slow steps: %SLOW_STEPS%^)
@@ -115,7 +131,7 @@ if errorlevel 1 (
 call :mark END 1
 goto after_1
 :skip_1
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 1 not selected (reason: tier list above)
 :after_1
 call :want_step 2
 if errorlevel 1 goto skip_2
@@ -132,7 +148,7 @@ if errorlevel 1 (
 call :mark END 2
 goto after_2
 :skip_2
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 2 not selected (reason: tier list above)
 :after_2
 call :want_step 3
 if errorlevel 1 goto skip_3
@@ -149,7 +165,7 @@ if errorlevel 1 (
 call :mark END 3
 goto after_3
 :skip_3
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 3 not selected (reason: tier list above)
 :after_3
 call :want_step 4
 if errorlevel 1 goto skip_4
@@ -167,7 +183,7 @@ findstr /C:"SMOKE|RESULT" "%TEMP%\smoke_full.log"
 call :mark END 4
 goto after_4
 :skip_4
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 4 not selected (reason: tier list above)
 :after_4
 call :want_step 5
 if errorlevel 1 goto skip_5
@@ -184,7 +200,7 @@ if errorlevel 1 (
 call :mark END 5
 goto after_5
 :skip_5
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 5 not selected (reason: tier list above)
 :after_5
 call :want_step 6
 if errorlevel 1 goto skip_6
@@ -202,7 +218,7 @@ if errorlevel 1 (
 call :mark END 6
 goto after_6
 :skip_6
-echo   skip (FAST): slow step; run run_smoke.bat --full
+echo   skip (%TIER%): step 6 not selected (reason: tier list above)
 :after_6
 call :want_step 7
 if errorlevel 1 goto skip_7
@@ -220,7 +236,7 @@ if errorlevel 1 (
 call :mark END 7
 goto after_7
 :skip_7
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 7 not selected (reason: tier list above)
 :after_7
 call :want_step 8
 if errorlevel 1 goto skip_8
@@ -237,7 +253,7 @@ if errorlevel 1 (
 call :mark END 8
 goto after_8
 :skip_8
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 8 not selected (reason: tier list above)
 :after_8
 call :want_step 9
 if errorlevel 1 goto skip_9
@@ -254,7 +270,7 @@ if errorlevel 1 (
 call :mark END 9
 goto after_9
 :skip_9
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 9 not selected (reason: tier list above)
 :after_9
 call :want_step 10
 if errorlevel 1 goto skip_10
@@ -271,7 +287,7 @@ if errorlevel 1 (
 call :mark END 10
 goto after_10
 :skip_10
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 10 not selected (reason: tier list above)
 :after_10
 call :want_step 11
 if errorlevel 1 goto skip_11
@@ -288,7 +304,7 @@ if errorlevel 1 (
 call :mark END 11
 goto after_11
 :skip_11
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 11 not selected (reason: tier list above)
 :after_11
 call :want_step 12
 if errorlevel 1 goto skip_12
@@ -305,7 +321,7 @@ if errorlevel 1 (
 call :mark END 12
 goto after_12
 :skip_12
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 12 not selected (reason: tier list above)
 :after_12
 call :want_step 13
 if errorlevel 1 goto skip_13
@@ -322,7 +338,7 @@ if errorlevel 1 (
 call :mark END 13
 goto after_13
 :skip_13
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 13 not selected (reason: tier list above)
 :after_13
 call :want_step 14
 if errorlevel 1 goto skip_14
@@ -339,7 +355,7 @@ if errorlevel 1 (
 call :mark END 14
 goto after_14
 :skip_14
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 14 not selected (reason: tier list above)
 :after_14
 call :want_step 15
 if errorlevel 1 goto skip_15
@@ -356,7 +372,7 @@ if errorlevel 1 (
 call :mark END 15
 goto after_15
 :skip_15
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 15 not selected (reason: tier list above)
 :after_15
 call :want_step 16
 if errorlevel 1 goto skip_16
@@ -373,7 +389,7 @@ if errorlevel 1 (
 call :mark END 16
 goto after_16
 :skip_16
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 16 not selected (reason: tier list above)
 :after_16
 call :want_step 17
 if errorlevel 1 goto skip_17
@@ -390,7 +406,7 @@ if errorlevel 1 (
 call :mark END 17
 goto after_17
 :skip_17
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 17 not selected (reason: tier list above)
 :after_17
 call :want_step 18
 if errorlevel 1 goto skip_18
@@ -407,7 +423,7 @@ if errorlevel 1 (
 call :mark END 18
 goto after_18
 :skip_18
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 18 not selected (reason: tier list above)
 :after_18
 call :want_step 19
 if errorlevel 1 goto skip_19
@@ -425,7 +441,7 @@ if errorlevel 1 (
 call :mark END 19
 goto after_19
 :skip_19
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 19 not selected (reason: tier list above)
 :after_19
 call :want_step 20
 if errorlevel 1 goto skip_20
@@ -442,7 +458,7 @@ if errorlevel 1 (
 call :mark END 20
 goto after_20
 :skip_20
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 20 not selected (reason: tier list above)
 :after_20
 call :want_step 21
 if errorlevel 1 goto skip_21
@@ -459,7 +475,7 @@ if errorlevel 1 (
 call :mark END 21
 goto after_21
 :skip_21
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 21 not selected (reason: tier list above)
 :after_21
 call :want_step 22
 if errorlevel 1 goto skip_22
@@ -476,7 +492,7 @@ if errorlevel 1 (
 call :mark END 22
 goto after_22
 :skip_22
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 22 not selected (reason: tier list above)
 :after_22
 call :want_step 23
 if errorlevel 1 goto skip_23
@@ -493,7 +509,7 @@ if errorlevel 1 (
 call :mark END 23
 goto after_23
 :skip_23
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 23 not selected (reason: tier list above)
 :after_23
 call :want_step 24
 if errorlevel 1 goto skip_24
@@ -510,7 +526,7 @@ if errorlevel 1 (
 call :mark END 24
 goto after_24
 :skip_24
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 24 not selected (reason: tier list above)
 :after_24
 call :want_step 25
 if errorlevel 1 goto skip_25
@@ -527,7 +543,7 @@ if errorlevel 1 (
 call :mark END 25
 goto after_25
 :skip_25
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 25 not selected (reason: tier list above)
 :after_25
 call :want_step 26
 if errorlevel 1 goto skip_26
@@ -544,7 +560,7 @@ if errorlevel 1 (
 call :mark END 26
 goto after_26
 :skip_26
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 26 not selected (reason: tier list above)
 :after_26
 call :want_step 27
 if errorlevel 1 goto skip_27
@@ -561,7 +577,7 @@ if errorlevel 1 (
 call :mark END 27
 goto after_27
 :skip_27
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 27 not selected (reason: tier list above)
 :after_27
 call :want_step 28
 if errorlevel 1 goto skip_28
@@ -578,7 +594,7 @@ if errorlevel 1 (
 call :mark END 28
 goto after_28
 :skip_28
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 28 not selected (reason: tier list above)
 :after_28
 call :want_step 29
 if errorlevel 1 goto skip_29
@@ -595,7 +611,7 @@ if errorlevel 1 (
 call :mark END 29
 goto after_29
 :skip_29
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 29 not selected (reason: tier list above)
 :after_29
 call :want_step 30
 if errorlevel 1 goto skip_30
@@ -612,7 +628,7 @@ if errorlevel 1 (
 call :mark END 30
 goto after_30
 :skip_30
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 30 not selected (reason: tier list above)
 :after_30
 call :want_step 31
 if errorlevel 1 goto skip_31
@@ -629,7 +645,7 @@ if errorlevel 1 (
 call :mark END 31
 goto after_31
 :skip_31
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 31 not selected (reason: tier list above)
 :after_31
 call :want_step 32
 if errorlevel 1 goto skip_32
@@ -646,7 +662,7 @@ if errorlevel 1 (
 call :mark END 32
 goto after_32
 :skip_32
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 32 not selected (reason: tier list above)
 :after_32
 call :want_step 33
 if errorlevel 1 goto skip_33
@@ -663,7 +679,7 @@ if errorlevel 1 (
 call :mark END 33
 goto after_33
 :skip_33
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 33 not selected (reason: tier list above)
 :after_33
 call :want_step 34
 if errorlevel 1 goto skip_34
@@ -680,7 +696,7 @@ if errorlevel 1 (
 call :mark END 34
 goto after_34
 :skip_34
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 34 not selected (reason: tier list above)
 :after_34
 call :want_step 35
 if errorlevel 1 goto skip_35
@@ -697,7 +713,7 @@ if errorlevel 1 (
 call :mark END 35
 goto after_35
 :skip_35
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 35 not selected (reason: tier list above)
 :after_35
 call :want_step 36
 if errorlevel 1 goto skip_36
@@ -714,7 +730,7 @@ if errorlevel 1 (
 call :mark END 36
 goto after_36
 :skip_36
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 36 not selected (reason: tier list above)
 :after_36
 call :want_step 37
 if errorlevel 1 goto skip_37
@@ -731,7 +747,7 @@ if errorlevel 1 (
 call :mark END 37
 goto after_37
 :skip_37
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 37 not selected (reason: tier list above)
 :after_37
 call :want_step 38
 if errorlevel 1 goto skip_38
@@ -748,7 +764,7 @@ if errorlevel 1 (
 call :mark END 38
 goto after_38
 :skip_38
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 38 not selected (reason: tier list above)
 :after_38
 call :want_step 39
 if errorlevel 1 goto skip_39
@@ -765,7 +781,7 @@ if errorlevel 1 (
 call :mark END 39
 goto after_39
 :skip_39
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 39 not selected (reason: tier list above)
 :after_39
 call :want_step 40
 if errorlevel 1 goto skip_40
@@ -782,7 +798,7 @@ if errorlevel 1 (
 call :mark END 40
 goto after_40
 :skip_40
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 40 not selected (reason: tier list above)
 :after_40
 call :want_step 41
 if errorlevel 1 goto skip_41
@@ -799,7 +815,7 @@ if errorlevel 1 (
 call :mark END 41
 goto after_41
 :skip_41
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 41 not selected (reason: tier list above)
 :after_41
 call :want_step 42
 if errorlevel 1 goto skip_42
@@ -816,7 +832,7 @@ if errorlevel 1 (
 call :mark END 42
 goto after_42
 :skip_42
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 42 not selected (reason: tier list above)
 :after_42
 call :want_step 43
 if errorlevel 1 goto skip_43
@@ -833,7 +849,7 @@ if errorlevel 1 (
 call :mark END 43
 goto after_43
 :skip_43
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 43 not selected (reason: tier list above)
 :after_43
 call :want_step 44
 if errorlevel 1 goto skip_44
@@ -850,7 +866,7 @@ if errorlevel 1 (
 call :mark END 44
 goto after_44
 :skip_44
-echo   skip (FAST): slow step; run run_smoke.bat --full
+echo   skip (%TIER%): step 44 not selected (reason: tier list above)
 :after_44
 call :want_step 45
 if errorlevel 1 goto skip_45
@@ -867,7 +883,7 @@ if errorlevel 1 (
 call :mark END 45
 goto after_45
 :skip_45
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 45 not selected (reason: tier list above)
 :after_45
 call :want_step 46
 if errorlevel 1 goto skip_46
@@ -884,7 +900,7 @@ if errorlevel 1 (
 call :mark END 46
 goto after_46
 :skip_46
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 46 not selected (reason: tier list above)
 :after_46
 call :want_step 47
 if errorlevel 1 goto skip_47
@@ -901,7 +917,7 @@ if errorlevel 1 (
 call :mark END 47
 goto after_47
 :skip_47
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 47 not selected (reason: tier list above)
 :after_47
 call :want_step 48
 if errorlevel 1 goto skip_48
@@ -918,7 +934,7 @@ if errorlevel 1 (
 call :mark END 48
 goto after_48
 :skip_48
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 48 not selected (reason: tier list above)
 :after_48
 call :want_step 49
 if errorlevel 1 goto skip_49
@@ -935,7 +951,7 @@ if errorlevel 1 (
 call :mark END 49
 goto after_49
 :skip_49
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 49 not selected (reason: tier list above)
 :after_49
 call :want_step 50
 if errorlevel 1 goto skip_50
@@ -952,7 +968,7 @@ if errorlevel 1 (
 call :mark END 50
 goto after_50
 :skip_50
-echo   skip (FAST): slow step; run run_smoke.bat --full
+echo   skip (%TIER%): step 50 not selected (reason: tier list above)
 :after_50
 call :want_step 51
 if errorlevel 1 goto skip_51
@@ -969,7 +985,7 @@ if errorlevel 1 (
 call :mark END 51
 goto after_51
 :skip_51
-echo   skip (FAST): asserts step 50's log; shares its tier
+echo   skip (%TIER%): step 51 not selected (reason: tier list above)
 :after_51
 call :want_step 52
 if errorlevel 1 goto skip_52
@@ -986,7 +1002,7 @@ if errorlevel 1 (
 call :mark END 52
 goto after_52
 :skip_52
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 52 not selected (reason: tier list above)
 :after_52
 call :want_step 53
 if errorlevel 1 goto skip_53
@@ -1003,7 +1019,7 @@ if errorlevel 1 (
 call :mark END 53
 goto after_53
 :skip_53
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 53 not selected (reason: tier list above)
 :after_53
 call :want_step 54
 if errorlevel 1 goto skip_54
@@ -1020,7 +1036,7 @@ if errorlevel 1 (
 call :mark END 54
 goto after_54
 :skip_54
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 54 not selected (reason: tier list above)
 :after_54
 call :want_step 55
 if errorlevel 1 goto skip_55
@@ -1037,7 +1053,7 @@ if errorlevel 1 (
 call :mark END 55
 goto after_55
 :skip_55
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 55 not selected (reason: tier list above)
 :after_55
 call :want_step 56
 if errorlevel 1 goto skip_56
@@ -1054,7 +1070,7 @@ if errorlevel 1 (
 call :mark END 56
 goto after_56
 :skip_56
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 56 not selected (reason: tier list above)
 :after_56
 call :want_step 57
 if errorlevel 1 goto skip_57
@@ -1071,7 +1087,7 @@ if errorlevel 1 (
 call :mark END 57
 goto after_57
 :skip_57
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 57 not selected (reason: tier list above)
 :after_57
 call :want_step 58
 if errorlevel 1 goto skip_58
@@ -1088,7 +1104,7 @@ if errorlevel 1 (
 call :mark END 58
 goto after_58
 :skip_58
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 58 not selected (reason: tier list above)
 :after_58
 call :want_step 59
 if errorlevel 1 goto skip_59
@@ -1105,7 +1121,7 @@ if errorlevel 1 (
 call :mark END 59
 goto after_59
 :skip_59
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 59 not selected (reason: tier list above)
 :after_59
 call :want_step 60
 if errorlevel 1 goto skip_60
@@ -1122,7 +1138,7 @@ if errorlevel 1 (
 call :mark END 60
 goto after_60
 :skip_60
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 60 not selected (reason: tier list above)
 :after_60
 call :want_step 61
 if errorlevel 1 goto skip_61
@@ -1141,7 +1157,7 @@ if errorlevel 1 (
 call :mark END 61
 goto after_61
 :skip_61
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 61 not selected (reason: tier list above)
 :after_61
 call :want_step 62
 if errorlevel 1 goto skip_62
@@ -1157,7 +1173,7 @@ if errorlevel 1 (
 call :mark END 62
 goto after_62
 :skip_62
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 62 not selected (reason: tier list above)
 :after_62
 call :want_step 63
 if errorlevel 1 goto skip_63
@@ -1174,7 +1190,7 @@ if errorlevel 1 (
 call :mark END 63
 goto after_63
 :skip_63
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 63 not selected (reason: tier list above)
 :after_63
 call :want_step 64
 if errorlevel 1 goto skip_64
@@ -1191,7 +1207,7 @@ if errorlevel 1 (
 call :mark END 64
 goto after_64
 :skip_64
-echo   skip (FAST): slow step; run run_smoke.bat --full
+echo   skip (%TIER%): step 64 not selected (reason: tier list above)
 :after_64
 call :want_step 65
 if errorlevel 1 goto skip_65
@@ -1208,7 +1224,7 @@ if errorlevel 1 (
 call :mark END 65
 goto after_65
 :skip_65
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 65 not selected (reason: tier list above)
 :after_65
 call :want_step 66
 if errorlevel 1 goto skip_66
@@ -1225,7 +1241,7 @@ if errorlevel 1 (
 call :mark END 66
 goto after_66
 :skip_66
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 66 not selected (reason: tier list above)
 :after_66
 call :want_step 67
 if errorlevel 1 goto skip_67
@@ -1242,7 +1258,7 @@ if errorlevel 1 (
 call :mark END 67
 goto after_67
 :skip_67
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 67 not selected (reason: tier list above)
 :after_67
 call :want_step 68
 if errorlevel 1 goto skip_68
@@ -1259,7 +1275,7 @@ if errorlevel 1 (
 call :mark END 68
 goto after_68
 :skip_68
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 68 not selected (reason: tier list above)
 :after_68
 call :want_step 69
 if errorlevel 1 goto skip_69
@@ -1276,7 +1292,7 @@ if errorlevel 1 (
 call :mark END 69
 goto after_69
 :skip_69
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 69 not selected (reason: tier list above)
 :after_69
 call :want_step 70
 if errorlevel 1 goto skip_70
@@ -1293,7 +1309,7 @@ if errorlevel 1 (
 call :mark END 70
 goto after_70
 :skip_70
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 70 not selected (reason: tier list above)
 :after_70
 call :want_step 71
 if errorlevel 1 goto skip_71
@@ -1310,7 +1326,7 @@ if errorlevel 1 (
 call :mark END 71
 goto after_71
 :skip_71
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 71 not selected (reason: tier list above)
 :after_71
 call :want_step 72
 if errorlevel 1 goto skip_72
@@ -1327,7 +1343,7 @@ if errorlevel 1 (
 call :mark END 72
 goto after_72
 :skip_72
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 72 not selected (reason: tier list above)
 :after_72
 call :want_step 73
 if errorlevel 1 goto skip_73
@@ -1344,7 +1360,7 @@ if errorlevel 1 (
 call :mark END 73
 goto after_73
 :skip_73
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 73 not selected (reason: tier list above)
 :after_73
 call :want_step 74
 if errorlevel 1 goto skip_74
@@ -1361,7 +1377,7 @@ if errorlevel 1 (
 call :mark END 74
 goto after_74
 :skip_74
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 74 not selected (reason: tier list above)
 :after_74
 call :want_step 75
 if errorlevel 1 goto skip_75
@@ -1378,7 +1394,7 @@ if errorlevel 1 (
 call :mark END 75
 goto after_75
 :skip_75
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 75 not selected (reason: tier list above)
 :after_75
 call :want_step 76
 if errorlevel 1 goto skip_76
@@ -1395,7 +1411,7 @@ if errorlevel 1 (
 call :mark END 76
 goto after_76
 :skip_76
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 76 not selected (reason: tier list above)
 :after_76
 call :want_step 77
 if errorlevel 1 goto skip_77
@@ -1412,7 +1428,7 @@ if errorlevel 1 (
 call :mark END 77
 goto after_77
 :skip_77
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 77 not selected (reason: tier list above)
 :after_77
 call :want_step 78
 if errorlevel 1 goto skip_78
@@ -1429,7 +1445,7 @@ if errorlevel 1 (
 call :mark END 78
 goto after_78
 :skip_78
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 78 not selected (reason: tier list above)
 :after_78
 call :want_step 79
 if errorlevel 1 goto skip_79
@@ -1446,7 +1462,7 @@ if errorlevel 1 (
 call :mark END 79
 goto after_79
 :skip_79
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 79 not selected (reason: tier list above)
 :after_79
 call :want_step 80
 if errorlevel 1 goto skip_80
@@ -1463,7 +1479,7 @@ if errorlevel 1 (
 call :mark END 80
 goto after_80
 :skip_80
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 80 not selected (reason: tier list above)
 :after_80
 call :want_step 81
 if errorlevel 1 goto skip_81
@@ -1480,7 +1496,7 @@ if errorlevel 1 (
 call :mark END 81
 goto after_81
 :skip_81
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 81 not selected (reason: tier list above)
 :after_81
 call :want_step 82
 if errorlevel 1 goto skip_82
@@ -1497,7 +1513,7 @@ if errorlevel 1 (
 call :mark END 82
 goto after_82
 :skip_82
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 82 not selected (reason: tier list above)
 :after_82
 call :want_step 83
 if errorlevel 1 goto skip_83
@@ -1514,7 +1530,7 @@ if errorlevel 1 (
 call :mark END 83
 goto after_83
 :skip_83
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 83 not selected (reason: tier list above)
 :after_83
 call :want_step 84
 if errorlevel 1 goto skip_84
@@ -1531,7 +1547,7 @@ if errorlevel 1 (
 call :mark END 84
 goto after_84
 :skip_84
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 84 not selected (reason: tier list above)
 :after_84
 call :want_step 85
 if errorlevel 1 goto skip_85
@@ -1548,7 +1564,7 @@ if errorlevel 1 (
 call :mark END 85
 goto after_85
 :skip_85
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 85 not selected (reason: tier list above)
 :after_85
 call :want_step 86
 if errorlevel 1 goto skip_86
@@ -1565,7 +1581,7 @@ if errorlevel 1 (
 call :mark END 86
 goto after_86
 :skip_86
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 86 not selected (reason: tier list above)
 :after_86
 call :want_step 87
 if errorlevel 1 goto skip_87
@@ -1582,7 +1598,7 @@ if errorlevel 1 (
 call :mark END 87
 goto after_87
 :skip_87
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 87 not selected (reason: tier list above)
 :after_87
 call :want_step 88
 if errorlevel 1 goto skip_88
@@ -1599,7 +1615,7 @@ if errorlevel 1 (
 call :mark END 88
 goto after_88
 :skip_88
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 88 not selected (reason: tier list above)
 :after_88
 call :want_step 89
 if errorlevel 1 goto skip_89
@@ -1616,7 +1632,7 @@ if errorlevel 1 (
 call :mark END 89
 goto after_89
 :skip_89
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 89 not selected (reason: tier list above)
 :after_89
 call :want_step 90
 if errorlevel 1 goto skip_90
@@ -1633,7 +1649,7 @@ if errorlevel 1 (
 call :mark END 90
 goto after_90
 :skip_90
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 90 not selected (reason: tier list above)
 :after_90
 call :want_step 91
 if errorlevel 1 goto skip_91
@@ -1650,7 +1666,7 @@ if errorlevel 1 (
 call :mark END 91
 goto after_91
 :skip_91
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 91 not selected (reason: tier list above)
 :after_91
 call :want_step 92
 if errorlevel 1 goto skip_92
@@ -1667,7 +1683,7 @@ if errorlevel 1 (
 call :mark END 92
 goto after_92
 :skip_92
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 92 not selected (reason: tier list above)
 :after_92
 call :want_step 93
 if errorlevel 1 goto skip_93
@@ -1684,7 +1700,7 @@ if errorlevel 1 (
 call :mark END 93
 goto after_93
 :skip_93
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 93 not selected (reason: tier list above)
 :after_93
 call :want_step 94
 if errorlevel 1 goto skip_94
@@ -1701,7 +1717,7 @@ if errorlevel 1 (
 call :mark END 94
 goto after_94
 :skip_94
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 94 not selected (reason: tier list above)
 :after_94
 
 call :want_step 95
@@ -1719,7 +1735,7 @@ if errorlevel 1 (
 call :mark END 95
 goto after_95
 :skip_95
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 95 not selected (reason: tier list above)
 :after_95
 
 call :want_step 96
@@ -1737,7 +1753,7 @@ if errorlevel 1 (
 call :mark END 96
 goto after_96
 :skip_96
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 96 not selected (reason: tier list above)
 :after_96
 
 call :want_step 97
@@ -1755,7 +1771,7 @@ if errorlevel 1 (
 call :mark END 97
 goto after_97
 :skip_97
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 97 not selected (reason: tier list above)
 :after_97
 
 call :want_step 98
@@ -1773,7 +1789,7 @@ if errorlevel 1 (
 call :mark END 98
 goto after_98
 :skip_98
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 98 not selected (reason: tier list above)
 :after_98
 
 call :want_step 99
@@ -1791,7 +1807,7 @@ if errorlevel 1 (
 call :mark END 99
 goto after_99
 :skip_99
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 99 not selected (reason: tier list above)
 :after_99
 
 call :want_step 100
@@ -1809,7 +1825,7 @@ if errorlevel 1 (
 call :mark END 100
 goto after_100
 :skip_100
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 100 not selected (reason: tier list above)
 :after_100
 call :want_step 101
 if errorlevel 1 goto skip_101
@@ -1826,7 +1842,7 @@ if errorlevel 1 (
 call :mark END 101
 goto after_101
 :skip_101
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 101 not selected (reason: tier list above)
 :after_101
 
 call :want_step 102
@@ -1845,7 +1861,7 @@ findstr /C:"ACT1M|RESULT" "%TEMP%\smoke_act1m.log"
 call :mark END 102
 goto after_102
 :skip_102
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 102 not selected (reason: tier list above)
 :after_102
 
 call :want_step 103
@@ -1865,7 +1881,7 @@ findstr /C:"ACT2M|R2" "%TEMP%\smoke_act2m.log"
 call :mark END 103
 goto after_103
 :skip_103
-echo   skip (%TIER%): step not in this tier; run run_smoke.bat --full
+echo   skip (%TIER%): step 103 not selected (reason: tier list above)
 :after_103
 
 if not exist "%TEMP%\smoke_patternsample.log" goto no_dev_summary
@@ -1910,11 +1926,19 @@ if /i "%TIER%"=="FULL" powershell -NoProfile -ExecutionPolicy Bypass -File tools
 echo [smoke] RESULT: ALL GREEN
 exit /b 0
 
+:smoke_fail
+REM exit /b inside a variable-condition block can lose its code in cmd; goto is reliable.
+exit /b 1
 
 
 :want_step
 REM exit 0 = run this step, exit 1 = skip it in this tier.
 if /i "%TIER%"=="FULL" exit /b 0
+if /i "%TIER%"=="CORE" (
+  echo ,%CORE_STEPS%, | findstr /C:",%~1," >nul
+  if not errorlevel 1 exit /b 0
+  exit /b 1
+)
 if /i "%TIER%"=="QUICK" (
   echo ,%ALWAYS_STEPS%, | findstr /C:",%~1," >nul
   if not errorlevel 1 exit /b 0
