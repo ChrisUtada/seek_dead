@@ -1,10 +1,12 @@
 @echo off
 REM ============================================================================
 REM One-click smoke entry: run all regression suites after changes.
-REM Usage: run_smoke.bat [--full|--quick|--core] [godot console exe]   (argument order does not matter)
+REM Usage: run_smoke.bat [--full|--quick|--core|--since <ref>] [godot console exe]   (argument order does not matter)
 REM   default: FAST tier (contract suites + smoke_root + steps measured <= 45s).
 REM   --full:  all 103 steps. Use it before/after touching protected paths.
 REM   --core:  only CORE_STEPS (smoke_root + key contracts + ACT1M/ACT2M; ~2 min).
+REM   --since <ref>: CORE_STEPS + steps whose impact_map globs match git diff <ref>.
+REM            Unlisted steps always run; every skipped step prints its number + reason.
 REM   --quick: only ALWAYS_STEPS (contract/invariant + smoke_root; ~5 min).
 REM            Step numbering and denominators stay /103 in every tier.
 REM   default godot: D:\Godot\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe
@@ -16,7 +18,7 @@ REM
 REM TIER RULES (2026-12-01; measured with tools\smoke_timing.ps1 - do not guess):
 REM   - slow = one measured step > 45s.
 REM   - FAST = every step - slow. FULL = all steps.
-REM   - CORE_STEPS run in EVERY tier.
+REM   - CORE_STEPS run in EVERY tier; --since additionally runs impact-matched steps.
 REM   - ALWAYS_STEPS run in BOTH tiers:
 REM       * 4 = smoke_root (the only end-to-end full-run guard)
 REM       * contract/invariant suites: 53,59,60,61,62,63,65,68,69,70,71,73,74,75,76
@@ -46,8 +48,10 @@ del /q "%TEMP%\smoke_timing.log" 2>nul
 
 set "GODOT="
 set "TIER=FAST"
+set "SINCE_REF="
 :parse_args
 if "%~1"=="" goto args_done
+if /i "%~1"=="--since" goto parse_since
 if /i "%~1"=="--full" (
   set "TIER=FULL"
 ) else if /i "%~1"=="--quick" (
@@ -59,7 +63,18 @@ if /i "%~1"=="--full" (
 )
 shift
 goto parse_args
+:parse_since
+set "TIER=SINCE"
+shift
+if "%~1"=="" goto args_done
+set "SINCE_REF=%~1"
+shift
+goto parse_args
 :args_done
+if /i "%TIER%"=="SINCE" if not defined SINCE_REF (
+  echo [smoke] --since requires a git ref, e.g. run_smoke.bat --since HEAD~1
+  exit /b 2
+)
 
 REM Measured 2026-12-01 on a full 70-step run: 4=108s 6=92s 44=99s 50=223s 64=57s.
 REM Step 51 is fast but shares step 50's log (same-tier rule). Step 4 is slow but
@@ -103,6 +118,33 @@ if not exist "tests\p0a_intent_act_gate_test.gd" (
 REM ---- CORE: skipped list = every step outside CORE_STEPS (printed in the banner) ----
 if /i "%TIER%"=="CORE" for /f "usebackq delims=" %%C in (`powershell -NoProfile -Command "$c=@(%CORE_STEPS%); $s=@(); foreach($i in 1..103){ if($c -notcontains $i){$s+=$i} }; $s -join ','"`) do set "SKIP_LIST=%%C"
 
+REM ---- SINCE: tools/select_steps.ps1 decides; skipped steps are printed with numbers ----
+if /i "%TIER%"=="SINCE" (
+  echo [smoke] impact selection vs %SINCE_REF% ...
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\select_steps.ps1 -SinceRef "%SINCE_REF%" -CoreSteps "%CORE_STEPS%" > "%TEMP%\smoke_select.log" 2>&1
+  if errorlevel 1 (
+    echo [smoke] select_steps.ps1 failed -- see %TEMP%\smoke_select.log
+    goto smoke_fail
+  )
+  for /f "usebackq tokens=1-4 delims=|" %%A in ("%TEMP%\smoke_select.log") do (
+    if /i "%%A"=="SKIPSTEP" echo   SKIP %%B %%C ^(%%D^)
+    if /i "%%A"=="SELECTED" set "SELECTED_STEPS=%%B"
+    if /i "%%A"=="SKIPLIST" set "SKIP_LIST=%%B"
+    if /i "%%A"=="RUNCOUNT" set "RUN_STEPS=%%B"
+    if /i "%%A"=="NODIFF" set "SINCE_NODIFF=1"
+  )
+  if defined SINCE_NODIFF (
+    echo [smoke] no changes since %SINCE_REF% -- fallback to QUICK
+    set "TIER=QUICK"
+    set "RUN_STEPS=%QUICK_STEPS%"
+    set "SKIP_LIST=%SLOW_STEPS%"
+  )
+  if not defined SINCE_NODIFF if not defined SELECTED_STEPS (
+    echo [smoke] impact selection returned no step list -- see %TEMP%\smoke_select.log
+    goto smoke_fail
+  )
+)
+
 if /i "%TIER%"=="FULL" (
   echo [smoke] TIER: FULL ^(all 103 steps^)
 ) else if /i "%TIER%"=="QUICK" (
@@ -111,6 +153,9 @@ if /i "%TIER%"=="FULL" (
 ) else if /i "%TIER%"=="CORE" (
   echo [smoke] TIER: CORE ^(CORE_STEPS only: %CORE_COUNT% steps^)
   echo [smoke] skipped: %SKIP_LIST% ^(not in CORE_STEPS^)
+  echo [smoke] full gate: run_smoke.bat --full
+) else if /i "%TIER%"=="SINCE" (
+  echo [smoke] TIER: SINCE ^(impact selection vs %SINCE_REF%: %RUN_STEPS% steps^)
   echo [smoke] full gate: run_smoke.bat --full
 ) else (
   echo [smoke] TIER: FAST ^(skipped slow steps: %SLOW_STEPS%^)
@@ -1936,6 +1981,11 @@ REM exit 0 = run this step, exit 1 = skip it in this tier.
 if /i "%TIER%"=="FULL" exit /b 0
 if /i "%TIER%"=="CORE" (
   echo ,%CORE_STEPS%, | findstr /C:",%~1," >nul
+  if not errorlevel 1 exit /b 0
+  exit /b 1
+)
+if /i "%TIER%"=="SINCE" (
+  echo ,%SELECTED_STEPS%, | findstr /C:",%~1," >nul
   if not errorlevel 1 exit /b 0
   exit /b 1
 )

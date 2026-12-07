@@ -1,0 +1,180 @@
+<#
+.SYNOPSIS
+    --since impact selection for run_smoke.bat.
+
+.DESCRIPTION
+    Reads tools/impact_map.txt (step=glob[,glob...]) and the step table in
+    run_smoke.bat (echo [N/103] ... + res://tests/<name>), then decides which
+    steps run for the diff since a git ref.
+
+    Rules (W8 gate work order):
+      1. CORE_STEPS (passed by run_smoke.bat) always run.
+      2. Steps NOT listed in impact_map.txt always run (conservative default).
+      3. Listed steps run only when the diff matches one of their globs.
+      4. Every skipped step is printed as SKIPSTEP|<step>|<name>|<reason>.
+      5. A final RUNCOUNT/SELECTED/SKIPLIST line feeds the bat.
+
+    Output is ASCII only (Windows PowerShell 5.1 + cmd pipes): no localized text.
+    Matching: ** = any path segment(s), * = within one segment, ? = one char.
+
+.PARAMETER SinceRef
+    Git ref to diff against the working tree (or against -UntilRef when given).
+
+.PARAMETER UntilRef
+    Optional second ref: diff SinceRef..UntilRef (used to replay a commit).
+
+.PARAMETER CoreSteps
+    Comma separated steps that must always run, e.g. "4,53,59".
+
+.PARAMETER ImpactMap
+    Path to impact_map.txt (default: tools/impact_map.txt next to this script).
+
+.PARAMETER SmokeBat
+    Path to run_smoke.bat (default: repo root run_smoke.bat).
+#>
+param(
+    [Parameter(Mandatory=$true)][string]$SinceRef,
+    [string]$UntilRef = '',
+    [string]$CoreSteps = '',
+    [string]$ImpactMap = '',
+    [string]$SmokeBat = ''
+)
+
+$ErrorActionPreference = 'Stop'
+
+if ([string]::IsNullOrEmpty($SmokeBat)) {
+    $SmokeBat = Join-Path (Split-Path $PSScriptRoot -Parent) 'run_smoke.bat'
+}
+if ([string]::IsNullOrEmpty($ImpactMap)) {
+    $ImpactMap = Join-Path $PSScriptRoot 'impact_map.txt'
+}
+if (-not (Test-Path -LiteralPath $SmokeBat)) {
+    [Console]::Error.WriteLine("select_steps: missing $SmokeBat")
+    exit 2
+}
+if (-not (Test-Path -LiteralPath $ImpactMap)) {
+    [Console]::Error.WriteLine("select_steps: missing $ImpactMap")
+    exit 2
+}
+
+# ---- changed files -------------------------------------------------------
+$diffArgs = @('diff', '--name-only', '--no-renames')
+if ([string]::IsNullOrEmpty($UntilRef)) {
+    $diffArgs += @($SinceRef)
+} else {
+    $diffArgs += @($SinceRef, $UntilRef)
+}
+$changed = @(& git @diffArgs 2>$null)
+if ($LASTEXITCODE -ne 0) {
+    [Console]::Error.WriteLine("select_steps: git diff failed for $SinceRef")
+    exit 2
+}
+$changed = @($changed | ForEach-Object { ($_ -replace '\\', '/').Trim() } | Where-Object { $_ -ne '' })
+if ($changed.Count -eq 0) {
+    [Console]::Out.WriteLine('NODIFF|||')
+    exit 0
+}
+
+# ---- step table from run_smoke.bat --------------------------------------
+$text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($SmokeBat))
+$stepName = @{}
+$maxStep = 0
+$cur = -1
+foreach ($line in ($text -split "`r?`n")) {
+    $m = [regex]::Match($line, '^\s*echo \[(\d+)/(\d+)\] ')
+    if ($m.Success) {
+        $cur = [int]$m.Groups[1].Value
+        if ([int]$m.Groups[2].Value -gt $maxStep) { $maxStep = [int]$m.Groups[2].Value }
+        continue
+    }
+    if ($cur -ge 0 -and -not $stepName.ContainsKey($cur)) {
+        $r = [regex]::Match($line, 'res://tests/([A-Za-z0-9_]+)\.(?:tscn|gd)')
+        if ($r.Success) { $stepName[$cur] = $r.Groups[1].Value }
+    }
+}
+if ($maxStep -le 0) {
+    [Console]::Error.WriteLine('select_steps: cannot parse the step table from run_smoke.bat')
+    exit 2
+}
+
+# ---- impact map ----------------------------------------------------------
+$map = @{}
+foreach ($line in (Get-Content -LiteralPath $ImpactMap -Encoding ASCII)) {
+    $t = $line.Trim()
+    if ($t -eq '' -or $t.StartsWith('#')) { continue }
+    $m = [regex]::Match($t, '^(\d+)\s*=\s*(.+)$')
+    if (-not $m.Success) { continue }
+    $globs = @($m.Groups[2].Value -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+    if ($globs.Count -gt 0) { $map[[int]$m.Groups[1].Value] = $globs }
+}
+
+function ConvertTo-GlobRegex([string]$glob) {
+    $e = [regex]::Escape($glob)
+    $e = $e -replace '\\\*\\\*', '.*'
+    $e = $e -replace '\\\*', '[^/]*'
+    $e = $e -replace '\\\?', '[^/]'
+    return '^' + $e + '$'
+}
+
+$core = @{}
+foreach ($s in ($CoreSteps -split ',')) {
+    $t = $s.Trim()
+    if ($t -match '^\d+$') { $core[[int]$t] = $true }
+}
+
+$selected = @()
+$skipped = @()
+$matched = @()
+$skipReason = @{}
+
+for ($step = 1; $step -le $maxStep; $step++) {
+    $name = $stepName[$step]
+    if ([string]::IsNullOrEmpty($name)) { $name = "step$step" }
+    $run = $false
+    $reason = ''
+    if ($core.ContainsKey($step)) {
+        $run = $true
+        $reason = 'CORE'
+    } elseif (-not $map.ContainsKey($step)) {
+        $run = $true
+        $reason = 'unregistered (conservative run)'
+    } else {
+        $globs = $map[$step]
+        $hit = $null
+        foreach ($g in $globs) {
+            $re = ConvertTo-GlobRegex $g
+            foreach ($f in $changed) {
+                if ($f -match $re) { $hit = $g; break }
+            }
+            if ($null -ne $hit) { break }
+        }
+        if ($null -ne $hit) {
+            $run = $true
+            $reason = "matched $hit"
+        } elseif ($globs -contains 'skip-always') {
+            $run = $false
+            $reason = 'not applicable (map marker)'
+        } else {
+            $run = $false
+            $reason = 'no match: ' + ($globs -join ',')
+        }
+    }
+    if ($run) {
+        $selected += $step
+        if ($reason.StartsWith('matched ')) {
+            $matched += $step
+            [Console]::Out.WriteLine(('MATCHSTEP|{0}|{1}|{2}' -f $step, $name, $reason))
+        }
+    } else {
+        $skipped += $step
+        $skipReason[$step] = $reason
+        [Console]::Out.WriteLine(('SKIPSTEP|{0}|{1}|{2}' -f $step, $name, $reason))
+    }
+}
+
+[Console]::Out.WriteLine(('MATCHED|{0}' -f (($matched | Sort-Object) -join ',')))
+[Console]::Out.WriteLine(('SELECTED|{0}' -f (($selected | Sort-Object) -join ',')))
+[Console]::Out.WriteLine(('SKIPLIST|{0}' -f (($skipped | Sort-Object) -join ',')))
+[Console]::Out.WriteLine(('RUNCOUNT|{0}' -f $selected.Count))
+[Console]::Out.WriteLine(('SUMMARY|run {0} / skip {1}' -f $selected.Count, $skipped.Count))
+exit 0

@@ -1,0 +1,48 @@
+# run_smoke.bat --since impact map (W8 gate work order, 2026-12-07)
+#
+# Format: <step>=<glob>[,<glob>...]
+#   - Only steps listed here can be skipped. Unlisted steps ALWAYS run (conservative).
+#   - CORE_STEPS always run; listing them here is harmless but unnecessary.
+#   - Globs are matched against `git diff --name-only`: ** spans path segments,
+#     * stays inside one segment.
+#   - Keep entries truthful: a wrong entry silently skips a needed step.
+#
+# 1  p0a intent act gating
+1=scripts/battle/status_system.gd,scripts/battle/intent_director.gd,resources/intents/**
+# 3  L1 content / math lint
+3=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**
+# 5  T8 drop channels
+5=resources/rewards/**,resources/consumables/**,resources/weapon_templates/**,resources/symbols/**,resources/charms/**
+# 6  T7 acquisition weighting
+6=resources/rewards/**,resources/consumables/**,resources/weapon_templates/**,resources/symbols/**,resources/charms/**
+# 7  curriculum mini-mechanics
+7=resources/rooms/**,resources/archetypes/**
+# 26 normal enemy early traits
+26=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**
+# 31 shared triggers / debuffs
+31=scripts/battle/gimmicks/**,scripts/battle/debuff_system.gd
+# 32 elite combos
+32=resources/archetypes/**,resources/rooms/**
+# 33 boss rhythm / act pools
+33=resources/archetypes/**,resources/rooms/**,resources/bosses/**
+# 44 monster counterplay
+44=resources/rooms/**,resources/archetypes/**
+# 47 boss loot quality
+47=resources/archetypes/**,resources/rooms/**
+# 50 pattern sample run (slow) + 51 asserts on 50's log: same globs, always together
+50=resources/patterns/**,resources/symbols/**,scripts/battle/pattern_system.gd,scripts/battle/pattern_matcher.gd
+51=resources/patterns/**,resources/symbols/**,scripts/battle/pattern_system.gd,scripts/battle/pattern_matcher.gd
+# 53 T3 no-status pattern contract
+53=resources/patterns/**,scripts/battle/pattern_system.gd
+# 59 T3 no-status weapon contract
+59=resources/weapon_templates/**,resources/symbols/**
+# 64 T3 phase-3 frequency + A/B (same-seed battle diff reads rooms)
+64=resources/patterns/**,resources/rooms/**,resources/archetypes/**,scripts/battle/pattern_system.gd
+# 71 BOSS theme pool
+71=resources/rooms/**,resources/archetypes/**
+# 85 T3-K enemy intent readability
+85=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**
+# 96 W1 enemy bugfix contract
+96=scripts/battle/gimmicks/**,scripts/battle/duel_controller.gd,scripts/battle/enemy_system.gd
+# 98 W2 intent director contract
+98=scripts/battle/intent_director.gd,scripts/battle/status_system.gd
