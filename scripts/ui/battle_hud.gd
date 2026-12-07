@@ -2408,9 +2408,9 @@ func _attune_banner_text() -> String:
 		for r in controller.state.REELS:
 			stopped.append(r)
 	else:
-		return "本轮：同调 · 仅三连有效"   # 尚未开转：只提示规则，不做失谐预判
+		return "本轮：同调 · 仅三连有效（三列同符号）"   # 尚未开转：只提示规则，不做失谐预判
 	if stopped.size() >= controller.state.REELS:
-		return "本轮：同调 · 仅三连有效" if TripleRule.is_valid_triple(g, controller.grid_elem) else "本轮已失谐"
+		return "本轮：同调 · 仅三连有效（三列同符号）" if TripleRule.is_valid_triple(g, controller.grid_elem) else "本轮已失谐"
 	var first_path := ""
 	for c in stopped:
 		if g.size() <= c or g[c].is_empty() or g[c][0] == null:
@@ -2423,7 +2423,7 @@ func _attune_banner_text() -> String:
 			first_path = p
 		elif p != first_path:
 			return "本轮已失谐"
-	return "本轮：同调 · 仅三连有效"
+	return "本轮：同调 · 仅三连有效（三列同符号）"
 
 
 func _intent_cycle_tooltip() -> String:

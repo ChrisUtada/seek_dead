@@ -94,7 +94,7 @@ func use_purify(data: Resource) -> void:
 	# 对上一回合已经落地的 pending_jam_reel / pending_lock_reel（含 gimmick 直写的那些）完全无效，
 	# 与 W0 §3「净化是每类干扰的应对」冲突。一次使用可以同时清 pending + 抵消已宣告意图 + 解目盲/缠绕。
 	var neg_pending: String = _clear_pending_interference()
-	# W1/C5：持续污染（boss_trash）也能被部分净化——一次净化减 30%（向上取整，至少 1），每房 1 次。
+	# W11a（2026-12-07）：持续污染（boss_trash）也能被部分净化——一次净化减 30%（向下取整，至少 1），每房 1 次。
 	# 旧实现净化完全不碰 boss_trash，深渊监视者的污染只增不减，等于没有应对手段。
 	var neg_trash: String = _purify_boss_trash()
 	var it_data: IntentData = _ctrl.enemy_intent.get("data")
@@ -176,7 +176,7 @@ func _clear_pending_interference() -> String:
 	return ""
 
 
-# W1/C5：持续污染（深渊侵蚀 boss_trash）的部分净化。每房 1 次、减 30%（向上取整、至少 1）。
+# W1/C5：持续污染（深渊侵蚀 boss_trash）的部分净化。每房 1 次、减 30%（W11a 起向下取整、至少 1）。
 # 返回反馈用短语；无污染或额度已用则返回 ""。
 const TRASH_PURIFY_RATIO := 0.30
 
@@ -186,7 +186,7 @@ func _purify_boss_trash() -> String:
 	var cur: int = int(_ctrl.boss_trash)
 	if cur <= 0:
 		return ""
-	var cut: int = maxi(1, int(ceil(float(cur) * TRASH_PURIFY_RATIO)))
+	var cut: int = maxi(1, int(floor(float(cur) * TRASH_PURIFY_RATIO)))
 	_ctrl.boss_trash = maxi(0, cur - cut)
 	_ctrl.boss_trash_purify_used = true
 	# 污染格数变化要立刻反映到本回合的真实带（下一回合 build_strips 也会用新值）

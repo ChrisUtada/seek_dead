@@ -1,23 +1,18 @@
 extends BossGimmick
 
 const ICON := "💔"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
-const P2_INTENTS := [
-	preload("res://resources/intents/attack.tres"),
-	preload("res://resources/intents/heavy.tres"),
-]
-const P3_INTENTS := [
-	preload("res://resources/intents/attack.tres"),
-	preload("res://resources/intents/heavy.tres"),
-	preload("res://resources/intents/jam.tres"),
-]
+# W11a（2026-12-07）：阶段循环确定性落地（零 RNG）。
+const P1_CYCLE := ["attack", "attack", "heavy"]
+const P2_CYCLE := ["attack", "heavy", "attack"]
+const P3_CYCLE := ["attack", "attack", "heavy"]
 
 # 幕三 BOSS·碎裂魔王「人格裂变」（split_ego，2026-08-10 定稿，草案原型 §10 DID）：
-# P1 愤怒人格（HP 100%→66%）：火属性（弱冰），攻击 ×anger_atk_mult + 意图 attack 40/heavy 60（重击偏置）。
-# P2 恐惧人格（HP<66% 一次性）：切冰属性（弱火）+ 每回合叠甲 fear_armor_step（上限 fear_armor_cap）+
-#   攻击 ×fear_atk_mult + 意图 attack 60/heavy 40——顽固防御（破甲只管当回合，下回合又叠）。
-# P3 悲伤人格（HP<33% 一次性）：切毒属性（弱光）+ 每回合挂毒 grief_dot_per_turn 层（毒伤 = 层数 × grief_dot_base，
-#   走 enemy_deal_damage 闸口护盾可挡、层数不衰减、清净药剂可清零——acid_bomb 玩家侧 DoT 支点先例）+
-#   意图 attack 50/heavy 30/jam 20（jam 可净化）。
+# W11a：分阶段固定循环（零 RNG）——P1 A A H / P2 A H A / P3 A A H；人格切换拍仍攻击。
+# P1 愤怒人格（HP 100%→66%）：火属性（弱冰），攻击 ×anger_atk_mult + A A H（重击偏置）。
+# P2 恐惧人格（HP<66% 一次性）：切冰属性（弱火）+ A H A + 每回合叠甲 fear_armor_step（上限 fear_armor_cap）+
+#   攻击 ×fear_atk_mult——顽固防御（破甲只管当回合，下回合又叠）。
+# P3 悲伤人格（HP<33% 一次性）：切毒属性（弱光）+ A A H + 每回合挂毒 grief_dot_per_turn 层（毒伤 = 层数 × grief_dot_base，
+#   走 enemy_deal_damage 闸口护盾可挡、层数不衰减、清净药剂可清零——acid_bomb 玩家侧 DoT 支点先例）。
 # 与躁怒元素使（双元素切换）错位：三元素三阶段人格切换（元素应变终极形态）+ 每人格专属机制（高攻/叠盾/挂毒）。
 # T24 参数化：phase2_hp_ratio/phase3_hp_ratio/anger_atk_mult/fear_atk_mult/fear_armor_step/fear_armor_cap/grief_dot_per_turn/grief_dot_base。
 # 单侧性纪律：只操作本 BOSS 的 enemy_hp/enemy_element/enemy_armor/enemy_intent/boss_atk_mult + 玩家侧毒层（惩罚语义，acid 先例）。
@@ -32,8 +27,6 @@ var _grief_dot_per_turn := 2
 var _grief_dot_base := 1
 var _phase2 := false
 var _phase3 := false
-var _p2_room_data: RoomData
-var _p3_room_data: RoomData
 # Step 5：人格切换后的下一回合是僵直拍——不叠甲/不挂新毒，避免阶段机制直接叠加。
 var _recovery_pending := false
 var _recovering := false
@@ -52,12 +45,6 @@ func on_room_start(ctrl) -> void:
 	_phase3 = false
 	_recovery_pending = false
 	_recovering = false
-	_p2_room_data = RoomData.new()
-	_p2_room_data.kind = "boss"
-	_p2_room_data.intents.assign(P2_INTENTS)
-	_p3_room_data = RoomData.new()
-	_p3_room_data.kind = "boss"
-	_p3_room_data.intents.assign(P3_INTENTS)
 	ctrl.boss_atk_mult = _anger_atk_mult
 	ctrl.hud._log("💔 碎裂魔王：愤怒人格——攻击 ×%s（HP<%d%% 恐惧人格：切冰叠甲；HP<%d%% 悲伤人格：切毒挂毒）" % [_anger_atk_mult, int(_phase2_hp_ratio * 100), int(_phase3_hp_ratio * 100)])
 	ctrl.hud._popup("💔 愤怒人格：烈焰暴怒！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
@@ -65,10 +52,10 @@ func on_room_start(ctrl) -> void:
 func on_turn_begin(ctrl) -> void:
 	_recovering = _recovery_pending
 	_recovery_pending = false
-	# 人格倍率/意图
+	# W11a：人格循环由本机制按阶段确定性写入（直接攻击 ↔ 直接攻击），不读随机意图表。
 	if _phase3:
+		_force_cycle(ctrl, P3_CYCLE)
 		ctrl.boss_atk_mult = 1.0
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p3_room_data)
 		# 悲伤人格：先结算旧毒（毒伤 + 护盾闸口），再挂新层（acid_bomb 玩家侧 DoT 支点先例）
 		var stacks: int = int(ctrl.player_status.get("poison", 0))
 		if stacks > 0:
@@ -83,8 +70,8 @@ func on_turn_begin(ctrl) -> void:
 		ctrl.hud._log("☣ 悲伤人格：玩家中毒 +%d 层（%d 层）" % [add, int(ctrl.player_status.get("poison", 0))])
 		return
 	if _phase2:
+		_force_cycle(ctrl, P2_CYCLE)
 		ctrl.boss_atk_mult = _fear_atk_mult
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p2_room_data)
 		if _recovering:
 			ctrl.hud._log("💔 人格僵直：本回合不叠甲（恢复/换元素窗口）")
 			return
@@ -94,7 +81,22 @@ func on_turn_begin(ctrl) -> void:
 			ctrl.hud._log("❄️ 恐惧人格：寒冰壁垒 +%d（护甲 %d/%d）" % [_fear_armor_step, ctrl.enemy_armor, _fear_armor_cap])
 			ctrl.hud._refresh_meta()
 		return
+	_force_cycle(ctrl, P1_CYCLE)
 	ctrl.boss_atk_mult = _anger_atk_mult
+
+
+# W11a：按循环下标写本拍意图（直接攻击 ↔ 直接攻击；零 RNG）。
+func _force_cycle(ctrl, cycle: Array) -> void:
+	var n: int = cycle.size()
+	if n <= 0:
+		return
+	var idx: int = posmod(int(ctrl.turn_count) - 1, n)
+	var tid: String = String(cycle[idx])
+	var sd: IntentData = ctrl.status_system.intent_def(tid)
+	var value: int = int(ctrl.enemy_atk)
+	if tid == "heavy" and sd != null:
+		value = int(round(float(ctrl.enemy_atk) * float(sd.value_mult)))
+	ctrl.enemy_intent = {"data": sd, "type": tid, "value": value}
 
 # W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
 func on_hp_changed(ctrl) -> void:
