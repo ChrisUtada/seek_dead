@@ -105,7 +105,7 @@ set /a CORE_COUNT=0
 for %%S in (%CORE_STEPS%) do set /a CORE_COUNT+=1
 set "SKIP_LIST=%SLOW_STEPS%"
 if /i "%TIER%"=="FULL" (
-  set /a RUN_STEPS=107
+  set /a RUN_STEPS=108
   set "SKIP_LIST="
 )
 if /i "%TIER%"=="QUICK" set /a RUN_STEPS=%QUICK_STEPS%
