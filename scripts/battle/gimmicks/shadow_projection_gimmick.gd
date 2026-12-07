@@ -21,6 +21,15 @@ const P2_INTENTS := [
 # 组合型新解法规范豁免：真·最终 = 复刻验收（前 11 个 BOSS 全部组合型新解法之和），不新增内容（2026-08-10 拍板）。
 # T24 参数化：projection_every/mirror_base_per/phase2_hp_ratio/phase3_hp_ratio 读 gimmick_params。
 # 单侧性纪律：只操作本 BOSS 的 enemy_hp/enemy_intent/boss_atk_mult（敌人侧），复刻机制由既有 gimmick 自管。
+#
+# W11b F1（2026-12-08，§9.5 / F0 0-A·0-B·0-I）：
+#   · 阶段随机袋：P1 八项 / P2 十项；抽完重装；同投影不连续且两次相同之间至少隔一个其他投影。
+#   · 专用随机流：seed = ctrl.shop_run_seed ^ 0x5EED；投影抽取/锁列/重装零全局 RNG。
+#   · 提前一回合：第 T-1 拍抽并公开预告，第 T 拍生效；玩家在 SPIN 前就能读到名称/图标/一句话。
+#   · 兼容检查（0-C / 0-I I-1）：已有同调/混乱时禁抽一切会写 pending_*/auto_stop 的投影；
+#     不兼容 → 放袋底 + 本拍普通攻击，不反复重抽、不额外消耗随机流；顺延写日志并按「投影|状态」计数。
+#   · 锁轮列（0-I I-3）：预告拍用专用 RNG 抽定列号，生效拍经 lock_col_override 下发给投影实例；
+#     真实迷宫低语者房不设 override，行为不变。
 
 const PROJECTION_P1 := [
 	preload("res://scripts/battle/gimmicks/rust_armor_gimmick.gd"),
@@ -40,6 +49,35 @@ const PROJECTION_NAMES := [
 	"熔铸护甲", "石屑反弹", "酸蚀挂毒", "茧居节律", "呓语锁轮", "躁抑交替", "律法强迫", "情感剥离",
 	"深渊侵蚀", "人格裂变",
 ]
+# W11b F1：兼容判定标签 = 该投影在「投影实例」路径下实际会写/强调的战斗状态（不按房间循环推断）。
+# lock/rule/jam 都会在同一拍再叠一层限制，因此纳入 0-C / 0-I 的禁抽集合。
+const PROJECTION_TAGS := [
+	["armor", "frost"],
+	["attack", "reflect"],
+	["poison"],
+	["armor", "heal"],
+	["lock"],
+	["attack", "self_damage"],
+	["rule"],
+	["deprive"],
+	["jam"],
+	["attack", "armor"],
+]
+const PROJECTION_ICONS := ["🛡❄", "🪨", "☣", "🐚", "🌀", "🌊", "⚖", "⚫", "🕳", "💔"]
+const PROJECTION_BRIEFS := [
+	"叠甲并冻结 1 列",
+	"奇数拍反弹石屑",
+	"攻击附带毒层",
+	"闭合补甲回血",
+	"锁定 1 列",
+	"高攻但每拍自损",
+	"宣告本拍律法",
+	"周期性封锁护符",
+	"向转轮注入废铁",
+	"交替属性并叠甲",
+]
+# 已有同调/混乱时的禁抽集合（0-I I-1）：一切会写 pending_* / auto_stop / 组合约束的标签。
+const INTERFERENCE_TAGS := ["lock", "rule", "jam", "confuse", "steal", "scramble", "auto_stop", "flashback"]
 
 var _projection_every := 2
 var _mirror_base_per := 0.05
@@ -52,9 +90,28 @@ var _projected := false
 var _instances: Array = []
 var _p2_room_data: RoomData
 
+# —— W11b F1：随机袋 / 预告 / 兼容 ——
+var _rng := RandomNumberGenerator.new()
+var _bag: Array[int] = []
+var _pending_idx := -1        # 已抽取、待第 T 拍生效
+var _pending_turn := -1
+var _pending_defer := false   # 抽中不兼容：本拍顺延为普通攻击
+var _pending_col := -1        # 锁轮类投影在预告拍定下的列号
+var _last_applied := -1       # 上一次生效投影（防连续重复）
+var _active_idx := -1
+var _active_turn := -1
+var _force_attack_this_turn := false
+var _preview_text := ""
+var _defer_count := 0
+var _defer_stats := {}
+var _draw_count := 0
+var _applied_count := 0
+var _refill_count := 0
+
 func on_room_start(ctrl) -> void:
 	var p: Dictionary = ctrl.ROOMS[ctrl.room_index].gimmick_params if (ctrl.room_index >= 0 and ctrl.room_index < ctrl.ROOMS.size()) else {}
-	_projection_every = maxi(1, int(p.get("projection_every", 2)))
+	# W11b：抽取发生在 T-1，因此周期至少为 2，保证玩家在 SPIN 前看到预告。
+	_projection_every = maxi(2, int(p.get("projection_every", 2)))
 	_mirror_base_per = float(p.get("mirror_base_per", 0.05))
 	_phase2_hp_ratio = float(p.get("phase2_hp_ratio", 0.66))
 	_phase3_hp_ratio = float(p.get("phase3_hp_ratio", 0.2))
@@ -69,23 +126,45 @@ func on_room_start(ctrl) -> void:
 	_p2_room_data = RoomData.new()
 	_p2_room_data.kind = "boss"
 	_p2_room_data.intents.assign(P2_INTENTS)
-	ctrl.hud._log("🌘 勇者的阴影：万象投影——每 %d 回合复刻 1 个 BOSS 机制（HP<%d%% 深渊镜像，HP<%d%% 终极和解：非暴力通关）" % [_projection_every, int(_phase2_hp_ratio * 100), int(_phase3_hp_ratio * 100)])
+	# W11b F1：专用随机流，不碰全局 RNG（同种子同序列，菜单/商店/重复点击不改变）。
+	_rng = RandomNumberGenerator.new()
+	_rng.seed = int(ctrl.shop_run_seed) ^ 0x5EED
+	_pending_idx = -1
+	_pending_turn = -1
+	_pending_defer = false
+	_pending_col = -1
+	_last_applied = -1
+	_active_idx = -1
+	_active_turn = -1
+	_force_attack_this_turn = false
+	_preview_text = ""
+	_defer_count = 0
+	_defer_stats.clear()
+	_draw_count = 0
+	_applied_count = 0
+	_refill_count = 0
+	_rebuild_bag(false)
+	ctrl.hud._log("🌘 勇者的阴影：万象投影——每 %d 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<%d%% 深渊镜像，HP<%d%% 终极和解：非暴力通关）" % [_projection_every, int(_phase2_hp_ratio * 100), int(_phase3_hp_ratio * 100)])
 
 func on_turn_begin(ctrl) -> void:
 	_turns += 1
+	_force_attack_this_turn = false
 	if _phase3:
-		# 和解期：敌人放下武器（意图 none，无复刻无镜像）
+		# P3：停止投影/预告（F4 再补恢复攻击；当前仍为放下武器）。
+		_pending_idx = -1
+		_pending_turn = -1
+		_pending_defer = false
+		_preview_text = ""
 		ctrl.enemy_intent = {"data": null, "type": "none", "value": 0}
 		ctrl.boss_atk_mult = 1.0
 		return
 	ctrl.boss_atk_mult = 1.0
 	_projected = false
-	# 投影：随机复刻 1 个既有 gimmick 机制（其 on_turn_begin 自管 boss_atk_mult/意图/boss_trash 等）
+	# 0-A：第 T-1 拍抽并公开预告，第 T 拍生效。
+	if _turns % _projection_every == _projection_every - 1:
+		_draw_next(ctrl)
 	if _turns % _projection_every == 0:
-		var idx: int = randi() % _instances.size()
-		_projected = true
-		ctrl.hud._log("🌘 投影：复刻【%s】机制！" % PROJECTION_NAMES[idx])
-		_instances[idx].on_turn_begin(ctrl)
+		_apply_pending(ctrl)
 	if _phase2:
 		# 镜像：随机抽玩家停轮符号回敬（伤害 ×（1 + base×mirror_base_per））
 		var g: Array = ctrl.grid
@@ -96,8 +175,8 @@ func on_turn_begin(ctrl) -> void:
 				if b > 0.0:
 					ctrl.boss_atk_mult *= 1.0 + b * _mirror_base_per
 					ctrl.hud._log("🌗 深渊镜像：「%s」被回敬——本回合伤害额外 +%d%%" % [sym.name, int(b * _mirror_base_per * 100)])
-		# 意图：非复刻回合掷 P2 表（复刻回合由复刻机制决定，如律法覆盖）
-		if not _projected:
+		# 意图：非复刻/非顺延拍掷 P2 表（复刻回合由复刻机制决定，如律法覆盖）
+		if not _projected and not _force_attack_this_turn:
 			ctrl.enemy_intent = ctrl.status_system.roll_intent(_p2_room_data)
 
 func on_turn_resolved(ctrl) -> void:
@@ -150,6 +229,8 @@ func _sync_phase_by_hp(ctrl) -> void:
 	# P2：一次推进，标志位保证不重复触发。
 	if not _phase2 and _phase2_hp_ratio > 0.0 and ctrl.enemy_hp <= hp2:
 		_phase2 = true
+		# W11b F1：每个阶段独立建立随机袋（P2 = P1 八项 + ACT3 两项）。
+		_rebuild_bag(false)
 		ctrl.hud._log("🌗 深渊镜像：投影升级——追加 Act3 机制，你的符号将被回敬")
 		ctrl.hud._popup("🌗 深渊镜像！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
@@ -160,6 +241,10 @@ func _sync_phase_by_hp(ctrl) -> void:
 		ctrl.enemy_hp = maxi(1, ctrl.enemy_hp)   # 非暴力：HP 锁 1，无法击杀
 		ctrl.enemy_intent = {"data": null, "type": "none", "value": 0}
 		ctrl.boss_atk_mult = 1.0
+		_pending_idx = -1
+		_pending_turn = -1
+		_pending_defer = false
+		_preview_text = ""
 		ctrl.hud._log("🌕 勇者放下武器，走向投影——达成和解（任意三连 / 治疗符号 / 恢复净化消耗品）即通关")
 		ctrl.hud._popup("🌕 放下武器……", Palette.POP_HEAL, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
@@ -172,3 +257,202 @@ func _sync_phase_by_hp(ctrl) -> void:
 func hp_floor(ctrl) -> int:
 	_sync_phase_by_hp(ctrl)
 	return 1 if _phase3 else -1
+
+
+# ---------------------------------------------------------------------------
+# W11b F1：随机袋 / 预告 / 兼容
+# ---------------------------------------------------------------------------
+func _rebuild_bag(count_as_refill: bool) -> void:
+	var n: int = PROJECTION_P1.size() if not _phase2 else PROJECTION_P1.size() + PROJECTION_P2.size()
+	_bag.clear()
+	for i in n:
+		_bag.append(i)
+	# Fisher-Yates 只消耗专用 RNG。
+	for i in range(_bag.size() - 1, 0, -1):
+		var j: int = _rng.randi_range(0, i)
+		var t: int = _bag[i]
+		_bag[i] = _bag[j]
+		_bag[j] = t
+	# 重装后首个 ≠ 上一次生效投影（同一投影之间至少隔一个其他投影）。
+	if _bag.size() > 1 and _bag[0] == _last_applied:
+		var j2: int = _rng.randi_range(1, _bag.size() - 1)
+		var t2: int = _bag[0]
+		_bag[0] = _bag[j2]
+		_bag[j2] = t2
+	if count_as_refill:
+		_refill_count += 1
+
+
+func _draw_next(ctrl) -> void:
+	if _pending_idx >= 0 or _pending_defer:
+		return
+	if _bag.is_empty():
+		_rebuild_bag(true)
+	var idx: int = int(_bag.pop_front())
+	# 袋内不重复；兜底：若仍撞上一次生效，与袋内下一项换位（不额外重抽随机流）。
+	if idx == _last_applied and not _bag.is_empty():
+		var alt: int = int(_bag.pop_front())
+		_bag.push_front(idx)
+		idx = alt
+	_draw_count += 1
+	_pending_turn = _turns + 1
+	var reason := _incompat_reason(idx, ctrl)
+	if reason != "":
+		# 0-A：不兼容 → 放袋底 + 本拍普通攻击；不反复重抽。
+		_pending_idx = -1
+		_pending_defer = true
+		_bag.append(idx)
+		_defer_count += 1
+		var key := "%s|%s" % [PROJECTION_NAMES[idx], reason]
+		_defer_stats[key] = int(_defer_stats.get(key, 0)) + 1
+		_preview_text = "投影预告：⏭ %s %s — 顺延（%s），本拍普通攻击" % [
+			PROJECTION_ICONS[idx], PROJECTION_NAMES[idx], reason]
+		ctrl.hud._log("🌘 投影顺延（%s，第 %d 拍）：【%s】与 %s 冲突 → 放袋底；本拍普通攻击" % [
+			_room_label(ctrl), _pending_turn, PROJECTION_NAMES[idx], reason])
+		return
+	_pending_idx = idx
+	_pending_defer = false
+	_pending_col = _roll_lock_col(idx, ctrl)
+	var brief := _brief_for(idx)
+	_preview_text = "投影预告：%s %s — %s" % [PROJECTION_ICONS[idx], PROJECTION_NAMES[idx], brief]
+	ctrl.hud._log("🌘 投影预告（第 %d 拍）：%s %s — %s" % [
+		_pending_turn, PROJECTION_ICONS[idx], PROJECTION_NAMES[idx], brief])
+
+
+func _apply_pending(ctrl) -> void:
+	if _pending_defer:
+		# 已公开普通攻击：强制 attack，避免 P2 意图表把顺延拍改成重击/混乱。
+		_pending_defer = false
+		_pending_turn = -1
+		_force_attack_this_turn = true
+		var att: IntentData = ctrl.status_system.intent_def("attack")
+		ctrl.enemy_intent = {"data": att, "type": "attack", "value": int(ctrl.enemy_atk)}
+		_preview_text = "投影顺延：本拍普通攻击（%d）" % int(ctrl.enemy_atk)
+		ctrl.hud._log("🌘 投影顺延：第 %d 拍普通攻击（%d）" % [_turns, int(ctrl.enemy_atk)])
+		return
+	if _pending_idx < 0:
+		return
+	var idx: int = _pending_idx
+	_pending_idx = -1
+	_pending_turn = -1
+	_projected = true
+	_active_idx = idx
+	_active_turn = _turns
+	_last_applied = idx
+	_applied_count += 1
+	# I-3：锁轮列由预告拍定下，生效拍下发；仅投影实例设置 override。
+	if PROJECTION_TAGS[idx].has("lock") and _pending_col >= 0:
+		_instances[idx].lock_col_override = _pending_col
+	ctrl.hud._log("🌘 投影：复刻【%s】机制！" % PROJECTION_NAMES[idx])
+	_instances[idx].on_turn_begin(ctrl)
+	if PROJECTION_TAGS[idx].has("lock"):
+		_instances[idx].lock_col_override = -1
+	_preview_text = "投影生效：%s %s — %s" % [PROJECTION_ICONS[idx], PROJECTION_NAMES[idx], _brief_for(idx)]
+
+
+func _incompat_reason(idx: int, ctrl) -> String:
+	var tags: Array = PROJECTION_TAGS[idx]
+	var states: Array[String] = []
+	if bool(ctrl.pending_attune):
+		states.append("已有同调")
+	if int(ctrl.pending_confuse_reel) >= 0:
+		states.append("已有混乱")
+	if int(ctrl.pending_steal_reel) >= 0:
+		states.append("已有夺轮")
+	if int(ctrl.pending_lock_reel) >= 0:
+		states.append("已有锁轮")
+	if int(ctrl.pending_jam_reel) >= 0:
+		states.append("已有注废")
+	if bool(ctrl.pending_chaos):
+		states.append("已有乱权")
+	if ctrl.debuffs != null and ctrl.debuffs.has("blind"):
+		states.append("已有目盲")
+	if states.is_empty():
+		return ""
+	var forbidden: Array = []
+	if bool(ctrl.pending_attune) or int(ctrl.pending_confuse_reel) >= 0:
+		# 0-I I-1：已有同调/混乱 → 禁抽一切会写 pending_*/auto_stop/组合约束的投影。
+		forbidden = INTERFERENCE_TAGS
+	elif int(ctrl.pending_steal_reel) >= 0:
+		# 0-C 已有夺轮：禁抽同调类 / 混乱类。
+		forbidden = ["rule", "confuse"]
+	elif int(ctrl.pending_lock_reel) >= 0:
+		# 0-C 已有锁轮：禁抽与锁轮列冲突的固定列规则。
+		forbidden = ["lock"]
+	elif ctrl.debuffs != null and ctrl.debuffs.has("blind"):
+		# 0-C 已有目盲：禁抽强制重转类。
+		forbidden = ["scramble", "flashback"]
+	else:
+		return ""
+	for t in forbidden:
+		if tags.has(t):
+			return "/".join(states)
+	return ""
+
+
+func _roll_lock_col(idx: int, ctrl) -> int:
+	if not PROJECTION_TAGS[idx].has("lock"):
+		return -1
+	return _rng.randi_range(0, maxi(0, int(ctrl.REELS) - 1))
+
+
+func _brief_for(idx: int) -> String:
+	if PROJECTION_TAGS[idx].has("lock") and _pending_col >= 0:
+		return "锁定第 %d 列" % (_pending_col + 1)
+	return String(PROJECTION_BRIEFS[idx])
+
+
+func _room_label(ctrl) -> String:
+	if ctrl == null or ctrl.room_index < 0 or ctrl.room_index >= ctrl.ROOMS.size():
+		return "?"
+	return String(ctrl.ROOMS[ctrl.room_index].name)
+
+
+# 0-B：预告槽位（battle_hud 的 enemy_mechanic_label 经 rhythm_window 读取）。
+func rhythm_window(_ctrl) -> String:
+	return _preview_text
+
+
+# —— W11b F1 测试只读接缝 ——
+func preview_text() -> String:
+	return _preview_text
+
+
+func pending_name() -> String:
+	return PROJECTION_NAMES[_pending_idx] if _pending_idx >= 0 else ""
+
+
+func pending_deferred() -> bool:
+	return _pending_defer
+
+
+func last_projection_name() -> String:
+	return PROJECTION_NAMES[_last_applied] if _last_applied >= 0 else ""
+
+
+func bag_size() -> int:
+	return _bag.size()
+
+
+func draw_count() -> int:
+	return _draw_count
+
+
+func applied_count() -> int:
+	return _applied_count
+
+
+func refill_count() -> int:
+	return _refill_count
+
+
+func defer_count() -> int:
+	return _defer_count
+
+
+func defer_stats() -> Dictionary:
+	return _defer_stats.duplicate()
+
+
+func pending_lock_col() -> int:
+	return _pending_col

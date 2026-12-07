@@ -20,6 +20,9 @@ var _phase2 := false
 var _maze := false
 var _recovering := false
 var _recovery_next := false   # 仅回退/投影路径使用
+# W11b F1（0-I I-3）：投影实例由预告拍定下锁列，经此覆盖下发（-1 = 原全局 RNG 回退路径）。
+# 真实迷宫低语者房不设 override，行为不变。
+var lock_col_override := -1
 
 func on_room_start(ctrl) -> void:
 	var p: Dictionary = ctrl.ROOMS[ctrl.room_index].gimmick_params if (ctrl.room_index >= 0 and ctrl.room_index < ctrl.ROOMS.size()) else {}
@@ -71,7 +74,7 @@ func _legacy_turn(ctrl) -> void:
 	_recovering = _recovery_next
 	_recovery_next = false
 	if not _recovering and _turns % _lock_every == 0:
-		var col: int = randi() % ctrl.REELS
+		var col: int = lock_col_override if lock_col_override >= 0 else randi() % ctrl.REELS
 		ctrl.request_lock(col)
 		ctrl.boss_atk_mult = _attack_mult
 		_recovery_next = true

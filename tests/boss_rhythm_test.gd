@@ -249,8 +249,11 @@ func _recovery_check(duel: DuelController, g, nm: String, title: String) -> void
 
 func _shadow_checks(duel: DuelController, g) -> void:
 	_check(g._instances.size() == 10, "勇者的阴影：10 个投影机制已实例化")
+	# W11b F1（0-A）：抽取提前一拍——入场首拍只公开预告，下一拍才生效。
+	_check(not bool(g._projected) and String(g.preview_text()).begins_with("投影预告："),
+		"勇者的阴影：入场首拍只预告（T-1，未生效）")
 	g.on_turn_begin(duel)
-	_check(bool(g._projected), "勇者的阴影：P1 每2回合投影生效")
+	_check(bool(g._projected), "勇者的阴影：下一拍投影生效（T）")
 	duel.enemy_hp_max = 1000
 	duel.enemy_hp = 650
 	g.on_damaged(duel, 0)
