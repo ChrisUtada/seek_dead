@@ -19,6 +19,10 @@ const DUEL_SCENE := "res://scenes/duel/duel.tscn"
 const SCREEN_W := 480.0
 const SCREEN_H := 270.0
 const EPS := 0.5
+# 2026-12-07：固定全局种子。战利品候选由 LootPool 专用 RNG 生成，其种子来自全局 randi()；
+# 不钉种子时每次进程的候选卡型不同，条件性断言（卡内容/武器 needs_replace）会时有时无，
+# 导致 checks 在 93/94 之间漂移。钉死后整段用例可复现。
+const UI_SEED := 20261207
 
 var _checks := 0
 var _fails := 0
@@ -34,6 +38,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	seed(UI_SEED)   # 2026-12-07：先钉全局种子，再建局；LootPool 的种子取自 randi()，否则候选每次不同
 	get_window().size = Vector2i(int(SCREEN_W), int(SCREEN_H))
 	await _frames(2)
 	var duel: DuelController = await _boot()
@@ -109,6 +114,9 @@ func _test_quality_labels() -> void:
 # ---------------------------------------------------------------------------
 
 func _fresh(kind: String = "normal") -> void:
+	# 2026-12-07：每段开头重钉全局种子。只在进程启动时钉一次不够——建局/帧时序会消耗全局流，
+	# 各段开始时的流位置不同，战利品候选随之漂移，条件性断言时有时无。
+	seed(UI_SEED)
 	_duel.growth.reset_run()
 	_duel.mastery.reset_run()
 	_duel._post_battle.reset_run()
@@ -120,6 +128,9 @@ func _fresh(kind: String = "normal") -> void:
 	_duel.hud.set_interroom_enabled(false)
 	_duel.hud.hide_reward_screen()
 	_duel.room_flow.reset_flow()
+	# 2026-12-07：战利品专用 RNG 每段固定同一种子。只钉全局种子不够——LootPool 的种子
+	# 取自全局 randi()，而建局/帧时序会消耗全局流，导致同一进程内各段候选仍可能不同。
+	_duel._reward_system._loot.reset_run(UI_SEED)
 
 
 func _room_index(kind: String) -> int:
@@ -130,8 +141,16 @@ func _room_index(kind: String) -> int:
 
 
 func _begin() -> RewardScreen:
+	_seed_loot()
 	_duel.room_flow.begin_post_battle()
 	return _duel.hud.reward_screen
+
+
+# 2026-12-07：生成战利品前钉死专用 RNG 种子。loadout_system 在换装/建池时会调用
+# reward_system.reset_run() 重新播种；只钉一次不够，必须在每次 begin_post_battle 前重钉。
+func _seed_loot() -> void:
+	if _duel != null and _duel._reward_system != null and _duel._reward_system._loot != null:
+		_duel._reward_system._loot.reset_run(UI_SEED)
 
 
 func _test_loot_screen_layout() -> void:
@@ -378,6 +397,7 @@ func _test_replace_flow() -> void:
 	if _duel.selected_loadout.size() >= 2:
 		_duel.selected_loadout.resize(1)
 		_duel._build_pool(_duel.selected_loadout)
+	_seed_loot()
 	_duel.room_flow.begin_post_battle()
 	await _frames(3)
 	var view: Dictionary = _duel.room_flow.loot_view()
@@ -389,14 +409,20 @@ func _test_replace_flow() -> void:
 	_check(bool(view.get("growth_only", false)) and not has_item,
 		"成长三选一不含 kind=item 的装备直给卡")
 	# 成长 Draft 允许 weapon_* 候选；needs_replace 只跟「槽位是否满」有关，与成长/换装无关。
+	# 2026-12-07：改为聚合断言（固定 1 条），不再随武器候选个数变化，保证 checks 恒定。
 	var cap := int(_duel._loadout_system.cat_cap("weapon"))
 	var full := _duel.selected_loadout.size() >= cap
+	var weapon_opts: Array = []
 	for opt in opts:
-		if String(opt.get("weapon_effect", "")) == "":
-			continue
-		_check(bool(opt.get("needs_replace", false)) == full,
-			"武器候选 needs_replace 与槽位状态一致（槽位 %d/%d → needs_replace=%s）" % [
-				_duel.selected_loadout.size(), cap, str(opt.get("needs_replace", false))])
+		if String(opt.get("weapon_effect", "")) != "":
+			weapon_opts.append(opt)
+	var needs_ok := true
+	for opt in weapon_opts:
+		if bool(opt.get("needs_replace", false)) != full:
+			needs_ok = false
+	_check(needs_ok,
+		"武器候选 needs_replace 与槽位状态一致（%d 个武器候选，槽位 %d/%d → 期望 %s）" % [
+			weapon_opts.size(), _duel.selected_loadout.size(), cap, str(full)])
 	var before: Array = _duel.selected_loadout.duplicate()
 	# 只选「不改变装备」的纯成长候选：过滤 weapon_replace/swap/acquire。
 	# 这些本来就会改装备，不能拿它们去断言"装备不变"（那会误伤合法换装）。
@@ -450,17 +476,22 @@ func _test_replace_flow() -> void:
 		"空槽（%d/%d）时武器卡不得标 needs_replace" % [_duel.selected_loadout.size(), cap])
 	_duel.selected_loadout.resize(slot_before)   # 复原，别影响后续断言/清理
 	_duel._build_pool(_duel.selected_loadout)
+	_seed_loot()
 	_duel.room_flow.begin_post_battle()
 	await _frames(3)
 	var opts2: Array = _duel.room_flow.loot_view().get("options", [])
 	var seen_weapon := 0
+	var all_full := true
 	for opt2 in opts2:
 		if String(opt2.get("weapon_effect", "")) == "":
 			continue
 		seen_weapon += 1
-		_check(bool(opt2.get("needs_replace", false)) == true,
-			"满槽时武器候选必须标 needs_replace（槽位 %d/%d）" % [
-				_duel.selected_loadout.size(), cap])
+		if not bool(opt2.get("needs_replace", false)):
+			all_full = false
+	# 2026-12-07：聚合为固定 1 条，不随本次抽到几个武器候选变化（否则 checks 会 94/95 漂移）。
+	_check(all_full,
+		"满槽时武器候选必须标 needs_replace（%d 个武器候选，槽位 %d/%d）" % [
+			seen_weapon, _duel.selected_loadout.size(), cap])
 	if seen_weapon == 0:
 		print("  LOOTUI|info|满槽样本未抽到武器候选（%d 个候选），本次跳过该覆盖" % opts2.size())
 
@@ -482,6 +513,7 @@ func _test_weapon_reward_changes_loadout() -> void:
 		if int(_duel.ROOMS[i].act) >= 2 and String(_duel.ROOMS[i].kind) == "normal":
 			_duel.room_index = i
 			break
+	_seed_loot()
 	_duel.room_flow.begin_post_battle()
 	await _frames(3)
 	var opts: Array = _duel.room_flow.loot_view().get("options", [])
@@ -501,6 +533,11 @@ func _test_weapon_reward_changes_loadout() -> void:
 		var before: Array = _duel.selected_loadout.duplicate()
 		_duel._on_loot_offer_chosen(weapon_idx)
 		_check(_duel.selected_loadout != before, "合法换装奖励确实改变双武器配装（真实 loot 候选）")
+		# 2026-12-07：补第二条，使本分支与 resolver 分支检查数一致（都是 2 条），
+		# 否则「本次 Draft 有没有武器候选」会让 checks 在 94/95 间漂移。
+		_check(_duel.selected_loadout.size() <= int(_duel._loadout_system.cat_cap("weapon")),
+			"换装后配装不超过武器槽上限（%d/%d）" % [
+				_duel.selected_loadout.size(), int(_duel._loadout_system.cat_cap("weapon"))])
 	else:
 		# 当前 Draft 无武器候选：用生产 resolver 结算一个 weapon_replace def
 		var wp := _first_unowned_weapon()
@@ -524,12 +561,15 @@ func _test_weapon_reward_changes_loadout() -> void:
 
 
 func _first_unowned_weapon() -> String:
-	for p in _duel.ITEM_POOL:
+	# 2026-12-07：原实现遍历 ITEM_POOL（护符/消耗品，不含武器），永远返回 ""，
+	# resolver 分支因此总是早退、少 2 条检查——这才是 checks 95/97 漂移的根因。
+	for p in _duel.WEAPON_POOL:
 		var s := String(p)
 		if s.get_file().contains("_relic"):
 			continue
 		var d: Resource = load(s)
-		if d is WeaponData and not _duel.selected_loadout.has(s):
+		if d is WeaponData and not _duel.selected_loadout.has(s) \
+				and not _duel.run_weapon_inventory.has(s):
 			return s
 	return ""
 
@@ -544,6 +584,7 @@ func _first_unowned_weapon() -> String:
 
 func _test_rng_isolation() -> void:
 	_fresh()
+	_seed_loot()
 	var seed0: int = int(_duel._reward_system._loot.seed_value())
 	var rooms0 := _rooms_signature()
 	_duel.room_flow.begin_post_battle()
@@ -619,7 +660,9 @@ func _card_text(btn: Button) -> String:
 
 func _check_card_content(what: String, btn: Button) -> void:
 	if btn == null or not (btn is ItemCard):
+		# 2026-12-07：早退也固定记 2 条，避免卡片缺失时 checks 少 1 条导致双跑读数不一致。
 		_check(false, "%s 是 ItemCard" % what)
+		_check(false, "%s 内容尺寸可读（卡片缺失或类型不符）" % what)
 		return
 	var vb: Control = btn.get_node("Center/VBox")
 	var vmin: Vector2 = vb.get_combined_minimum_size()
