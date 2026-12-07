@@ -4,21 +4,25 @@
 
 .DESCRIPTION
     Reads tools/impact_map.txt (step=glob[,glob...]) and the step table in
-    run_smoke.bat (echo [N/103] ... + res://tests/<name>), then decides which
+    run_smoke.bat (echo [N/104] ... + res://tests/<name>), then decides which
     steps run for the diff since a git ref.
 
-    Rules (W8 gate work order):
+    Rules (W8 gate work order, W9 B/C):
       1. CORE_STEPS (passed by run_smoke.bat) always run.
       2. Steps NOT listed in impact_map.txt always run (conservative default).
       3. Listed steps run only when the diff matches one of their globs.
       4. Every skipped step is printed as SKIPSTEP|<step>|<name>|<reason>.
-      5. A final RUNCOUNT/SELECTED/SKIPLIST line feeds the bat.
+      5. A step always runs when its OWN suite file changed (tests/<name>.gd/.tscn),
+         and the whole gate runs when the gate tooling itself changed.
+      6. A final RUNCOUNT/SELECTED/SKIPLIST line feeds the bat.
 
     Output is ASCII only (Windows PowerShell 5.1 + cmd pipes): no localized text.
     Matching: ** = any path segment(s), * = within one segment, ? = one char.
 
 .PARAMETER SinceRef
     Git ref to diff against the working tree (or against -UntilRef when given).
+    cmd eats `^` as an escape character, so pass the parent commit hash or a
+    revision expression such as `HEAD~1` (the script resolves it via rev-parse).
 
 .PARAMETER UntilRef
     Optional second ref: diff SinceRef..UntilRef (used to replay a commit).
@@ -57,22 +61,41 @@ if (-not (Test-Path -LiteralPath $ImpactMap)) {
     exit 2
 }
 
+# ---- resolve refs (supports HEAD~N; cmd eats `^` before we ever see it) ----
+function Resolve-Ref([string]$ref) {
+    if ([string]::IsNullOrEmpty($ref)) { return '' }
+    $h = @(& git rev-parse --verify --quiet "$ref^{commit}" 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $h.Count -eq 0) {
+        [Console]::Error.WriteLine("select_steps: cannot resolve ref '$ref'")
+        exit 2
+    }
+    return $h[0].Trim()
+}
+$sinceHash = Resolve-Ref $SinceRef
+$untilHash = Resolve-Ref $UntilRef
+
 # ---- changed files -------------------------------------------------------
 $diffArgs = @('diff', '--name-only', '--no-renames')
 if ([string]::IsNullOrEmpty($UntilRef)) {
-    $diffArgs += @($SinceRef)
+    $diffArgs += @($sinceHash)
 } else {
-    $diffArgs += @($SinceRef, $UntilRef)
-}
-$changed = @(& git @diffArgs 2>$null)
+    $diffArgs += @($sinceHash, $untilHash)
+}$changed = @(& git @diffArgs 2>$null)
 if ($LASTEXITCODE -ne 0) {
     [Console]::Error.WriteLine("select_steps: git diff failed for $SinceRef")
     exit 2
 }
 $changed = @($changed | ForEach-Object { ($_ -replace '\\', '/').Trim() } | Where-Object { $_ -ne '' })
+[Console]::Out.WriteLine(('RESOLVED|{0}|{1}' -f $sinceHash, $untilHash))
 if ($changed.Count -eq 0) {
     [Console]::Out.WriteLine('NODIFF|||')
     exit 0
+}
+
+# Gate tooling itself changed -> no step may be skipped (the selection rules moved).
+$gateTouched = $false
+foreach ($g in @('run_smoke.bat', 'tools/impact_map.txt', 'tools/select_steps.ps1', 'tools/check_smoke_logs.ps1')) {
+    if ($changed -contains $g) { $gateTouched = $true }
 }
 
 # ---- step table from run_smoke.bat --------------------------------------
@@ -132,9 +155,15 @@ for ($step = 1; $step -le $maxStep; $step++) {
     if ([string]::IsNullOrEmpty($name)) { $name = "step$step" }
     $run = $false
     $reason = ''
-    if ($core.ContainsKey($step)) {
+    if ($gateTouched) {
+        $run = $true
+        $reason = 'gate tooling changed'
+    } elseif ($core.ContainsKey($step)) {
         $run = $true
         $reason = 'CORE'
+    } elseif (($changed -contains "tests/$name.gd") -or ($changed -contains "tests/$name.tscn")) {
+        $run = $true
+        $reason = 'own suite changed'
     } elseif (-not $map.ContainsKey($step)) {
         $run = $true
         $reason = 'unregistered (conservative run)'

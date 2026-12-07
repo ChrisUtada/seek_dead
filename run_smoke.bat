@@ -7,6 +7,8 @@ REM   --full:  all 104 steps. Use it before/after touching protected paths.
 REM   --core:  only CORE_STEPS (smoke_root + key contracts + ACT1M/ACT2M; ~2 min).
 REM   --since <ref>: CORE_STEPS + steps whose impact_map globs match git diff <ref>.
 REM            Unlisted steps always run; every skipped step prints its number + reason.
+REM            cmd eats `^` as an escape character: pass the parent commit hash, or a
+REM            revision expression like HEAD~1 (select_steps.ps1 resolves it via rev-parse).
 REM   --quick: only ALWAYS_STEPS (contract/invariant + smoke_root; ~5 min).
 REM            Step numbering and denominators stay /104 in every tier.
 REM   default godot: D:\Godot\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe
