@@ -55,18 +55,18 @@ func _run() -> void:
 			bosses += 1
 			_check(r.gimmick_script != null, "BOSS 挂机制 %s" % fid)
 		elif r.gimmick_script != null:
-			# Step 4：普通怪允许且只允许一个早期特性样板；不得套用精英 / BOSS 多机制脚本。
 			# W6：ACT1 三只（重锤蛮兵/窃语咒师/暗影诡匠）改为纯 intent_cycle 承载，trait 合法为空；
-			# 其余普通房仍必须配置非空 trait，摘要一律非空。
-			const CYCLE_ONLY := ["a1_brute_none.tres", "a1_hexer_none.tres", "a1_trickster_dark.tres"]
+			# W7：ACT2 三只（暮色蛮兵/炎锋群蝠/迷魂灯笼）同口径；其余普通房仍必须配置非空 trait。
+			const CYCLE_ONLY := ["a1_brute_none.tres", "a1_hexer_none.tres", "a1_trickster_dark.tres",
+				"a2_brute_dark.tres", "a2_swarm_fire.tres", "beguiling_lantern.tres"]
 			normal_traits += 1
 			normal_by_act[int(r.act)] = int(normal_by_act.get(int(r.act), 0)) + 1
 			var sn: String = r.gimmick_script.resource_path.get_file().get_basename()
 			_check(sn == "normal_trait_gimmick", "普通房只挂早期特性脚本 %s（实测 %s）" % [fid, sn])
 			var trait_id := String(r.gimmick_params.get("trait", ""))
-			_check(trait_id != "" or fid in CYCLE_ONLY, "普通特性 trait 非空（或 W6 循环承载）%s" % fid)
+			_check(trait_id != "" or fid in CYCLE_ONLY, "普通特性 trait 非空（或 W6/W7 循环承载）%s" % fid)
 			if fid in CYCLE_ONLY:
-				_check(trait_id == "" and not r.intent_cycle.is_empty(), "W6 循环承载房 trait 为空且循环非空 %s" % fid)
+				_check(trait_id == "" and not r.intent_cycle.is_empty(), "循环承载房 trait 为空且循环非空 %s" % fid)
 			_check(String(r.mechanic_summary) != "", "普通特性有可见摘要 %s" % fid)
 	_check(elites == 12, "精英总数 12（%d）" % elites)
 	_check(bosses == 13, "BOSS 总数 13（%d）" % bosses)

@@ -55,7 +55,8 @@ func _cycle_intent(room: RoomData) -> Dictionary:
 		"heavy":
 			value = int(_ctrl.enemy_atk * sd.value_mult) if sd != null else int(_ctrl.enemy_atk) * 2
 	var out := {"data": sd, "type": tid, "value": value}
-	if tid == "jam" or tid == "lock":
+	# W7：夺轮列同样在宣告期确定（与回退路径 roll_intent 同口径；declared_reel 零 RNG）。
+	if tid in ["jam", "lock", "steal", "auto_stop", "confuse"]:
 		out["reel"] = _ctrl.status_system.declared_reel()
 	return out
 
@@ -81,6 +82,11 @@ func finalize(base: Dictionary) -> Dictionary:
 		print("INTENTDIR|覆盖被拒：%s → %s（攻击拍不得改成非攻击，保留基线）" % [bt, ot])
 		out = base.duplicate(true)
 		ot = bt
+	# W7/R2（2026-12-07）：回退房（无 intent_cycle）只读计数——本拍基线是直接攻击、被机制改成
+	# 非攻击类型（none 停手除外）时 +1。不改行为、不拒绝覆写，供 ACT2M 组 F 收敛用。
+	if not has_cycle and bt in DIRECT_TYPES and not (ot in DIRECT_TYPES) and ot != "none":
+		if _ctrl != null and _ctrl.get("fallback_attack_to_nonattack_overrides") != null:
+			_ctrl.fallback_attack_to_nonattack_overrides = int(_ctrl.fallback_attack_to_nonattack_overrides) + 1
 	# ② 强化拍兜底：机制可调倍率，但本拍必须落成直接攻击。
 	if float(_ctrl.boss_atk_mult) > 1.0 and not (ot in DIRECT_TYPES):
 		var sd_atk: IntentData = _ctrl.status_system.intent_def("attack")

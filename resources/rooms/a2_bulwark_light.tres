@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="RoomData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/archetypes/bulwark.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/archetypes/bulwark_act2.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/characters/a2_bulwark_light/idle_01_hd.png" id="art_room"]
 [ext_resource type="Script" path="res://scripts/battle/gimmicks/normal_trait_gimmick.gd" id="3"]
 
@@ -14,8 +14,12 @@ archetype = ExtResource("2")
 element = "light"
 kind = "normal"
 act = 2
+armor = 18
+intent_cycle = Array[String](["attack", "attack", "heavy"])
 art = ExtResource("art_room")
 art_scale = 2.0
+duty = "build"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "armor_regen"}
-mechanic_summary = "首次破甲后2回合补回8护甲（仅一次）。"
+gimmick_params = {"trait": "armor_regen", "armor": 10, "delay": 2}
+mechanic_summary = "入场18护甲\n破甲后2拍补回10护甲（可循环，补甲拍仍攻击）"
+counter_tags = Array[String](["armor_break", "burst"])

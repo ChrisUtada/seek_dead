@@ -235,6 +235,9 @@ var enemy_hp_max = 120
 var enemy_armor_max = 0                # 护甲上限（扁平池；来自 RoomData.armor × ante，BOSS 机制可成长）
 var enemy_armor = 0                    # 当前护甲：伤害先破甲后掉血；0 = 无护甲
 var mirror_dmg_mult: float = 1.0       # 迷面诡匠镜面夺盾的无盾兜底：下回合伤害乘区（一次性）
+# W7/R2（2026-12-07）：回退房（无 intent_cycle）「基线直接攻击被机制改成非攻击」的只读计数。
+# 只由 IntentDirector.finalize 累加，每房清零；不改行为，ACT2M 组 F 据此收敛回退房。
+var fallback_attack_to_nonattack_overrides := 0
 var enemy_atk = 14
 # N-03（2026-11-21）：本回合只读伤害分解账本。结算层顺带产出，HUD/测试只读，不重算、不反写数值。
 var damage_preview = DAMAGE_PREVIEW.new()
@@ -1602,6 +1605,7 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	if damage_preview != null:
 		damage_preview.reset(turn_count)  # N-03：清掉上一房残留的伤害分解账本
 	mirror_dmg_mult = 1.0                   # 迷面诡匠的伤害削弱不跨房残留
+	fallback_attack_to_nonattack_overrides = 0   # W7/R2：回退房覆写计数每房清零
 	_apply_charms()                         # S7：每次开房重算护符被动（含商店购入的护符）
 	_build_pool(selected_loadout)           # S7：重建符号池（含商店购入的武器）
 	room_index = idx

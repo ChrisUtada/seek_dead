@@ -77,7 +77,16 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 #   ③ 余烬失衡（enemy_vulnerable_turns）与寒鳞霜层反击插入玩家伤害闸口，部分伤害值/回合分支改道。
 # 重定证据：同一工作树连跑两次（隔离 APPDATA，固定 forced_run_seed）均为 checks=3420
 # （total_checks=3422 / fails=1 / skipped=14；唯一 fails 就是本条常量断言本身）。
-const EXPECTED_CHECKS := 3420
+#
+# 2026-12-07 W7：按 W7 工单 §6 / W0 §11 重定基线一次（3420→3266）。变化来自设计内行为：
+#   ① ACT2 12 只普通怪改为 intent_cycle 确定性循环（暮色/炎锋/迷魂纯循环，其余 9 只机制周期化）；
+#      循环拍替代加权回退，每回合少一次 randf()，战斗轨迹与回合数改道（ACT2 战斗普遍更短）。
+#   ② 圣壳/石壳补起始护甲（修 C1），破甲钩子首次真实触发；石壳破壳当拍改重击并补甲。
+#   ③ 铁胃/夺盾/献祭/回声等机制从一次性改为周期，条件性断言实例数随之下降。
+# 重定证据：同一工作树连跑两次 --full 均为 checks=3266
+# （total_checks=3268 / fails=1 / skipped=14；唯一 fails 就是本条常量断言本身；DEV 0），
+# 两次 step-4 读数逐字节一致。
+const EXPECTED_CHECKS := 3266
 
 var _fails := 0
 var _checks := 0

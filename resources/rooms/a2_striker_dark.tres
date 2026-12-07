@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="RoomData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/archetypes/striker.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/archetypes/striker_act2.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/characters/a2_striker_dark/idle_01_hd.png" id="art_room"]
 [ext_resource type="Script" path="res://scripts/battle/gimmicks/normal_trait_gimmick.gd" id="3"]
 
@@ -14,8 +14,11 @@ archetype = ExtResource("2")
 element = "dark"
 kind = "normal"
 act = 2
+intent_cycle = Array[String](["attack", "attack", "attack"])
 art = ExtResource("art_room")
 art_scale = 2.0
+duty = "operation"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "blind_open"}
-mechanic_summary = "入场目盲2回合，后续预览不可见。"
+gimmick_params = {"trait": "blind_cycle", "entry": 2, "period": 4, "turns": 1}
+mechanic_summary = "入场目盲2回合（只藏预览，当前格仍可见）\n此后每4拍短目盲1回合"
+counter_tags = Array[String](["two_cols", "purify"])

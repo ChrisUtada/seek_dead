@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="RoomData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/archetypes/status_sower.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/archetypes/status_sower_act2.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/characters/a2_caster_poison/idle_01_hd.png" id="art_room"]
 [ext_resource type="Script" path="res://scripts/battle/gimmicks/normal_trait_gimmick.gd" id="3"]
 
@@ -14,8 +14,11 @@ archetype = ExtResource("2")
 element = "poison"
 kind = "normal"
 act = 2
+intent_cycle = Array[String](["scramble", "attack", "attack"])
 art = ExtResource("art_room")
 art_scale = 2.0
+duty = "operation"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "chaos_open"}
-mechanic_summary = "入场乱权：整房转轮带多20%废铁。"
+gimmick_params = {"trait": "first_hit_poison", "poison": 1}
+mechanic_summary = "每3拍第1拍乱权（本回合带被污染）\n首次受击使你中毒1层"
+counter_tags = Array[String](["switch_symbol", "purify"])

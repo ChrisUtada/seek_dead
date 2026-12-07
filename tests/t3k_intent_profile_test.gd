@@ -32,7 +32,11 @@ const LOCK := "res://resources/intents/lock.tres"
 # 2026-12-06 W6：ACT1 12 只普通怪的 intent_cycle / gimmick_params / mechanic_summary / counter_tags
 # 按 W6 §2/§4 正式改写（HP/ATK/护甲未动），快照哈希按新内容重钉一次：
 #   旧 dd49a7ed...623a → 新 85c63bbe...29fd（同一工作树两次运行一致）。
-const EXPECTED_SNAPSHOT := "85c63bbef90c038036de59a1cebd78be3160651126e266df9c8da719480529fd"
+# 2026-12-07 W7：ACT2 12 只普通怪写入 intent_cycle / duty / counter_tags / mechanic_summary，
+# 圣壳/石壳补起始护甲并改用专用 bulwark_act2；新增 striker_act2 / status_sower_act2。
+#   HP/ATK 未动；快照哈希重钉一次（同一工作树两次运行一致）：
+#   旧 85c63bbe...29fd → 新 846df9ae...908c（archetypes 15→18）。
+const EXPECTED_SNAPSHOT := "846df9ae19c744727d89f814e493048974bfd915fee0b73dd1a8aef2ab2e908c"
 
 var _checks := 0
 var _fails := 0

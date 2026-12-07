@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_archetype.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "striker_act2"
+display_name = "游侠·ACT2"
+intent_weights = {"attack": 75, "heavy": 25}
+hp_base = 100
+atk_base = 11
+armor_base = 0
+desc = "W7 ACT2 专用游侠：清空 jam/lock 权重（与共享 striker 隔离，避免波及 ACT1/ACT3）"

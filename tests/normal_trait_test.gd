@@ -26,16 +26,16 @@ const EXPECTED := {
 	"寒鳞蝠": ["frost_hit", 1],
 	"锈盲蝠": ["rust_jam", 1],
 	"毒孢菌": ["spore", 1],
-	# —— ACT2 ——
-	"暮色蛮兵": ["periodic_heavy", 2],
-	"铁臂蛮兵": ["first_hit_heavy", 2],
+	# —— ACT2（W7：暮色/炎锋/迷魂改为纯循环承载，无 trait；其余 9 只机制周期化）——
+	"暮色蛮兵": ["", 2],
+	"铁臂蛮兵": ["iron_stomach", 2],
 	"圣壳壁垒": ["armor_regen", 2],
 	"石壳壁垒": ["break_heavy", 2],
-	"毒雾术士": ["chaos_open", 2],
-	"暗行游侠": ["blind_open", 2],
-	"炎锋群蝠": ["double_light", 2],
-	"迷面诡匠": ["shift_hit", 2],
-	"迷魂灯笼": ["auto_stop_cycle", 2],
+	"毒雾术士": ["first_hit_poison", 2],
+	"暗行游侠": ["blind_cycle", 2],
+	"炎锋群蝠": ["", 2],
+	"迷面诡匠": ["mirror_cycle", 2],
+	"迷魂灯笼": ["", 2],
 	"亵渎书吏": ["backlash_triple", 2],
 	"暗影信徒": ["sacrifice_heavy", 2],
 	"虚空低语者": ["echo_half", 2],
@@ -79,7 +79,7 @@ func _run() -> void:
 		trait_count += 1
 		seen_traits[tid[0]] = true
 	_check(seen_traits.size() == trait_count, "非空 trait 互不重复（每只怪一个特性，共 %d 个）" % trait_count)
-	_check(trait_count == 33, "33 只怪挂 trait；ACT1 重锤/窃语/暗影由循环承载（实测 %d）" % trait_count)
+	_check(trait_count == 30, "30 只怪挂 trait；ACT1 3 只 + ACT2 3 只由循环承载（实测 %d）" % trait_count)
 
 	var per_act := {1: 0, 2: 0, 3: 0}
 	for r in duel.ALL_ROOMS:
@@ -216,109 +216,107 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			duel.enemy_hp = 30
 			g.on_damaged(duel, 5)
 			_check(int(duel.player_status.get("poison", 0)) == 2, "毒孢只触发一次")
-		# —— ACT2 ——
-		"periodic_heavy":
-			_set_turn(duel, 2)
-			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
-			g.on_turn_begin(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "attack", "暮色蛮兵非周期回合不改写意图")
-			_set_turn(duel, 3)
-			g.on_turn_begin(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "第 3 回合改为重击")
-		"first_hit_heavy":
+		# —— ACT2（W7 2026-12-07：周期化）——
+		"iron_stomach":
+			duel.turn_count = 1
 			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
 			g.on_damaged(duel, 5)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "铁臂蛮兵首次受击后本次行动改为重击")
-			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
+			_check(int(g._iron_stacks) == 1, "铁臂蛮兵首次受击 +1 层（%d/2）" % int(g._iron_stacks))
 			g.on_damaged(duel, 5)
-			_check(String(duel.enemy_intent.get("type", "")) == "attack", "铁臂反击只触发一次")
+			_check(int(g._iron_stacks) == 1, "同回合多次受击只 +1 层")
+			_check(String(duel.enemy_intent.get("type", "")) == "attack", "满层前不抢本拍")
+			duel.turn_count = 2
+			g.on_damaged(duel, 5)
+			_check(bool(g._iron_pending), "满 2 层挂待发（下一拍重击）")
+			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
+			g.on_turn_begin(duel)
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy" and int(g._iron_stacks) == 0,
+				"下一拍转为重击并清层")
 		"armor_regen":
+			_check(int(duel.enemy_armor) >= 18, "圣壳壁垒入场 ≥18 甲（%d）" % int(duel.enemy_armor))
 			_set_turn(duel, 1)
 			duel.enemy_armor = 10
 			duel.enemy_armor_max = 10
 			g.on_armor_break(duel)
 			_set_turn(duel, 2)
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == 10, "圣壳壁垒破甲后 2 回合内不立即补甲")
+			_check(int(duel.enemy_armor) == 10, "破甲当拍不立即补甲")
 			_set_turn(duel, 3)
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == 18, "第 2 回合末补回 8 护甲（实测 %d）" % int(duel.enemy_armor))
+			_check(int(duel.enemy_armor) == 20, "2 拍后补回 10 甲（实测 %d）" % int(duel.enemy_armor))
+			# 可循环：第二次破甲再次排期
 			g.on_armor_break(duel)
-			_set_turn(duel, 6)
+			_set_turn(duel, 5)
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == 18, "补甲只触发一次")
+			_check(int(duel.enemy_armor) == 30, "第二次破甲仍可补甲（循环，实测 %d）" % int(duel.enemy_armor))
 		"break_heavy":
 			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
 			g.on_armor_break(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "石壳壁垒首次破甲后本次行动改为重击")
-		"chaos_open":
-			_check(bool(duel.pending_chaos), "毒雾术士入场乱权标记生效")
-			var strips_ok := duel.reel_system.reel_strips.size() == 3
-			for st in duel.reel_system.reel_strips:
-				if st.is_empty():
-					strips_ok = false
-			_check(strips_ok, "乱权后三列转轮带完整（内容不变，顺序重排）")
-			duel.pending_chaos = false
-		"blind_open":
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "石壳壁垒破壳本拍改为重击")
+			_check(int(duel.enemy_armor) >= 8, "破壳后补回 8 甲（现 %d）" % int(duel.enemy_armor))
+			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
+			g.on_armor_break(duel)
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "第二次破壳仍重击（周期）")
+		"first_hit_poison":
+			duel.player_status = {}
+			g.on_damaged(duel, 5)
+			_check(int(duel.player_status.get("poison", 0)) == 1, "毒雾术士首次受击中毒 1 层")
+			g.on_damaged(duel, 5)
+			_check(int(duel.player_status.get("poison", 0)) == 1, "首次受击只触发一次")
+		"blind_cycle":
 			_check(duel.debuffs.has("blind") and duel.debuffs.turns_left("blind") == 2,
 				"暗行游侠入场目盲 2 回合")
 			_check(duel.debuffs.preview_hidden(), "目盲隐藏后续预览（当前格仍可见）")
-		"double_light":
-			_set_turn(duel, 3)
+			duel.debuffs.reset()
+			_set_turn(duel, 4)
 			g.on_turn_begin(duel)
-			var dv := int(round(float(duel.enemy_atk) * 0.6))
-			_check(String(duel.enemy_intent.get("type", "")) == "attack"
-				and int(duel.enemy_intent.get("value", 0)) == dv,
-				"炎锋群蝠每 3 回合改为攻击（%d）" % int(duel.enemy_intent.get("value", 0)))
-			_check(duel.enemy_extra_attacks.size() == 1
-				and int(duel.enemy_extra_attacks[0].get("value", 0)) == dv,
-				"双段：追加一次同数值攻击")
-			duel.enemy_extra_attacks.clear()
-		"shift_hit":
-			# 有盾：夺走一半护盾转为自身护甲
+			_check(duel.debuffs.has("blind") and duel.debuffs.turns_left("blind") == 1,
+				"每 4 拍短目盲 1 回合")
+		"mirror_cycle":
+			_set_turn(duel, 2)
 			duel.player_shield = 20
 			duel.enemy_armor = 0
 			duel.mirror_dmg_mult = 1.0
-			g.on_damaged(duel, 5)
+			g.on_turn_resolved(duel)
 			_check(duel.player_shield == 10 and duel.enemy_armor == 10,
 				"迷面诡匠：夺走一半护盾转为自身护甲")
-			g.on_damaged(duel, 5)
-			_check(duel.player_shield == 10 and duel.enemy_armor == 10,
-				"镜面夺盾只触发一次")
-			# 无盾：兜底为下回合伤害打折（重置一次性标记后重测）
-			g._done = false
 			duel.player_shield = 0
+			duel.enemy_armor = 0
 			duel.mirror_dmg_mult = 1.0
-			g.on_damaged(duel, 5)
+			g.on_turn_resolved(duel)
 			_check(is_equal_approx(duel.mirror_dmg_mult, 0.7),
-				"镜面夺盾无盾兜底：下回合伤害 ×0.7")
-		"auto_stop_cycle":
-			duel.pending_auto_stop = false
-			_set_turn(duel, 3)
-			g.on_turn_begin(duel)
-			_check(bool(duel.pending_auto_stop), "迷魂灯笼每 3 回合夺轮（下轮自动停止）")
-			duel.pending_auto_stop = false
+				"迷面夺盾无盾兜底：下回合伤害 ×0.7")
+			duel.mirror_dmg_mult = 1.0
 		"backlash_triple":
 			g.on_special_triple(duel)
 			_check(duel.debuffs.has("backlash") and duel.debuffs.turns_left("backlash") == 1,
-				"亵渎书吏：玩家首次三连后下回合反噬 1 回合")
+				"亵渎书吏：三连后反噬 1 回合")
+			duel.debuffs.clear_status(duel)
 			g.on_special_triple(duel)
-			_check(duel.debuffs.turns_left("backlash") == 1, "反噬只施加一次（不叠加层数）")
+			_check(duel.debuffs.has("backlash"), "每次三连都触发反噬（周期，不再一次性）")
 			duel.debuffs.clear_status(duel)
 		"sacrifice_heavy":
-			_set_turn(duel, 4)
+			_set_turn(duel, 2)
 			duel.enemy_hp_max = 1000
 			duel.enemy_hp = 1000
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_hp) == 960, "暗影信徒每 4 回合自损 4%%（实测 -%d）" % (1000 - int(duel.enemy_hp)))
+			_check(int(duel.enemy_hp) == 960, "暗影信徒第 2 拍自损 4%%（实测 -%d）" % (1000 - int(duel.enemy_hp)))
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "献祭后本次行动为重击")
+			_set_turn(duel, 6)
+			g.on_turn_begin(duel)
+			_check(int(duel.enemy_hp) == 920, "第 6 拍再次自损（周期）")
 		"echo_half":
 			duel.last_enemy_intent = {"data": null, "type": "heavy", "value": 100}
 			_set_turn(duel, 3)
 			g.on_turn_begin(duel)
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy"
 				and int(duel.enemy_intent.get("value", 0)) == 50,
-				"虚空低语者：以 50%% 数值重复上一行动（实测 %d）" % int(duel.enemy_intent.get("value", 0)))
+				"虚空低语者：以 50%% 数值重复上一拍攻击（实测 %d）" % int(duel.enemy_intent.get("value", 0)))
+			duel.last_enemy_intent = {"data": null, "type": "scramble", "value": 100}
+			_set_turn(duel, 6)
+			g.on_turn_begin(duel)
+			_check(String(duel.enemy_intent.get("type", "")) == "attack",
+				"上一拍非攻击时改为普通攻击（不复制干扰）")
 		# —— ACT3 ——
 		"weak_open":
 			_check(duel.debuffs.has("weak") and duel.debuffs.turns_left("weak") == 1,

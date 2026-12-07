@@ -23,19 +23,17 @@ extends BossGimmick
 #   spore          HP 首次 <50% / <25% 各放一次毒孢（玩家毒 +2，两档独立）    毒孢菌
 # 重锤蛮兵 / 窃语咒师 / 暗影诡匠：无敌方 trait，机制完全由 intent_cycle 承载。
 #
-# ACT2（Step 3）
-#   periodic_heavy   每 3 回合重击                                       暮色蛮兵
-#   first_hit_heavy  首次受击：本次行动改为重击                           铁臂蛮兵
-#   armor_regen      首次破甲后 2 回合补 8 甲（一次）                      圣壳壁垒
-#   break_heavy      首次破甲：本次行动改为重击                           石壳壁垒
-#   chaos_open       入场乱权（转轮带注入 20% 废铁，整房）                 毒雾术士
-#   blind_open       入场目盲 2 回合                                      暗行游侠
-#   double_light     每 3 回合两次 60% 攻击                               炎锋群蝠
-#   shift_hit        首次受击：镜面夺盾（夺走玩家 50% 护盾转为自身护甲）   迷面诡匠
-#   auto_stop_cycle  每 3 回合下轮自动停轮                                迷魂灯笼
-#   backlash_triple  玩家首次三连：下回合反噬                             亵渎书吏
-#   sacrifice_heavy  每 4 回合自损 4% maxHP 后重击                        暗影信徒
-#   echo_half        每 3 回合以 50% 数值重复上一意图                      虚空低语者
+# ACT2（W7 2026-12-07：机制周期化；非攻击/周期拍由 intent_cycle 承载）
+#   暮色蛮兵 / 炎锋群蝠 / 迷魂灯笼：无敌方 trait，机制完全由 intent_cycle 承载。
+#   iron_stomach     每回合首次受击 +1 铁胃（上限 2）；满 2 层下一拍重击并清层   铁臂蛮兵
+#   armor_regen      唯一破甲后 2 拍补回 10 甲（可循环，补甲拍仍攻击）          圣壳壁垒
+#   break_heavy      每次破甲：本拍重击，随后补 8 甲（可循环）                  石壳壁垒
+#   first_hit_poison 首次受击：玩家中毒 +1（每房一次）                         毒雾术士
+#   blind_cycle      入场目盲 2 回合；此后每 4 拍短目盲 1 回合（只藏预览）      暗行游侠
+#   mirror_cycle     每 3 拍第 2 拍夺盾：玩家盾 50%→自身甲；无盾则下回合伤害×0.7 迷面诡匠
+#   backlash_triple  玩家每次三连：下拍反噬 1 回合（周期，不再只首次）          亵渎书吏
+#   sacrifice_heavy  每 4 拍第 2 拍自损 4% maxHP 后重击                         暗影信徒
+#   echo_half        每 3 拍第 3 拍以 50% 重复上一拍「直接攻击」；否则普通攻击   虚空低语者
 #
 # ACT3（Step 3）
 #   weak_open        入场虚弱 1 回合                                      辉铁蛮兵
@@ -57,6 +55,7 @@ extends BossGimmick
 # ============================================================================
 
 const ICON := "✳"
+const IntentDirector := preload("res://scripts/battle/intent_director.gd")
 
 var _trait := ""
 var _params: Dictionary = {}
@@ -73,6 +72,10 @@ var _imb_turn := -1           # W6 余烬傀儡：本回合已触发失衡
 var _frost_react_turn := -1   # W6 寒鳞蝠：本回合已触发冰刺反击
 var _spore_50 := false        # W6 毒孢菌：<50% 档
 var _spore_25 := false        # W6 毒孢菌：<25% 档
+# —— W7 ACT2 ——
+var _iron_stacks := 0         # 铁臂蛮兵：铁胃层数（0..2）
+var _iron_turn := -1          # 铁臂蛮兵：本回合已计过首次受击
+var _iron_pending := false    # 铁臂蛮兵：满 2 层，下一拍转重击
 
 
 func on_room_start(ctrl) -> void:
@@ -91,6 +94,9 @@ func on_room_start(ctrl) -> void:
 	_frost_react_turn = -1
 	_spore_50 = false
 	_spore_25 = false
+	_iron_stacks = 0
+	_iron_turn = -1
+	_iron_pending = false
 	var room: RoomData = ctrl.current_room
 	if room != null:
 		_params = room.gimmick_params
@@ -123,36 +129,31 @@ func on_room_start(ctrl) -> void:
 			ctrl.hud._log("🍄 %s：毒孢——HP 首次低于 %d%% / %d%% 时各使你中毒 %d 层（两档独立，清净可解）" % [
 				ctrl.enemy_name, int(float(_params.get("hp", 0.5)) * 100.0), int(float(_params.get("hp2", 0.25)) * 100.0),
 				_int_param("stacks", 2)])
-		# —— ACT2 ——
-		"periodic_heavy":
-			ctrl.hud._log("🪓 暮色重锤：每 3 回合一次重击（提前留盾或抢在重击前击杀）")
-		"first_hit_heavy":
-			ctrl.hud._log("🛡 铁臂：首次受击后本次行动改为重击（首击前先备盾）")
+		# —— ACT2（W7 2026-12-07）——
+		"iron_stomach":
+			ctrl.hud._log("🛡 %s：铁胃——每回合首次受击 +1 层（上限 2）；满 2 层下一拍重击并清层" % ctrl.enemy_name)
 		"armor_regen":
-			ctrl.hud._log("🏛 圣壳：首次破甲后 2 回合补回 %d 护甲（破甲要持续压制）" % _int_param("armor", 8))
+			ctrl.hud._log("🏛 %s：圣壳——唯一破甲后 %d 拍补回 %d 护甲（可循环，补甲拍仍攻击）" % [
+				ctrl.enemy_name, maxi(1, _int_param("delay", 2)), _int_param("armor", 10)])
 		"break_heavy":
-			ctrl.hud._log("🗿 石壳：首次破甲后本次行动改为重击（破甲≠安全）")
-		"chaos_open":
-			ctrl.hud._log("🌫 毒雾：入场乱权，整轮转轮带被注入 20% 废铁（净化无效，靠目押）")
-			# build_strips 在 on_room_start 之前已执行一次；此处重排以让乱权立即生效。
-			ctrl.request_scramble()   # W3：统一入口（等价旧直写 pending_chaos）
-			ctrl.reel_system.build_strips()
-			ctrl.reel_system.reset_grid()
-		"blind_open":
-			ctrl.hud._log("🕶 暗行：入场目盲 2 回合，后续预览不可见（看当前格或净化）")
-			ctrl.apply_debuff("blind", 2)
-		"double_light":
-			ctrl.hud._log("🦇 炎锋：每 3 回合改为两次较低攻击（每段约 60%）")
-		"shift_hit":
-			ctrl.hud._log("🎭 迷面：首次受击时夺走你一半护盾转为自身护甲")
-		"auto_stop_cycle":
-			ctrl.hud._log("🏮 迷魂：每 3 回合夺轮，下轮转轮自动停止（无法目押）")
+			ctrl.hud._log("🗿 %s：石壳——每次破甲本拍改为重击，随后补回 %d 护甲（可循环）" % [
+				ctrl.enemy_name, _int_param("armor", 8)])
+		"first_hit_poison":
+			ctrl.hud._log("🌫 %s：毒雾——首次受击使你中毒 %d 层（清净可解）" % [
+				ctrl.enemy_name, _int_param("poison", 1)])
+		"blind_cycle":
+			ctrl.hud._log("🕶 %s：暗行——入场目盲 %d 回合（只藏预览）；此后每 %d 拍短目盲 %d 回合" % [
+				ctrl.enemy_name, _int_param("entry", 2), _int_param("period", 4), _int_param("turns", 1)])
+			ctrl.apply_debuff("blind", maxi(1, _int_param("entry", 2)))
+		"mirror_cycle":
+			ctrl.hud._log("🎭 %s：迷面——每 3 拍第 2 拍夺盾（玩家盾 50%%→自身甲；无盾则你下回合伤害×0.7）" % ctrl.enemy_name)
 		"backlash_triple":
-			ctrl.hud._log("📜 亵渎：你首次三连后，下回合反噬（连续同符号受代价）")
+			ctrl.hud._log("📜 %s：亵渎——你每次三连后，下一拍反噬 1 回合（周期生效）" % ctrl.enemy_name)
 		"sacrifice_heavy":
-			ctrl.hud._log("🕯 暗影信徒：每 4 回合自损 4% 后重击（可拖过献祭回合）")
+			ctrl.hud._log("🕯 %s：暗影信徒——每 4 拍第 2 拍自损 %d%% maxHP 后重击（自损不致死）" % [
+				ctrl.enemy_name, int(round(_float_param("self_pct", 0.04) * 100.0))])
 		"echo_half":
-			ctrl.hud._log("🌀 虚空低语：每 3 回合以 50% 数值重复上一行动")
+			ctrl.hud._log("🌀 %s：虚空低语——每 3 拍第 3 拍以 50%% 重复上一拍攻击；上一拍非攻击则普攻" % ctrl.enemy_name)
 		# —— ACT3 ——
 		"weak_open":
 			ctrl.hud._log("💢 辉铁：入场虚弱 1 回合（攻击收益 -20%）")
@@ -197,13 +198,14 @@ func on_turn_begin(ctrl) -> void:
 		_tick_player_poison(ctrl)
 	if _trait == "burn_on_hit":
 		_tick_player_burn(ctrl)
-	# 圣壳壁垒：计划回合补甲（与时序无关，先处理）
+	# 圣壳壁垒：计划回合补甲（与时序无关，先处理；W7 可循环，补甲拍仍攻击）
 	if _trait == "armor_regen" and _regen_at >= 0 and int(ctrl.turn_count) >= _regen_at:
 		_regen_at = -1
-		var amt := _int_param("armor", 8)
-		ctrl.enemy_armor_max += amt
+		var amt := _int_param("armor", 10)
 		ctrl.enemy_armor += amt
-		ctrl.hud._log("🏛 圣壳回补：获得 %d 护甲（再次破甲才能重置）" % amt)
+		ctrl.enemy_armor_max = maxi(int(ctrl.enemy_armor_max), int(ctrl.enemy_armor))
+		ctrl.hud._log("🏛 %s：圣壳回补——获得 %d 护甲（现 %d，可再次破甲循环）" % [
+			ctrl.enemy_name, amt, int(ctrl.enemy_armor)])
 	# —— W6 ACT1：周期机制（与一次性 _done 解耦）——
 	_shell_rearm(ctrl)
 	_ward_turn(ctrl)
@@ -212,28 +214,27 @@ func on_turn_begin(ctrl) -> void:
 	if _done:
 		return
 	match _trait:
-		# —— ACT2 周期 ——
-		"periodic_heavy":
-			if _every(ctrl, 3):
-				_set_heavy(ctrl, "🪓 暮色重锤：本次行动为重击")
-		"double_light":
-			if _every(ctrl, 3):
-				_set_double(ctrl, 0, 0.6)
-		"auto_stop_cycle":
-			if _every(ctrl, 3):
-				# W3：夺轮改为单列第 2 跳（宣告期确定性定列）；pending_auto_stop 仅兼容镜像。
-				ctrl.request_steal(ctrl.status_system.declared_reel())
-				ctrl.hud._log("🏮 迷魂夺轮：下轮第 %d 列转到第 2 跳自动停止，其余两列仍可控" % (ctrl.pending_steal_reel + 1))
+		# —— ACT2 周期（W7 2026-12-07）——
+		"iron_stomach":
+			if _iron_pending:
+				_iron_pending = false
+				_iron_stacks = 0
+				_set_heavy(ctrl, "🛡 %s：铁胃满层——下一拍重击（层数已清）" % ctrl.enemy_name)
+		"blind_cycle":
+			if _every(ctrl, maxi(1, _int_param("period", 4))):
+				var bt := maxi(1, _int_param("turns", 1))
+				ctrl.apply_debuff("blind", bt)
+				ctrl.hud._log("🕶 %s：暗行——短目盲 %d 回合（只藏预览，当前格仍可见）" % [ctrl.enemy_name, bt])
 		"sacrifice_heavy":
-			if _every(ctrl, 4):
+			if int(ctrl.turn_count) % 4 == 2:
 				var loss := maxi(1, int(round(float(ctrl.enemy_hp_max) * _float_param("self_pct", 0.04))))
 				# W5/C2 审计：自损必须走唯一出口（钳 1 HP、不吃甲、不判胜），禁止直写 enemy_hp。
 				var lost: int = ctrl.enemy_self_damage(loss, "献祭")
-				ctrl.hud._log("🕯 献祭：自损 %d HP（剩余 %d），本次行动为重击" % [lost, int(ctrl.enemy_hp)])
-				_set_heavy(ctrl, "🕯 献祭后的重击")
+				ctrl.hud._log("🕯 %s：献祭——自损 %d HP（剩余 %d），本拍重击" % [ctrl.enemy_name, lost, int(ctrl.enemy_hp)])
+				_set_heavy(ctrl, "🕯 %s：献祭后的重击" % ctrl.enemy_name)
 		"echo_half":
 			if _every(ctrl, 3):
-				_echo(ctrl, 0.5, "🌀 虚空低语：重复上一行动（50%）")
+				_echo(ctrl, 0.5, "🌀 %s：虚空低语——重复上一拍攻击（50%%）" % ctrl.enemy_name)
 		# —— ACT3 周期 ——
 		"heavy_pause":
 			if _every(ctrl, 2):
@@ -312,6 +313,8 @@ func on_turn_resolved(ctrl) -> void:
 		_ward_unbroken = int(ctrl.enemy_armor) > 0
 		if _ward_unbroken:
 			ctrl.hud._log("✨ %s：辉光护盾未被击破——下拍重击 ×1.5（破甲可打断）" % ctrl.enemy_name)
+	if _trait == "mirror_cycle" and int(ctrl.turn_count) % 3 == 2:
+		_mirror_steal(ctrl)
 
 
 # 冰锋群蝠：首拍冻结 1 列；HP≤50% 后每 3 拍改 double（60%×2）。
@@ -396,17 +399,26 @@ func on_damaged(ctrl, dmg: int) -> void:
 				_spore_25 = true
 				ctrl.player_status["poison"] = int(ctrl.player_status.get("poison", 0)) + add2
 				ctrl.hud._log("🍄 %s：毒孢爆裂（25%%）——你中毒 %d 层（现 %d 层，清净可解）" % [ctrl.enemy_name, add2, int(ctrl.player_status.get("poison", 0))])
-		# —— ACT2 ——
-		"first_hit_heavy":
+		# —— ACT2（W7 2026-12-07）——
+		"iron_stomach":
+			# 每回合只计一次首次受击；满 2 层只挂 pending，由下一拍 on_turn_begin 转重击（不与本拍抢拍）。
+			if _iron_turn == int(ctrl.turn_count):
+				return
+			_iron_turn = int(ctrl.turn_count)
+			_iron_stacks = mini(2, _iron_stacks + 1)
+			if _iron_stacks >= 2:
+				_iron_pending = true
+				ctrl.hud._log("🛡 %s：铁胃已满——下一拍将转为重击（本拍不抢拍）" % ctrl.enemy_name)
+			else:
+				ctrl.hud._log("🛡 %s：铁胃 +1（%d/2）" % [ctrl.enemy_name, _iron_stacks])
+		"first_hit_poison":
 			if _done:
 				return
 			_done = true
-			_set_heavy(ctrl, "🛡 铁臂反击：本次行动改为重击")
-		"shift_hit":
-			if _done:
-				return
-			_done = true
-			_mirror_steal(ctrl)
+			var add := maxi(1, _int_param("poison", 1))
+			ctrl.player_status["poison"] = int(ctrl.player_status.get("poison", 0)) + add
+			ctrl.hud._log("🌫 %s：毒雾——你中毒 %d 层（现 %d 层，清净可解）" % [
+				ctrl.enemy_name, add, int(ctrl.player_status.get("poison", 0))])
 		# —— ACT3 ——
 		"burn_on_hit":
 			if _burn_turn == int(ctrl.turn_count):
@@ -442,27 +454,27 @@ func on_armor_break(ctrl) -> void:
 			ctrl.enemy_intent = {"data": null, "type": "none", "value": 0}
 			ctrl.hud._log("🪨 %s：裂石像崩解——下一次行动失效（本次是输出窗口）" % ctrl.enemy_name)
 		"armor_regen":
-			if _done:
-				return
-			_done = true
+			# W7：不再一次性。每次破甲都重新排期；补甲拍仍按循环攻击。
 			_regen_at = int(ctrl.turn_count) + maxi(1, _int_param("delay", 2))
-			ctrl.hud._log("🏛 圣壳破损：%d 回合后补回 %d 护甲（仅一次）" % [
-				maxi(1, _int_param("delay", 2)), _int_param("armor", 8)])
+			ctrl.hud._log("🏛 %s：圣壳破损——%d 拍后补回 %d 护甲（可循环）" % [
+				ctrl.enemy_name, maxi(1, _int_param("delay", 2)), _int_param("armor", 10)])
 		"break_heavy":
-			if _done:
-				return
-			_done = true
-			_set_heavy(ctrl, "🗿 石壳裂开：破甲后本次行动改为重击")
+			# W7：每次破壳都生效；本拍改重击，随后补回固定护甲，进入下一护甲周期。
+			_set_heavy(ctrl, "🗿 %s：石壳碎壳——本拍改为重击" % ctrl.enemy_name)
+			var amt := _int_param("armor", 8)
+			ctrl.enemy_armor += amt
+			ctrl.enemy_armor_max = maxi(int(ctrl.enemy_armor_max), int(ctrl.enemy_armor))
+			ctrl.hud._log("🗿 %s：碎壳后补回 %d 护甲（现 %d，可循环）" % [ctrl.enemy_name, amt, int(ctrl.enemy_armor)])
 		"heavy_pause":
 			_paused = true
 			ctrl.hud._log("🔨 深渊蛮兵：护甲被破，下一次重击延后一轮")
 
 
 func on_special_triple(ctrl) -> void:
-	if _trait == "backlash_triple" and not _done:
-		_done = true
+	# W7：亵渎书吏改为周期——玩家每次三连都触发；反噬只持续 1 回合，重复触发为刷新。
+	if _trait == "backlash_triple":
 		ctrl.apply_debuff("backlash", 1)
-		ctrl.hud._log("📜 亵渎书吏：下回合反噬生效（连续同符号会受代价）")
+		ctrl.hud._log("📜 %s：亵渎——下一拍反噬生效（连续同符号会受代价，换符号立即结束）" % ctrl.enemy_name)
 
 
 # —— 行动改写 ——
@@ -502,16 +514,23 @@ func _set_double_intent(ctrl, msg := "") -> void:
 
 func _echo(ctrl, scale: float, msg: String) -> void:
 	var last: Dictionary = ctrl.last_enemy_intent
-	if last.is_empty():
-		return
-	var t := String(last.get("type", "attack"))
-	if t == "none" or t == "":
+	var t := String(last.get("type", ""))
+	# W7 §4-H：只复制直接攻击（attack/heavy/double）；上一拍是干扰/空意图则退化为普通攻击。
+	if not (t in IntentDirector.DIRECT_TYPES):
+		_set_attack(ctrl, "%s：上一拍非攻击——改为普通攻击" % msg)
 		return
 	var it: Dictionary = last.duplicate(true)
-	if t == "attack" or t == "heavy":
-		it["value"] = maxi(1, int(round(float(last.get("value", ctrl.enemy_atk)) * scale)))
+	it["value"] = maxi(1, int(round(float(last.get("value", ctrl.enemy_atk)) * scale)))
 	ctrl.enemy_intent = it
 	ctrl.hud._log("%s（%s %d）" % [msg, t, int(it.get("value", 0))])
+
+
+# W7：普通攻击意图（虚空低语者复制退化 / 通用兜底）。
+func _set_attack(ctrl, msg: String) -> void:
+	var sd: IntentData = ctrl.status_system.intent_def("attack")
+	var v: int = int(ctrl.enemy_atk)
+	ctrl.enemy_intent = {"data": sd, "type": "attack", "value": v}
+	ctrl.hud._log("%s（%d）" % [msg, v])
 
 
 func _every(ctrl, n: int) -> bool:
@@ -536,10 +555,12 @@ func _mirror_steal(ctrl) -> void:
 		var steal: int = maxi(1, int(round(float(sh) * MIRROR_STEAL_PCT)))
 		ctrl.player_shield = maxi(0, sh - steal)
 		ctrl.enemy_armor += steal
-		ctrl.hud._log("🎭 迷面：镜面夺走你 %d 点护盾，转为自身护甲（你剩 %d）" % [steal, ctrl.player_shield])
+		ctrl.hud._log("🎭 %s：迷面夺盾——夺走你 %d 点护盾转为自身护甲（你剩 %d）" % [
+			ctrl.enemy_name, steal, ctrl.player_shield])
 	else:
 		ctrl.mirror_dmg_mult = MIRROR_DMG_DOWN
-		ctrl.hud._log("🎭 迷面：无盾可夺，你下回合伤害 ×%s" % ElementCounter.fmt_mult(MIRROR_DMG_DOWN))
+		ctrl.hud._log("🎭 %s：迷面夺盾——无盾可夺，你下回合伤害 ×%s" % [
+			ctrl.enemy_name, ElementCounter.fmt_mult(MIRROR_DMG_DOWN)])
 
 
 func _tick_player_poison(ctrl) -> void:

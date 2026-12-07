@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/enemy_archetype.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bulwark_act2"
+display_name = "壁垒·ACT2"
+intent_weights = {"attack": 70, "heavy": 30}
+hp_base = 170
+atk_base = 10
+armor_base = 18
+desc = "W7 ACT2 专用壁垒：入场自带护甲，破甲钩子真实可触发（与共享 bulwark 隔离，避免波及 ACT1/ACT3）"

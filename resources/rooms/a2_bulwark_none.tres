@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="RoomData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/archetypes/bulwark.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/archetypes/bulwark_act2.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/characters/a2_bulwark_none/idle_01_hd.png" id="art_room"]
 [ext_resource type="Script" path="res://scripts/battle/gimmicks/normal_trait_gimmick.gd" id="3"]
 
@@ -14,8 +14,12 @@ archetype = ExtResource("2")
 element = "none"
 kind = "normal"
 act = 2
+armor = 20
+intent_cycle = Array[String](["attack", "heavy", "attack"])
 art = ExtResource("art_room")
 art_scale = 2.0
+duty = "build"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "break_heavy"}
-mechanic_summary = "首次破甲后，本次行动改为重击。"
+gimmick_params = {"trait": "break_heavy", "armor": 8}
+mechanic_summary = "入场20护甲\n每次破壳本拍改为重击，随后补回8护甲"
+counter_tags = Array[String](["armor_break", "defense"])
