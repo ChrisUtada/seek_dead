@@ -144,7 +144,7 @@ func _test_c5_purify_trash() -> void:
 	_duel.boss_trash = 24
 	_duel.enemy_intent = {}
 	_duel.consumable_system.use_purify(load(PURIFY_POTION))
-	_check(int(_duel.boss_trash) == 16, "C5 净化减 30%% 污染（向上取整：24−8=16，实测 %d）" % int(_duel.boss_trash))
+	_check(int(_duel.boss_trash) == 17, "C5 净化减 30%% 污染（W11a 向下取整：24−7=17，实测 %d）" % int(_duel.boss_trash))
 	_duel.boss_trash = 20
 	_duel.consumable_system.use_purify(load(PURIFY_POTION))
 	_check(int(_duel.boss_trash) == 20, "C5 每房一次额度：第二次净化不再减污染（实测 %d）" % int(_duel.boss_trash))

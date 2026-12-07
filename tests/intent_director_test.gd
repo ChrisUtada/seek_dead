@@ -69,12 +69,23 @@ func _test_a_cycle() -> void:
 # B · 无循环房间回退路径不变
 # ---------------------------------------------------------------------------
 func _test_b_fallback() -> void:
-	# W10：ACT1/ACT2 常规 BOSS 已全部循环化；回退路径改用 ACT3 尚未循环化的 BOSS 取样。
-	var room := _room_by_name("深渊监视者")
-	_check(room != null and room.intent_cycle.is_empty(), "B 无循环房间走回退路径")
-	if room == null:
+	# W10：先把回退取样从 ACT1/ACT2 BOSS 移到 ACT3；W11a 又把 ACT3 三只 BOSS 全部循环化，
+	# 内容库已无「非循环」战斗房（仅剩 W11b 的勇者的阴影，不属本套件取样范围）。
+	# 因此改用合成房：复制真实 BOSS 的 intents 权重，但 intent_cycle 为空，
+	# 只验证调度器回退语义与 legal_intent_profile 分布，不依赖任何具体房间是否循环。
+	var template := _room_by_name("耻辱审判官")
+	var room := RoomData.new()
+	room.kind = "normal"
+	room.act = 3
+	room.name = "fallback_director"
+	if template != null:
+		room.intents.assign(template.intents)
+	room.max_non_attack_streak = 2
+	_check(room.intent_cycle.is_empty(), "B 无循环房间走回退路径")
+	if room.intents.is_empty():
+		_check(false, "B 回退取样房缺少 intents（模板缺失）")
 		return
-	_start_room(room)
+	_use_fake_room(room)
 	_ctrl.turn_count = 7
 	seed(9001)
 	var a: Dictionary = _ctrl.intent_director.next_intent(room)

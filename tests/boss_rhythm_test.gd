@@ -198,10 +198,14 @@ func _recovery_check(duel: DuelController, g, nm: String, title: String) -> void
 			_check(is_equal_approx(float(duel.boss_atk_mult), 0.7), "无名虚空：封锁拍攻击 ×0.7")
 			_check(int(duel.deprived_level) >= 1, "无名虚空：封锁拍真的封锁")
 		"深渊监视者":
+			# W11a：闪回改为每 3 拍确定性预告——第 3 拍只预告不重转，第 4 拍才强制重转。
 			g._phase2 = true
-			g._phase2_flashback_chance = 1.0
-			g.on_turn_begin(duel)
-			_check(g.consume_flashback(), "深渊监视者：P2 闪回强制重转")
+			g.on_turn_begin(duel)   # P2 第 1 拍
+			g.on_turn_begin(duel)   # P2 第 2 拍
+			g.on_turn_begin(duel)   # P2 第 3 拍：预告
+			_check(not g.consume_flashback(), "深渊监视者：P2 预告当拍不重转")
+			g.on_turn_begin(duel)   # P2 第 4 拍：兑现
+			_check(g.consume_flashback(), "深渊监视者：P2 闪回强制重转（预告兑现）")
 			var trash_before: int = int(duel.boss_trash)
 			g.on_turn_begin(duel)
 			_check(g.recovery_window(duel), "深渊监视者：强制重转后次回合喘息")

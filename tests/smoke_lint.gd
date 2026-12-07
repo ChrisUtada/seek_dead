@@ -251,6 +251,11 @@ func _check_intent_cycles() -> void:
 			_check(r.intent_cycle.size() > 0, "ACT3 普通怪配置循环 %s" % fp)
 		if r.intent_cycle.is_empty():
 			continue
+		# W11/R8：固定循环房不得再挂周期律法宣告（rule_every > 0），否则「循环 R 拍」与
+		# 「每 rule_every 拍」双路径并发（W10 复核残留）。当前 scale_inquisitor 已是 0，此处防回归。
+		if r.gimmick_params.has("rule_every"):
+			_check(int(r.gimmick_params.get("rule_every", 0)) == 0,
+				"循环房 rule_every 必须为 0 — %s (%s)" % [r.name, fp])
 		var all_non := true
 		for id in r.intent_cycle:
 			_check(StatusSystem.INTENT_DEFS.has(String(id)), "循环意图 id 已定义 %s (%s)" % [fp, String(id)])

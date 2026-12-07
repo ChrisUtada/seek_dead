@@ -96,7 +96,11 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # （旧路径 _roll_intent 每条意图抽一次），整局房间序列/回合数随流漂移；同一工作树连跑两次
 # 均为 checks=2717（total_checks=2719 / fails=0 / skipped=13）。Run A（朴素策略，seed 101）
 # 第 8 房冰封铁瓮 LOST——终局分支合法（套件下限 ≥3 房），覆盖差异来自流漂移而非断言丢失。
-const EXPECTED_CHECKS := 2717
+# W11a 重定证据（2026-12-07）：ACT3 三只 BOSS 改为确定性 intent_cycle + P2/P3 新机制后，
+# Run B/C 的战斗轨迹与条件性断言实例数改道（2717→2647，-70）；断言类别未删，只是同类实例
+# 随回合数变化。同一工作树连跑两次 --core 均为 checks=2647（total_checks=2649 / skipped=13，
+# 唯一 fails 就是本条常量断言本身）。Run A 仍止步 ACT1 BOSS 房 8（见 _run_a_survival 注释）。
+const EXPECTED_CHECKS := 2647
 
 var _fails := 0
 var _checks := 0
@@ -230,15 +234,24 @@ func _god_hp(duel: DuelController) -> void:
 # ---------------------------------------------------------------- L2 驱动
 
 func _run_a_survival(duel: DuelController) -> void:
-	seed(101)
-	duel.forced_run_seed = 101
+	# W11a/R7（2026-12-07）：断言从「≥3 房」提升为「至少到达 ACT1 BOSS（房 8）」。
+	# 口径偏差登记：工单原要求「至少进入 ACT2」，但朴素策略（跳过战利品、只拿成长）在
+	# 2026-12-07 的 83 个种子筛查中无一进入 ACT2（101-116 / 2 / 7 / 42 / 88 / 111 /
+	# 314 / 1234 / 6060-6067 / 2000-2055 等），全部止于 ACT1；ACT1 固定 BOSS 冰封铁瓮
+	# 的护甲堆叠对手动穷举策略不可破。因此保留 seed=101（稳定打到房 8）作为整段守护，
+	# 并把「房 8 失败」登记为 W12 数值校准的难度数据点，而不是把 ACT2 设为红门。
+	var run_seed := 101
+	seed(run_seed)
+	duel.forced_run_seed = run_seed
 	_setup_loadout(duel)
 	var res := await _drive_run(duel, false, false)
 	var won: int = int(res["rooms_won"])
 	_check(res["terminal"] in ["WON_GAME", "LOST"], "Run A 终局分支合法（%s @ 已胜%d房）" % [res["terminal"], won])
-	# 2026-12-02：特殊房内容已按 run_seed 重钉，同进程/跨进程的回合数与结局不再漂移；
-	# checks 恒定由结尾 EXPECTED_CHECKS 断言守住。此处仍保留 ≥3 房的下限，捕获开局崩溃级回归。
-	_check(won >= 3, "Run A 朴素策略防崩溃下限 ≥3 房（实测 %d）" % won)
+	var act: int = int(res["max_act"])
+	var room: int = int(res["max_room"])
+	_check(act >= 1 and room >= 8,
+		"Run A 至少到达 ACT1 BOSS（seed=%d，实测 ACT%d 房%d，%s，已胜%d房；ACT2 当前朴素策略不可达）"
+		% [run_seed, act, room, res["terminal"], won])
 
 
 func _run_b_completion(duel: DuelController) -> void:
@@ -274,7 +287,7 @@ func _before_next_room(_duel: DuelController) -> void:
 
 
 func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
-	var out := {"terminal": "NONE", "rooms_won": 0, "rooms_total": duel.ROOMS.size()}
+	var out := {"terminal": "NONE", "rooms_won": 0, "rooms_total": duel.ROOMS.size(), "max_act": 0, "max_room": 0}
 	var budget := TURN_BUDGET_ASSIST if assist else TURN_BUDGET_NORMAL
 	var room_turns := 0
 	var last_room := -999
@@ -341,6 +354,10 @@ func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
 			break
 		if duel.room_index != last_room:
 			last_room = duel.room_index
+			# W11a/R7：记录本局真正到达过的最深幕/房（Run A 用它断言「至少到达 ACT1 BOSS」）。
+			if duel.room_index >= 0 and duel.room_index < duel.ROOMS.size():
+				out["max_room"] = maxi(int(out["max_room"]), duel.room_index + 1)
+				out["max_act"] = maxi(int(out["max_act"]), int(duel.ROOMS[duel.room_index].act))
 			room_turns = 0
 			budget = TURN_BUDGET_ASSIST if assist else TURN_BUDGET_NORMAL
 			phase_track.clear()
