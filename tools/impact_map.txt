@@ -16,7 +16,7 @@
 # unregistered (they always run). Unsure -> do not register.
 #
 # W9 B1 groups: patterns 48-52/64/77/92; loot 5/6/9/15/34-43/45/47;
-# rooms+monsters 7/26/31/32/33/44/71/85/96/102-104; UI/readability 12/14/20/23/
+# rooms+monsters 7/26/31/32/33/44/71/85/96/102-105; UI/readability 12/14/20/23/
 # 27-30/54-56/66/67/72-76/81/83/84/87/94; save/circuit 16/58/89.
 
 # ---------------------------------------------------------------------------
@@ -210,6 +210,8 @@
 103=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**,scripts/battle/enemy_system.gd,resources/consumables/**
 # 104 W8 ACT3 normal enemies
 104=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**,scripts/battle/enemy_system.gd,resources/consumables/**
+# 105 W9 12 elites (W9M)
+105=resources/rooms/**,resources/archetypes/**,scripts/battle/gimmicks/**,resources/consumables/**,scripts/battle/enemy_system.gd
 
 # Deliberately unregistered (dependencies not established -> always run):
 #   4, 53, 59, 65, 68, 69, 98, 99 (CORE_STEPS anyway)

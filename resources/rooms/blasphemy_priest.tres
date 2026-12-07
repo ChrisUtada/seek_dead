@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="RoomData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/battle/gimmicks/acid_bomb_gimmick.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/gimmicks/w9_elite_gimmick.gd" id="2"]
 [ext_resource type="Texture2D" path="res://assets/characters/blasphemy_priest/idle_01.png" id="art_room"]
 
 [resource]
@@ -12,8 +12,11 @@ atk = 19
 element = "poison"
 kind = "elite"
 gimmick_script = ExtResource("2")
-gimmick_params = {"dot_per_turn": 1, "dot_base": 1, "bomb_stacks": 12, "bomb_dmg": 20, "self_damage_every": 4, "self_damage_pct": 0.05, "self_poison_stacks": 2, "pause_after_bomb_turns": 1}
 act = 2
 art = ExtResource("art_room")
 art_scale = 2.0
-mechanic_summary = "每回合挂毒，12层爆炸；每4回合自损5%换2层毒；爆炸后停毒1回合。"
+intent_cycle = Array[String](["attack", "heavy", "attack", "attack"])
+duty = "output"
+counter_tags = Array[String](["cleanse", "burst"])
+gimmick_params = {"trait": "xie_song", "self_pct": 0.05, "self_poison_stacks": 2, "boost": 1.5}
+mechanic_summary = "每4拍第2拍自损5%（不致死）→ 玩家+2毒 → 本次重击×1.5。"

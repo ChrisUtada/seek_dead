@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="RoomData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/battle/gimmicks/rust_armor_gimmick.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/gimmicks/w9_elite_gimmick.gd" id="2"]
 [ext_resource type="Texture2D" path="res://assets/characters/acid_golem/idle_01_hd.png" id="3_art"]
 
 [resource]
@@ -12,9 +12,12 @@ atk = 16
 element = "ice"
 kind = "elite"
 gimmick_script = ExtResource("2")
-gimmick_params = {"interval": 3, "per_stack": 4, "max_stacks": 2, "two_cols_chance": 0, "apply_corrode": true}
 act = 1
 armor = 22
 art = ExtResource("3_art")
 art_scale = 2.0
-mechanic_summary = "每3回合补甲+冻结，并附加腐蚀（护盾收益-25%）；破甲解除腐蚀。"
+intent_cycle = Array[String](["attack", "lock", "heavy"])
+duty = "output"
+counter_tags = Array[String](["armor_break", "cleanse"])
+gimmick_params = {"trait": "xiu_tie", "per_stack": 4, "max_stacks": 2}
+mechanic_summary = "攻击拍补甲 → 锁轮拍冻结1列并附加腐蚀（护盾收益-25%）→ 重击；破甲解腐蚀并把重击延后1拍。"

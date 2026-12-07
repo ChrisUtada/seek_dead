@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/archetypes/poison_biter.tres" id="2"]
-[ext_resource type="Script" path="res://scripts/battle/gimmicks/acid_bomb_gimmick.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/gimmicks/w9_elite_gimmick.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/characters/humus_worm/idle_01_hd.png" id="art_room"]
 
 [resource]
@@ -14,8 +14,11 @@ archetype = ExtResource("2")
 element = "poison"
 kind = "elite"
 gimmick_script = ExtResource("3")
-gimmick_params = {"dot_per_turn": 1, "dot_base": 1, "bomb_stacks": 12, "bomb_dmg": 20, "strip_every": 4, "pause_after_bomb_turns": 1}
 act = 1
 art = ExtResource("art_room")
 art_scale = 2.0
-mechanic_summary = "每回合挂毒；每4回合剥1个增益，之后停毒1回合。"
+intent_cycle = Array[String](["attack", "attack", "attack"])
+duty = "operation"
+counter_tags = Array[String](["cleanse", "burst"])
+gimmick_params = {"trait": "fu_zhi", "dot_per_turn": 1, "dot_base": 1, "bomb_stacks": 12, "bomb_dmg": 20, "strip_every": 4}
+mechanic_summary = "持续毒压；每4拍第4拍预告目标增益类别，下一拍剥离（可提前用掉）。"

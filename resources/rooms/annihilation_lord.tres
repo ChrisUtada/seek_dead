@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="RoomData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/battle/gimmicks/annihilation_lord_gimmick.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/battle/gimmicks/w9_elite_gimmick.gd" id="2"]
 [ext_resource type="Texture2D" path="res://assets/characters/annihilation_lord/idle_01.png" id="art_room"]
 
 [resource]
@@ -12,8 +12,11 @@ atk = 26
 element = "fire"
 kind = "elite"
 gimmick_script = ExtResource("2")
-gimmick_params = {"interval": 4, "self_pct": 0.08, "weak_mult": 0.7}
 act = 3
 art = ExtResource("art_room")
 art_scale = 2.0
-mechanic_summary = "每4回合重击并自损8%；次回合减攻并停止干扰。"
+intent_cycle = Array[String](["heavy", "attack", "attack"])
+duty = "output"
+counter_tags = Array[String](["defense", "burst"])
+gimmick_params = {"trait": "yan_mie", "self_pct": 0.08, "weak_mult": 0.7, "heavy_step": 0.1, "heavy_cap": 0.3}
+mechanic_summary = "高倍率重击（每循环+10%，上限+30%，行动后自损8%不致死）→ 虚弱拍×0.7不追加干扰 → 普通攻击。"

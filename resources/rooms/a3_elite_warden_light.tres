@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/archetypes/elite_warden.tres" id="2"]
-[ext_resource type="Script" path="res://scripts/battle/gimmicks/shield_warden_gimmick.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/gimmicks/w9_elite_gimmick.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/characters/a3_elite_warden_light/idle_01.png" id="art_room"]
 
 [resource]
@@ -14,8 +14,11 @@ archetype = ExtResource("2")
 element = "light"
 kind = "elite"
 gimmick_script = ExtResource("3")
-gimmick_params = {"armor": 20, "per_stack": 10, "interval": 4}
 act = 3
 art = ExtResource("art_room")
 art_scale = 2.0
-mechanic_summary = "入场+20甲；每4回合补10甲并锁1列，次回合恢复。"
+intent_cycle = Array[String](["lock", "attack", "heavy"])
+duty = "output"
+counter_tags = Array[String](["armor_break", "purify"])
+gimmick_params = {"trait": "sheng_dun", "entry_armor": 20, "per_stack": 10, "boost": 1.5}
+mechanic_summary = "锁轮拍补甲并锁1列 → 真实攻击必兑现 → 强化重击×1.5；破甲取消强化攻击并开1拍恢复窗。"

@@ -13,10 +13,10 @@ extends Node
 # ============================================================================
 
 const ELITE_FAMILY := {
-	1: ["rust_armor_gimmick", "acid_bomb_gimmick"],
-	2: ["whisper_lock_gimmick", "bipolar_phase_gimmick", "acid_bomb_gimmick"],
+	1: ["rust_armor_gimmick", "acid_bomb_gimmick", "w9_elite_gimmick"],
+	2: ["whisper_lock_gimmick", "bipolar_phase_gimmick", "acid_bomb_gimmick", "w9_elite_gimmick"],
 	3: ["abyss_erosion_gimmick", "sleight_gimmick", "shield_warden_gimmick",
-		"annihilation_lord_gimmick", "final_watcher_gimmick"],
+		"annihilation_lord_gimmick", "final_watcher_gimmick", "w9_elite_gimmick"],
 }
 
 var _fails := 0
@@ -97,6 +97,9 @@ func _check_mini_weakness(r: RoomData, script_name: String) -> void:
 		"abyss_erosion_gimmick":
 			_check(float(p.get("base_ratio", 0.10)) <= 0.06 and float(p.get("phase3_hp_ratio", 0.33)) == 0.0,
 				"abyss mini 稀释减半且单阶段 %s" % r.name)
+		"w9_elite_gimmick":
+			_check(String(p.get("trait", "")) != "", "W9 精英 trait 非空 %s" % r.name)
+			_check(r.intent_cycle.size() > 0, "W9 精英循环非空 %s" % r.name)
 
 
 func _check_elite_step4(r: RoomData, script_name: String) -> void:
@@ -104,24 +107,28 @@ func _check_elite_step4(r: RoomData, script_name: String) -> void:
 	_check(String(r.mechanic_summary) != "", "精英有可见机制摘要 %s" % r.name)
 	match String(r.name):
 		"寒铁精英":
-			_check(bool(p.get("freeze_clears_on_break", false)),
-				"D1：寒铁冻结随破甲解除 %s" % r.name)
+			_check(String(p.get("trait", "")) == "han_tie" and int(p.get("max_stacks", 9)) <= 2
+				and is_equal_approx(float(p.get("boost", 0.0)), 1.5),
+				"D1：寒铁叠甲封顶 2 层 + 强化 ×1.5 %s" % r.name)
 		"毒疫术士":
-			_check(int(p.get("pause_after_bomb_turns", 1)) == 2,
-				"D2：毒疫爆炸后停毒 2 回合 %s" % r.name)
+			_check(int(p.get("bomb_stacks", 0)) == 8 and int(p.get("bomb_dmg", 0)) == 24,
+				"D2：毒疫阈值 8 层 / 24 伤 %s" % r.name)
 		"锈铁傀儡":
-			_check(bool(p.get("apply_corrode", false)), "锈铁附加腐蚀 %s" % r.name)
+			_check(String(p.get("trait", "")) == "xiu_tie", "锈铁专用 trait %s" % r.name)
 		"腐殖巨蠕":
 			_check(int(p.get("strip_every", 0)) == 4, "腐殖巨蠕周期剥增益 %s" % r.name)
 		"深渊咒师":
-			_check(bool(p.get("jam_on_lock", false)), "D4：深渊咒师锁列附注废 %s" % r.name)
+			_check(is_equal_approx(float(p.get("attack_mult", 0.0)), 1.3),
+				"D4：深渊咒师强化攻击 ×1.3 %s" % r.name)
 		"炎爆群王":
-			_check(int(p.get("self_damage_every", 1)) == 3, "D3：炎爆 P1 每 3 回合自损 %s" % r.name)
+			_check(is_equal_approx(float(p.get("self_pct", 0.0)), 0.03)
+				and is_equal_approx(float(p.get("p2_ratio", 0.0)), 0.4),
+				"D3：炎爆 P1 自损 3%% + P2 阈值 40%% %s" % r.name)
 		"深渊咏者":
-			_check(bool(p.get("same_col", false)) and bool(p.get("triple_counter", false)),
-				"深渊咏者锁定同列 + 三连反制 %s" % r.name)
+			_check(String(p.get("trait", "")) == "yong_zhe", "深渊咏者咏唱专 trait %s" % r.name)
 		"邪颂祭司":
-			_check(int(p.get("self_damage_every", 0)) == 4 and float(p.get("self_damage_pct", 0.0)) > 0.0,
+			_check(is_equal_approx(float(p.get("self_pct", 0.0)), 0.05)
+				and int(p.get("self_poison_stacks", 0)) == 2,
 				"邪颂祭司自损换毒 %s" % r.name)
 		_:
 			_check(script_name != "abyss_erosion_gimmick", "精英不复用深渊侵蚀 %s" % r.name)

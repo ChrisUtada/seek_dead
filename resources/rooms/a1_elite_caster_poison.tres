@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/archetypes/elite_caster.tres" id="2"]
-[ext_resource type="Script" path="res://scripts/battle/gimmicks/acid_bomb_gimmick.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/gimmicks/w9_elite_gimmick.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/characters/a1_elite_caster_poison/idle_01_hd.png" id="art_room"]
 
 [resource]
@@ -14,8 +14,11 @@ archetype = ExtResource("2")
 element = "poison"
 kind = "elite"
 gimmick_script = ExtResource("3")
-gimmick_params = {"dot_per_turn": 1, "dot_base": 1, "bomb_stacks": 12, "bomb_dmg": 20, "pause_after_bomb_turns": 2}
 act = 1
 art = ExtResource("art_room")
 art_scale = 2.0
-mechanic_summary = "每回合挂毒，12层爆炸；爆炸后停毒2回合。"
+intent_cycle = Array[String](["attack", "attack", "attack"])
+duty = "operation"
+counter_tags = Array[String](["cleanse", "burst"])
+gimmick_params = {"trait": "du_yi", "dot_per_turn": 1, "dot_base": 1, "bomb_stacks": 8, "bomb_dmg": 24, "pause_after_bomb_turns": 1}
+mechanic_summary = "攻击挂毒+1、毒雾每回合+1（双路）；8层爆炸-24；爆炸前1拍公开层数，爆炸后停毒1拍。"

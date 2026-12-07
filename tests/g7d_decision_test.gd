@@ -422,6 +422,11 @@ func _test_rhythm_resources() -> void:
 		_check(room != null, "房间资源可加载：%s" % path.get_file())
 		if room == null:
 			continue
+		if room.resource_path.get_file() == "a1_elite_brute_ice.tres":
+			_check(String(room.mechanic_summary).contains("破甲") and String(room.mechanic_summary).contains("冻结"),
+				"%s 机制摘要写明破甲解冻（实际 %s）" % [room.name, String(room.mechanic_summary).replace("\n", " / ")])
+			_check(room.intent_cycle.size() == 3, "%s 加压循环 = 3 拍" % room.name)
+			continue
 		_check(String(room.mechanic_summary).contains("特殊三连破甲"),
 			"%s 机制摘要写明特殊三连破甲（实际 %s）" % [room.name, String(room.mechanic_summary).replace("\n", " / ")])
 		_check(not String(room.mechanic_summary).contains("火系可破"),

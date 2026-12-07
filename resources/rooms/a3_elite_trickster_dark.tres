@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/archetypes/elite_trickster.tres" id="2"]
-[ext_resource type="Script" path="res://scripts/battle/gimmicks/sleight_gimmick.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/gimmicks/w9_elite_gimmick.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/characters/a3_elite_trickster_dark/idle_01.png" id="art_room"]
 
 [resource]
@@ -14,8 +14,11 @@ archetype = ExtResource("2")
 element = "dark"
 kind = "elite"
 gimmick_script = ExtResource("3")
-gimmick_params = {"interval": 3, "backlash_turns": 2}
 act = 3
 art = ExtResource("art_room")
 art_scale = 2.0
-mechanic_summary = "每3回合注废1列并施加反噬；连续同符号受代价。"
+intent_cycle = Array[String](["jam", "attack", "heavy"])
+duty = "operation"
+counter_tags = Array[String](["switch_symbol", "purify"])
+gimmick_params = {"trait": "zhuang_jia", "backlash_turns": 2}
+mechanic_summary = "发牌（注废1列+反噬2回合）→ 跟注（玩家决定换不换符号）→ 收注（重击）。"

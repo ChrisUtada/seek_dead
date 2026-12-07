@@ -57,7 +57,8 @@ func _initialize() -> void:
 	var seen3 := _roll_types(sys, trickster_probe)
 	_check(seen3.has("auto_stop"), "Act3 合成诡匠（共享 trickster 族）出夺轮，实测 %s" % [seen3.keys()])
 	var etrick: RoomData = rooms.filter(func(r): return r.resource_path.contains("a3_elite_trickster_dark"))[0]
-	_check(_roll_types(sys, etrick).has("auto_stop"), "Act3 精英诡匠出夺轮")
+	# W9：精英诡匠改为 intent_cycle 承载（族表干扰权重清零，C1 口径）。
+	_check(etrick.intent_cycle.has("jam"), "Act3 精英诡匠循环含干扰拍（族表干扰已清零，实测 %s）" % str(etrick.intent_cycle))
 	var brute_rooms := rooms.filter(func(r): return r.archetype != null and r.archetype.id == "heavy_brawler")
 	_check(brute_rooms.size() >= 3, "重击者样本 (%d)" % brute_rooms.size())
 	for r in brute_rooms:

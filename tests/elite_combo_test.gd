@@ -1,31 +1,35 @@
 extends Node
 
 # ============================================================================
-# Step 4 · 精英组合补强 · headless 回归
+# Step 4 · 精英组合补强 · headless 回归（W9 改版 2026-12-07）
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/elite_combo_test.tscn
 #
 # 覆盖：
-# ① 12 个精英各自绑定正确脚本、非空 params / 可见 mechanic_summary；
-# ② 四元组（触发 / 效果 / 应对）两两不同，替换项不再复用深渊侵蚀；
-# ③ 每只精英的真实压力—恢复节奏与关键结算（破甲解冻、爆炸停毒、剥增益、注废、
-#    周期自损、三连反制、锁定同列、补甲锁列、重击自损、目盲/锁轮交替）；
+# ① 12 个精英各自绑定 W9 专用机制模块、非空 params / 可见 mechanic_summary；
+# ② 四元组（触发 / 效果 / 应对）两两不同；
+# ③ 每只精英的真实压力—恢复节奏与关键结算（叠甲冻结、双路挂毒、爆炸停毒、
+#    预告剥离、锁列注废、P2 切冰、咏唱打断、自损换毒、注废反噬、补甲锁列、
+#    重击成长、目盲拍只普通攻击）；
 # ④ 高爆发仍可直接击杀，不引入锁血。
+# W9 起机制细节的行为断言集中于 W9M（第 105 步），本套件保留结构 + 每只一条主断言。
 # ============================================================================
 
 const EXPECTED := {
-	"寒铁精英": ["rust_armor_gimmick", 1, "每3回合", "叠甲+冻结", "火/破甲/清净"],
-	"毒疫术士": ["acid_bomb_gimmick", 1, "每回合+12层", "挂毒+爆炸后停毒2回合", "清净/抢攻"],
-	"锈铁傀儡": ["rust_armor_gimmick", 1, "每3回合", "补甲+冻结+腐蚀", "破甲/恢复/清净"],
-	"腐殖巨蠕": ["acid_bomb_gimmick", 1, "每4回合+挂毒", "剥增益+停毒", "提前用增益/清净/爆发"],
-	"深渊咒师": ["whisper_lock_gimmick", 2, "每4回合", "锁列+强化攻击+注1废铁", "净化/利用锁符"],
-	"炎爆群王": ["bipolar_phase_gimmick", 2, "每3回合+HP阈值", "P1自损高攻/P2切冰补甲", "抢攻/火系/破甲"],
-	"深渊咏者": ["whisper_lock_gimmick", 2, "每4回合锁同列", "三连反制后减攻", "净化/主动三连"],
-	"邪颂祭司": ["acid_bomb_gimmick", 2, "每4回合+挂毒", "自损5%换额外毒", "逼自损/清净"],
-	"终末庄家": ["sleight_gimmick", 3, "每3回合注废", "注废+反噬", "换符号/净化/窗口爆发"],
-	"圣盾守关": ["shield_warden_gimmick", 3, "入场+每4回合", "补甲+锁列", "破甲/净化/间隙输出"],
-	"湮灭领主": ["annihilation_lord_gimmick", 3, "每4回合", "重击+自损8%", "防御/利用恢复窗"],
-	"终焉守望": ["final_watcher_gimmick", 3, "每2回合交替", "目盲/锁轮+低血重击", "看当前格/净化/恢复窗"],
+	"寒铁精英": ["w9_elite_gimmick", 1, "L 拍叠甲+冻结", "强化攻击×1.5", "破甲/清净"],
+	"毒疫术士": ["w9_elite_gimmick", 1, "A 拍双路挂毒", "8层爆炸-24", "清净/抢攻"],
+	"锈铁傀儡": ["w9_elite_gimmick", 1, "A 拍补甲", "冻结+腐蚀", "破甲/清净"],
+	"腐殖巨蠕": ["w9_elite_gimmick", 1, "持续毒压", "预告剥离增益", "提前用增益/清净"],
+	"深渊咒师": ["w9_elite_gimmick", 2, "L 拍锁列+污染", "强化攻击×1.3", "净化/爆发"],
+	"炎爆群王": ["w9_elite_gimmick", 2, "P1 每3拍自损", "P2 切冰补甲+换循环", "抢攻/破甲"],
+	"深渊咏者": ["w9_elite_gimmick", 2, "固定锁列咏唱", "另外两列打断", "two_cols/净化"],
+	"邪颂祭司": ["w9_elite_gimmick", 2, "每4拍第2拍自损", "自损5%→+2毒→强化重击", "逼自损/清净"],
+	"终末庄家": ["w9_elite_gimmick", 3, "J 拍发牌", "注废+反噬2回合", "换符号/净化"],
+	"圣盾守关": ["w9_elite_gimmick", 3, "L 拍补甲+锁列", "强化重击×1.5", "破甲/净化"],
+	"湮灭领主": ["w9_elite_gimmick", 3, "H 拍重击", "每循环+10% 自损8%", "防御/利用恢复窗"],
+	"终焉守望": ["w9_elite_gimmick", 3, "A 拍目盲", "锁轮后重击", "看当前格/净化"],
 }
+
+const DUEL_SCENE := "res://scenes/duel/duel.tscn"
 
 var _checks := 0
 var _fails := 0
@@ -60,6 +64,8 @@ func _run() -> void:
 		var script_name: String = r.gimmick_script.resource_path.get_file().get_basename() if r.gimmick_script != null else ""
 		_check(script_name == String(exp[0]), "%s 使用 %s（实测 %s）" % [nm, exp[0], script_name])
 		_check(not r.gimmick_params.is_empty(), "%s 参数非空" % nm)
+		_check(String(r.gimmick_params.get("trait", "")) != "", "%s 配置 trait" % nm)
+		_check(r.intent_cycle.size() > 0, "%s 配置非空 intent_cycle" % nm)
 		_check(String(r.mechanic_summary) != "", "%s 有真实机制摘要（确认层可见）" % nm)
 		_check(script_name != "abyss_erosion_gimmick" or nm == "深渊监视者",
 			"%s 不再错误复用深渊侵蚀" % nm)
@@ -77,141 +83,129 @@ func _run() -> void:
 
 
 func _behavior(duel: DuelController, g, nm: String) -> void:
+	# 本套件只做每只一条主断言；细节见 W9M。
 	match nm:
 		"寒铁精英":
-			_check(int(duel.enemy_armor) == 0, "寒铁精英第 1 回合蓄势不叠甲")
-			g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == 4, "第 2 回合叠 4 甲（实测 %d）" % int(duel.enemy_armor))
-			_check(int(duel.player_frost) >= 1, "爆发回合冻结 1 列")
-			duel.enemy_armor = 0
-			g.on_armor_break(duel)
-			_check(int(duel.player_frost) == 0, "D1：破甲立即解除冻结（BOSS 保留到次回合）")
+			_at(duel, 1)
+			_check(int(duel.enemy_armor) >= 4 and int(duel.player_frost) == 1, "寒铁 L 拍叠甲+冻结")
+			duel.enemy_armor = 50
+			duel.enemy_armor_max = 50
+			duel.combat.on_counter("special")
+			_at(duel, 2)
+			_check(int(duel.enemy_intent.get("value", 0)) == int(duel.enemy_atk), "寒铁破甲后强化攻击延后 1 拍")
+			_at(duel, 3)
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy"
+				and int(duel.enemy_intent.get("value", 0)) > int(round(float(duel.enemy_atk) * 2.0)),
+				"寒铁延后的强化重击兑现")
 		"毒疫术士":
+			duel.player_status = {}
+			_at(duel, 1)
+			_check(int(duel.player_status.get("poison", 0)) == 2, "毒疫攻击拍双路挂毒（2 层）")
+			duel.player_status = {"poison": 8}
 			duel.player_hp = 1000
 			duel.player_hp_max = 1000
 			duel.player_shield = 0
-			duel.player_status = {"poison": 12}
-			g.on_turn_begin(duel)
-			_check(int(duel.player_status.get("poison", 0)) == 0, "12 层毒触发爆炸并清零")
-			_check(int(duel.player_hp) < 1000, "爆炸造成伤害（实测 -%d）" % (1000 - int(duel.player_hp)))
-			g.on_turn_begin(duel)
-			g.on_turn_begin(duel)
-			_check(int(duel.player_status.get("poison", 0)) == 0, "D2：爆炸后停毒 2 回合")
-			g.on_turn_begin(duel)
-			_check(int(duel.player_status.get("poison", 0)) == 1, "恢复窗结束重新挂毒 1 层")
+			_at(duel, 2)
+			_check(int(duel.player_status.get("poison", 0)) == 0 and int(duel.player_hp) == 968,
+				"毒疫 8 层：先 8 点毒伤再爆炸 -24")
 		"锈铁傀儡":
-			var base_armor: int = int(duel.enemy_armor)
-			g.on_turn_begin(duel)
-			g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == base_armor + 4,
-				"锈铁傀儡第 3 回合补 4 甲（实测 +%d）" % (int(duel.enemy_armor) - base_armor))
-			_check(duel.debuffs.has("corrode"), "补甲同时附加腐蚀（护盾收益降低）")
-			duel.enemy_armor = 5
-			duel.combat.on_counter("special")
-			_check(int(duel.enemy_armor) == 0 and not duel.debuffs.has("corrode"), "破甲解除腐蚀")
+			_at(duel, 1)
+			_check(int(duel.enemy_armor) >= 26, "锈铁攻击拍补甲（%d）" % int(duel.enemy_armor))
+			_at(duel, 2)
+			_check(int(duel.player_frost) == 1 and duel.debuffs.has("corrode"), "锈铁 L 拍冻结+腐蚀")
 		"腐殖巨蠕":
+			duel.player_buffs.clear()
 			var sym := SymbolData.new()
 			sym.label = "✦"
-			sym.name = "测试增益"
 			duel.player_buffs[sym] = 3
-			duel.player_status = {}
-			for i in 3:
-				g.on_turn_begin(duel)
-			_check(duel.player_buffs.is_empty(), "第 4 回合剥走 1 个玩家增益")
-			var stacks_after: int = int(duel.player_status.get("poison", 0))
-			g.on_turn_begin(duel)
-			_check(int(duel.player_status.get("poison", 0)) == stacks_after, "剥增益后一回合停止挂毒")
+			_at(duel, 4)
+			_check(bool(duel.current_gimmick._preview_strip), "腐殖第 4 拍只预告不剥离")
+			_at(duel, 5)
+			_check(not bool(duel.current_gimmick._preview_strip) and duel.player_buffs.is_empty(), "腐殖下一拍剥离")
 		"深渊咒师":
-			var sizes: Array[int] = []
-			for st in duel.reel_system.reel_strips:
-				sizes.append(st.size())
-			for i in 4:
-				g.on_turn_begin(duel)
-			var col: int = int(duel.pending_lock_reel)
-			_check(col >= 0 and col < 3, "第 4 回合锁定 1 列")
-			_check(duel.reel_system.reel_strips[col].size() == sizes[col] + 1,
-				"D4：锁列同时向该列注入 1 废铁（带长 +1）")
+			_at(duel, 1)
+			_check(int(duel.pending_lock_reel) >= 0, "咒师 L 拍锁列")
+			_at(duel, 2)
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy"
+				and int(duel.enemy_intent.get("value", 0)) == int(round(float(duel.enemy_atk) * 2.0 * 1.3)),
+				"咒师强化攻击 ×1.3 必兑现")
 		"炎爆群王":
 			duel.enemy_hp_max = 1000
 			duel.enemy_hp = 1000
-			g.on_turn_begin(duel)
-			_check(int(duel.enemy_hp) == 1000, "P1 周期未到不自损")
-			g.on_turn_begin(duel)
-			_check(int(duel.enemy_hp) == 970, "D3：每 3 回合自损 3%%（实测 -%d）" % (1000 - int(duel.enemy_hp)))
+			_at(duel, 3)
+			_check(int(duel.enemy_hp) == 970, "群王 P1 每 3 拍自损 3%")
+			duel.enemy_hp = 390
+			duel.current_gimmick.on_hp_changed(duel)
+			_check(bool(duel.current_gimmick._phase2) and String(duel.enemy_element) == "ice"
+				and int(duel.enemy_armor) >= 20, "群王 P2 切冰+补甲 20")
+			_at(duel, 2)
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "群王 P2 第 2 拍改为重击")
 		"深渊咏者":
-			duel.enemy_atk = 20
-			for i in 4:
-				g.on_turn_begin(duel)
-			var lc: int = int(duel.pending_lock_reel)
-			_check(lc >= 0 and lc < 3, "每 4 回合锁同一列（本次第 %d 列）" % (lc + 1))
+			_at(duel, 1)
+			_check(int(duel.pending_lock_reel) >= 0, "咏者 L 拍固定锁列")
+			var col: int = int(duel.current_gimmick._lock_col)
 			var sym2 := SymbolData.new()
 			sym2.label = "A"
 			sym2.name = "测试A"
-			for rr in 3:
-				duel.grid[rr][0] = sym2
-			g.on_special_triple(duel)
-			duel.turn_count += 1
-			g.on_turn_begin(duel)
-			_check(is_equal_approx(float(duel.boss_atk_mult), 0.7), "锁定符号三连后下一回合攻击 ×0.7（实测 %s）" % duel.boss_atk_mult)
+			for cc in DuelController.REELS:
+				if cc == col:
+					continue
+				duel.grid[cc][0] = sym2
+			duel.enemy_armor = 20
+			duel.enemy_armor_max = 20
+			_at(duel, 2)
+			_check(String(duel.enemy_intent.get("type", "")) == "attack" and int(duel.enemy_armor) == 0,
+				"咏者另外两列成对 → 打断+清甲")
 		"邪颂祭司":
 			duel.enemy_hp_max = 1000
 			duel.enemy_hp = 1000
 			duel.player_status = {}
-			duel.player_hp = 1000
-			duel.player_hp_max = 1000
-			duel.player_shield = 0
-			for i in 3:
-				g.on_turn_begin(duel)
-			_check(int(duel.enemy_hp) == 950, "每 4 回合自损 5%%（实测 %d）" % int(duel.enemy_hp))
-			_check(int(duel.player_status.get("poison", 0)) == 5, "自损换额外毒层（3 回合常驻 + 2 额外 = 5）")
+			_at(duel, 2)
+			_check(int(duel.enemy_hp) == 950 and int(duel.player_status.get("poison", 0)) == 2,
+				"邪颂第 2 拍自损 5% + 2 毒")
+			_check(int(duel.enemy_intent.get("value", 0)) > int(round(float(duel.enemy_atk) * 2.0)),
+				"邪颂本次重击强化")
 		"终末庄家":
-			for i in 3:
-				g.on_turn_begin(duel)
-			_check(int(duel.pending_jam_reel) >= 0, "第 3 回合注废 1 列")
-			_check(duel.debuffs.has("backlash"), "注废同时施加反噬")
-			_check(duel.debuffs.turns_left("backlash") == 2, "反噬持续 2 回合")
+			_at(duel, 1)
+			_check(int(duel.pending_jam_reel) >= 0 and duel.debuffs.has("backlash"),
+				"庄家 J 拍注废+反噬")
 		"圣盾守关":
-			var base_shield: int = int(duel.enemy_armor)
-			_check(base_shield >= 20, "入场护甲成立（含行为族基础甲 %d）" % base_shield)
-			for i in 3:
-				g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == base_shield + 10,
-				"第 4 回合补 10 甲（实测 +%d）" % (int(duel.enemy_armor) - base_shield))
-			_check(int(duel.pending_lock_reel) >= 0 and int(duel.pending_lock_reel) < 3, "同回合锁 1 列")
+			_check(int(duel.enemy_armor) >= 20, "守关入场护甲（%d）" % int(duel.enemy_armor))
+			var base: int = int(duel.enemy_armor)
+			_at(duel, 1)
+			_check(int(duel.enemy_armor) == base + 10 and int(duel.pending_lock_reel) >= 0, "守关 L 拍补甲+锁列")
 		"湮灭领主":
 			duel.enemy_hp_max = 1000
 			duel.enemy_hp = 1000
-			duel.enemy_atk = 20
-			duel.player_hp = 1000
-			duel.player_hp_max = 1000
-			duel.player_shield = 0
-			for i in 3:
-				g.on_turn_begin(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "第 4 回合改为重击")
-			_check(int(duel.enemy_self_damage_after) == 80, "重击附带 8%% 自损（%d）" % int(duel.enemy_self_damage_after))
-			duel.enemy_system.take_turn()
-			_check(int(duel.enemy_hp) == 920, "行动后自损落地（剩余 %d）" % int(duel.enemy_hp))
-			g.on_turn_begin(duel)
-			_check(is_equal_approx(float(duel.boss_atk_mult), 0.7), "次回合减攻进入恢复窗")
+			_at(duel, 1)
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy" and int(duel.enemy_self_damage_after) == 80,
+				"领主重击+自损 8%")
+			_at(duel, 2)
+			_check(int(duel.enemy_intent.get("value", 0)) == int(round(float(duel.enemy_atk) * 0.7)),
+				"领主虚弱拍 ×0.7")
 		"终焉守望":
-			duel.enemy_hp_max = 1000
-			duel.enemy_hp = 1000
-			_check(not duel.debuffs.has("blind"), "第 1 回合不干扰")
-			g.on_turn_begin(duel)
-			_check(duel.debuffs.has("blind"), "第 2 回合目盲")
-			duel.debuffs.clear_interference(duel)
-			g.on_turn_begin(duel)
-			_check(int(duel.pending_lock_reel) == -1, "第 3 回合恢复（不追加干扰）")
-			g.on_turn_begin(duel)
-			_check(int(duel.pending_lock_reel) >= 0, "第 4 回合改为锁轮（交替）")
-			duel.enemy_hp = 400
-			g.on_turn_begin(duel)
-			g.on_turn_begin(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "HP<50%% 后干扰回合追加重击")
+			_at(duel, 1)
+			_check(duel.debuffs.has("blind") and String(duel.enemy_intent.get("type", "")) == "attack",
+				"终焉目盲拍只普通攻击")
+			_at(duel, 2)
+			_check(int(duel.pending_lock_reel) >= 0, "终焉锁轮拍")
+			_at(duel, 3)
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "终焉锁后重击")
+
+
+func _at(duel: DuelController, n: int) -> void:
+	duel.turn_count = n
+	duel.boss_atk_mult = 1.0
+	var room: RoomData = duel.current_room
+	var base: Dictionary = duel.intent_director.next_intent(room)
+	duel.enemy_intent = base
+	if duel.current_gimmick != null:
+		duel.current_gimmick.on_turn_begin(duel)
+	duel.enemy_intent = duel.intent_director.finalize(base)
 
 
 func _boot() -> DuelController:
-	var scene: PackedScene = load("res://scenes/duel/duel.tscn")
+	var scene: PackedScene = load(DUEL_SCENE)
 	var duel: DuelController = scene.instantiate() as DuelController
 	add_child(duel)
 	await get_tree().process_frame
@@ -225,6 +219,19 @@ func _start_room(duel: DuelController, r: RoomData) -> void:
 	duel.ROOMS.clear()
 	duel.ROOMS.append(r)
 	duel.start_room_data(r, 0, 0, false)
+	duel.turn_count = 0
+	duel.boss_atk_mult = 1.0
+	duel.enemy_intent = {}
+	duel.enemy_status = {}
+	duel.enemy_status_pending = {}
+	duel.player_status = {}
+	duel.player_frost = 0
+	duel.frozen_cols.clear()
+	duel.debuffs.reset()
+	duel.pending_jam_reel = -1
+	duel.pending_lock_reel = -1
+	duel.pending_interf_types.clear()
+	duel.intent_director.begin_room()
 
 
 func _room_by_name(duel: DuelController, room_name: String) -> RoomData:

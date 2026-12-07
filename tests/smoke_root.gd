@@ -89,7 +89,10 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # W8 重定证据：ACT3 12 只普通怪改为 intent_cycle + 周期 trait（黑曜护甲/坍缩易伤/裂界同调等），
 # 同一工作树连跑两次 smoke_root 均为 checks=3203（total_checks=3205 / fails=1 / skipped=14；
 # 唯一 fails 就是本条常量断言本身）。
-const EXPECTED_CHECKS := 3203
+# W9 重定证据：12 只精英改为 w9_elite_gimmick + intent_cycle（叠甲/咏唱/献祭/发牌等周期机制），
+# 同一工作树连跑两次 smoke_root 均为 checks=3429（total_checks=3431 / fails=1 / skipped=14；
+# 唯一 fails 就是本条常量断言本身）。
+const EXPECTED_CHECKS := 3429
 
 var _fails := 0
 var _checks := 0

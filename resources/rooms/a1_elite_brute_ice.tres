@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/archetypes/elite_brute.tres" id="2"]
-[ext_resource type="Script" path="res://scripts/battle/gimmicks/rust_armor_gimmick.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/gimmicks/w9_elite_gimmick.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/characters/a1_elite_brute_ice/idle_01_hd.png" id="art_room"]
 
 [resource]
@@ -14,8 +14,11 @@ archetype = ExtResource("2")
 element = "ice"
 kind = "elite"
 gimmick_script = ExtResource("3")
-gimmick_params = {"interval": 3, "per_stack": 4, "max_stacks": 2, "two_cols_chance": 0, "first_pressure_turn": 2, "freeze_clears_on_break": true}
 act = 1
 art = ExtResource("art_room")
 art_scale = 2.0
-mechanic_summary = "每3回合叠甲+冻结1列；破甲会立刻解除冻结（特殊三连破甲）。"
+intent_cycle = Array[String](["lock", "attack", "heavy"])
+duty = "output"
+counter_tags = Array[String](["armor_break", "cleanse"])
+gimmick_params = {"trait": "han_tie", "per_stack": 4, "max_stacks": 2, "boost": 1.5}
+mechanic_summary = "锁轮拍叠甲+冻结1列 → 下一拍强化攻击×1.5必兑现 → 重击；破甲解冻并把强化攻击延后1拍；2层甲封顶后循环继续。"

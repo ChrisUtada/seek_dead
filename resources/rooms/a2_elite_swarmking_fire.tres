@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/archetypes/elite_swarmking.tres" id="2"]
-[ext_resource type="Script" path="res://scripts/battle/gimmicks/bipolar_phase_gimmick.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/battle/gimmicks/w9_elite_gimmick.gd" id="3"]
 [ext_resource type="Texture2D" path="res://assets/characters/a2_elite_swarmking_fire/idle_01.png" id="art_room"]
 
 [resource]
@@ -14,8 +14,11 @@ archetype = ExtResource("2")
 element = "fire"
 kind = "elite"
 gimmick_script = ExtResource("3")
-gimmick_params = {"manic_atk_mult": 1.5, "manic_self_damage_pct": 0.03, "phase2_hp_ratio": 0.4, "depressed_atk_mult": 0.7, "p2_armor": 20, "self_damage_every": 3}
 act = 2
 art = ExtResource("art_room")
 art_scale = 2.0
-mechanic_summary = "P1每3回合自损并高攻；HP<40%切冰、补甲、减攻。"
+intent_cycle = Array[String](["attack", "attack", "heavy"])
+duty = "output"
+counter_tags = Array[String](["burst", "armor_break"])
+gimmick_params = {"trait": "yan_bao", "self_pct": 0.03, "p2_ratio": 0.4, "p2_armor": 20, "p2_atk_mult": 0.85}
+mechanic_summary = "P1每3拍自损3%（不致死）；HP<40%切冰、补甲20、循环改为 A H A，直伤降低但重击更密。"
