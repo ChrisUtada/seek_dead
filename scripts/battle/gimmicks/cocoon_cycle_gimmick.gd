@@ -6,12 +6,11 @@ const ART_CLOSED = preload("res://assets/characters/cocoon_sentinel/closed_hd.pn
 const ART_OPEN = preload("res://assets/characters/cocoon_sentinel/open_hd.png")
 const ART_SCALE := 3.125
 
-# 幕一 BOSS·茧居石雕「开合节律」（cocoon_cycle · v2，2026-08-10 定稿）：
-# 周期重置甲 = 动态窗口——闭合×3（厚甲 shell_armor + 回血 + jam 注废骚扰）→ 开合×1（甲 0 + 强制重击）。
-# 与铁瓮（rust_armor 永久甲，破甲一次投资永久生效）差异化：本 BOSS 甲每回合闭合补满，
-# 闭合期破甲只管当回合（下回合回满）——唯一输出窗口 = 开合回合（甲 0），正解 = 节奏管理（攒爆发进窗口）/ 穿透全程直击。
-# 意图随相：闭合期走 RoomData.intents（attack 45 / jam 35 / heavy 20，jam 可净化）；开合期 gimmick 强制 heavy（威慑窗口，玩家提前一回合可见）。
-# T24 参数化：cycle_period/shell_armor/open_armor/heal_per_turn/open_heavy_mult 读 gimmick_params。
+# 幕一 BOSS·茧居石雕「开合节律」（cocoon_cycle · W10 2026-12-07 循环化）：
+# 固定循环 A A J H：闭合 3 拍（护甲补满 shell_armor + 回血 heal_per_turn；第 3 拍 J 注废由循环承载）
+#   → 开合 1 拍（护甲归零 + 强制重击 open_heavy_mult）。唯一输出窗口 = 开合拍。
+# 主动破甲（特殊三连）可把下一次闭合提前缩短 1 拍：破甲后的下一拍提前开合。
+# 与铁瓮（永久甲，破甲一次投资永久生效）差异化：本 BOSS 甲每回合补满，正解 = 节奏管理。
 # 单侧性纪律：只操作本 BOSS 的 enemy_armor/enemy_hp/enemy_intent（敌人侧），无跨侧共享。
 
 var _cycle_period := 4
@@ -21,6 +20,7 @@ var _heal_per_turn := 6
 var _open_heavy_mult := 2.0
 var _turns := 0
 var _is_open := false
+var _open_early := false
 
 func on_room_start(ctrl) -> void:
 	var p: Dictionary = ctrl.ROOMS[ctrl.room_index].gimmick_params if (ctrl.room_index >= 0 and ctrl.room_index < ctrl.ROOMS.size()) else {}
@@ -31,23 +31,27 @@ func on_room_start(ctrl) -> void:
 	_open_heavy_mult = float(p.get("open_heavy_mult", 2.0))
 	_turns = 0
 	_is_open = false
+	_open_early = false
 	# 进房即闭合：厚甲补满
 	ctrl.enemy_armor_max = _shell_armor
 	ctrl.enemy_armor = _shell_armor
 	_show_phase(ctrl, false)
-	ctrl.hud._log("🐚 茧壳闭合：厚甲 %d 展开，每 %d 回合探头一次（开合期护甲归零）" % [_shell_armor, _cycle_period])
+	ctrl.hud._log("🐚 茧壳闭合：厚甲 %d 展开，每 %d 拍探头一次（开合期护甲归零）；主动破甲可提前 1 拍开合" % [_shell_armor, _cycle_period])
 
 func on_turn_begin(ctrl) -> void:
 	_turns += 1
-	var is_open: bool = (_turns % _cycle_period) == 0
+	var scheduled_open: bool = (_turns % _cycle_period) == 0
+	var is_open: bool = scheduled_open or _open_early
 	_is_open = is_open
+	_open_early = false
 	if is_open:
-		# 开合：甲归零 + 不回血 + 强制重击（威慑窗口）——意图覆盖可读，玩家提前一回合可见
+		# 开合：甲归零 + 不回血 + 强制重击（威慑窗口）——意图直接→直接覆写，玩家提前一回合可见
 		ctrl.enemy_armor_max = _open_armor
 		ctrl.enemy_armor = _open_armor
 		_show_phase(ctrl, true)
 		var hv: int = int(round(ctrl.enemy_atk * _open_heavy_mult))
-		ctrl.enemy_intent = {"data": null, "type": "heavy", "value": hv}
+		var sd: IntentData = ctrl.status_system.intent_def("heavy")
+		ctrl.enemy_intent = {"data": sd, "type": "heavy", "value": hv}
 		ctrl.hud._log("🐚 茧壳裂开！护甲归零，探头重击 %d（脆弱窗口！）" % hv)
 		ctrl.hud._refresh_meta()
 		return
@@ -62,6 +66,14 @@ func on_turn_begin(ctrl) -> void:
 		ctrl.hud._log("🐚 茧壳内休养 +%d（HP %d/%d）" % [gained, int(ctrl.enemy_hp), int(ctrl.enemy_hp_max)])
 		if gained > 0:
 			ctrl.hud._popup("🐚+%d" % gained, Palette.POP_HEAL, ctrl.hud._enemy_sprite_anchor())
+
+
+# 主动破甲（特殊三连）：闭合期缩短 1 拍——下一拍提前开合。
+func on_armor_break(ctrl) -> void:
+	if _is_open:
+		return
+	_open_early = true
+	ctrl.hud._log("🐚 茧壳破口：主动破甲成功——闭合期缩短 1 拍，下一拍提前开合")
 
 # 相变立绘：只改敌方 TextureRect，不触碰护甲、回血、意图或 RNG。
 func _show_phase(ctrl, is_open: bool) -> void:

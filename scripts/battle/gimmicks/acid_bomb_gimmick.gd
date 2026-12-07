@@ -2,17 +2,12 @@ extends BossGimmick
 
 const ICON := "☣"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
 
-# 毒系挂毒（status_bomb 酸蚀毒性）：
-# 低攻平压 + 玩家侧 DoT 叠层磨血 + 层数爆炸（玩家 DoT 状态存 ctrl.player_status，本房清零）。
-# 回合结构：on_turn_begin 先结算旧毒（毒伤 + 爆炸判定）再挂新层——爆炸在「层数达标的下一个玩家回合」触发。
-# 清净药剂可清零毒层（2026-08-09 职责拆分：净化=敌人意图、清净=玩家自身状态）；蚀毒壁垒护符（charm_dot_reduce）每回合减挂毒量。
-# T24 参数化：dot_per_turn/dot_base/bomb_stacks/bomb_dmg 读 RoomData.gimmick_params（空则回落默认值）。
-# Step 4 扩展（全部默认关闭，BOSS 酸蚀恶鬼行为不变）：
-#   pause_after_bomb_turns  爆炸后停止挂毒 N 回合（BOSS 1；毒疫术士按 D2 用 2）
-#   self_damage_every/pct   每 N 回合自损 pct 换额外毒层（邪颂祭司每 4 回合 5%）
-#   self_poison_stacks      自损回合额外挂毒层数
-#   strip_every             每 N 回合剥一个玩家增益（腐殖巨蠕每 4 回合），触发后下一回合停止挂毒
-# 设计意图：毒层 = 时间压力（不衰减、越拖越痛），爆炸 = 硬性节奏闸门；速杀（少回合）或清净（主动解）二选一。
+# 毒系挂毒（status_bomb 酸蚀毒性）——W10 2026-12-07 循环化：
+# 固定循环 A P H：A/H = 毒液攻击（伤害 + 挂 dot_per_turn 层毒）；P = 纯挂毒（只挂毒、不造成伤害）。
+# 毒层不衰减，≥bomb_stacks 层在下一拍开始时爆炸（bomb_dmg）并清零；爆炸前 1 拍公开层数与伤害。
+# 爆炸后毒囊暴露 pause_after_bomb_turns 拍：不挂毒，但**暴露拍仍有一次攻击**（纯毒拍被提升为普通攻击）。
+# 旧 Step 3/4 参数（self_damage/strip）保留为回退房与投影行为，默认关闭。
+# 设计意图：毒层 = 时间压力，爆炸 = 硬性节奏闸门；速杀 / 清净 / 暴露窗爆发三选一。
 
 var _dot_per_turn := 2
 var _dot_base := 1
@@ -42,7 +37,8 @@ func on_room_start(ctrl) -> void:
 	_pause_left = 0
 	_window = ""
 	ctrl.player_dot_bomb_stacks = _bomb_stacks   # HUD 毒层警示阈值（state 镜像）
-	ctrl.hud._log("☣ 酸蚀恶臭：每回合挂毒 %d 层（层数不衰减，≥%d 层爆炸 -%d！清净药剂可解）" % [_dot_per_turn, _bomb_stacks, _bomb_dmg])
+	ctrl.hud._log("☣ 酸蚀恶臭：毒液攻击挂毒 %d 层、纯毒拍只挂毒；≥%d 层爆炸 -%d（爆炸前 1 拍公开），清净药剂可解" % [
+		_dot_per_turn, _bomb_stacks, _bomb_dmg])
 	if _strip_every > 0:
 		ctrl.hud._log("🪓 寄主收缩：每 %d 回合剥走一个增益，随后一回合停止挂毒" % _strip_every)
 	if _self_damage_every > 0:
@@ -52,24 +48,25 @@ func on_room_start(ctrl) -> void:
 func on_turn_begin(ctrl) -> void:
 	_turns += 1
 	_window = ""
-	# 先结算旧毒（毒伤 + 爆炸判定），再挂新层
+	ctrl.enemy_attack_poison = 0   # 每拍重置附毒，由本拍机制写入
+	# 先结算旧毒（毒伤 + 爆炸判定），再按本拍意图挂新层
 	var stacks: int = int(ctrl.player_status.get("poison", 0))
 	var bombed := false
 	if stacks > 0:
 		var dot_dmg: int = stacks * _dot_base
-		ctrl.combat.enemy_deal_damage(dot_dmg, "dot", "☣ 酸蚀")   # 唯一闸口：护盾可挡、飘字/日志（DoT 不播攻击演出）
+		ctrl.combat.enemy_deal_damage(dot_dmg, "dot", "☣ 酸蚀")   # 唯一闸口：护盾可挡、飘字/日志
 		ctrl.hud._log("☣ 酸蚀侵蚀：%d 层毒伤 -%d（护盾可挡）" % [stacks, dot_dmg])
 		if stacks >= _bomb_stacks:
 			ctrl.player_status["poison"] = 0
 			ctrl.combat.enemy_deal_damage(_bomb_dmg, "dot", "☣ 毒层爆炸")
 			ctrl.hud._log("☣ 毒层爆炸！-%d 伤害，层数清零" % _bomb_dmg)
 			bombed = true
-	# 剥增益（腐殖巨蠕）：触发后下一回合停止挂毒
+	# 剥增益（回退房机制）：触发后下一回合停止挂毒
 	var stripped := false
 	if _strip_every > 0 and _turns % _strip_every == 0:
 		ctrl.apply_debuff("strip")
 		stripped = true
-	# 自损换毒（邪颂祭司）——W1/C2：自损走统一出口钳 1 HP（不吃护甲、不判胜）。
+	# 自损换毒（回退房机制）——W1/C2：自损走统一出口钳 1 HP。
 	var bonus := 0
 	if _self_damage_every > 0 and _turns % _self_damage_every == 0:
 		var want: int = maxi(1, int(round(float(ctrl.enemy_hp_max) * _self_damage_pct)))
@@ -83,14 +80,35 @@ func on_turn_begin(ctrl) -> void:
 		_pause_left = maxi(_pause_left, _pause_after_bomb_turns)
 	if stripped:
 		_pause_left = maxi(_pause_left, 1)
+	var add: int = maxi(0, _dot_per_turn - int(ctrl.charm_dot_reduce))   # 蚀毒壁垒护符：挂毒量 -N/回合
+	add += bonus
+	var room: RoomData = ctrl.current_room
+	var cycle: bool = room != null and room.intent_cycle.size() > 0
 	if _pause_left > 0:
 		if not bombed and not stripped:
 			_pause_left -= 1
 		_window = "恢复"
 		ctrl.hud._log("☣ 毒囊暴露：本回合停止挂毒（%d 层照常结算，清净可解）" % int(ctrl.player_status.get("poison", 0)))
+		# 暴露拍仍有一次攻击：纯毒拍被提升为普通攻击（直接攻击不允许被降级为零行动）。
+		if String(ctrl.enemy_intent.get("type", "")) == "poison":
+			var att: IntentData = ctrl.status_system.intent_def("attack")
+			ctrl.enemy_intent = {"data": att, "type": "attack", "value": int(ctrl.enemy_atk)}
+			ctrl.hud._log("☣ 毒囊暴露拍：敌人仍有一次攻击")
 		return
-	var add: int = maxi(0, _dot_per_turn - int(ctrl.charm_dot_reduce))   # 蚀毒壁垒护符：挂毒量 -N/回合
-	add += bonus
+	if cycle:
+		var t := String(ctrl.enemy_intent.get("type", ""))
+		if t == "poison":
+			ctrl.enemy_attack_poison = add
+			ctrl.hud._log("☣ 纯毒浸染：本拍只挂毒 %d 层，不造成伤害" % add)
+		elif t in ["attack", "heavy"]:
+			ctrl.enemy_attack_poison = add
+			ctrl.hud._log("☣ 毒液攻击：本次攻击附带毒 +%d 层" % add)
+		# 爆炸预告：按「本拍会挂上的层数」预测下一拍是否爆炸（提前 1 拍公开）。
+		var predicted: int = int(ctrl.player_status.get("poison", 0)) + add
+		if predicted >= _bomb_stacks:
+			ctrl.hud._log("☣ 毒囊鼓胀：下一拍将爆炸 -%d（当前约 %d 层，提前 1 拍公开）" % [_bomb_dmg, predicted])
+		return
+	# 回退/投影路径（无固定循环）：沿用旧行为，每回合直接挂毒
 	stacks = int(ctrl.player_status.get("poison", 0)) + add
 	ctrl.player_status["poison"] = stacks
 	ctrl.hud._log("☣ 酸蚀恶鬼：玩家中毒 +%d 层（%d 层）" % [add, stacks])
@@ -109,4 +127,4 @@ func recovery_title(_ctrl) -> String:
 
 
 func recovery_detail(_ctrl) -> String:
-	return "本回合不再挂毒；已有毒层照常结算，可清净、治疗或趁机爆发。"
+	return "本回合不再挂毒但仍会攻击；已有毒层照常结算，可清净、治疗或趁机爆发。"

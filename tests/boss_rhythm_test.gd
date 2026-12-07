@@ -15,13 +15,13 @@ extends Node
 const EXPECTED := {
 	"冰封铁瓮": ["rust_armor_gimmick", 1, "熔铸间隙", "破甲"],
 	"碎裂石像鬼": ["glass_cannon_gimmick", 1, "石翼展开", "展开"],
-	"酸蚀恶鬼": ["acid_bomb_gimmick", 1, "毒囊暴露", "不挂毒"],
+	"酸蚀恶鬼": ["acid_bomb_gimmick", 1, "毒囊暴露", "暴露窗爆发"],
 	"茧居石雕": ["cocoon_cycle_gimmick", 1, "茧壳开合", "甲0"],
 	"呓语教徒": ["whisper_lock_gimmick", 2, "锁轮间隙", "不追加"],
 	"迷宫低语者": ["whisper_lock_gimmick", 2, "锁轮间隙", "乱权"],
-	"躁怒元素使": ["bipolar_phase_gimmick", 2, "情绪低垂", "不注废"],
-	"天平审判官": ["compulsion_rule_gimmick", 2, "律法间隙", "不宣告新律法"],
-	"无名虚空": ["emotional_vacuum_gimmick", 2, "麻木静默", "不注废"],
+	"躁怒元素使": ["bipolar_phase_gimmick", 2, "情绪低垂", "夺轮"],
+	"天平审判官": ["compulsion_rule_gimmick", 2, "律法间隙", "只乘一次"],
+	"无名虚空": ["emotional_vacuum_gimmick", 2, "麻木静默", "封锁"],
 	"深渊监视者": ["abyss_erosion_gimmick", 3, "深渊喘息", "不追加注废"],
 	"碎裂魔王": ["split_ego_gimmick", 3, "人格僵直", "不叠甲"],
 	"耻辱审判官": ["shame_counter_gimmick", 3, "审判间隙", "不剥盾"],
@@ -90,23 +90,27 @@ func _run() -> void:
 # ---------------------------------------------------------------------------
 
 func _recovery_check(duel: DuelController, g, nm: String, title: String) -> void:
+	# W10：start_room 已消费首拍；机制分支按自身 _turns 计数，重置到「尚未触发」起点再断言。
+	g.on_room_start(duel)
 	match nm:
 		"冰封铁瓮":
 			g.on_turn_begin(duel)
-			_check(String(g.rhythm_window(duel)) == "爆发", "冰封铁瓮：第2回合爆发")
+			_check(String(g.rhythm_window(duel)) == "爆发", "冰封铁瓮：第1拍加压即爆发")
 			g.on_turn_begin(duel)
-			_check(String(g.rhythm_window(duel)) == "恢复", "冰封铁瓮：爆发后次回合恢复")
+			_check(String(g.rhythm_window(duel)) == "恢复", "冰封铁瓮：加压后次拍恢复")
 		"碎裂石像鬼":
 			duel.player_hp = 1000
 			duel.player_hp_max = 1000
 			duel.player_shield = 0
 			g.on_damaged(duel, 20)
 			var hp_after: int = int(duel.player_hp)
-			_check(hp_after < 1000, "碎裂石像鬼：受击反弹落地（-%d）" % (1000 - hp_after))
-			g.on_turn_begin(duel)
-			_check(g.recovery_window(duel), "碎裂石像鬼：反弹后次回合石翼展开")
+			_check(hp_after < 1000, "碎裂石像鬼：奇数拍受击反弹落地（-%d）" % (1000 - hp_after))
+			g.on_turn_begin(duel)   # 第 1 拍：石壳闭合（反弹）
+			g.on_turn_begin(duel)   # 第 2 拍：石翼展开
+			_check(g.recovery_window(duel), "碎裂石像鬼：偶数拍石翼展开")
 			g.on_damaged(duel, 20)
-			_check(int(duel.player_hp) == hp_after, "碎裂石像鬼：展开回合不再反弹")
+			_check(int(duel.player_hp) == hp_after, "碎裂石像鬼：展开拍不再反弹")
+			_check(String(duel.enemy_intent.get("type", "")) == "double", "碎裂石像鬼：展开拍改多段攻击")
 		"酸蚀恶鬼":
 			duel.player_hp = 1000
 			duel.player_hp_max = 1000
@@ -116,13 +120,14 @@ func _recovery_check(duel: DuelController, g, nm: String, title: String) -> void
 			_check(g.recovery_window(duel), "酸蚀恶鬼：10层爆炸后毒囊暴露")
 			_check(int(duel.player_status.get("poison", 0)) == 0, "酸蚀恶鬼：爆炸清零毒层")
 			g.on_turn_begin(duel)
-			_check(int(duel.player_status.get("poison", 0)) == 0, "酸蚀恶鬼：暴露回合停止挂毒")
+			_check(int(duel.player_status.get("poison", 0)) == 0, "酸蚀恶鬼：暴露拍停止挂毒")
+			duel.enemy_intent = {"type": "attack", "value": int(duel.enemy_atk)}
 			g.on_turn_begin(duel)
-			_check(int(duel.player_status.get("poison", 0)) > 0, "酸蚀恶鬼：暴露结束恢复挂毒")
+			_check(int(duel.enemy_attack_poison) > 0, "酸蚀恶鬼：暴露结束恢复挂毒（本拍附毒）")
 		"茧居石雕":
-			for i in 3:
+			for i in 4:
 				g.on_turn_begin(duel)
-			_check(g.recovery_window(duel), "茧居石雕：第4回合开合窗口")
+			_check(g.recovery_window(duel), "茧居石雕：第4拍开合窗口")
 			_check(int(duel.enemy_armor) == 0, "茧居石雕：开合甲归零")
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "茧居石雕：开合强制重击")
 			# 第5回合：闭合期休养（开合期为第4回合，已在上方断言）
@@ -135,30 +140,32 @@ func _recovery_check(duel: DuelController, g, nm: String, title: String) -> void
 			g.on_turn_begin(duel)
 			_check(int(duel.enemy_hp) == 100, "茧居石雕：休养溢出按上限截断")
 		"呓语教徒":
+			duel.enemy_intent = {"type": "lock", "value": 0}
 			g.on_turn_begin(duel)
-			_check(int(duel.pending_lock_reel) >= 0, "呓语教徒：第2回合先锁1列（D6 与迷宫错位）")
-			duel.pending_lock_reel = -1   # 模拟真实 spin 结束清空
+			_check(String(duel.enemy_intent.get("type", "")) == "lock", "呓语教徒：第1拍锁轮（循环承载）")
+			duel.enemy_intent = {"type": "heavy", "value": int(duel.enemy_atk) * 2}
 			g.on_turn_begin(duel)
-			_check(g.recovery_window(duel), "呓语教徒：锁轮后次回合恢复")
-			_check(int(duel.pending_lock_reel) == -1, "呓语教徒：恢复回合不追加锁轮")
+			_check(is_equal_approx(float(duel.boss_atk_mult), 1.5), "呓语教徒：锁后强化攻击 ×1.5 必兑现")
+			duel.enemy_intent = {"type": "attack", "value": int(duel.enemy_atk)}
+			duel.boss_atk_mult = 1.0   # 真实流程在 on_turn_begin 前由 turn_flow 复位
+			g.on_turn_begin(duel)
+			_check(g.recovery_window(duel), "呓语教徒：强化拍后是普通攻击间隙")
+			_check(is_equal_approx(float(duel.boss_atk_mult), 1.0), "呓语教徒：间隙拍不追加强化")
 		"迷宫低语者":
-			for i in 2:
-				g.on_turn_begin(duel)
-			_check(int(duel.pending_lock_reel) >= 0, "迷宫低语者：每3回合锁1列")
+			duel.enemy_intent = {"type": "jam", "value": 0}
 			g.on_turn_begin(duel)
-			_check(g.recovery_window(duel), "迷宫低语者：锁轮后次回合恢复")
+			duel.enemy_intent = {"type": "attack", "value": int(duel.enemy_atk)}
+			g.on_turn_begin(duel)
+			duel.enemy_intent = {"type": "lock", "value": 0}
+			g.on_turn_begin(duel)
+			duel.enemy_intent = {"type": "attack", "value": int(duel.enemy_atk)}
+			g.on_turn_begin(duel)
+			_check(is_equal_approx(float(duel.boss_atk_mult), 1.5), "迷宫低语者：锁后攻击拍强化 ×1.5")
 			duel.enemy_hp = int(float(duel.enemy_hp_max) * 0.49)
 			g.on_damaged(duel, 0)
-			g._chaos_chance = 1.0
+			duel.enemy_intent = {"type": "jam", "value": 0}
 			g.on_turn_begin(duel)
-			_check(duel.pending_chaos, "迷宫低语者：P2 非恢复回合可乱权")
-			duel.pending_chaos = false
-			for i in 6:
-				duel.pending_chaos = false
-				g.on_turn_begin(duel)
-				if g.recovery_window(duel):
-					_check(not duel.pending_chaos, "迷宫低语者：恢复回合不追加乱权")
-					break
+			_check(String(duel.enemy_intent.get("type", "")) == "confuse", "迷宫低语者：P2 混乱替换注废")
 		"躁怒元素使":
 			duel.enemy_hp_max = 1000
 			duel.enemy_hp = 490
@@ -168,23 +175,28 @@ func _recovery_check(duel: DuelController, g, nm: String, title: String) -> void
 			_check(String(duel.enemy_intent.get("type", "")) != "jam", "躁怒元素使：恢复回合不注废")
 		"天平审判官":
 			g._rule_pool = ["all_damage"]
-			g._rule_every = 2
+			g._rule_every = 0
+			duel.enemy_intent = {"type": "rule", "value": 0}
 			g.on_turn_begin(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "rule", "天平审判官：第2回合宣告律法")
+			_check(String(duel.enemy_intent.get("type", "")) == "rule", "天平审判官：循环 R 拍宣告律法并同时攻击")
+			_check(int(duel.enemy_intent.get("value", 0)) > 0, "天平审判官：宣告拍以 0.5× 攻击（非零行动拍）")
 			_fill_damage_row(duel)
 			g.on_turn_resolved(duel)
-			_check(is_equal_approx(float(duel.boss_atk_mult), 0.5), "天平审判官：达成律法攻击×0.5")
+			duel.enemy_intent = {"type": "attack", "value": int(duel.enemy_atk)}
 			g.on_turn_begin(duel)
-			_check(g.recovery_window(duel), "天平审判官：达成后下一回合律法间隙")
+			_check(is_equal_approx(float(duel.boss_atk_mult), 0.5), "天平审判官：达成后下一拍攻击×0.5")
+			_check(g.recovery_window(duel), "天平审判官：达成后下一拍律法间隙")
 		"无名虚空":
 			duel.enemy_hp_max = 1000
 			duel.enemy_hp = 490
 			g.on_damaged(duel, 0)
 			g.on_turn_begin(duel)
-			_check(bool(g._recovery_pending), "无名虚空：P2 技能出池后安排静默拍")
+			_check(not g.recovery_window(duel), "无名虚空：P2 首拍不是封锁拍")
 			g.on_turn_begin(duel)
-			_check(g.recovery_window(duel), "无名虚空：出池后下一回合麻木静默")
-			_check(is_equal_approx(float(duel.boss_atk_mult), 0.6), "无名虚空：静默回合攻击降低")
+			g.on_turn_begin(duel)
+			_check(g.recovery_window(duel), "无名虚空：每 3 拍封锁 1 拍")
+			_check(is_equal_approx(float(duel.boss_atk_mult), 0.7), "无名虚空：封锁拍攻击 ×0.7")
+			_check(int(duel.deprived_level) >= 1, "无名虚空：封锁拍真的封锁")
 		"深渊监视者":
 			g._phase2 = true
 			g._phase2_flashback_chance = 1.0
@@ -290,16 +302,16 @@ func _to_p3(duel: DuelController, g) -> void:
 func _test_whisper_differentiation(duel: DuelController) -> void:
 	var cultist := _room_by_name(duel, "呓语教徒")
 	var maze := _room_by_name(duel, "迷宫低语者")
-	_check(int(cultist.gimmick_params.get("first_lock_turn", 0)) == 2,
-		"D6：呓语教徒首次锁轮提前到第2回合")
-	_check(int(maze.gimmick_params.get("first_lock_turn", 0)) == 0,
-		"D6：迷宫低语者保持第3回合起锁轮")
+	_check(cultist.intent_cycle.size() > 0 and String(cultist.intent_cycle[0]) == "lock",
+		"W10：呓语教徒循环以锁轮开场（L H A）")
+	_check(maze.intent_cycle.size() == 6 and String(maze.intent_cycle[0]) == "jam",
+		"W10：迷宫低语者 6 拍轮转以注废开场（J A L A C A）")
 	_check(float(cultist.gimmick_params.get("phase2_hp_ratio", 1.0)) == 0.0,
 		"呓语教徒：单阶段（phase2_hp_ratio=0）")
 	_check(float(maze.gimmick_params.get("phase2_hp_ratio", 0.0)) > 0.0,
 		"迷宫低语者：双阶段（phase2_hp_ratio>0）")
-	_check(int(maze.gimmick_params.get("phase2_lock_every", 0)) < int(maze.gimmick_params.get("lock_every", 0)),
-		"迷宫低语者：P2 锁轮加速")
+	_check(float(maze.gimmick_params.get("phase2_attack_mult", 0.0)) >= 1.0,
+		"迷宫低语者：P2 锁后强化倍率可用")
 
 
 func _test_act_pools(duel: DuelController) -> void:

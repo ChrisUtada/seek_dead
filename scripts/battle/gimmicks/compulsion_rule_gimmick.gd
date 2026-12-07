@@ -1,27 +1,19 @@
 extends BossGimmick
 
 const ICON := "⚖"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
-const IntentData = preload("res://scripts/battle/intent_data.gd")
-const P2_INTENTS := [
-	preload("res://resources/intents/attack.tres"),
-	preload("res://resources/intents/heavy.tres"),
-	preload("res://resources/intents/jam.tres"),
-]
-
-# 幕二 BOSS·天平审判官「律法强迫」（compulsion_rule，2026-08-10 定稿）：
-# P1 规则宣告：每 rule_every 回合宣告 1 条律法（纯律=三格同元素 / 清规=三格全异 / 杀律=三格全攻击，
-#   基于停轮后三列顶格 grid/grid_elem）——达成 → 本回合敌方攻击 ×rule_reward_atk_mult（安全窗口）；
-#   未达成 → 重击 ×rule_punish_mult。宣告回合之间走意图表（P1: RoomData.intents）。
-# P2 严刑惩戒（HP<50% 一次性）：护甲重设 p2_armor + 攻击 ×p2_atk_mult + 意图 attack 40/heavy 30/jam 30
-#   （自由回合掷取）+ 惩罚升级：未达成律法 → 重击 + 锁 1 个消耗品槽（p2_lock_consumable，1 回合）。
-# 与低语者（干扰应变）/元素使（元素应变）错位：本 BOSS 验收「目押规则应变」——按律法停轮，
-# 达成=攻减半的安全回合，未达成=自选重击；MISS/废铁格天然助成清规/杀律。
-# T24 参数化：rule_pool/rule_every/rule_reward_atk_mult/rule_punish_mult/phase2_hp_ratio/p2_atk_mult/p2_armor/p2_lock_consumable。
-# 单侧性纪律：只操作本 BOSS 的 enemy_hp/enemy_armor/enemy_intent/boss_atk_mult + 玩家侧锁槽字段（惩罚语义），无跨侧共享。
-
 const RULE_NAMES := {"same_element": "纯律", "all_distinct": "清规", "all_damage": "杀律"}
 # W4（2026-12-06）：三连/组合判定单一真源（无 class_name，preload 取用）
 const TripleRule = preload("res://scripts/battle/triple_rule.gd")
+
+# 幕二 BOSS·天平审判官「律法强迫」（compulsion_rule，W10 2026-12-07 循环化）：
+# 固定循环 R A H：
+#   R = 律法宣告拍——**不再是零行动拍**：同时以 0.5× 攻击（类型 rule，执行走 _do_rule）。
+#       宣告前先校验「当前真实转轮带」能否满足律法，不能则按固定顺序换一条（零 RNG）。
+#       达成 → 下一拍攻击 ×rule_reward_atk_mult（0.5，真实落地）；违逆 → 下一拍替换为重击 ×rule_punish_mult。
+#   A = 普通攻击（奖励/惩罚在此拍落地）；H = 重击。
+# P2<50%：护甲 p2_armor + 攻击 ×p2_atk_mult + 违逆时额外锁 1 个消耗品槽（确定性取第一个非空格）。
+# 惩罚倍率**只乘一次**（W1/C10）：heavy 的 value 直接写 atk×mult，boss_atk_mult 保持 1.0，闸口不再二次乘算。
+# 无循环房间（勇者的阴影投影）回退到「每 rule_every 拍宣告」的旧节奏，保持复刻行为。
 
 var _rule_pool: Array = ["same_element", "all_distinct", "all_damage"]
 var _rule_every := 2
@@ -34,10 +26,11 @@ var _p2_lock_consumable := true
 var _phase2 := false
 var _turns := 0
 var _pending_rule := ""
-var _p2_room_data: RoomData
-# Step 5：律法达成后的下一回合不宣告新律法，作为整理资源/恢复的真实间隙。
-var _recovery_pending := false
+var _rule_rot := 0
+var _reward_pending := false
+var _punish_pending := false
 var _recovering := false
+var _recovery_pending := false
 
 func on_room_start(ctrl) -> void:
 	var p: Dictionary = ctrl.ROOMS[ctrl.room_index].gimmick_params if (ctrl.room_index >= 0 and ctrl.room_index < ctrl.ROOMS.size()) else {}
@@ -46,7 +39,8 @@ func on_room_start(ctrl) -> void:
 	for r in pool:
 		if RULE_NAMES.has(str(r)):
 			_rule_pool.append(str(r))
-	_rule_every = maxi(1, int(p.get("rule_every", 2)))
+	# rule_every = 0 表示「只由循环的 R 拍宣告」（W10 循环房）；>0 用于无循环投影的旧节奏。
+	_rule_every = int(p.get("rule_every", 2))
 	_rule_reward_atk_mult = float(p.get("rule_reward_atk_mult", 0.5))
 	_rule_punish_mult = float(p.get("rule_punish_mult", 2.0))
 	_phase2_hp_ratio = float(p.get("phase2_hp_ratio", 0.5))
@@ -56,30 +50,53 @@ func on_room_start(ctrl) -> void:
 	_phase2 = false
 	_turns = 0
 	_pending_rule = ""
-	_recovery_pending = false
+	_rule_rot = 0
+	_reward_pending = false
+	_punish_pending = false
 	_recovering = false
-	_p2_room_data = RoomData.new()
-	_p2_room_data.kind = "boss"
-	_p2_room_data.intents.assign(P2_INTENTS)   # 2026-08-14 fix：RoomData.intents 为 Array[IntentData] 强类型，直接赋普通 Array 报 Invalid assignment
-	ctrl.hud._log("⚖ 天平审判官：律法宣告——每 %d 回合 1 条律法（达成 → 敌方攻击 ×%s；违逆 → 重击 ×%s）；HP<%d%% 严刑惩戒（护甲 %d + 惩罚升级锁槽）" % [_rule_every, _rule_reward_atk_mult, _rule_punish_mult, int(_phase2_hp_ratio * 100), _p2_armor])
+	_recovery_pending = false
+	ctrl.hud._log("⚖ 天平审判官：律法宣告——宣告拍同时 0.5× 攻击；达成 → 下次攻击 ×%s；违逆 → 重击 ×%s（只乘一次）；HP<%d%% 严刑惩戒（护甲 %d + 锁消耗品槽）" % [
+		_rule_reward_atk_mult, _rule_punish_mult, int(_phase2_hp_ratio * 100), _p2_armor])
 
 func on_turn_begin(ctrl) -> void:
 	_turns += 1
 	_recovering = _recovery_pending
 	_recovery_pending = false
 	ctrl.boss_atk_mult = _p2_atk_mult if _phase2 else 1.0
-	var rule_turn: bool = _rule_pool.size() > 0 and (_turns % _rule_every == 0)
-	if rule_turn:
-		_pending_rule = _rule_pool[randi() % _rule_pool.size()]
-		ctrl.enemy_intent = _rule_intent(_pending_rule)
-		ctrl.hud._log("⚖ 律法宣告：「%s」——本回合按律法停轮，违逆将遭重击惩戒" % RULE_NAMES[_pending_rule])
-	elif _phase2:
+	var t := String(ctrl.enemy_intent.get("type", ""))
+	# ① 违逆惩罚：在宣告后的下一拍落地（重击 value 已含 ×2，倍率复位，闸口不再乘）。
+	if _punish_pending:
+		_punish_pending = false
 		_pending_rule = ""
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p2_room_data)
+		ctrl.boss_atk_mult = 1.0
+		var hv: int = int(round(float(ctrl.enemy_atk) * _rule_punish_mult))
+		var hd: IntentData = ctrl.status_system.intent_def("heavy")
+		ctrl.enemy_intent = {"data": hd, "type": "heavy", "value": hv}
+		ctrl.hud._log("⚖ 律法违逆：重击惩戒 %d！（只乘一次）" % hv)
+		if _phase2 and _p2_lock_consumable and not ctrl.consumable_slots.is_empty():
+			ctrl.locked_consumable_slot = _first_usable_slot(ctrl)
+			ctrl.hud._log("⚖ 严刑封印：腰带第 %d 格被律法锁定（本回合不可用）" % (ctrl.locked_consumable_slot + 1))
+			ctrl.hud._refresh_consumable_panel()
+		return
+	# ② 遵从奖励：下一拍攻击 ×0.5（真实落地到 A 拍）。
+	if _reward_pending:
+		_reward_pending = false
+		ctrl.boss_atk_mult *= _rule_reward_atk_mult
+		ctrl.hud._log("⚖ 律法遵从：本拍攻击 ×%s（安全窗口）" % _rule_reward_atk_mult)
+	# ③ 宣告拍：循环 R 拍（或回退路径的周期拍）。
+	var room: RoomData = ctrl.current_room
+	var cycle := room != null and room.intent_cycle.size() > 0
+	var rule_turn: bool = t == "rule" or (not cycle and _rule_every > 0 and _turns % _rule_every == 0)
+	if rule_turn and _rule_pool.size() > 0:
+		_pending_rule = _pick_rule(ctrl)
+		var hv2: int = maxi(1, int(round(float(ctrl.enemy_atk) * 0.5)))
+		ctrl.enemy_intent = {"data": _rule_intent_data(_pending_rule), "type": "rule", "value": hv2}
+		ctrl.hud._log("⚖ 律法宣告：「%s」——本拍同时以 0.5× 攻击（%d），按律法停轮；违逆将遭重击惩戒" % [
+			RULE_NAMES.get(_pending_rule, _pending_rule), hv2])
 	else:
 		_pending_rule = ""
 	if _recovering:
-		ctrl.hud._log("⚖ 律法间隙：本回合不宣告新律法，可整理消耗品/净化/集中输出")
+		ctrl.hud._log("⚖ 律法间隙：本拍不宣告新律法，可整理消耗品/净化/集中输出")
 
 func on_turn_resolved(ctrl) -> void:
 	if _pending_rule == "":
@@ -87,20 +104,104 @@ func on_turn_resolved(ctrl) -> void:
 	var rule := _pending_rule
 	_pending_rule = ""
 	if _rule_met(ctrl, rule):
-		ctrl.boss_atk_mult *= _rule_reward_atk_mult
+		_reward_pending = true
 		_recovery_pending = true
-		ctrl.hud._log("⚖ 律法遵从：敌方攻击 ×%s（安全窗口），下一回合不宣告新律法" % _rule_reward_atk_mult)
+		ctrl.hud._log("⚖ 律法遵从：「%s」达成——下一拍攻击 ×%s，且下一拍为律法间隙" % [
+			RULE_NAMES.get(rule, rule), _rule_reward_atk_mult])
 		return
-	# W1/C10（2026-12-06）：惩罚倍率只在这里算一次，并复位 boss_atk_mult——旧实现先把倍率乘进 hv，
-	# 再被 enemy_deal_damage 的闸口乘第二次（17 × 2 × 2 ≈ 68），与 W0 §7「预告值 = 结算真实值」冲突。
-	ctrl.boss_atk_mult = 1.0
-	var hv: int = int(round(float(ctrl.enemy_atk) * _rule_punish_mult))
-	ctrl.enemy_intent = {"data": ctrl.status_system.intent_def("heavy"), "type": "heavy", "value": hv}
-	ctrl.hud._log("⚖ 律法违逆：重击惩戒 %d！" % hv)
-	if _phase2 and _p2_lock_consumable and not ctrl.consumable_slots.is_empty():
-		ctrl.locked_consumable_slot = randi() % ctrl.consumable_slots.size()
-		ctrl.hud._log("⚖ 严刑封印：腰带第 %d 格被律法锁定（本回合不可用）" % (ctrl.locked_consumable_slot + 1))
-		ctrl.hud._refresh_consumable_panel()
+	_punish_pending = true
+	ctrl.hud._log("⚖ 律法违逆：「%s」未达成——下一拍重击 ×%s" % [RULE_NAMES.get(rule, rule), _rule_punish_mult])
+
+func _rule_intent_data(rule: String) -> IntentData:
+	var rd: IntentData = IntentData.new()
+	rd.id = "rule"
+	rd.display_name = "律法·%s" % RULE_NAMES.get(rule, rule)
+	rd.icon = "⚖"
+	rd.weight = 1.0
+	rd.purifiable = false
+	rd.value_mult = 0.0
+	return rd
+
+# 确定性轮转 + 可行性校验：宣告前先看当前真实转轮带能否满足，不能则换下一条（零 RNG）。
+func _pick_rule(ctrl) -> String:
+	var n: int = _rule_pool.size()
+	if n == 0:
+		return ""
+	for i in n:
+		var r := String(_rule_pool[(_rule_rot + i) % n])
+		if _rule_possible(ctrl, r):
+			_rule_rot = (_rule_rot + i + 1) % n
+			return r
+	_rule_rot = (_rule_rot + 1) % n
+	return String(_rule_pool[0])
+
+func _rule_possible(ctrl, rule: String) -> bool:
+	var strips: Array = ctrl.reel_system.reel_strips
+	if strips.size() < DuelController.REELS:
+		return true   # 无带信息时不阻拦（保守）
+	var elems: Array = []
+	var paths: Array = []
+	var damage_ok := true
+	for col in DuelController.REELS:
+		var es := {}
+		var ps := {}
+		var has_damage := false
+		var strip: Array = strips[col]
+		for e in strip:
+			if not (e is Array) or (e as Array).is_empty():
+				continue
+			var sym = (e as Array)[0]
+			var el := String((e as Array)[1]) if (e as Array).size() > 1 else "none"
+			es[el] = true
+			if sym != null:
+				ps[String(sym.resource_path)] = true
+				if String(sym.kind) == "damage":
+					has_damage = true
+		elems.append(es)
+		paths.append(ps)
+		if not has_damage:
+			damage_ok = false
+	match rule:
+		"same_element":
+			for el in elems[0].keys():
+				if elems[1].has(el) and elems[2].has(el):
+					return true
+			return false
+		"all_distinct":
+			for a in paths[0].keys():
+				for b in paths[1].keys():
+					if a == b:
+						continue
+					for c in paths[2].keys():
+						if c != a and c != b:
+							return true
+			return false
+		"all_damage":
+			return damage_ok
+	return true
+
+# 确定性锁槽：第一个非空消耗品格（无则 0）。
+func _first_usable_slot(ctrl) -> int:
+	for i in ctrl.consumable_slots.size():
+		var slot: Dictionary = ctrl.consumable_slots[i]
+		if not slot.is_empty():
+			return i
+	return 0
+
+# 判定基于停轮后三列顶格（grid[reel][0] 符号 / grid_elem[reel][0] 有效元素）
+func _rule_met(ctrl, rule: String) -> bool:
+	var g: Array = ctrl.grid
+	var ge: Array = ctrl.grid_elem
+	if g.size() < 3 or ge.size() < 3:
+		return false
+	match rule:
+		"same_element":
+			return TripleRule.same_element(ge)
+		"all_distinct":
+			return TripleRule.all_distinct(g)
+		"all_damage":
+			return TripleRule.all_damage(g)
+	return false
 
 # W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
 func on_hp_changed(ctrl) -> void:
@@ -118,32 +219,6 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.hud._popup("⚖ 严刑惩戒！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 
-func _rule_intent(rule: String) -> Dictionary:
-	var rd: IntentData = IntentData.new()
-	rd.id = "rule"
-	rd.display_name = "律法·%s" % RULE_NAMES.get(rule, rule)
-	rd.icon = "⚖"
-	rd.weight = 1.0
-	rd.purifiable = false
-	rd.value_mult = 0.0
-	return {"data": rd, "type": "rule", "value": 0}
-
-# 判定基于停轮后三列顶格（grid[reel][0] 符号 / grid_elem[reel][0] 有效元素）
-# W4（2026-12-06）：三条律法收口到 TripleRule（行为等价：同元素含 none / 全异按 resource_path / 全攻击仅 damage）。
-func _rule_met(ctrl, rule: String) -> bool:
-	var g: Array = ctrl.grid
-	var ge: Array = ctrl.grid_elem
-	if g.size() < 3 or ge.size() < 3:
-		return false
-	match rule:
-		"same_element":
-			return TripleRule.same_element(ge)
-		"all_distinct":
-			return TripleRule.all_distinct(g)
-		"all_damage":
-			return TripleRule.all_damage(g)
-	return false
-
 
 func recovery_window(_ctrl) -> bool:
 	return _recovering
@@ -158,4 +233,4 @@ func recovery_title(_ctrl) -> String:
 
 
 func recovery_detail(_ctrl) -> String:
-	return "本回合不宣告新律法；可整理消耗品、净化或集中输出。"
+	return "本拍不宣告新律法；可整理消耗品、净化或集中输出。"

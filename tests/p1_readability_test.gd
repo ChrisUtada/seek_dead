@@ -132,9 +132,8 @@ func _run() -> void:
 	var rust = load("res://scripts/battle/gimmicks/rust_armor_gimmick.gd").new()
 	rust.on_room_start(duel)
 	rust._interval = 3   # 冰封铁瓮实际参数；不依赖当前普通房的默认回落值
-	rust._first_pressure_turn = 2   # 首轮第 2 回合爆发，次回合恢复
-	for i in 2:
-		rust.on_turn_begin(duel)
+	rust._first_pressure_turn = 1   # W10：第 1 拍即加压拍，次拍恢复
+	rust.on_turn_begin(duel)
 	_check(not rust.recovery_window(duel), "叠甲/冻结回合不是恢复窗口")
 	rust.on_turn_begin(duel)
 	_check(rust.recovery_window(duel), "叠甲后的下一回合进入熔铸间隙")

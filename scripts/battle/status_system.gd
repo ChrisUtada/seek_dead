@@ -25,6 +25,10 @@ const INTENT_DEFS := {
 	"confuse": preload("res://resources/intents/confuse.tres"),
 	# W6/R1（2026-12-06）：多段攻击（主段 + 追加段，固定 60%×2）。执行分支见 enemy_system.take_turn。
 	"double": preload("res://resources/intents/double.tres"),
+	# W10（2026-12-07）：纯毒拍（酸蚀恶鬼 A P H 的 P）与律法宣告拍（天平审判官 R A H 的 R）。
+	# 二者只由 RoomData.intent_cycle 产出，不进任何随机权重表；执行分支见 enemy_system.take_turn。
+	"poison": preload("res://resources/intents/poison.tres"),
+	"rule": preload("res://resources/intents/rule.tres"),
 }
 # W3：旧 id → 新 id 的别名表。配置新写一律用新 id；旧配置（权重表、房间表、gimmick）
 # 仍可能产出旧 id，执行与展示层统一经 canonical_intent_id 映射，行为等价。

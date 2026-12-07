@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="IntentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/intent_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rule"
+display_name = "律法"
+icon = "⚖"
+desc = "律法宣告拍（W10 天平审判官）：由 gimmick 在宣告时改写为 0.5× 直接攻击，并挂当拍律法目标。"
+weight = 1.0
+purifiable = false
+value_mult = 0.0

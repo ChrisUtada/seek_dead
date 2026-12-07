@@ -56,6 +56,8 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 	match it.get("type", "attack"):
 		"attack", "heavy": _do_attack(it)
 		"double":          _do_double(it)
+		"rule":            _do_rule(it)     # W10：律法宣告拍同时以 0.5× 攻击（禁止零行动拍）
+		"poison":          _do_poison(it)   # W10：纯毒拍只挂毒不造成伤害
 		"jam":             _do_jam(it)
 		"lock":            _do_lock(it)
 		"chaos", "scramble": _do_scramble()
@@ -110,6 +112,27 @@ func _do_double(it: Dictionary) -> void:
 			_ctrl.player_status["poison"] = int(_ctrl.player_status.get("poison", 0)) + poison
 			_ctrl.hud._log("🧪 毒针：第 %d 段附带毒 +%d 层（共 %d）" % [
 				i + 1, poison, int(_ctrl.player_status["poison"])])
+
+
+# W10（2026-12-07）· 律法宣告拍：不再是零行动拍——本拍按 0.5× 攻击（value 由 gimmick 按 atk×0.5 写入）。
+# 预告值（value）与结算同源：仍走 _do_attack → enemy_deal_damage 唯一闸口，boss_atk_mult 另行生效。
+func _do_rule(it: Dictionary) -> void:
+	var raw: int = int(it.get("value", 0))
+	if raw <= 0:
+		raw = maxi(1, int(round(float(_ctrl.enemy_atk) * 0.5)))
+	_do_attack({"value": raw, "type": "attack"})
+
+
+# W10（2026-12-07）· 纯毒拍：只挂毒、不造成伤害。层数由房间机制在 on_turn_begin 写入 enemy_attack_poison。
+func _do_poison(_it: Dictionary) -> void:
+	var stacks: int = int(_ctrl.enemy_attack_poison)
+	_ctrl.enemy_attack_poison = 0
+	if stacks <= 0:
+		_ctrl.hud._log("☣ %s：浸毒落空（无毒层可挂）" % _ctrl.enemy_name)
+		return
+	_ctrl.player_status["poison"] = int(_ctrl.player_status.get("poison", 0)) + stacks
+	_ctrl.hud._log("☣ %s：纯毒浸染——玩家中毒 +%d 层（共 %d，本拍不造成伤害）" % [
+		_ctrl.enemy_name, stacks, int(_ctrl.player_status["poison"])])
 
 
 # Step 3：一次行动的多段攻击（炎锋群蝠 / 毒针群蝠），逐段走统一伤害闸口。

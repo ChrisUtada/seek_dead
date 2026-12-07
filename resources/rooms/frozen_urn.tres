@@ -34,10 +34,13 @@ act = 1
 boss_role = "fixed"
 armor = 20
 intents = Array[IntentData]([SubResource("intent_attack"), SubResource("intent_heavy")])
+intent_cycle = Array[String](["attack", "attack", "heavy"])
+duty = "operation"
+counter_tags = Array[String](["armor_break", "cleanse"])
 gimmick_script = ExtResource("2")
-gimmick_params = {"interval": 3, "per_stack": 8, "max_stacks": 3, "two_cols_chance": 0.3, "first_pressure_turn": 2}
+gimmick_params = {"interval": 3, "per_stack": 8, "max_stacks": 3, "first_pressure_turn": 1, "phase2_hp_ratio": 0.5}
 boss_reward_weapons = Array[String](["res://resources/weapon_templates/cinder_cleaver.tres", "res://resources/weapon_templates/fire_sword.tres", "res://resources/weapon_templates/flame_staff.tres", "res://resources/weapon_templates/iron_sword.tres"])
 boss_relic_path = "res://resources/charms/frost_core_relic.tres"
 art = ExtResource("4_art")
 art_scale = 2.0
-mechanic_summary = "首轮蓄势1回合→爆发\n之后每3回合：蓄势→爆发\n叠甲冻结1~2列→恢复·特殊三连破甲"
+mechanic_summary = "每3拍第1拍叠甲+冻结1列；HP<50%冻结2列并提前1拍预告；特殊三连破甲=解冻+取消下一次强化重击。破甲、清净。"

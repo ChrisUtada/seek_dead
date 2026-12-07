@@ -93,7 +93,11 @@ func _test_c10_double_mult() -> void:
 		[load("res://resources/symbols/iron_slash.tres"), null, null],
 		[load("res://resources/symbols/iron_slash.tres"), null, null]]
 	g.on_turn_resolved(_duel)
-	_check(String(_duel.enemy_intent.get("type", "")) == "heavy", "C10 违逆改为重击")
+	_check(bool(g._punish_pending), "C10 违逆登记惩罚（W10：下一拍落地）")
+	# W10：惩罚在宣告后的下一拍落地——下一拍直接被替换为重击。
+	_duel.enemy_intent = {"type": "attack", "value": 17}
+	g.on_turn_begin(_duel)
+	_check(String(_duel.enemy_intent.get("type", "")) == "heavy", "C10 违逆下一拍改为重击")
 	_check(int(_duel.enemy_intent.get("value", 0)) == 34,
 		"C10 重击值 = atk×punish（17×2=34，实测 %d）" % int(_duel.enemy_intent.get("value", 0)))
 	_check(is_equal_approx(float(_duel.boss_atk_mult), 1.0),

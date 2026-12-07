@@ -2337,8 +2337,9 @@ func _refresh_meta() -> void:
 		if data != null and data.display_name != "":
 			name_txt = data.display_name
 		match t:
-			"attack", "heavy":
+			"attack", "heavy", "rule":
 				# W1/C8：显示真实伤害（含 boss_atk_mult / 虚弱 / 易伤 / 霜封），与结算同源
+				# W10：律法宣告拍同时造成 0.5× 攻击，同样显示真实值（预告值 = 结算值）
 				var shown: int = controller.combat.enemy_attack_effective(int(controller.state.enemy_intent["value"]))
 				enemy_intent_label.text = "%s %d" % [name_txt, shown]
 				enemy_intent_icon.visible = true
@@ -2368,7 +2369,7 @@ func _refresh_meta() -> void:
 	var intent_color: Color = Palette.MUTED
 	if has_intent:
 		match String(controller.state.enemy_intent.get("type", "none")):
-			"attack", "heavy", "double": intent_color = Palette.POP_DAMAGE
+			"attack", "heavy", "double", "rule": intent_color = Palette.POP_DAMAGE
 			_:                  intent_color = Palette.ACCENT_GOLD
 	enemy_intent_label.add_theme_color_override("font_color", intent_color)
 	enemy_intent_label.add_theme_font_size_override("font_size", TypeScale.BODY)

@@ -69,7 +69,8 @@ func _test_a_cycle() -> void:
 # B · 无循环房间回退路径不变
 # ---------------------------------------------------------------------------
 func _test_b_fallback() -> void:
-	var room := _room_by_name("天平审判官")
+	# W10：ACT1/ACT2 常规 BOSS 已全部循环化；回退路径改用 ACT3 尚未循环化的 BOSS 取样。
+	var room := _room_by_name("深渊监视者")
 	_check(room != null and room.intent_cycle.is_empty(), "B 无循环房间走回退路径")
 	if room == null:
 		return

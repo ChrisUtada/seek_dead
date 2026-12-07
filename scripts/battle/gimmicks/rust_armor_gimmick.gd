@@ -2,72 +2,87 @@ extends BossGimmick
 
 const ICON := "🛡❄"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
 
-# 幕一 BOSS·冰封铁瓮「熔铸护甲」：
+# 幕一 BOSS·冰封铁瓮「熔铸护甲」（W10 2026-12-07 循环化）：
 # 护甲为扁平池（先破甲后掉血，见 DuelController._apply_enemy_damage）；
-# 每 interval 回合叠 1 层护甲（每层 +per_stack，上限 max_stacks 层），叠加在 RoomData.armor 之上。
-# 玩家打出 special 三连清空全部护甲（由 DuelController._on_counter("special") 统一处理）。
-# 设计意图：教玩家主动追求 special 三连 / 用穿透符号破甲（RPG 式破甲机制）。
-# T24 参数化：interval/per_stack/max_stacks/two_cols_chance/first_pressure_turn 读 RoomData.gimmick_params（空则回落默认值，行为不变）——
-# Act2/3 复用脚本时在 .tres 调参即可，不再硬编码。
+# 固定循环 A A H；每个 3 拍组的第 1 拍 = 加压拍：+per_stack 护甲 + 冻结 1 列（player_frost）。
+# P2<phase2_hp_ratio（默认 50%）：加压拍冻结提升为 2 列，并在**前一拍公开预告**（不掷骰，确定性）。
+# 破甲（特殊三连清空护甲）：立即解冻，并取消下一次 H 拍的强化攻击（降级为普通攻击）。
+# 叠甲/冻结封顶后不再加压；每 interval 拍重复，不消耗 RNG。
+# T24 参数化：interval/per_stack/max_stacks/first_pressure_turn/phase2_hp_ratio 读 RoomData.gimmick_params。
 
 var _interval := 2
 var _per_stack := 8
 var _max_stacks := 3
-var _two_cols_chance := 0.3   # 2026-08-13 用户拍板：冻结随机 1~2 列，2 列概率（1 列更常见）
-# Step 4（D1）：精英冻结在护甲被打破时立即解除；BOSS 冻结固定到次回合（默认 false）。
-var _freeze_clears_on_break := false
+var _first_pressure_turn := 2
+var _phase2_hp_ratio := 0.5
 # Step 4（锈铁傀儡）：叠甲/冻结同回合附加腐蚀（护盾收益 -25%，破甲或清净解除）。
 var _apply_corrode := false
-# Step 3（2026-11-11）：首轮爆发的回合数。默认 = interval（保持旧节奏：第 2/3 回合首次爆发）。
-# 样板房可前移到第 2 回合，使 2 回合内的高爆发击杀至少看到一次「蓄势→爆发」；
-# 之后仍按 interval 重复，不改变层数、护甲量或任何动态数值。
-var _first_pressure_turn := 2
 
 var _stacks := 0
 var _turns := 0
 var _last_pressure_turn := -1
+var _phase2 := false
+var _warned_two_cols := false
+var _cancel_empower := false
 
 func on_room_start(ctrl) -> void:
 	_stacks = 0
 	_turns = 0
 	_last_pressure_turn = -1
+	_phase2 = false
+	_warned_two_cols = false
+	_cancel_empower = false
 	var room: RoomData = ctrl.current_room
 	var p: Dictionary = room.gimmick_params if room != null else {}
-	_interval = int(p.get("interval", 2))
+	_interval = maxi(1, int(p.get("interval", 2)))
 	_per_stack = int(p.get("per_stack", 8))
 	_max_stacks = int(p.get("max_stacks", 3))
-	_two_cols_chance = float(p.get("two_cols_chance", 0.3))
-	_first_pressure_turn = int(p.get("first_pressure_turn", _interval))
-	_freeze_clears_on_break = bool(p.get("freeze_clears_on_break", false))
+	_first_pressure_turn = maxi(1, int(p.get("first_pressure_turn", 2)))
+	_phase2_hp_ratio = float(p.get("phase2_hp_ratio", 0.5))
 	_apply_corrode = bool(p.get("apply_corrode", false))
-	ctrl.hud._log("🛡 熔铸护甲展开：每 %d 回合叠加一层护甲（上限 %d 层）" % [_interval, _max_stacks])
-	ctrl.hud._log("🛡 熔铸节律：首轮蓄势 %d 回合 → 爆发（叠甲+冻结）→ 次回合恢复（熔铸间隙），之后每 %d 回合重复" % [_first_pressure_turn - 1, _interval])
+	ctrl.hud._log("🛡 熔铸护甲展开：每 %d 拍第 1 拍叠甲 +%d 并冻结，最多 %d 层" % [_interval, _per_stack, _max_stacks])
+	ctrl.hud._log("🛡 熔铸节律：加压拍（叠甲+冻结）→ 恢复间隙；HP<%d%% 时冻结升级为 2 列且提前 1 拍预告" % int(_phase2_hp_ratio * 100))
 
 func on_turn_begin(ctrl) -> void:
 	_turns += 1
-	if _turns >= _first_pressure_turn and (_turns - _first_pressure_turn) % _interval == 0 and _stacks < _max_stacks:
+	# P2 预告：下一拍是加压拍时，提前公开「2 列冻结」。
+	_warned_two_cols = false
+	if _phase2 and _is_pressure_turn(_turns + 1):
+		_warned_two_cols = true
+		ctrl.hud._log("❄ 寒潮预警：下一拍熔铸加压强化——冻结 2 列（提前 1 拍公开）")
+	if _is_pressure_turn(_turns):
 		_last_pressure_turn = _turns
-		_stacks += 1
-		ctrl.enemy_armor_max += _per_stack
-		ctrl.enemy_armor += _per_stack
-		ctrl.hud._log("⚠ 熔铸爆发：叠甲与冻结；随后一回合进入熔铸间隙（恢复）")
-		ctrl.hud._log("🛡 熔铸护甲 +%d（%d/%d 层，护甲 %d/%d）" % [_per_stack, _stacks, _max_stacks, int(ctrl.enemy_armor), int(ctrl.enemy_armor_max)])
-		# T30 寒霜侵蚀：与叠甲同频（固定节奏，第 3/6/9 回合；叠甲封顶后 frost 同步停止）
-		# 2026-08-09 单侧性纪律：玩家侧冻结上限读 frozen StatusDef.max_cols（frost 已回归纯敌人侧）
-		# 2026-08-13 用户拍板：随机冻结 1~2 列（1 列更常见，two_cols_chance），次回合自动解除（frozen decay=1）——
-		# 无清净药剂不会死锁；清净药剂 = 当回合立即解除（保住输出），非必修
-		var fc_max: int = int(ctrl.status_system.status_def("frozen").max_cols) if ctrl.status_system.status_def("frozen") != null else 2
-		var cols := 1
-		if fc_max >= 2 and randf() < _two_cols_chance:
-			cols = 2
-		ctrl.player_frost = cols
-		ctrl.hud._log("❄ 寒霜侵蚀：冻结 %d 列（次回合自消，清净药剂可当回合解除）" % cols)
-		if _apply_corrode:
-			ctrl.apply_debuff("corrode")
-			ctrl.hud._log("🧪 锈蚀：护盾收益 -25%（破甲或清净解除）")
-	elif recovery_window(ctrl):
+		if _stacks < _max_stacks:
+			_stacks += 1
+			ctrl.enemy_armor_max += _per_stack
+			ctrl.enemy_armor += _per_stack
+			ctrl.hud._log("⚠ 熔铸爆发：护甲 +%d（%d/%d 层，护甲 %d/%d）" % [
+				_per_stack, _stacks, _max_stacks, int(ctrl.enemy_armor), int(ctrl.enemy_armor_max)])
+			# 冻结列数确定性：P2 = 2 列，P1 = 1 列；上限读 frozen StatusDef.max_cols。
+			var frozen_def: StatusDef = ctrl.status_system.status_def("frozen")
+			var fc_max: int = int(frozen_def.max_cols) if frozen_def != null else 2
+			var want: int = 2 if _phase2 else 1
+			var cols: int = clampi(want, 1, maxi(1, fc_max))
+			ctrl.player_frost = cols
+			ctrl.hud._log("❄ 寒霜侵蚀：冻结 %d 列（次回合自消，清净药剂可当回合解除）" % cols)
+			if _apply_corrode:
+				ctrl.apply_debuff("corrode")
+				ctrl.hud._log("🧪 锈蚀：护盾收益 -25%（破甲或清净解除）")
+		else:
+			ctrl.hud._log("🛡 熔铸已封顶：本拍不再叠甲/冻结")
+	# 破甲取消下一次强化攻击：H 拍降级为普通攻击（直接→直接覆写，调度器白名单允许）。
+	if _cancel_empower and String(ctrl.enemy_intent.get("type", "")) == "heavy":
+		_cancel_empower = false
+		var att: IntentData = ctrl.status_system.intent_def("attack")
+		ctrl.enemy_intent = {"data": att, "type": "attack", "value": int(ctrl.enemy_atk)}
+		ctrl.hud._log("🛡→⚔ 熔铸开裂：强化重击被取消，本拍降级为普通攻击")
+	if recovery_window(ctrl):
 		ctrl.hud._log("⚔ 熔铸间隙：本回合不再叠甲/冻结，抓住破甲与输出窗口")
-	# 护甲清空由 DuelController._on_counter("special") 统一处理（special 三连），此处不再重复
+
+func _is_pressure_turn(n: int) -> bool:
+	if n < _first_pressure_turn:
+		return false
+	return (n - _first_pressure_turn) % _interval == 0
 
 func recovery_window(_ctrl) -> bool:
 	return _last_pressure_turn >= 0 and _turns == _last_pressure_turn + 1
@@ -81,21 +96,32 @@ func recovery_detail(_ctrl) -> String:
 	return "本回合不新增叠甲/冻结；可争取三连、破甲或集中输出。"
 
 
-# Step 4（D1）：精英的冻结随破甲立即解除（BOSS 保持到次回合），让「破甲」这条应对同时清掉两种压力。
+# W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
+func on_hp_changed(ctrl) -> void:
+	on_damaged(ctrl, 0)
+
+func on_damaged(ctrl, _dmg: int) -> void:
+	if _phase2 or _phase2_hp_ratio <= 0.0:
+		return
+	if ctrl.enemy_hp <= int(float(ctrl.enemy_hp_max) * _phase2_hp_ratio):
+		_phase2 = true
+		ctrl.hud._log("❄ 寒潮升级：HP<%d%%——后续加压拍冻结 2 列，且提前 1 拍预告" % int(_phase2_hp_ratio * 100))
+		ctrl.hud._popup("❄ 寒潮升级！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
+
+
+# 破甲：立即解冻 + 取消下一次强化攻击（下一次 H 拍降级为普通攻击）。
 func on_armor_break(ctrl) -> void:
-	if not _freeze_clears_on_break:
-		return
-	if int(ctrl.player_frost) <= 0:
-		return
-	ctrl.player_frost = 0
-	ctrl.frozen_cols.clear()
-	for r in DuelController.REELS:
-		ctrl.hud._refresh_cell(r, 0)
-	ctrl.hud._log("🛡→❄ 护甲破碎：冻结随甲解除（本回合可正常转动）")
+	_cancel_empower = true
+	if int(ctrl.player_frost) > 0 or not ctrl.frozen_cols.is_empty():
+		ctrl.player_frost = 0
+		ctrl.frozen_cols.clear()
+		for r in DuelController.REELS:
+			ctrl.hud._refresh_cell(r, 0)
+		ctrl.hud._log("🛡→❄ 护甲破碎：冻结随甲解除（本回合可正常转动）")
+	ctrl.hud._log("🛡→⚔ 护甲破碎：下一次强化重击将被取消")
 
 
-# Step 5：蓄势（下一次叠甲/冻结前的准备回合）→ 爆发（叠甲+冻结当回合）→ 恢复（熔铸间隙）。
-# 叠满 max_stacks 后不再加压，返回空串（HUD 不再声明节奏窗口）。
+# 蓄势（下一次叠甲/冻结前的准备拍）→ 爆发（加压拍）→ 恢复（熔铸间隙）。
 func rhythm_window(_ctrl) -> String:
 	if recovery_window(_ctrl):
 		return "恢复"

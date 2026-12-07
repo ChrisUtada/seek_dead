@@ -1,81 +1,107 @@
 extends BossGimmick
 
 const ICON := "⚫"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
-const IntentData = preload("res://scripts/battle/intent_data.gd")
-const P2_INTENTS := [
-	preload("res://resources/intents/attack.tres"),
-	preload("res://resources/intents/heavy.tres"),
-	preload("res://resources/intents/jam.tres"),
-]
 
-# 幕二 BOSS·无名虚空「情感剥离」（emotional_vacuum，2026-08-10 定稿）：
-# P1 情感剥离（deprived_level=1）：玩家护符被动全部失效（乘区/每回合盾/回血/抗扰/破甲/元素/状态/开局盾）——
-#   只剩武器/技能/消耗品/目押基本功（聚合层 agg_* 与消费点读取开关，零结算改动）。
-# P2 全面麻木（HP<50% 一次性，deprived_level=2）：技能也失效——下一回合重建转轮条带（技能符号出池）+
-#   已挂增益清空（player_buffs.clear()）+ 护甲重设 p2_armor + 攻击 ×p2_atk_mult + 意图 attack 40/heavy 30/jam 30。
-# 与茧居石雕（Act1 隐秘·节奏）错位：本 BOSS 验收「装备独立性」——高 base 武器 + 光武克制 + 消耗品管理的裸输出。
-# T24 参数化：phase2_hp_ratio/deprive_charms/deprive_skills/p2_atk_mult/p2_armor 读 gimmick_params。
-# 单侧性纪律：只操作本 BOSS 的 enemy_hp/enemy_armor/enemy_intent/boss_atk_mult + 玩家侧剥夺开关（惩罚语义），无跨侧共享。
+# 幕二 BOSS·无名虚空「情感剥离」（emotional_vacuum，W10 2026-12-07 周期封锁）：
+# **永久剥夺改为周期封锁**——固定循环 A A H；每 3 拍封锁 1 拍（第 3 拍开始），封锁提前 1 拍公开、到期自动恢复。
+#   封锁拍：攻击 ×0.7（有代价的低压拍），玩家一侧被封锁：
+#     P1（HP≥50%）：封护符（deprived_level=1，本拍有效）。
+#     P2（HP<50%）：护符/技能交替封锁——护符拍 deprived_level=1；技能拍 deprived_level=2 并把技能符号
+#       暂时移出转轮带（build_strips），下一拍自动重建恢复。
+# 与茧居石雕（节奏窗口）错位：本 BOSS 验收「装备独立性」——封锁拍之外靠武器/消耗品/目押。
+# 单侧性纪律：只操作本 BOSS 的 enemy_intent/boss_atk_mult + 玩家侧剥夺开关（惩罚语义），无跨侧共享。
 
 var _phase2_hp_ratio := 0.5
-var _deprive_charms := true
-var _deprive_skills := true
+var _seal_every := 3
+var _seal_no_attack_mult := 0.7
 var _p2_atk_mult := 0.85
 var _p2_armor := 32
+var _turns := 0
 var _phase2 := false
-var _rebuild_pending := false
-var _p2_room_data: RoomData
-# Step 5：技能出池后的下一回合是「麻木静默」——攻击降低且不注废，给玩家整理资源。
-var _recovery_pending := false
-var _recovering := false
-var _p2_recover_data: RoomData
+var _active := false
+var _seal_this_turn := false
+var _warned_next := false     # 本拍是否已公开「下一拍封锁」预告
+var _seal_kind := ""          # "" / "charms" / "skills"
+var _p2_seal_index := 0
+var _skill_strips_out := false
+var _restore_pending := false
 
 func on_room_start(ctrl) -> void:
 	var p: Dictionary = ctrl.ROOMS[ctrl.room_index].gimmick_params if (ctrl.room_index >= 0 and ctrl.room_index < ctrl.ROOMS.size()) else {}
 	_phase2_hp_ratio = float(p.get("phase2_hp_ratio", 0.5))
-	_deprive_charms = bool(p.get("deprive_charms", true))
-	_deprive_skills = bool(p.get("deprive_skills", true))
+	_seal_every = maxi(1, int(p.get("seal_every", 3)))
+	_seal_no_attack_mult = float(p.get("seal_attack_mult", 0.7))
 	_p2_atk_mult = float(p.get("p2_atk_mult", 0.85))
 	_p2_armor = int(p.get("p2_armor", 32))
+	_turns = 0
 	_phase2 = false
-	_rebuild_pending = false
-	_recovery_pending = false
-	_recovering = false
-	_p2_room_data = RoomData.new()
-	_p2_room_data.kind = "boss"
-	_p2_room_data.intents.assign(P2_INTENTS)
-	_p2_recover_data = RoomData.new()
-	_p2_recover_data.kind = "boss"
-	_p2_recover_data.intents.assign(_build_p2_recover_intents())
-	# P1 情感剥离：护符被动全部失效（deprived_level=1，聚合层读取）+ 开局盾扣回
-	if _deprive_charms:
-		ctrl.deprived_level = 1
-		if ctrl.charm_room_shield > 0 and ctrl.player_shield > 0:
-			ctrl.player_shield = maxi(0, ctrl.player_shield - ctrl.charm_room_shield)
-			ctrl.hud._log("⚫ 情感剥离：守望护符的开局护盾被抽离")
-		ctrl.hud._log("⚫ 无名虚空：情感剥离——护符效果全部失效，只剩武器/技能/消耗品（HP<%d%% 全面麻木：技能也失效）" % int(_phase2_hp_ratio * 100))
-		ctrl.hud._popup("⚫ 情感剥离：护符失效！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
-	else:
-		ctrl.deprived_level = 0
-		ctrl.hud._log("⚫ 无名虚空：情感涌动（剥夺关闭，参数演习模式）")
+	_active = true
+	_seal_this_turn = false
+	_seal_kind = ""
+	_p2_seal_index = 0
+	_skill_strips_out = false
+	_restore_pending = false
+	ctrl.deprived_level = 0
+	ctrl.hud._log("⚫ 无名虚空：情感封锁改为周期制——每 %d 拍封锁 1 拍（提前 1 拍公开、到期自动恢复）；HP<%d%% 护符/技能交替封锁" % [
+		_seal_every, int(_phase2_hp_ratio * 100)])
 
 func on_turn_begin(ctrl) -> void:
-	_recovering = _recovery_pending
-	_recovery_pending = false
-	# P2 技能出池延迟到下一回合重建条带（build_strips 仅进房/精华时构建）——照元素精华序列
-	if _rebuild_pending:
-		_rebuild_pending = false
-		ctrl._build_pool(ctrl.selected_loadout)
-		ctrl.reel_system.build_strips()
-		ctrl.reel_system.reset_grid()
-		ctrl.hud._log("⚫ 转轮重建：技能符号已出池——只剩武器与消耗品")
-		ctrl.hud._refresh_meta()
-		_recovery_pending = true   # 出池后的下一回合进入麻木静默
-	ctrl.boss_atk_mult = 0.6 if _recovering else (_p2_atk_mult if _phase2 else 1.0)
-	if _phase2:
-		ctrl.enemy_intent = ctrl.status_system.roll_intent(_p2_recover_data if _recovering else _p2_room_data)
-		if _recovering:
-			ctrl.hud._log("⚫ 麻木静默：本回合攻击降低且不注废，可整理武器/消耗品")
+	# 勇者的阴影投影：复刻实例不调 on_room_start——保持旧的中性行为，不改写意图/剥夺。
+	if not _active:
+		ctrl.boss_atk_mult = 1.0
+		return
+	_turns += 1
+	_seal_this_turn = false
+	_warned_next = false
+	# 到期自动恢复：技能带重建 + 剥夺开关复位。
+	if _restore_pending:
+		_restore_pending = false
+		ctrl.deprived_level = 0
+		if _skill_strips_out:
+			_skill_strips_out = false
+			_rebuild_strips(ctrl)
+			ctrl.hud._log("⚫ 封锁解除：技能符号回到转轮带")
+	# 提前 1 拍预告
+	if (_turns + 1) % _seal_every == 0:
+		var kind_next := _next_seal_kind()
+		_warned_next = true
+		ctrl.hud._log("⚫ 封锁预警：下一拍封锁%s（提前 1 拍公开，攻击降至 ×%s）" % [
+			"护符" if kind_next == "charms" else "技能", _seal_no_attack_mult])
+	if _turns % _seal_every == 0:
+		_seal_this_turn = true
+		# 先按当前轮次取封锁种类，再推进轮次——否则「提前 1 拍预告」与实际封锁不同步。
+		_seal_kind = _next_seal_kind()
+		if _phase2:
+			_p2_seal_index = (_p2_seal_index + 1) % 2
+		_apply_seal(ctrl, _seal_kind)
+		ctrl.boss_atk_mult = _seal_no_attack_mult
+		ctrl.hud._log("⚫ 情感封锁：本拍封锁%s——敌人攻击 ×%s（代价拍）" % [
+			"护符" if _seal_kind == "charms" else "技能", _seal_no_attack_mult])
+		return
+	ctrl.boss_atk_mult = _p2_atk_mult if _phase2 else 1.0
+
+func _next_seal_kind() -> String:
+	if not _phase2:
+		return "charms"
+	return "charms" if _p2_seal_index % 2 == 0 else "skills"
+
+func _apply_seal(ctrl, kind: String) -> void:
+	if kind == "charms":
+		ctrl.deprived_level = 1
+		_restore_pending = true
+		ctrl.hud._log("⚫ 护符封锁：本拍护符被动全部失效（下一拍自动恢复）")
+		return
+	ctrl.deprived_level = 2
+	_skill_strips_out = true
+	_rebuild_strips(ctrl)
+	_restore_pending = true
+	ctrl.hud._log("⚫ 技能封锁：本拍技能符号移出转轮带（下一拍自动重建）")
+
+func _rebuild_strips(ctrl) -> void:
+	ctrl._build_pool(ctrl.selected_loadout)
+	ctrl.reel_system.build_strips()
+	ctrl.reel_system.reset_grid()
+	ctrl.hud._refresh_meta()
 
 # W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
 func on_hp_changed(ctrl) -> void:
@@ -86,43 +112,19 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		return
 	if ctrl.enemy_hp <= int(float(ctrl.enemy_hp_max) * _phase2_hp_ratio):
 		_phase2 = true
-		if _deprive_skills:
-			ctrl.deprived_level = 2
-			ctrl.player_buffs.clear()          # 全面麻木：已挂增益当场剥离
-			_rebuild_pending = true            # 技能符号下一回合出池
 		ctrl.enemy_armor_max = _p2_armor
 		ctrl.enemy_armor = _p2_armor
 		ctrl.boss_atk_mult = _p2_atk_mult
-		ctrl.hud._log("⚫ 全面麻木：技能失效——护甲 %d，攻击 ×%s，意图转入麻木剖面（技能符号下一回合出池）" % [_p2_armor, _p2_atk_mult])
+		ctrl.hud._log("⚫ 全面麻木：护甲 %d，攻击 ×%s——封锁升级为护符/技能交替" % [_p2_armor, _p2_atk_mult])
 		ctrl.hud._popup("⚫ 全面麻木！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 
-
-# Step 5：麻木静默剖面 attack 70 / heavy 30，不含注废。
-func _build_p2_recover_intents() -> Array[IntentData]:
-	var att: IntentData = IntentData.new()
-	att.id = "attack"
-	att.display_name = "攻击"
-	att.icon = "⚔"
-	att.weight = 70.0
-	att.purifiable = false
-	att.value_mult = 1.0
-	var hvy: IntentData = IntentData.new()
-	hvy.id = "heavy"
-	hvy.display_name = "重击"
-	hvy.icon = "💥"
-	hvy.weight = 30.0
-	hvy.purifiable = false
-	hvy.value_mult = 2.0
-	return [att, hvy]
-
-
 func recovery_window(_ctrl) -> bool:
-	return _recovering
+	return _seal_this_turn
 
 
 func rhythm_window(_ctrl) -> String:
-	return "恢复" if _recovering else ""
+	return "恢复" if _seal_this_turn else ""
 
 
 func recovery_title(_ctrl) -> String:
@@ -130,4 +132,4 @@ func recovery_title(_ctrl) -> String:
 
 
 func recovery_detail(_ctrl) -> String:
-	return "本回合攻击降低且不注废；可整理武器/消耗品、治疗或集中输出。"
+	return "封锁拍攻击降至 70% 且不追加干扰；但本拍护符/技能被封锁，可用基本符号与消耗品过渡。"
