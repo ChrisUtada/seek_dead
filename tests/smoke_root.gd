@@ -92,7 +92,11 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # W9 重定证据：12 只精英改为 w9_elite_gimmick + intent_cycle（叠甲/咏唱/献祭/发牌等周期机制），
 # 同一工作树连跑两次 smoke_root 均为 checks=3429（total_checks=3431 / fails=1 / skipped=14；
 # 唯一 fails 就是本条常量断言本身）。
-const EXPECTED_CHECKS := 3429
+# W10 重定证据（2026-12-07）：9 个 ACT1+ACT2 BOSS 循环化后，循环房不再消耗全局随机流
+# （旧路径 _roll_intent 每条意图抽一次），整局房间序列/回合数随流漂移；同一工作树连跑两次
+# 均为 checks=2717（total_checks=2719 / fails=0 / skipped=13）。Run A（朴素策略，seed 101）
+# 第 8 房冰封铁瓮 LOST——终局分支合法（套件下限 ≥3 房），覆盖差异来自流漂移而非断言丢失。
+const EXPECTED_CHECKS := 2717
 
 var _fails := 0
 var _checks := 0

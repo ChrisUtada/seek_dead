@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     Reads tools/impact_map.txt (step=glob[,glob...]) and the step table in
-    run_smoke.bat (echo [N/105] ... + res://tests/<name>), then decides which
+    run_smoke.bat (echo [N/106] ... + res://tests/<name>), then decides which
     steps run for the diff since a git ref.
 
     Rules (W8 gate work order, W9 B/C):

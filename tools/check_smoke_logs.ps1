@@ -33,7 +33,7 @@
 
 .PARAMETER TierQuick
     QUICK tier: derive the expected set from ALWAYS_STEPS in run_smoke.bat instead of
-    from "all steps minus SkipSteps". Step numbers and denominators stay /104.
+    from "all steps minus SkipSteps". Step numbers and denominators stay /105.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_smoke_logs.ps1 -LogDir "%TEMP%" -SkipSteps "6,44,50,51,64" -TotalSteps 67

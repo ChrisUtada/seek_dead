@@ -40,7 +40,11 @@ const LOCK := "res://resources/intents/lock.tres"
 # 深渊蛮兵 20 甲 / 熔壳 20 甲 / 黑曜 15 甲；新增 striker_act3 / status_sower_act3 / trickster_act3。
 #   HP/ATK 均未动；快照哈希重钉一次（同一工作树两次运行一致）：
 #   旧 846df9ae...908c → 新 9cd42e05...a1c2（archetypes 18→21）。
-const EXPECTED_SNAPSHOT := "9a8462f3f00e8765c99d0fc6a83001b56a1ea0749706d1ec1549ed8727633f01"
+# 2026-12-07 W10：9 个 ACT1+ACT2 BOSS 写入 intent_cycle / duty / counter_tags / mechanic_summary
+#   并补齐阶段字段（冰封铁瓮/迷宫/躁怒/天平/无名虚空 P2，呓语教徒单阶段）；HP/ATK 未动。
+#   快照哈希重钉一次（同一工作树两次运行一致）：
+#   旧 9a8462f3...3f01 → 新 60b02a9c...17be（rooms 61 / archetypes 21 不变）。
+const EXPECTED_SNAPSHOT := "60b02a9c1eecef54daeb6ed3bc4ebd628dd6c48beca73e84d7e4c1e1e1f417be"
 
 var _checks := 0
 var _fails := 0

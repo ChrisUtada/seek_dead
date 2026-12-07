@@ -15,8 +15,8 @@ extends RefCounted
 
 const FIELDS := {
 	"冰封铁瓮": {
-		"_phase2_hp_ratio": "周期叠甲（rust_armor_gimmick）",
-		"_phase3_hp_ratio": "周期叠甲（rust_armor_gimmick）",
+		# W10（2026-12-07）：已引入真实 _phase2_hp_ratio（HP<50% 冻结 2 列），本项从免检清单移除。
+		"_phase3_hp_ratio": "周期叠甲 + P2 冻结升级（rust_armor_gimmick），无 P3",
 	},
 	"呓语教徒": {
 		"_phase2_hp_ratio": "phase2_hp_ratio=0，单阶段教学位（whisper_lock_gimmick）",
