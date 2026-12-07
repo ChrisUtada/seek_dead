@@ -1,6 +1,10 @@
 # Markdown 文档用「行尾两个空格」表示引用块/段落内的硬换行，这是合法语法。
 # 关闭该文件类型的 blank-at-eol 空白检查，避免 git diff --check 报错后被人误删换行。
 *.md whitespace=-blank-at-eol
+# Markdown 一律 LF 落盘：I7 冻结表按字节比对（docs/I2_正式候选冻结表），
+# autocrlf=true 的机器 checkout 会写 CRLF，差异 = 行数（2026-12-07 实测 299 字节），I7 必红。
+# 不依赖本机 core.autocrlf；新机若 I7 红，先查 git config core.autocrlf，本规则已兜底。
+*.md text eol=lf
 # Windows 批处理必须 CRLF：cmd.exe 解析 LF-only 批处理会错位跳行（2026-12-02 实测）。
 # 不依赖本机 core.autocrlf，checkout 一律写 CRLF。
 *.bat text eol=crlf
