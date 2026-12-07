@@ -21,5 +21,5 @@ art_scale = 2.0
 duty = "build"
 gimmick_script = ExtResource("3")
 gimmick_params = {"trait": "armor_periodic"}
-mechanic_summary = "入场15甲；每4拍第1拍补10甲；未破甲时重击每点+2%（上限+40%）。"
+mechanic_summary = "入场15甲；每4拍第1拍补10甲；当前护甲每点使重击+2%（上限+40%）。"
 counter_tags = Array[String](["armor_break", "burst"])

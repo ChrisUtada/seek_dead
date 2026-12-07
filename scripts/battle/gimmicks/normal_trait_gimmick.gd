@@ -162,7 +162,7 @@ func on_room_start(ctrl) -> void:
 		"burn_on_hit":
 			ctrl.hud._log("🔥 熔壳：有护甲时每回合首次受击使你灼烧 +1（先破甲可避免）")
 		"armor_periodic":
-			ctrl.hud._log("⬛ 黑曜：每 4 拍第 1 拍补 10 甲；未破甲时重击每点 +2%%（上限 +40%%）")
+			ctrl.hud._log("⬛ 黑曜：每 4 拍第 1 拍补 10 甲；当前护甲每点使重击 +2%%（上限 +40%%）")
 		"frost_two_cycle":
 			ctrl.hud._log("❄ 霜语：每 3 拍第 3 拍冻结 2 列（清净可当回合解除）")
 		"pierce_heavy":
@@ -257,7 +257,7 @@ func on_turn_begin(ctrl) -> void:
 				var hv0 := int(ctrl.enemy_intent.get("value", 0))
 				var hv := maxi(1, int(round(float(hv0) * (1.0 + bonus))))
 				ctrl.enemy_intent["value"] = hv
-				ctrl.hud._log("⬛ 黑曜：未破甲重击强化 +%d%%（%d → %d）" % [int(round(bonus * 100.0)), hv0, hv])
+				ctrl.hud._log("⬛ 黑曜：当前护甲强化重击 +%d%%（%d → %d）" % [int(round(bonus * 100.0)), hv0, hv])
 			# 每 4 拍第 1 拍补 10 甲（首拍不叠加，入场甲由 RoomData.armor 提供）。
 			if int(ctrl.turn_count) > 1 and int(ctrl.turn_count) % 4 == 1:
 				var amt2 := _int_param("armor", 10)
@@ -454,7 +454,7 @@ func on_damaged(ctrl, dmg: int) -> void:
 			_done = true
 			# W8：易伤挂在敌人侧（承伤 +25%），HUD 走既有「🩸失衡×N」行，不新增窗口。
 			ctrl.enemy_vulnerable_turns = 2
-			ctrl.hud._log("🩸 坍缩：核心进入易伤 2 回合（承伤 +25%%，攻击 +30%%）")
+			ctrl.hud._log("🩸 坍缩：核心进入易伤 2 回合（承伤 +25%%）；下一拍攻击 +30%%")
 
 
 # W8 坍缩星核：易伤窗口内攻击 +30%（每回合一次；enemy_vulnerable_turns 由回合流递减，
@@ -470,7 +470,7 @@ func _vulnerable_boost(ctrl) -> void:
 	var v0 := int(ctrl.enemy_intent.get("value", 0))
 	var v := maxi(1, int(round(float(v0) * 1.3)))
 	ctrl.enemy_intent["value"] = v
-	ctrl.hud._log("🩸 坍缩易伤：攻击 +30%%（%d → %d）" % [v0, v])
+	ctrl.hud._log("🩸 坍缩易伤：本拍攻击 +30%%（%d → %d）" % [v0, v])
 
 
 func on_armor_break(ctrl) -> void:

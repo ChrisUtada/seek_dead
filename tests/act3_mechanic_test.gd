@@ -121,6 +121,16 @@ func _group_a_structure() -> void:
 		if g != null:
 			_check(int(g.hp_floor(_duel)) == -1, "A %s 无锁血下限" % nm)
 	_check(count == 12, "A ACT3 普通怪 12 只（实测 %d）" % count)
+	# W9/A3 偏差定性：黑曜摘要按「当前护甲」表述；坍缩把 +30% 窗口写进 mechanic_beats。
+	var obs := _room("黑曜壁垒")
+	_check(obs != null and String(obs.mechanic_summary).contains("当前护甲"),
+		"A 黑曜摘要按「当前护甲每点」表述（实测 %s）" % (String(obs.mechanic_summary) if obs != null else "-"))
+	var core := _room("坍缩星核")
+	_check(core != null and not core.mechanic_beats.is_empty(), "A 坍缩 mechanic_beats 非空")
+	if core != null:
+		var beats := " ".join(core.mechanic_beats)
+		_check(beats.contains("下一拍") and beats.contains("+30%"),
+			"A 坍缩 beats 写死「下一拍 +30%%」（实测 %s）" % beats)
 
 
 # ---------------------------------------------------------------------------

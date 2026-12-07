@@ -16,6 +16,7 @@ intent_cycle = Array[String](["attack", "heavy", "attack"])
 art = ExtResource("art_room")
 art_scale = 2.0
 duty = "build"
+mechanic_beats = Array[String](["hp<40%：易伤2回合，下一拍攻击+30%（只触发一次）"])
 gimmick_script = ExtResource("3")
 gimmick_params = {"trait": "vulnerable_phase"}
 mechanic_summary = "HP首次低于40%时易伤2回合，易伤期间攻击+30%（只触发一次）。"
