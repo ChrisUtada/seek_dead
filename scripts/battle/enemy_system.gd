@@ -101,8 +101,15 @@ func _do_double(it: Dictionary) -> void:
 	if raw <= 0:
 		raw = maxi(1, int(round(float(_ctrl.enemy_atk) * 0.6)))
 	_ctrl.hud._log("⚔ %s：多段攻击——两段各 %d（合计 %d）" % [_ctrl.enemy_name, raw, raw * 2])
-	_ctrl.combat.enemy_deal_damage(raw, "attack")
-	_ctrl.combat.enemy_deal_damage(raw, "attack")
+	# W8 毒针群蝠：毒按「每段」结算（主段 + 追加段各附 enemy_attack_poison 层）。
+	var poison: int = int(_ctrl.enemy_attack_poison)
+	_ctrl.enemy_attack_poison = 0
+	for i in 2:
+		_ctrl.combat.enemy_deal_damage(raw, "attack")
+		if poison > 0:
+			_ctrl.player_status["poison"] = int(_ctrl.player_status.get("poison", 0)) + poison
+			_ctrl.hud._log("🧪 毒针：第 %d 段附带毒 +%d 层（共 %d）" % [
+				i + 1, poison, int(_ctrl.player_status["poison"])])
 
 
 # Step 3：一次行动的多段攻击（炎锋群蝠 / 毒针群蝠），逐段走统一伤害闸口。

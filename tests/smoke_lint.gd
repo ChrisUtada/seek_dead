@@ -230,11 +230,12 @@ func _check_intents() -> void:
 # W2（2026-12-06）：固定短循环内容 lint——
 #   1) 循环里的意图 id 必须已在 INTENT_DEFS 定义；
 #   2) 循环自身不得出现 max+1 连续非攻击（含回绕），否则运行时会被强制改写、循环形同虚设；
-#   3) ACT1/ACT2 各 12 只普通怪必须全部配置非空循环（逐敌定稿草案 §2.1/§2.2 的落地检查）。
+#   3) ACT1/ACT2/ACT3 各 12 只普通怪必须全部配置非空循环（逐敌定稿草案 §2.1/§2.2/§2.3 的落地检查）。
 func _check_intent_cycles() -> void:
 	const DIRECT := ["attack", "heavy", "double"]
 	var act1_normals := 0
 	var act2_normals := 0
+	var act3_normals := 0
 	for fp in _all_tres("res://resources/rooms"):
 		var r: RoomData = load(fp)
 		if r == null:
@@ -245,6 +246,9 @@ func _check_intent_cycles() -> void:
 		if String(r.kind) == "normal" and int(r.act) == 2:
 			act2_normals += 1
 			_check(r.intent_cycle.size() > 0, "ACT2 普通怪配置循环 %s" % fp)
+		if String(r.kind) == "normal" and int(r.act) == 3:
+			act3_normals += 1
+			_check(r.intent_cycle.size() > 0, "ACT3 普通怪配置循环 %s" % fp)
 		if r.intent_cycle.is_empty():
 			continue
 		var all_non := true
@@ -272,6 +276,7 @@ func _check_intent_cycles() -> void:
 		_check(best <= maxs, "循环连续干扰 ≤%d %s（实测 %d）" % [maxs, fp, best])
 	_check(act1_normals == 12, "ACT1 普通怪 12 只（实测 %d）" % act1_normals)
 	_check(act2_normals == 12, "ACT2 普通怪 12 只（实测 %d）" % act2_normals)
+	_check(act3_normals == 12, "ACT3 普通怪 12 只（实测 %d）" % act3_normals)
 
 
 func _check_balance() -> void:

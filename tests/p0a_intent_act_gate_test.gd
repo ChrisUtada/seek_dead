@@ -47,9 +47,15 @@ func _initialize() -> void:
 	_check(act2_interf.size() >= 2, "Act2 干扰意图已入池：%s" % [act2_interf.keys()])
 
 	# ③ Act3：干扰系/播种系怪出夺轮；重击系怪全程零干扰
-	var trickster_a3: RoomData = rooms.filter(func(r): return r.resource_path.contains("a3_trickster_dark"))[0]
-	var seen3 := _roll_types(sys, trickster_a3)
-	_check(seen3.has("auto_stop"), "Act3 诡匠出夺轮，实测 %s" % [seen3.keys()])
+	# W8：ACT3 普通怪已全部改为 intent_cycle + 专用行为族（不含干扰权重），
+	# 本组只验证「按幕解锁」本身，用共享 trickster 族合成 Act3 普通房作为载体。
+	var gate_arch: EnemyArchetype = load("res://resources/archetypes/trickster.tres")
+	var trickster_probe := RoomData.new()
+	trickster_probe.act = 3
+	trickster_probe.kind = "normal"
+	trickster_probe.archetype = gate_arch
+	var seen3 := _roll_types(sys, trickster_probe)
+	_check(seen3.has("auto_stop"), "Act3 合成诡匠（共享 trickster 族）出夺轮，实测 %s" % [seen3.keys()])
 	var etrick: RoomData = rooms.filter(func(r): return r.resource_path.contains("a3_elite_trickster_dark"))[0]
 	_check(_roll_types(sys, etrick).has("auto_stop"), "Act3 精英诡匠出夺轮")
 	var brute_rooms := rooms.filter(func(r): return r.archetype != null and r.archetype.id == "heavy_brawler")

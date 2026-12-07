@@ -35,19 +35,19 @@ extends BossGimmick
 #   sacrifice_heavy  每 4 拍第 2 拍自损 4% maxHP 后重击                         暗影信徒
 #   echo_half        每 3 拍第 3 拍以 50% 重复上一拍「直接攻击」；否则普通攻击   虚空低语者
 #
-# ACT3（Step 3）
-#   weak_open        入场虚弱 1 回合                                      辉铁蛮兵
-#   heavy_pause      每 2 回合重击；破甲后下一次重击延后一轮               深渊蛮兵
+# ACT3（W8 2026-12-07：机制周期化，周期拍由 intent_cycle 承载，trait 只改本拍数值/附效）
+#   weak_self        每 3 拍第 1 拍自身攻击 ×0.5（不再给玩家挂虚弱）      辉铁蛮兵
+#   heavy_pause      循环 H A；破甲后下一次重击延后 1 拍                   深渊蛮兵
 #   burn_on_hit      有甲时每回合首次受击：玩家灼烧 +1                    熔壳壁垒
-#   armor_periodic   入场 +10 甲，每 4 回合补 10 甲                       黑曜壁垒
-#   frost_two_cycle  每 3 回合冻结 2 列                                   霜语术士
-#   pierce_heavy     每 3 回合重击 + 25% 伤害穿透护盾                     圣辉游侠
-#   double_poison    每 3 回合两次 60% 攻击，各附 1 层毒                   毒针群蝠
-#   drain_cycle      每 3 回合吸能 -2                                     深渊诡匠
-#   big_heavy_self   每 4 回合 250% 重击，之后自损 3%                      湮灭使徒
-#   vulnerable_phase HP 首次 <40%：易伤 2 回合                            坍缩星核
-#   entangle_cycle   每 3 回合缠绕 1 回合（方向逐次交替）                  裂界游魂
-#   echo_full        每 4 回合完整重复上一意图                             虚空回响
+#   armor_periodic   每 4 拍第 1 拍补 10 甲；未破甲时重击 +2%/点（上限 +40%） 黑曜壁垒
+#   frost_two_cycle  每 3 拍第 3 拍冻结 2 列                              霜语术士
+#   pierce_heavy     每 3 拍第 3 拍重击附带 25% 穿透护盾                  圣辉游侠
+#   double_poison    每 3 拍第 3 拍双段攻击，每段各附 1 层毒              毒针群蝠
+#   drain_cycle      每 3 拍第 1 拍吸能 -2（当拍仍是直接攻击）            深渊诡匠
+#   big_heavy_self   每 4 拍第 3 拍 250% 重击，之后自损 3%（不致死）      湮灭使徒
+#   vulnerable_phase HP 首次 <40%：敌人易伤 2 回合；易伤期间攻击 +30%（一次） 坍缩星核
+#   attune_value     每 3 拍第 3 拍宣告同调（宣告拍同时造成直接攻击）     裂界游魂
+#   echo_full        每 4 拍第 4 拍完整重复上一拍直接攻击                 虚空回响
 #
 # 玩家 DoT（spore / double_poison / burn_on_hit）：
 # 本脚本在玩家回合开始结算「每层 poison_base 点、每回合 -1 层」，
@@ -66,7 +66,7 @@ var _poison_base := 2
 var _burn_base := 2
 var _regen_at := -1           # 圣壳壁垒：护甲补回的计划回合
 var _paused := false          # 深渊蛮兵：破甲后暂停一次重击
-var _flip := false            # 裂界游魂：缠绕方向交替
+var _delayed_heavy := false   # 深渊蛮兵：被延后的重击在下一个攻击拍兑现
 var _ward_unbroken := false   # W6 辉光游侠：上一拍架盾后未被击破
 var _imb_turn := -1           # W6 余烬傀儡：本回合已触发失衡
 var _frost_react_turn := -1   # W6 寒鳞蝠：本回合已触发冰刺反击
@@ -88,7 +88,7 @@ func on_room_start(ctrl) -> void:
 	_burn_base = 2
 	_regen_at = -1
 	_paused = false
-	_flip = false
+	_delayed_heavy = false
 	_ward_unbroken = false
 	_imb_turn = -1
 	_frost_react_turn = -1
@@ -154,35 +154,31 @@ func on_room_start(ctrl) -> void:
 				ctrl.enemy_name, int(round(_float_param("self_pct", 0.04) * 100.0))])
 		"echo_half":
 			ctrl.hud._log("🌀 %s：虚空低语——每 3 拍第 3 拍以 50%% 重复上一拍攻击；上一拍非攻击则普攻" % ctrl.enemy_name)
-		# —— ACT3 ——
-		"weak_open":
-			ctrl.hud._log("💢 辉铁：入场虚弱 1 回合（攻击收益 -20%）")
-			ctrl.apply_debuff("weak", 1)
+		# —— ACT3（W8 2026-12-07：周期拍由 intent_cycle 承载，trait 只负责本拍数值/附效）——
+		"weak_self":
+			ctrl.hud._log("💢 辉铁：每 3 拍第 1 拍自身攻击 ×0.5（其余拍正常重击循环）")
 		"heavy_pause":
-			ctrl.hud._log("🔨 深渊蛮兵：每 2 回合重击；破甲会让下一次重击延后一轮")
+			ctrl.hud._log("🔨 深渊蛮兵：循环重击/攻击交替；破甲会让下一次重击延后 1 拍")
 		"burn_on_hit":
 			ctrl.hud._log("🔥 熔壳：有护甲时每回合首次受击使你灼烧 +1（先破甲可避免）")
 		"armor_periodic":
-			var armor2 := _int_param("armor", 10)
-			ctrl.enemy_armor_max += armor2
-			ctrl.enemy_armor += armor2
-			ctrl.hud._log("⬛ 黑曜：入场 +%d 护甲，每 4 回合补 %d 甲（需持续破甲）" % [armor2, armor2])
+			ctrl.hud._log("⬛ 黑曜：每 4 拍第 1 拍补 10 甲；未破甲时重击每点 +2%%（上限 +40%%）")
 		"frost_two_cycle":
-			ctrl.hud._log("❄ 霜语：每 3 回合冻结 2 列（清净可当回合解除）")
+			ctrl.hud._log("❄ 霜语：每 3 拍第 3 拍冻结 2 列（清净可当回合解除）")
 		"pierce_heavy":
-			ctrl.hud._log("✨ 圣辉：每 3 回合重击，其中 25% 伤害穿透护盾")
+			ctrl.hud._log("✨ 圣辉：每 3 拍第 3 拍重击，其中 25% 伤害穿透护盾")
 		"double_poison":
-			ctrl.hud._log("🧪 毒针：每 3 回合两次较低攻击，各附 1 层毒（清净可解）")
+			ctrl.hud._log("🧪 毒针：每 3 拍第 3 拍双段攻击，每段各附 1 层毒（清净可解）")
 		"drain_cycle":
-			ctrl.hud._log("🔋 深渊诡匠：每 3 回合吸能 -2（爆发需提前）")
+			ctrl.hud._log("🔋 深渊诡匠：每 3 拍第 1 拍吸能 -2（当拍仍是直接攻击）")
 		"big_heavy_self":
-			ctrl.hud._log("💥 湮灭使徒：每 4 回合 250% 重击，之后自损 3%（重击后是窗口）")
+			ctrl.hud._log("💥 湮灭使徒：每 4 拍第 3 拍 250%% 重击，之后自损 3%%（重击后是窗口）")
 		"vulnerable_phase":
-			ctrl.hud._log("🩸 坍缩星核：HP 首次低于 40% 时进入易伤 2 回合（爆发窗口）")
-		"entangle_cycle":
-			ctrl.hud._log("🪢 裂界游魂：每 3 回合缠绕，需按指定方向逐列停止（方向逐次交替）")
+			ctrl.hud._log("🩸 坍缩星核：HP 首次低于 40%% 时易伤 2 回合，易伤期间攻击 +30%%（只触发一次）")
+		"attune_value":
+			ctrl.hud._log("🎼 裂界游魂：每 3 拍第 3 拍宣告同调（宣告拍同时造成一次直接攻击）")
 		"echo_full":
-			ctrl.hud._log("🌀 虚空回响：每 4 回合完整重复上一行动")
+			ctrl.hud._log("🌀 虚空回响：每 4 拍第 4 拍完整重复上一拍直接攻击")
 
 
 func on_turn_begin(ctrl) -> void:
@@ -211,6 +207,7 @@ func on_turn_begin(ctrl) -> void:
 	_ward_turn(ctrl)
 	_frost_open_turn(ctrl)
 	_venom_turn(ctrl)
+	_vulnerable_boost(ctrl)
 	if _done:
 		return
 	match _trait:
@@ -235,16 +232,34 @@ func on_turn_begin(ctrl) -> void:
 		"echo_half":
 			if _every(ctrl, 3):
 				_echo(ctrl, 0.5, "🌀 %s：虚空低语——重复上一拍攻击（50%%）" % ctrl.enemy_name)
-		# —— ACT3 周期 ——
+		# —— ACT3 周期（W8：周期拍由 intent_cycle 承载，trait 只改本拍数值/附效）——
+		"weak_self":
+			if int(ctrl.turn_count) % 3 == 1 and String(ctrl.enemy_intent.get("type", "")) == "attack":
+				var wv := maxi(1, int(round(float(int(ctrl.enemy_intent.get("value", ctrl.enemy_atk))) * 0.5)))
+				ctrl.enemy_intent["value"] = wv
+				ctrl.hud._log("💢 辉铁：首拍自弱——本次攻击 ×0.5（%d）" % wv)
 		"heavy_pause":
-			if _every(ctrl, 2):
-				if _paused:
-					_paused = false
-					ctrl.hud._log("🔨 深渊蛮兵：破甲未愈，本次重击延后（本轮普通攻击）")
-				else:
-					_set_heavy(ctrl, "🔨 深渊蛮兵：本次行动为重击")
+			var hp_t := String(ctrl.enemy_intent.get("type", ""))
+			if hp_t == "heavy" and _paused:
+				_paused = false
+				_delayed_heavy = true
+				_set_attack(ctrl, "🔨 深渊蛮兵：破甲未愈——本次重击延后 1 拍，本拍普通攻击")
+			elif _delayed_heavy:
+				if hp_t == "attack":
+					_delayed_heavy = false
+					_set_heavy(ctrl, "🔨 深渊蛮兵：延后的重击在本拍兑现")
+				elif hp_t == "heavy":
+					_delayed_heavy = false
 		"armor_periodic":
-			if _every(ctrl, 4):
+			# 未破甲时重击吃剩余护甲加成：+2%/点，上限 +40%。
+			if String(ctrl.enemy_intent.get("type", "")) == "heavy" and int(ctrl.enemy_armor) > 0:
+				var bonus := minf(0.4, float(int(ctrl.enemy_armor)) * 0.02)
+				var hv0 := int(ctrl.enemy_intent.get("value", 0))
+				var hv := maxi(1, int(round(float(hv0) * (1.0 + bonus))))
+				ctrl.enemy_intent["value"] = hv
+				ctrl.hud._log("⬛ 黑曜：未破甲重击强化 +%d%%（%d → %d）" % [int(round(bonus * 100.0)), hv0, hv])
+			# 每 4 拍第 1 拍补 10 甲（首拍不叠加，入场甲由 RoomData.armor 提供）。
+			if int(ctrl.turn_count) > 1 and int(ctrl.turn_count) % 4 == 1:
 				var amt2 := _int_param("armor", 10)
 				ctrl.enemy_armor_max += amt2
 				ctrl.enemy_armor += amt2
@@ -254,24 +269,27 @@ func on_turn_begin(ctrl) -> void:
 				ctrl.player_frost = maxi(int(ctrl.player_frost), 2)
 				ctrl.hud._log("❄ 霜语：冻结 2 列（本轮无法转动冻结列）")
 		"pierce_heavy":
-			if _every(ctrl, 3):
-				_set_heavy(ctrl, "✨ 圣辉重击（25% 穿透护盾）", 0.25)
+			if _every(ctrl, 3) and String(ctrl.enemy_intent.get("type", "")) == "heavy":
+				ctrl.enemy_attack_pierce_pct = 0.25
+				ctrl.hud._log("✨ 圣辉重击：25%% 伤害穿透护盾（%d）" % int(ctrl.enemy_intent.get("value", 0)))
 		"double_poison":
-			if _every(ctrl, 3):
-				_set_double(ctrl, 1, 0.6)
+			if _every(ctrl, 3) and String(ctrl.enemy_intent.get("type", "")) == "double":
+				ctrl.enemy_attack_poison = 1
+				ctrl.hud._log("🧪 毒针：双段各附 1 层毒")
 		"drain_cycle":
-			if _every(ctrl, 3):
+			if int(ctrl.turn_count) > 1 and int(ctrl.turn_count) % 3 == 1:
 				ctrl.apply_debuff("drain")
 		"big_heavy_self":
-			if _every(ctrl, 4):
-				_set_heavy(ctrl, "💥 湮灭重击（250%）", 0.0, 2.5)
+			if int(ctrl.turn_count) % 4 == 3 and String(ctrl.enemy_intent.get("type", "")) == "heavy":
+				var bh := maxi(1, int(round(float(ctrl.enemy_atk) * 2.5)))
+				ctrl.enemy_intent["value"] = bh
 				ctrl.enemy_self_damage_after = maxi(1, int(round(float(ctrl.enemy_hp_max) * _float_param("self_pct", 0.03))))
-		"entangle_cycle":
-			if _every(ctrl, 3):
-				var dir := "ltr" if not _flip else "rtl"
-				_flip = not _flip
-				ctrl.apply_debuff("entangle", 1, 1, {"order": dir})
-				ctrl.hud._log("🪢 裂界缠绕：本轮需按%s逐列停止" % ("从左到右" if dir == "ltr" else "从右到左"))
+				ctrl.hud._log("💥 湮灭重击（250%%）：%d，行动后自损 %d" % [bh, int(ctrl.enemy_self_damage_after)])
+		"attune_value":
+			# W4：同调宣告拍同时是直接攻击；循环给 attune 的 value 为 0，这里补上预告值。
+			if String(ctrl.enemy_intent.get("type", "")) == "attune":
+				ctrl.enemy_intent["value"] = int(ctrl.enemy_atk)
+				ctrl.hud._log("🎼 裂界宣告同调：本拍同时造成 %d 直接伤害" % int(ctrl.enemy_atk))
 		"echo_full":
 			if _every(ctrl, 4):
 				_echo(ctrl, 1.0, "🌀 虚空回响：完整重复上一行动")
@@ -434,8 +452,25 @@ func on_damaged(ctrl, dmg: int) -> void:
 			if float(ctrl.enemy_hp) / float(maxi(1, int(ctrl.enemy_hp_max))) > _float_param("hp", 0.4):
 				return
 			_done = true
-			ctrl.apply_debuff("vulnerable", 2)
-			ctrl.hud._log("🩸 坍缩：核心进入易伤 2 回合（承伤 +25%，爆发窗口）")
+			# W8：易伤挂在敌人侧（承伤 +25%），HUD 走既有「🩸失衡×N」行，不新增窗口。
+			ctrl.enemy_vulnerable_turns = 2
+			ctrl.hud._log("🩸 坍缩：核心进入易伤 2 回合（承伤 +25%%，攻击 +30%%）")
+
+
+# W8 坍缩星核：易伤窗口内攻击 +30%（每回合一次；enemy_vulnerable_turns 由回合流递减，
+# 触发当回合已过 on_turn_begin，因此实际只强化触发后的第一拍——与「只触发一次」口径一致）。
+func _vulnerable_boost(ctrl) -> void:
+	if _trait != "vulnerable_phase":
+		return
+	if int(ctrl.enemy_vulnerable_turns) <= 0:
+		return
+	var t := String(ctrl.enemy_intent.get("type", ""))
+	if not (t in IntentDirector.DIRECT_TYPES):
+		return
+	var v0 := int(ctrl.enemy_intent.get("value", 0))
+	var v := maxi(1, int(round(float(v0) * 1.3)))
+	ctrl.enemy_intent["value"] = v
+	ctrl.hud._log("🩸 坍缩易伤：攻击 +30%%（%d → %d）" % [v0, v])
 
 
 func on_armor_break(ctrl) -> void:
@@ -491,16 +526,6 @@ func _set_heavy(ctrl, msg: String, pierce := 0.0, mult_override := 0.0) -> void:
 
 
 # 双段攻击：主段 + 追加段，各为 60%（可由 mult 参数覆盖）；poison_per_hit > 0 时两段各附毒。
-func _set_double(ctrl, poison_per_hit: int, mult: float) -> void:
-	var sd: IntentData = ctrl.status_system.intent_def("attack")
-	var v: int = maxi(1, int(round(float(ctrl.enemy_atk) * mult)))
-	ctrl.enemy_intent = {"data": sd, "type": "attack", "value": v}
-	ctrl.enemy_extra_attacks = [{"value": v, "poison": poison_per_hit}]
-	if poison_per_hit > 0:
-		ctrl.enemy_attack_poison = poison_per_hit
-		ctrl.hud._log("🧪 双段毒针：两次 %d 攻击，各附 %d 层毒" % [v, poison_per_hit])
-	else:
-		ctrl.hud._log("🦇 双段攻击：两次 %d（合计 %d）" % [v, v * 2])
 
 
 # W6/R1：真正的 double 意图（单段 60%，执行层由 enemy_system._do_double 结算两段）。

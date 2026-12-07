@@ -36,7 +36,11 @@ const LOCK := "res://resources/intents/lock.tres"
 # 圣壳/石壳补起始护甲并改用专用 bulwark_act2；新增 striker_act2 / status_sower_act2。
 #   HP/ATK 未动；快照哈希重钉一次（同一工作树两次运行一致）：
 #   旧 85c63bbe...29fd → 新 846df9ae...908c（archetypes 15→18）。
-const EXPECTED_SNAPSHOT := "846df9ae19c744727d89f814e493048974bfd915fee0b73dd1a8aef2ab2e908c"
+# 2026-12-07 W8：ACT3 12 只普通怪写入 intent_cycle / duty / counter_tags / mechanic_summary，
+# 深渊蛮兵 20 甲 / 熔壳 20 甲 / 黑曜 15 甲；新增 striker_act3 / status_sower_act3 / trickster_act3。
+#   HP/ATK 均未动；快照哈希重钉一次（同一工作树两次运行一致）：
+#   旧 846df9ae...908c → 新 9cd42e05...a1c2（archetypes 18→21）。
+const EXPECTED_SNAPSHOT := "9cd42e0570c1a7550616db123febc03364fe19355baf9901ead1a807077a01c2"
 
 var _checks := 0
 var _fails := 0

@@ -39,8 +39,8 @@ const EXPECTED := {
 	"亵渎书吏": ["backlash_triple", 2],
 	"暗影信徒": ["sacrifice_heavy", 2],
 	"虚空低语者": ["echo_half", 2],
-	# —— ACT3 ——
-	"辉铁蛮兵": ["weak_open", 3],
+	# —— ACT3（W8：机制周期化；裂界游魂改为同调宣告，辉铁改为自弱首拍）——
+	"辉铁蛮兵": ["weak_self", 3],
 	"深渊蛮兵": ["heavy_pause", 3],
 	"熔壳壁垒": ["burn_on_hit", 3],
 	"黑曜壁垒": ["armor_periodic", 3],
@@ -50,7 +50,7 @@ const EXPECTED := {
 	"深渊诡匠": ["drain_cycle", 3],
 	"湮灭使徒": ["big_heavy_self", 3],
 	"坍缩星核": ["vulnerable_phase", 3],
-	"裂界游魂": ["entangle_cycle", 3],
+	"裂界游魂": ["attune_value", 3],
 	"虚空回响": ["echo_full", 3],
 }
 
@@ -317,23 +317,33 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			g.on_turn_begin(duel)
 			_check(String(duel.enemy_intent.get("type", "")) == "attack",
 				"上一拍非攻击时改为普通攻击（不复制干扰）")
-		# —— ACT3 ——
-		"weak_open":
-			_check(duel.debuffs.has("weak") and duel.debuffs.turns_left("weak") == 1,
-				"辉铁蛮兵入场虚弱 1 回合")
-			_check(is_equal_approx(duel.debuffs.damage_mult(), 0.8), "虚弱使攻击收益 -20%")
-		"heavy_pause":
+		# —— ACT3（W8：周期拍由 intent_cycle 承载，trait 只改本拍数值/附效）——
+		"weak_self":
+			_set_turn(duel, 1)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
+			g.on_turn_begin(duel)
+			var wv := maxi(1, int(round(float(duel.enemy_atk) * 0.5)))
+			_check(String(duel.enemy_intent.get("type", "")) == "attack"
+				and int(duel.enemy_intent.get("value", 0)) == wv, "辉铁第 1 拍自身攻击 ×0.5（%d）" % wv)
+			_check(not duel.debuffs.has("weak"), "辉铁不再给玩家挂虚弱（只弱自身首拍）")
 			_set_turn(duel, 2)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "深渊蛮兵每 2 回合重击")
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "辉铁第 2 拍恢复重击循环")
+		"heavy_pause":
+			_set_turn(duel, 1)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
+			g.on_turn_begin(duel)
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "深渊蛮兵第 1 拍重击（未破甲）")
 			g.on_armor_break(duel)
+			_set_turn(duel, 3)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
+			g.on_turn_begin(duel)
+			_check(String(duel.enemy_intent.get("type", "")) == "attack", "破甲后第 3 拍重击延后（本拍普通攻击）")
 			_set_turn(duel, 4)
-			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "attack", "破甲后下一次重击延后一轮")
-			_set_turn(duel, 6)
-			g.on_turn_begin(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "延后一轮后恢复重击周期")
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "延后的重击在第 4 拍兑现")
 		"burn_on_hit":
 			duel.player_status = {}
 			duel.enemy_armor = 10
@@ -357,79 +367,112 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 		"armor_periodic":
 			duel.enemy_armor = 10
 			duel.enemy_armor_max = 10
-			_set_turn(duel, 4)
+			_set_turn(duel, 5)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == 20, "黑曜壁垒每 4 回合补 10 甲（实测 %d）" % int(duel.enemy_armor))
+			_check(int(duel.enemy_armor) == 20, "黑曜壁垒每 4 拍第 1 拍补 10 甲（实测 %d）" % int(duel.enemy_armor))
+			# 未破甲时重击吃护甲加成：20 甲 → +40%（上限）。
+			duel.enemy_armor = 20
+			duel.enemy_armor_max = 20
+			_set_turn(duel, 2)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
+			var hv0 := int(duel.enemy_intent.get("value", 0))
+			g.on_turn_begin(duel)
+			_check(int(duel.enemy_intent.get("value", 0)) == int(round(float(hv0) * 1.4)),
+				"黑曜 20 甲重击 +40%%（%d → %d）" % [hv0, int(duel.enemy_intent.get("value", 0))])
+			duel.enemy_armor = 0
+			_set_turn(duel, 2)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
+			hv0 = int(duel.enemy_intent.get("value", 0))
+			g.on_turn_begin(duel)
+			_check(int(duel.enemy_intent.get("value", 0)) == hv0, "黑曜无甲重击不强化")
 		"frost_two_cycle":
 			duel.player_frost = 0
 			_set_turn(duel, 3)
 			g.on_turn_begin(duel)
-			_check(int(duel.player_frost) == 2, "霜语术士每 3 回合冻结 2 列")
+			_check(int(duel.player_frost) == 2, "霜语术士每 3 拍第 3 拍冻结 2 列")
 			duel.player_frost = 0
 		"pierce_heavy":
 			_set_turn(duel, 3)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "圣辉游侠每 3 回合重击")
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "圣辉游侠第 3 拍重击")
 			_check(is_equal_approx(float(duel.enemy_attack_pierce_pct), 0.25), "重击附带 25% 穿透护盾")
 			duel.player_hp = 1000
 			duel.player_hp_max = 1000
 			duel.player_shield = 500
-			duel.enemy_system.take_turn()
+			duel.enemy_system.take_turn(false)
 			_check(int(duel.player_shield) < 500 and int(duel.player_hp) < 1000, "穿透：护盾与 HP 同时受损")
 		"double_poison":
 			_set_turn(duel, 3)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
-			var pv := int(round(float(duel.enemy_atk) * 0.6))
-			_check(String(duel.enemy_intent.get("type", "")) == "attack"
-				and int(duel.enemy_intent.get("value", 0)) == pv, "毒针群蝠双段攻击（%d）" % pv)
-			_check(int(duel.enemy_attack_poison) == 1 and duel.enemy_extra_attacks.size() == 1,
-				"两段各附 1 层毒")
+			var pv := int(duel.enemy_intent.get("value", 0))
+			_check(String(duel.enemy_intent.get("type", "")) == "double", "毒针群蝠第 3 拍双段意图（%s）" % String(duel.enemy_intent.get("type", "")))
+			_check(pv == maxi(1, int(round(float(duel.enemy_atk) * 0.6))), "单段值 = 60%% ATK（%d）" % pv)
+			_check(int(duel.enemy_attack_poison) == 1, "两段各附 1 层毒")
 			duel.player_status = {}
 			duel.player_hp = 1000
 			duel.player_hp_max = 1000
 			duel.player_shield = 0
 			duel.enemy_status = {}
-			duel.enemy_system.take_turn()
+			duel.enemy_system.take_turn(false)
 			_check(int(duel.player_status.get("poison", 0)) == 2, "结算后玩家共 2 层毒")
 			_check(int(duel.player_hp) == 1000 - pv * 2, "双段共造成 %d 伤害（实测 %d）" % [pv * 2, 1000 - int(duel.player_hp)])
 		"drain_cycle":
 			duel.charge_points = 5
-			_set_turn(duel, 3)
-			g.on_turn_begin(duel)
-			_check(int(duel.charge_points) == 3, "深渊诡匠每 3 回合吸能 -2（实测 %d）" % int(duel.charge_points))
-		"big_heavy_self":
 			_set_turn(duel, 4)
+			g.on_turn_begin(duel)
+			_check(int(duel.charge_points) == 3, "深渊诡匠每 3 拍第 1 拍吸能 -2（实测 %d）" % int(duel.charge_points))
+		"big_heavy_self":
+			_set_turn(duel, 3)
 			duel.enemy_hp_max = 1000
 			duel.enemy_hp = 1000
 			duel.player_hp = 1000
 			duel.player_hp_max = 1000
 			duel.player_shield = 0
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
 			var hv := int(round(float(duel.enemy_atk) * 2.5))
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy"
 				and int(duel.enemy_intent.get("value", 0)) == hv, "湮灭使徒 250%% 重击（%d）" % hv)
 			_check(int(duel.enemy_self_damage_after) == 30, "重击后自损 3%%（%d）" % int(duel.enemy_self_damage_after))
-			duel.enemy_system.take_turn()
+			duel.enemy_system.take_turn(false)
 			_check(int(duel.enemy_hp) == 970, "行动结束后自损落地（剩余 %d）" % int(duel.enemy_hp))
 		"vulnerable_phase":
+			duel.enemy_vulnerable_turns = 0
 			duel.enemy_hp_max = 100
 			duel.enemy_hp = 45
 			g.on_damaged(duel, 5)
-			_check(not duel.debuffs.has("vulnerable"), "坍缩星核 HP > 40% 时不触发")
+			_check(int(duel.enemy_vulnerable_turns) == 0, "坍缩星核 HP > 40% 时不触发")
 			duel.enemy_hp = 39
 			g.on_damaged(duel, 5)
-			_check(duel.debuffs.has("vulnerable") and duel.debuffs.turns_left("vulnerable") == 2,
-				"HP 首次低于 40%% 时易伤 2 回合")
-			duel.debuffs.clear_status(duel)
-		"entangle_cycle":
+			_check(int(duel.enemy_vulnerable_turns) == 2, "HP 首次低于 40%% 时敌人易伤 2 回合")
+			_set_turn(duel, 2)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
+			var vh0 := int(duel.enemy_intent.get("value", 0))
+			g.on_turn_begin(duel)
+			_check(int(duel.enemy_intent.get("value", 0)) == int(round(float(vh0) * 1.3)),
+				"易伤期间攻击 +30%%（%d → %d）" % [vh0, int(duel.enemy_intent.get("value", 0))])
+			duel.enemy_vulnerable_turns = 0
 			_set_turn(duel, 3)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
+			vh0 = int(duel.enemy_intent.get("value", 0))
 			g.on_turn_begin(duel)
-			_check(duel.debuffs.has("entangle") and duel.debuffs.entangle_order() == "ltr",
-				"裂界游魂每 3 回合缠绕（首次从左到右）")
-			_set_turn(duel, 6)
+			_check(int(duel.enemy_intent.get("value", 0)) == vh0, "易伤结束后不再强化")
+		"attune_value":
+			_set_turn(duel, 3)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
-			_check(duel.debuffs.entangle_order() == "rtl", "缠绕方向逐次交替（第二次从右到左）")
-			duel.debuffs.clear_interference(duel)
+			_check(String(duel.enemy_intent.get("type", "")) == "attune", "裂界游魂第 3 拍宣告同调（%s）" % String(duel.enemy_intent.get("type", "")))
+			_check(int(duel.enemy_intent.get("value", 0)) == int(duel.enemy_atk), "同调宣告拍附预告伤害 = ATK（%d）" % int(duel.enemy_intent.get("value", 0)))
+			duel.player_hp = 1000
+			duel.player_hp_max = 1000
+			duel.player_shield = 0
+			duel.pending_attune = false
+			duel.enemy_system.take_turn(false)
+			_check(int(duel.player_hp) == 1000 - int(duel.enemy_atk), "同调宣告拍真实造成一次直接伤害（-%d）" % (1000 - int(duel.player_hp)))
+			_check(bool(duel.pending_attune), "同调约束已挂到下一回合")
 		"echo_full":
 			duel.last_enemy_intent = {"data": null, "type": "attack", "value": 77}
 			_set_turn(duel, 4)

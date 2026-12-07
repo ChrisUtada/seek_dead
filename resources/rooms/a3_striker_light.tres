@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="RoomData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
-[ext_resource type="Resource" path="res://resources/archetypes/striker.tres" id="2"]
+[ext_resource type="Resource" path="res://resources/archetypes/striker_act3.tres" id="2"]
 [ext_resource type="Texture2D" path="res://assets/characters/a3_striker_light/idle_01.png" id="art_room"]
 [ext_resource type="Script" path="res://scripts/battle/gimmicks/normal_trait_gimmick.gd" id="3"]
 
@@ -14,8 +14,11 @@ archetype = ExtResource("2")
 element = "light"
 kind = "normal"
 act = 3
+intent_cycle = Array[String](["attack", "attack", "heavy"])
 art = ExtResource("art_room")
 art_scale = 2.0
+duty = "base"
 gimmick_script = ExtResource("3")
 gimmick_params = {"trait": "pierce_heavy"}
-mechanic_summary = "每3回合重击，其中25%伤害穿透护盾。"
+mechanic_summary = "每3拍第3拍重击，其中25%伤害穿透护盾。"
+counter_tags = Array[String](["defense", "heal"])
