@@ -2,7 +2,7 @@
 
 - 房间数：61（普通 36 / 精英 12 / BOSS 13）
 - 落带：中位在带内；±1 覆盖 BOSS ≥50%、普通/精英 ≥80%（W13-A3 放宽）。
-- 分类：53 达标 + 1 机制型例外（毒针群蝠）+ 5 机制型离群 + 2 BOSS 复核 = 61。
+- 分类：53 达标 + 1 机制型例外（毒针群蝠）+ 5 数值型离群 + 2 BOSS 复核 = 61。
 - 实测来源：ACT1M/ACT2M/ACT3M（普通）、W9M（精英）、W10M（ACT1–2 BOSS）、W11M（ACT3 BOSS）、W11F（勇者的阴影）均含「首触发 + 循环第二次」断言；回合带另由 W12BAND 测量。
 
 ## 61 只终审表
@@ -35,7 +35,7 @@
 | 暗行游侠 | 2 | normal | operation | attack/attack/attack | two_cols/purify | 4.0 | 4–5 | 100% | ✅ | 达标 | ✅ | ACT2M B/C |
 | 暮色蛮兵 | 2 | normal | base | attack/attack/heavy | defense/focus_fire | 5.0 | 4–5 | 100% | ✅ | 达标 | ✅ | ACT2M B/C |
 | 毒雾术士 | 2 | normal | operation | scramble/attack/attack | switch_symbol/purify | 4.0 | 4–5 | 100% | ✅ | 达标 | ✅ | ACT2M B/C |
-| 炎锋群蝠 | 2 | normal | base | attack/attack/double | shield/defense | 2.0 | 4–5 | 0% | ❌ | 机制型离群 | ✅ | ACT2M B/C |
+| 炎锋群蝠 | 2 | normal | base | attack/attack/double | shield/defense | 2.0 | 4–5 | 0% | ❌ | 数值型离群 | ✅ | ACT2M B/C |
 | 石壳壁垒 | 2 | normal | build | attack/heavy/attack | armor_break/defense | 4.0 | 4–5 | 100% | ✅ | 达标 | ✅ | ACT2M B/C |
 | 虚空低语者 | 2 | normal | build | attack/attack/attack | defense/heal | 4.0 | 4–5 | 100% | ✅ | 达标 | ✅ | ACT2M B/C |
 | 迷面诡匠 | 2 | normal | build | attack/heavy/attack | armor_break/focus_fire | 4.0 | 4–5 | 100% | ✅ | 达标 | ✅（提示） | ACT2M B/C |
@@ -50,17 +50,17 @@
 | 无名虚空 | 2 | boss | output | attack/attack/heavy | burst/defense | 14.0 | 14–16 | 100% | ✅ | 达标 | ✅ | W10M B/C |
 | 躁怒元素使 | 2 | boss | output | attack/steal/heavy | switch_symbol/armor_break | 16.0 | 14–16 | 100% | ✅ | 达标 | ✅ | W10M B/C |
 | 迷宫低语者 | 2 | boss | operation | jam/attack/lock/attack/scramble/attack | purify/burst | 15.0 | 14–16 | 100% | ✅ | 达标 | ✅ | W10M B/C |
-| 圣辉游侠 | 3 | normal | base | attack/attack/heavy | defense/heal | 4.0 | 6–7 | 0% | ❌ | 机制型离群 | ✅ | ACT3M B/C |
+| 圣辉游侠 | 3 | normal | base | attack/attack/heavy | defense/heal | 4.0 | 6–7 | 0% | ❌ | 数值型离群 | ✅ | ACT3M B/C |
 | 坍缩星核 | 3 | normal | build | attack/heavy/attack | burst/focus_fire | 7.0 | 6–7 | 100% | ✅ | 达标 | ✅ | ACT3M B/C |
 | 毒针群蝠 | 3 | normal | build | attack/attack/double | shield/cleanse | 5.0 | 6–7 | 100% | ❌ | 机制型例外 | ✅ | ACT3M B/C |
 | 深渊蛮兵 | 3 | normal | base | heavy/attack | armor_break/burst | 6.0 | 6–7 | 100% | ✅ | 达标 | ✅ | ACT3M B/C |
-| 深渊诡匠 | 3 | normal | operation | attack/attack/attack | burst/defense | 3.0 | 6–7 | 0% | ❌ | 机制型离群 | ✅ | ACT3M B/C |
+| 深渊诡匠 | 3 | normal | operation | attack/attack/attack | burst/defense | 3.0 | 6–7 | 0% | ❌ | 数值型离群 | ✅ | ACT3M B/C |
 | 湮灭使徒 | 3 | normal | base | attack/attack/heavy/attack | shield/burst | 6.0 | 6–7 | 100% | ✅ | 达标 | ✅ | ACT3M B/C |
 | 熔壳壁垒 | 3 | normal | build | attack/attack/heavy | armor_break/cleanse | 7.0 | 6–7 | 100% | ✅ | 达标 | ✅ | ACT3M B/C |
 | 虚空回响 | 3 | normal | operation | attack/attack/heavy/attack | heal/shield | 6.0 | 6–7 | 100% | ✅ | 达标 | ✅ | ACT3M B/C |
-| 裂界游魂 | 3 | normal | operation | attack/attack/attune | purify/shield | 3.0 | 6–7 | 0% | ❌ | 机制型离群 | ✅ | ACT3M B/C |
+| 裂界游魂 | 3 | normal | operation | attack/attack/attune | purify/shield | 3.0 | 6–7 | 0% | ❌ | 数值型离群 | ✅ | ACT3M B/C |
 | 辉铁蛮兵 | 3 | normal | base | attack/heavy/attack | burst/defense | 6.0 | 6–7 | 100% | ✅ | 达标 | ✅ | ACT3M B/C |
-| 霜语术士 | 3 | normal | operation | attack/attack/attack | cleanse/two_cols | 2.0 | 6–7 | 0% | ❌ | 机制型离群 | ✅ | ACT3M B/C |
+| 霜语术士 | 3 | normal | operation | attack/attack/attack | cleanse/two_cols | 2.0 | 6–7 | 0% | ❌ | 数值型离群 | ✅ | ACT3M B/C |
 | 黑曜壁垒 | 3 | normal | build | attack/heavy/attack | armor_break/burst | 7.0 | 6–7 | 100% | ✅ | 达标 | ✅ | ACT3M B/C |
 | 圣盾守关 | 3 | elite | output | lock/attack/heavy | armor_break/purify | 14.0 | 12–14 | 95% | ✅ | 达标 | ✅（提示） | W9M B/C |
 | 湮灭领主 | 3 | elite | output | heavy/attack/attack | defense/burst | 12.0 | 12–14 | 100% | ✅ | 达标 | ✅ | W9M B/C |
@@ -77,7 +77,7 @@
 |---|---|
 | 达标 | 53 |
 | 机制型例外 | 1 |
-| 机制型离群 | 5 |
+| 数值型离群 | 5 |
 | BOSS 复核 | 2 |
 | 合计 | 61 |
 
@@ -86,15 +86,15 @@
 | 怪物 | 分类 | 结论 |
 |---|---|---|
 | 毒针群蝠 | 机制型例外 | 接受 900 HP；机制 `double_poison` 需活到第 3 拍，移出回合带考核。工单建议的「单拍伤害 ≥ 同幕普通中位×1.5」经实测不成立（威胁是 2 层毒，不是 raw damage），改由 ACT3M「第 3 拍双段 + 每段 1 层毒」机制断言覆盖。 |
-| 炎锋群蝠 | 机制型离群 | 炎锋群蝠（ACT2 普通，循环 attack/attack/double，每拍均直接伤害）；短回合主因是有效 HP 低于玩家输出曲线（需 HP×2.25），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |
-| 圣辉游侠 | 机制型离群 | 圣辉游侠（ACT3 普通，循环 attack/attack/heavy，pierce_heavy 重击）；短回合主因是有效 HP 低于玩家输出曲线（需 HP×1.62），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |
-| 深渊诡匠 | 机制型离群 | 深渊诡匠（ACT3 普通，循环 attack×3，drain_cycle 吸能）；短回合主因是有效 HP 低于玩家输出曲线（需 HP×2.17），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |
-| 裂界游魂 | 机制型离群 | 裂界游魂（ACT3 普通，循环 attack/attack/attune，同调宣告拍仍造成伤害）；短回合主因是有效 HP 低于玩家输出曲线（需 HP×2.17），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |
-| 霜语术士 | 机制型离群 | 霜语术士（ACT3 普通，循环 attack×3，frost_two_cycle 冻结 2 列）；短回合主因是有效 HP 低于玩家输出曲线（需 HP×3.25），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |
+| 炎锋群蝠 | 数值型离群 | 炎锋群蝠（ACT2 普通，循环 attack/attack/double，每拍均直接伤害）；短回合主因是有效 HP 低于玩家输出曲线（需 HP×2.25），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |
+| 圣辉游侠 | 数值型离群 | 圣辉游侠（ACT3 普通，循环 attack/attack/heavy，pierce_heavy 重击）；短回合主因是有效 HP 低于玩家输出曲线（需 HP×1.62），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |
+| 深渊诡匠 | 数值型离群 | 深渊诡匠（ACT3 普通，循环 attack×3，drain_cycle 吸能）；短回合主因是有效 HP 低于玩家输出曲线（需 HP×2.17），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |
+| 裂界游魂 | 数值型离群 | 裂界游魂（ACT3 普通，循环 attack/attack/attune，同调宣告拍仍造成伤害）；短回合主因是有效 HP 低于玩家输出曲线（需 HP×2.17），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |
+| 霜语术士 | 数值型离群 | 霜语术士（ACT3 普通，循环 attack×3，frost_two_cycle 冻结 2 列）；短回合主因是有效 HP 低于玩家输出曲线（需 HP×3.25），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |
 
 ## 结构问题
 
-- 无。
+- 无。口径：`armor=0` 且**无运行时护甲来源**却声明 `armor_break` 才判结构失败；下列 6 只均有运行时来源。
 
 ## 提示项（armor=0 但声明 armor_break）
 

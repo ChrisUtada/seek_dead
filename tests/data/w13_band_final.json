@@ -729,7 +729,7 @@
       "near_pct": 0.0,
       "near_cap_pct": 80.0,
       "band_ok": false,
-      "class": "机制型离群",
+      "class": "数值型离群",
       "struct_ok": true,
       "measure_source": "ACT2M B/C"
     },
@@ -1138,7 +1138,7 @@
       "near_pct": 0.0,
       "near_cap_pct": 80.0,
       "band_ok": false,
-      "class": "机制型离群",
+      "class": "数值型离群",
       "struct_ok": true,
       "measure_source": "ACT3M B/C"
     },
@@ -1245,7 +1245,7 @@
       "near_pct": 0.0,
       "near_cap_pct": 80.0,
       "band_ok": false,
-      "class": "机制型离群",
+      "class": "数值型离群",
       "struct_ok": true,
       "measure_source": "ACT3M B/C"
     },
@@ -1355,7 +1355,7 @@
       "near_pct": 0.0,
       "near_cap_pct": 80.0,
       "band_ok": false,
-      "class": "机制型离群",
+      "class": "数值型离群",
       "struct_ok": true,
       "measure_source": "ACT3M B/C"
     },
@@ -1409,7 +1409,7 @@
       "near_pct": 0.0,
       "near_cap_pct": 80.0,
       "band_ok": false,
-      "class": "机制型离群",
+      "class": "数值型离群",
       "struct_ok": true,
       "measure_source": "ACT3M B/C"
     },

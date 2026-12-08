@@ -9,7 +9,7 @@ extends Node
 # 口径（W13-A1/A3/A4）：
 #   · 作废旧「承伤比 / 续航」判据（假设玩家 HP 随幕成长，与 player_hp_base=100 固定冲突）；
 #   · 落带 = 中位在带内 且 ±1 覆盖达标；BOSS 判据放宽为 ≥50%，普通/精英仍 ≥80%；
-#   · 分类：53 达标 + 1 机制型例外（毒针群蝠）+ 5 机制型离群 + 2 BOSS 复核 = 61。
+#   · 分类：53 达标 + 1 机制型例外（毒针群蝠）+ 5 数值型离群（HP 偏低，待 W14）+ 2 BOSS 复核 = 61。
 #   · 真·最终「勇者的阴影」不套 intent_cycle/duty/counter_tags，由 W11b 镜袋接管。
 #
 # 断言写推导值与身份，不写死 HP 绝对值。
@@ -70,7 +70,7 @@ func _ready() -> void:
 	_ok(seen.size() == 61, "怪物名唯一（%d）" % seen.size())
 	_ok(int(cats.get("达标", 0)) == 53, "分类·达标 = 53（实测 %d）" % int(cats.get("达标", 0)))
 	_ok(int(cats.get("机制型例外", 0)) == 1, "分类·机制型例外 = 1（实测 %d）" % int(cats.get("机制型例外", 0)))
-	_ok(int(cats.get("机制型离群", 0)) == 5, "分类·机制型离群 = 5（实测 %d）" % int(cats.get("机制型离群", 0)))
+	_ok(int(cats.get("数值型离群", 0)) == 5, "分类·数值型离群 = 5（实测 %d）" % int(cats.get("数值型离群", 0)))
 	_ok(int(cats.get("BOSS 复核", 0)) == 2, "分类·BOSS 复核 = 2（实测 %d）" % int(cats.get("BOSS 复核", 0)))
 	for name in exc.keys():
 		_ok(seen.has(name), "例外清单只含已测怪物：%s" % name)
@@ -120,7 +120,7 @@ func _check_row(r: Dictionary, exc: Dictionary) -> void:
 	if not band_ok:
 		_ok(String(e.get("reason", "")).strip_edges() != "", "%s 未落带必须登记原因" % name)
 		var ec := String(e.get("class", ""))
-		_ok(ec == "机制型例外" or ec == "机制型离群", "%s 未落带分类合法（%s）" % [name, ec])
+		_ok(ec == "机制型例外" or ec == "数值型离群", "%s 未落带分类合法（%s）" % [name, ec])
 		_ok(ec == String(r.get("class", "")), "%s 读数分类与例外清单一致" % name)
 	elif name in ["勇者的阴影", "碎裂魔王"]:
 		_ok(String(e.get("class", "")) == "BOSS 复核", "%s 必须登记 BOSS 复核" % name)
