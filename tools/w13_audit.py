@@ -19,7 +19,7 @@
 
 同时产出 A3/A4：
   · BOSS 判据放宽为「中位落带 + ±1 覆盖 ≥50%」，其余仍 ≥80%；
-  · 61 只分类：53 达标 + 1 机制型例外 + 5 机制型离群 + 2 BOSS 复核 = 61。
+  · 61 只分类：53 达标 + 1 机制型例外 + 5 数值型离群 + 2 BOSS 复核 = 61。
 """
 import argparse
 import json
@@ -49,7 +49,7 @@ TAG_VOCAB = {
 }
 FORBIDDEN = ["chaos", "auto_stop", "double_light"]
 
-# B 组：5 只机制型离群 + 1 只机制型例外（B1/B2）
+# B 组：5 只数值型离群 + 1 只机制型例外（B1/B2）
 OUTLIERS = {
     "炎锋群蝠": "炎锋群蝠（ACT2 普通，循环 attack/attack/double，每拍均直接伤害）",
     "圣辉游侠": "圣辉游侠（ACT3 普通，循环 attack/attack/heavy，pierce_heavy 重击）",
@@ -170,7 +170,7 @@ def classify(r: dict, band_row: dict) -> dict:
     elif r["name"] == "毒针群蝠":
         cat = "机制型例外"
     else:
-        cat = "机制型离群"
+        cat = "数值型离群"
     return {"band_ok": ok, "cat": cat, "lo": lo, "hi": hi,
             "med": med, "near": near, "cap": cap}
 
@@ -214,7 +214,7 @@ def main():
              f"精英 {sum(1 for r in rooms if r['kind']=='elite')} / "
              f"BOSS {sum(1 for r in rooms if r['kind']=='boss')}）",
              "- 落带：中位在带内；±1 覆盖 BOSS ≥50%、普通/精英 ≥80%（W13-A3 放宽）。",
-             "- 分类：53 达标 + 1 机制型例外（毒针群蝠）+ 5 机制型离群 + 2 BOSS 复核 = 61。",
+             "- 分类：53 达标 + 1 机制型例外（毒针群蝠）+ 5 数值型离群 + 2 BOSS 复核 = 61。",
              "- 实测来源：ACT1M/ACT2M/ACT3M（普通）、W9M（精英）、W10M（ACT1–2 BOSS）、"
              "W11M（ACT3 BOSS）、W11F（勇者的阴影）均含「首触发 + 循环第二次」断言；回合带另由 W12BAND 测量。", ""]
 
@@ -241,7 +241,7 @@ def main():
 
     lines += ["", "## 分类统计", "",
               "| 分类 | 只数 |", "|---|---|"]
-    for k in ["达标", "机制型例外", "机制型离群", "BOSS 复核"]:
+    for k in ["达标", "机制型例外", "数值型离群", "BOSS 复核"]:
         lines.append(f"| {k} | {cats.get(k, 0)} |")
     lines.append(f"| 合计 | {sum(cats.values())} |")
     lines.append("")
@@ -254,7 +254,7 @@ def main():
     for name, desc in OUTLIERS.items():
         b = band.get(name, {})
         c = classify({"name": name, "kind": b.get("kind", ""), "act": int(b.get("act", 0))}, b)
-        lines.append(f"| {name} | 机制型离群 | {desc}；短回合主因是有效 HP 低于玩家输出曲线（需 HP×{c['med'] and ((c['lo']+c['hi'])/2.0/c['med']):.2f}），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |")
+        lines.append(f"| {name} | 数值型离群 | {desc}；短回合主因是有效 HP 低于玩家输出曲线（需 HP×{c['med'] and ((c['lo']+c['hi'])/2.0/c['med']):.2f}），循环每拍仍造成伤害/机制拍不构成停手；**接受离群，本轮不改值、不转机制改造**，留作后续数值项。 |")
     lines.append("")
 
     lines += ["## 结构问题", ""]
