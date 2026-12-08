@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "深渊咏者"
-hp = 240
+hp = 205
 atk = 18
 element = "dark"
 kind = "elite"

@@ -26,7 +26,7 @@ value_mult = 2.0
 [resource]
 script = ExtResource("1")
 name = "躁怒元素使"
-hp = 280
+hp = 325
 atk = 18
 element = "fire"
 kind = "boss"

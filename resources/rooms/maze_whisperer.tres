@@ -35,7 +35,7 @@ value_mult = 0.0
 [resource]
 script = ExtResource("1")
 name = "迷宫低语者"
-hp = 300
+hp = 345
 atk = 16
 element = "dark"
 kind = "boss"

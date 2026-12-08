@@ -26,7 +26,7 @@ value_mult = 2.0
 [resource]
 script = ExtResource("1")
 name = "天平审判官"
-hp = 300
+hp = 265
 atk = 17
 element = "light"
 kind = "boss"
