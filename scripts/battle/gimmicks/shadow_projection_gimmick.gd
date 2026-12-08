@@ -123,6 +123,8 @@ var _defer_stats := {}
 var _draw_count := 0
 var _applied_count := 0
 var _refill_count := 0
+# —— W11b F5：P3 本拍 SPIN 是否无效（纯呈现状态，判定仍来自 TripleRule）——
+var _spin_invalid := false
 
 func on_room_start(ctrl) -> void:
 	var p: Dictionary = ctrl.ROOMS[ctrl.room_index].gimmick_params if (ctrl.room_index >= 0 and ctrl.room_index < ctrl.ROOMS.size()) else {}
@@ -160,6 +162,7 @@ func on_room_start(ctrl) -> void:
 	_draw_count = 0
 	_applied_count = 0
 	_refill_count = 0
+	_spin_invalid = false
 	_rebuild_bag(false)
 	ctrl.hud._log("🌘 勇者的阴影：万象投影——每 %d 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<%d%% 深渊镜像，HP<%d%% 终极和解：仅有效三连通关）" % [_projection_every, int(_phase2_hp_ratio * 100), int(_phase3_hp_ratio * 100)])
 
@@ -168,6 +171,8 @@ func on_turn_begin(ctrl) -> void:
 	_force_attack_this_turn = false
 	if _phase3:
 		# F4：P3 退出投影/预告/镜像，恢复确定性攻击（attack/attack/heavy，零 RNG）。
+		# F5：新一拍开始清除上一拍的「本次 SPIN 无效」呈现状态。
+		_spin_invalid = false
 		_pending_idx = -1
 		_pending_turn = -1
 		_pending_defer = false
@@ -213,6 +218,7 @@ func on_turn_resolved(ctrl) -> void:
 	# 排除 MISS/废铁/金币；治疗/护盾/增益三连同样有效；同元素不同符号不算）。
 	# 单治疗符号（旧条件 b）与恢复/净化消耗品（旧条件 c）已移除，不再作为替代出口。
 	var valid: bool = TripleRule.is_valid_triple(g, ctrl.grid_elem)
+	_spin_invalid = not valid
 	_preview_text = "终极和解：本拍%s — 仅有效三连通关" % ("有效三连！" if valid else "未形成三连")
 	_refresh_hud(ctrl)
 	if valid:
@@ -261,6 +267,7 @@ func _sync_phase_by_hp(ctrl) -> void:
 	if _phase2 and not _phase3 and _phase3_hp_ratio > 0.0 and ctrl.enemy_hp <= hp3:
 		_phase3 = true
 		# F4（§9.5.7 / 0-G）：P3 退出投影/镜像，并清理会封死三连的 pending 效果。
+		_spin_invalid = false
 		_end_active_projection(ctrl)
 		_pending_idx = -1
 		_pending_turn = -1
@@ -302,6 +309,55 @@ func sync_phase_before_clamp(ctrl) -> void:
 # F4 / F0 0-D：P3 终局期间声明失败无效域；其余阶段返回 false，结算路径完全不变。
 func p3_finale_active() -> bool:
 	return _phase3
+
+
+# —— W11b F5（§9.5）：战斗内常驻状态快照 ——
+# HUD 唯一读取口：所有值都从本 gimmick 的真实字段与 TripleRule 判定派生，
+# 不写状态、不消耗 RNG；HUD 只负责拼接显示，不自行推算阶段/进度。
+func status_snapshot(ctrl) -> Dictionary:
+	var phase_txt := "P3" if _phase3 else ("P2" if _phase2 else "P1")
+	var pool_n: int = PROJECTION_P1.size() if not _phase2 else PROJECTION_P1.size() + PROJECTION_P2.size()
+	var pool_label := "P3·已停" if _phase3 else "%s·%d项" % [phase_txt, pool_n]
+	var next_name: String = PROJECTION_NAMES[_pending_idx] if _pending_idx >= 0 else ""
+	var mirror_on: bool = _phase2 and not _phase3
+	return {
+		"phase": phase_txt,
+		"pool_label": pool_label,
+		"pool_size": pool_n,
+		"next_name": next_name,
+		"deferred": _pending_defer,
+		"preview": _preview_text,
+		"mirror_on": mirror_on,
+		"mirror_layers": 1 if mirror_on else 0,
+		"p3_lock": _phase3,
+		"p3_ok": _phase3 and TripleRule.is_valid_triple(ctrl.grid, ctrl.grid_elem),
+		"p3_cols": _p3_triple_cols(ctrl) if _phase3 else 0,
+		"spin_invalid": _phase3 and _spin_invalid,
+	}
+
+
+# F5：P3 三连进度（0–3）——仅用于呈现；口径与 TripleRule.is_valid_triple 完全同源：
+# 只看前三列、只认同 resource_path 且非废铁/金币、路径为空即 0。
+# 因此「3/3」与 p3_ok 必然同时成立，HUD 不会显示与通关判定矛盾的数字。
+func _p3_triple_cols(ctrl) -> int:
+	if ctrl.grid.size() < 3:
+		return 0
+	var paths: Array[String] = []
+	for r in 3:
+		var reel = ctrl.grid[r]
+		if not (reel is Array) or (reel as Array).is_empty() or reel[0] == null:
+			return 0
+		var sym = reel[0]
+		if String(sym.kind) in ["trash", "gold"]:
+			return 0
+		var p := String(sym.resource_path)
+		if p == "":
+			return 0
+		paths.append(p)
+	var best := 1
+	for p in paths:
+		best = maxi(best, paths.count(p))
+	return mini(3, best)
 
 
 # F4：P3 恢复明确预告的攻击——确定性 attack / attack / heavy 循环（零 RNG），

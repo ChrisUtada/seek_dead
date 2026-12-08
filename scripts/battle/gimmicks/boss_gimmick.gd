@@ -89,6 +89,13 @@ func p3_finale_active() -> bool:
 	return false
 
 
+# W11b F5（2026-12-08）：战斗内常驻状态的可选只读快照（HUD 唯一读取口）。
+# 默认空 = 不显示额外状态；勇者的阴影返回投影组/下一拍/镜像/P3 进度。
+# 纯读：不得写字段、不得消耗 RNG、不得触发结算。
+func status_snapshot(ctrl) -> Dictionary:
+	return {}
+
+
 # 2026-11-12 Step 1：玩家破甲（护甲清零）后调用——共用触发模块的「首次破甲」触发点。
 func on_armor_break(ctrl) -> void:
 	pass

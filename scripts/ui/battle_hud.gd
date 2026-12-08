@@ -2257,6 +2257,25 @@ func _refresh_meta() -> void:
 	var mech_parts: Array[String] = []
 	if rhythm != "":
 		mech_parts.append("【%s】" % rhythm)
+	# W11b F5（§9.5）：常驻状态——投影组 / 镜像层 / P3 血锁与三连进度。
+	# 全部取自 gimmick.status_snapshot()（唯一真源）；HUD 不自行推算阶段或进度。
+	var snap := {}
+	if controller.current_gimmick != null and controller.current_gimmick.has_method("status_snapshot"):
+		snap = controller.current_gimmick.status_snapshot(controller)
+	if not snap.is_empty():
+		var pool_label := String(snap.get("pool_label", ""))
+		if pool_label != "":
+			mech_parts.append("投影 %s" % pool_label)
+		if snap.has("mirror_on"):
+			mech_parts.append("镜像：%s（%d层）" % [
+				"生效" if bool(snap.get("mirror_on", false)) else "未生效",
+				int(snap.get("mirror_layers", 0))])
+		if bool(snap.get("p3_lock", false)):
+			mech_parts.append("P3 血锁 · %s %d/3" % [
+				"有效三连" if bool(snap.get("p3_ok", false)) else "三连未达成",
+				int(snap.get("p3_cols", 0))])
+			if bool(snap.get("spin_invalid", false)):
+				mech_parts.append("本次 SPIN 无效")
 	var enrage_lv: int = controller.enrage_level()
 	if enrage_lv > 0:
 		mech_parts.append("狂暴 Lv.%d" % enrage_lv)
@@ -2277,6 +2296,9 @@ func _refresh_meta() -> void:
 				enemy_mechanic_label.add_theme_color_override("font_color", Palette.POP_DAMAGE)
 			else:
 				enemy_mechanic_label.add_theme_color_override("font_color", Palette.MUTED)
+	# F5：P3 本次 SPIN 无效 → 机制行转警示色（视觉反馈，非弹窗）。
+	if bool(snap.get("spin_invalid", false)):
+		enemy_mechanic_label.add_theme_color_override("font_color", Palette.POP_DAMAGE)
 	# T21 元素充能条：克制命中进度（满额释放元素爆发）+ 主导元素（2026-08-14：本回合命中最多的元素）
 	if controller.state.charge_points > 0:
 		var lead_txt := ""

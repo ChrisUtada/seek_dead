@@ -1272,8 +1272,8 @@ func _p3_fail_turn(acc: Dictionary) -> void:
 	_ctrl._elem_triple = false
 	acc["p3_failed"] = true
 	if _ctrl.hud != null:
-		_ctrl.hud._show_action_feedback("和解失败：本轮收益无效")
-		_ctrl.hud._log("🌕 和解失败：本次 SPIN 的全部收益无效（仅有效三连通关）")
+		_ctrl.hud._show_action_feedback("P3 和解失败：本次 SPIN 无效（收益全免）")
+		_ctrl.hud._log("🌕 和解失败：本次 SPIN 收益全部无效——攻击/治疗/护盾/增益/金币/命中状态/组合/回路/充能/核爆；既有 DoT、护盾与护符保留")
 	_phase_turn_close(acc)
 
 
