@@ -64,6 +64,7 @@ func _run() -> void:
 	_test_e_telemetry()
 	await _test_f_probe_repro()
 	_test_g_hud()
+	await _test_h_live_enrage()
 	print("---")
 	print("W5C|RESULT %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -462,6 +463,108 @@ func _all_gd(root: String) -> Array[String]:
 		for dn in dir.get_directories():
 			stack.append(d + "/" + dn)
 	return out
+
+
+# ---------------------------------------------------------------------------
+# H · W12/R6（2026-12-08）· 软狂暴真局覆盖
+# 真实普通房打满 7 回合、精英房打满 9 回合；软狂暴必须真实触发，
+# 且同时写入 HUD 机制行与意图预告（预告值 == enemy_attack_effective 含狂暴）。
+# 夹具护栏：god HP 防死亡、player_dmg_mult=0 防敌人提前死亡；不改敌人数值。
+# ---------------------------------------------------------------------------
+func _test_h_live_enrage() -> void:
+	await _live_enrage_case("res://resources/rooms/riftsoul_wanderer.tres", "normal", 7)
+	await _live_enrage_case("res://resources/rooms/annihilation_lord.tres", "elite", 9)
+
+
+func _live_enrage_case(path: String, kind: String, start_turn: int) -> void:
+	var room: RoomData = load(path)
+	_check(room != null and String(room.kind) == kind, "%s 真局加载真实房（%s）" % [kind, path])
+	if room == null:
+		return
+	var bal: Resource = DuelController.BALANCE
+	var orig_mult: float = float(bal.get("player_dmg_mult"))
+	bal.set("player_dmg_mult", 0.0)
+	var orig_hp_max: int = int(_ctrl.player_hp_max)
+	_ctrl.player_hp_max = 1000000
+	_ctrl.player_hp = 1000000
+	_ctrl.ROOMS.clear()
+	_ctrl.ROOMS.append(room)
+	_ctrl.start_room_data(room, 0, 0, false)
+	_ctrl.game_state = DuelController.FlowState.PLAYING
+	_ctrl._busy = false
+	var hp_before: int = int(_ctrl.enemy_hp)
+
+	var reached := await _drive_live_to_turn(start_turn)
+	_check(reached, "%s 真局打到第 %d 回合（turn=%d）" % [kind, start_turn, int(_ctrl.turn_count)])
+	_check(int(_ctrl.turn_count) >= start_turn, "%s 真实回合数 ≥ 起算回合（%d≥%d）" % [kind, int(_ctrl.turn_count), start_turn])
+	_check(int(_ctrl.enemy_hp) > 0 and int(_ctrl.enemy_hp) <= hp_before,
+		"%s 敌人活到起算回合（HP %d→%d；DoT 照常结算）" % [kind, hp_before, int(_ctrl.enemy_hp)])
+	var lv: int = _ctrl.enrage_level()
+	_check(lv >= 1, "%s 起算后软狂暴 Lv≥1（实测 Lv%d）" % [kind, lv])
+	_check(_ctrl.enrage_mult() > 1.0, "%s 狂暴倍率 > 1（%.3f）" % [kind, _ctrl.enrage_mult()])
+	_check(_ctrl.enrage_start_turn() == start_turn, "%s 起算回合 = %d" % [kind, start_turn])
+
+	_ctrl.hud._refresh_meta()
+	var mech: String = String(_ctrl.hud.enemy_mechanic_label.text)
+	_check(mech.contains("狂暴 Lv.%d" % lv), "%s HUD 机制行写入狂暴 Lv.%d（%s）" % [kind, lv, mech])
+
+	var intent_ok := await _ensure_live_attack_intent()
+	_check(intent_ok, "%s 起算后出现直接攻击/重击意图" % kind)
+	if intent_ok:
+		var raw: int = int(_ctrl.state.enemy_intent.get("value", 0))
+		var shown: int = _ctrl.combat.enemy_attack_effective(raw)
+		var no_enrage: int = _ctrl.combat.enemy_attack_effective(raw, false)
+		var label: String = String(_ctrl.hud.enemy_intent_label.text)
+		_check(shown > no_enrage, "%s 意图真实伤害含狂暴（%d>%d）" % [kind, shown, no_enrage])
+		_check(label.contains(str(shown)), "%s 意图预告显示真实值 %d（%s）" % [kind, shown, label])
+
+	bal.set("player_dmg_mult", orig_mult)
+	_ctrl.player_hp_max = orig_hp_max
+	_ctrl.player_hp = orig_hp_max
+
+
+func _drive_live_to_turn(target: int) -> bool:
+	var guard := 0
+	while int(_ctrl.turn_count) < target and guard < 80:
+		if _ctrl.game_state != DuelController.FlowState.PLAYING:
+			return false
+		if not await _live_one_turn():
+			return false
+		guard += 1
+	return true
+
+
+func _ensure_live_attack_intent() -> bool:
+	for i in 3:
+		var t: String = String(_ctrl.state.enemy_intent.get("type", "none"))
+		if t == "attack" or t == "heavy" or t == "double" or t == "rule":
+			return true
+		if _ctrl.game_state != DuelController.FlowState.PLAYING:
+			return false
+		if not await _live_one_turn():
+			return false
+		_ctrl.hud._refresh_meta()
+	return false
+
+
+func _live_one_turn() -> bool:
+	var before: int = int(_ctrl.turn_count)
+	_ctrl._on_spin_pressed()
+	var waited := 0
+	var started := false
+	while waited < 600:
+		await get_tree().process_frame
+		waited += 1
+		if _ctrl.game_state != DuelController.FlowState.PLAYING:
+			return true
+		if _ctrl.reel_system.spinning:
+			started = true
+			_ctrl._on_spin_button_pressed()
+		elif started and not _ctrl._busy:
+			return true
+		elif int(_ctrl.turn_count) != before and not _ctrl._busy:
+			return true
+	return false
 
 
 func _boot() -> DuelController:
