@@ -87,4 +87,5 @@ docs/_evidence/w13_*_dev*/
 
 # W11b 明确标注「临时探针（不提交）」
 tools/w11b_hud_probe.gd
+tools/w11b_hud_probe.gd.uid
 tools/w11b_hud_probe.tscn
