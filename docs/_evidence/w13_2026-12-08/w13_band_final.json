@@ -1,0 +1,1592 @@
+{
+  "generated_by": "tools/w13_audit.py",
+  "rows": [
+    {
+      "name": "余烬傀儡",
+      "kind": "normal",
+      "act": 1,
+      "duty": "build",
+      "path": "res://resources/rooms/ember_golem.tres",
+      "hp_eff": 92.0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "switch_symbol",
+        "shield"
+      ],
+      "mechanic_summary": "每回合首次受火伤回6HP\\n非火伤害后失衡2回合（承伤+25%）",
+      "turn_med": 3.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "冰锋群蝠",
+      "kind": "normal",
+      "act": 1,
+      "duty": "base",
+      "path": "res://resources/rooms/a1_swarm_ice.tres",
+      "hp_eff": 55.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "burst",
+        "cleanse"
+      ],
+      "mechanic_summary": "首拍冻结1列\\nHP≤50%后每3拍双段60%×2",
+      "turn_med": 2.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "寒鳞蝠",
+      "kind": "normal",
+      "act": 1,
+      "duty": "build",
+      "path": "res://resources/rooms/frost_bat.tres",
+      "hp_eff": 86.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "focus_fire",
+        "switch_symbol"
+      ],
+      "mechanic_summary": "每次受击+1霜（上限5）\\n满4层本拍改重击并清霜",
+      "turn_med": 2.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "暗影诡匠",
+      "kind": "normal",
+      "act": 1,
+      "duty": "operation",
+      "path": "res://resources/rooms/a1_trickster_dark.tres",
+      "hp_eff": 120.0,
+      "intent_cycle": [
+        "lock",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "mechanic_summary": "每3拍第1拍锁轮1列\\n目标列宣告时确定",
+      "turn_med": 2.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "毒壳壁垒",
+      "kind": "normal",
+      "act": 1,
+      "duty": "base",
+      "path": "res://resources/rooms/a1_bulwark_poison.tres",
+      "hp_eff": 128.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "burst"
+      ],
+      "mechanic_summary": "入场20护甲\\n破甲后本拍+下拍不攻击\\n每3拍补甲至20",
+      "turn_med": 2.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "毒孢菌",
+      "kind": "normal",
+      "act": 1,
+      "duty": "build",
+      "path": "res://resources/rooms/toxin_spore.tres",
+      "hp_eff": 86.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "mechanic_summary": "入场10护甲\\nHP首次<50%与<25%各放一次毒孢（毒+2）",
+      "turn_med": 2.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "窃语咒师",
+      "kind": "normal",
+      "act": 1,
+      "duty": "operation",
+      "path": "res://resources/rooms/a1_hexer_none.tres",
+      "hp_eff": 113.0,
+      "intent_cycle": [
+        "jam",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "mechanic_summary": "每3拍第1拍注废1列\\n目标列宣告时确定",
+      "turn_med": 2.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "腐化史莱姆",
+      "kind": "normal",
+      "act": 1,
+      "duty": "base",
+      "path": "res://resources/rooms/corrupted_slime.tres",
+      "hp_eff": 90.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "cleanse",
+        "shield"
+      ],
+      "mechanic_summary": "每3拍第3拍为毒液攻击\\n伤害并附中毒1层",
+      "turn_med": 2.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "裂石像",
+      "kind": "normal",
+      "act": 1,
+      "duty": "operation",
+      "path": "res://resources/rooms/cracked_statue.tres",
+      "hp_eff": 120.0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "burst"
+      ],
+      "mechanic_summary": "每3拍第2拍重击\\n首次破甲后下一拍行动失效",
+      "turn_med": 3.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "辉光游侠",
+      "kind": "normal",
+      "act": 1,
+      "duty": "build",
+      "path": "res://resources/rooms/a1_striker_light.tres",
+      "hp_eff": 108.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "defense"
+      ],
+      "mechanic_summary": "每3拍第2拍架12甲\\n当拍未破则下拍重击×1.5",
+      "turn_med": 2.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "重锤蛮兵",
+      "kind": "normal",
+      "act": 1,
+      "duty": "base",
+      "path": "res://resources/rooms/a1_brute_none.tres",
+      "hp_eff": 140.0,
+      "intent_cycle": [
+        "heavy",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "defense",
+        "focus_fire"
+      ],
+      "mechanic_summary": "首拍重击\\n之后每3拍一次重击",
+      "turn_med": 3.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "锈盲蝠",
+      "kind": "normal",
+      "act": 1,
+      "duty": "operation",
+      "path": "res://resources/rooms/rust_blind_bat.tres",
+      "hp_eff": 94.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack",
+        "jam"
+      ],
+      "counter_tags": [
+        "purify",
+        "wait_out"
+      ],
+      "mechanic_summary": "首次受击后下一拍注废1列\\n此后每4拍第4拍注废（不叠加）",
+      "turn_med": 2.0,
+      "turn_lo": 2,
+      "turn_hi": 3,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "寒铁精英",
+      "kind": "elite",
+      "act": 1,
+      "duty": "output",
+      "path": "res://resources/rooms/a1_elite_brute_ice.tres",
+      "hp_eff": 132.0,
+      "intent_cycle": [
+        "lock",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "mechanic_summary": "锁轮拍叠甲+冻结1列 → 下一拍强化攻击×1.5必兑现 → 重击；破甲解冻并把强化攻击延后1拍；2层甲封顶后循环继续。",
+      "turn_med": 5.0,
+      "turn_lo": 3,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "毒疫术士",
+      "kind": "elite",
+      "act": 1,
+      "duty": "operation",
+      "path": "res://resources/rooms/a1_elite_caster_poison.tres",
+      "hp_eff": 218.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "mechanic_summary": "攻击挂毒+1、毒雾每回合+1（双路）；8层爆炸-24；爆炸前1拍公开层数，爆炸后停毒1拍。",
+      "turn_med": 4.0,
+      "turn_lo": 3,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "腐殖巨蠕",
+      "kind": "elite",
+      "act": 1,
+      "duty": "operation",
+      "path": "res://resources/rooms/humus_worm.tres",
+      "hp_eff": 197.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "mechanic_summary": "持续毒压；每4拍第4拍预告目标增益类别，下一拍剥离（可提前用掉）。",
+      "turn_med": 3.0,
+      "turn_lo": 3,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "锈铁傀儡",
+      "kind": "elite",
+      "act": 1,
+      "duty": "output",
+      "path": "res://resources/rooms/acid_golem.tres",
+      "hp_eff": 181.0,
+      "intent_cycle": [
+        "attack",
+        "lock",
+        "heavy"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "mechanic_summary": "攻击拍补甲 → 锁轮拍冻结1列并附加腐蚀（护盾收益-25%）→ 重击；破甲解腐蚀并把重击延后1拍。",
+      "turn_med": 5.0,
+      "turn_lo": 3,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "冰封铁瓮",
+      "kind": "boss",
+      "act": 1,
+      "duty": "operation",
+      "path": "res://resources/rooms/frozen_urn.tres",
+      "hp_eff": 272.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "mechanic_summary": "每3拍第1拍叠甲+冻结1列；HP<50%冻结2列并提前1拍预告；特殊三连破甲=解冻+取消下一次强化重击。破甲、清净。",
+      "turn_med": 10.0,
+      "turn_lo": 7,
+      "turn_hi": 10,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "碎裂石像鬼",
+      "kind": "boss",
+      "act": 1,
+      "duty": "operation",
+      "path": "res://resources/rooms/brittle_gargoyle.tres",
+      "hp_eff": 425.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "shield",
+        "burst"
+      ],
+      "mechanic_summary": "石壳/石翼固定轮换：奇数拍反弹石屑（击杀一击不反弹），偶数拍展开不反弹并改多段小攻击。护盾挡反弹、展开窗爆发。",
+      "turn_med": 7.0,
+      "turn_lo": 7,
+      "turn_hi": 10,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "茧居石雕",
+      "kind": "boss",
+      "act": 1,
+      "duty": "output",
+      "path": "res://resources/rooms/cocoon_sentinel.tres",
+      "hp_eff": 272.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "jam",
+        "heavy"
+      ],
+      "counter_tags": [
+        "burst",
+        "defense"
+      ],
+      "mechanic_summary": "4拍开合：闭合3拍补甲45+回血+注废；开合1拍甲0并强制重击。主动破甲可让闭合期缩短1拍。攒资源进开合爆发。",
+      "turn_med": 9.0,
+      "turn_lo": 7,
+      "turn_hi": 10,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "酸蚀恶鬼",
+      "kind": "boss",
+      "act": 1,
+      "duty": "operation",
+      "path": "res://resources/rooms/acid_ghoul.tres",
+      "hp_eff": 300.0,
+      "intent_cycle": [
+        "attack",
+        "poison",
+        "heavy"
+      ],
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "mechanic_summary": "毒液攻击挂2毒、纯毒拍只挂毒；10层爆炸-30（提前1拍公开），爆炸后毒囊暴露1拍仍会攻击。清净、暴露窗爆发。",
+      "turn_med": 7.0,
+      "turn_lo": 7,
+      "turn_hi": 10,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "亵渎书吏",
+      "kind": "normal",
+      "act": 2,
+      "duty": "operation",
+      "path": "res://resources/rooms/defiled_scribe.tres",
+      "hp_eff": 309.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "switch_symbol",
+        "cleanse"
+      ],
+      "mechanic_summary": "每次三连后下一拍反噬1回合\\n反噬期间重复同符号可付2% maxHP换符号",
+      "turn_med": 5.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "圣壳壁垒",
+      "kind": "normal",
+      "act": 2,
+      "duty": "build",
+      "path": "res://resources/rooms/a2_bulwark_light.tres",
+      "hp_eff": 246.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "burst"
+      ],
+      "mechanic_summary": "入场18护甲\\n破甲后2拍补回10护甲（可循环，补甲拍仍攻击）",
+      "turn_med": 5.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "暗影信徒",
+      "kind": "normal",
+      "act": 2,
+      "duty": "base",
+      "path": "res://resources/rooms/shadow_acolyte.tres",
+      "hp_eff": 219.0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "defense",
+        "heal"
+      ],
+      "mechanic_summary": "每4拍第2拍自损4% maxHP后重击\\n自损不致死",
+      "turn_med": 4.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "暗行游侠",
+      "kind": "normal",
+      "act": 2,
+      "duty": "operation",
+      "path": "res://resources/rooms/a2_striker_dark.tres",
+      "hp_eff": 220.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "mechanic_summary": "入场目盲2回合（只藏预览，当前格仍可见）\\n此后每4拍短目盲1回合",
+      "turn_med": 4.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "暮色蛮兵",
+      "kind": "normal",
+      "act": 2,
+      "duty": "base",
+      "path": "res://resources/rooms/a2_brute_dark.tres",
+      "hp_eff": 245.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "defense",
+        "focus_fire"
+      ],
+      "mechanic_summary": "每3回合重击，意图可预告。",
+      "turn_med": 5.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "毒雾术士",
+      "kind": "normal",
+      "act": 2,
+      "duty": "operation",
+      "path": "res://resources/rooms/a2_caster_poison.tres",
+      "hp_eff": 220.0,
+      "intent_cycle": [
+        "scramble",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "switch_symbol",
+        "purify"
+      ],
+      "mechanic_summary": "每3拍第1拍乱权（本回合带被污染）\\n首次受击使你中毒1层",
+      "turn_med": 4.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "炎锋群蝠",
+      "kind": "normal",
+      "act": 2,
+      "duty": "base",
+      "path": "res://resources/rooms/a2_swarm_fire.tres",
+      "hp_eff": 96.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "double"
+      ],
+      "counter_tags": [
+        "shield",
+        "defense"
+      ],
+      "mechanic_summary": "每3拍第3拍双段攻击（60%×2）",
+      "turn_med": 2.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 0.0,
+      "near_cap_pct": 80.0,
+      "band_ok": false,
+      "class": "机制型离群",
+      "struct_ok": true
+    },
+    {
+      "name": "石壳壁垒",
+      "kind": "normal",
+      "act": 2,
+      "duty": "build",
+      "path": "res://resources/rooms/a2_bulwark_none.tres",
+      "hp_eff": 185.0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "defense"
+      ],
+      "mechanic_summary": "入场20护甲\\n每次破壳本拍改为重击，随后补回8护甲",
+      "turn_med": 4.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "虚空低语者",
+      "kind": "normal",
+      "act": 2,
+      "duty": "build",
+      "path": "res://resources/rooms/void_whisperer.tres",
+      "hp_eff": 246.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "defense",
+        "heal"
+      ],
+      "mechanic_summary": "每3拍第3拍以50%重复上一拍直接攻击\\n上一拍非攻击则改为普通攻击",
+      "turn_med": 4.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "迷面诡匠",
+      "kind": "normal",
+      "act": 2,
+      "duty": "build",
+      "path": "res://resources/rooms/a2_trickster_none.tres",
+      "hp_eff": 180.0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "focus_fire"
+      ],
+      "mechanic_summary": "每3拍第2拍夺盾：你50%护盾→自身护甲\\n无盾则你下回合伤害×0.7",
+      "turn_med": 4.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "迷魂灯笼",
+      "kind": "normal",
+      "act": 2,
+      "duty": "operation",
+      "path": "res://resources/rooms/beguiling_lantern.tres",
+      "hp_eff": 298.0,
+      "intent_cycle": [
+        "steal",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "mechanic_summary": "每3拍第1拍夺轮1列（宣告定列，短预警）\\n其余两列仍可控",
+      "turn_med": 5.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "铁臂蛮兵",
+      "kind": "normal",
+      "act": 2,
+      "duty": "base",
+      "path": "res://resources/rooms/a2_brute_none.tres",
+      "hp_eff": 245.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "defense",
+        "burst"
+      ],
+      "mechanic_summary": "每回合首次受击+1铁胃（上限2）\\n满2层下一拍改为重击并清层",
+      "turn_med": 5.0,
+      "turn_lo": 4,
+      "turn_hi": 5,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "深渊咏者",
+      "kind": "elite",
+      "act": 2,
+      "duty": "operation",
+      "path": "res://resources/rooms/abyssal_cantor.tres",
+      "hp_eff": 488.0,
+      "intent_cycle": [
+        "lock",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "purify",
+        "two_cols"
+      ],
+      "mechanic_summary": "固定锁同一列并咏唱 → 下一拍重击；用另外两列满足「对子或同元素」即打断、清空护甲并退化为普通攻击。",
+      "turn_med": 9.0,
+      "turn_lo": 8,
+      "turn_hi": 10,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "深渊咒师",
+      "kind": "elite",
+      "act": 2,
+      "duty": "operation",
+      "path": "res://resources/rooms/a2_elite_hexer_dark.tres",
+      "hp_eff": 357.0,
+      "intent_cycle": [
+        "lock",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "purify",
+        "burst"
+      ],
+      "mechanic_summary": "锁轮拍锁1列并向该列注1废铁；锁后强化攻击×1.3必兑现 → 恢复拍。",
+      "turn_med": 9.0,
+      "turn_lo": 8,
+      "turn_hi": 10,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "炎爆群王",
+      "kind": "elite",
+      "act": 2,
+      "duty": "output",
+      "path": "res://resources/rooms/a2_elite_swarmking_fire.tres",
+      "hp_eff": 498.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "burst",
+        "armor_break"
+      ],
+      "mechanic_summary": "P1每3拍自损3%（不致死）；HP<40%切冰、补甲20、循环改为 A H A，直伤降低但重击更密。",
+      "turn_med": 9.0,
+      "turn_lo": 8,
+      "turn_hi": 10,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "邪颂祭司",
+      "kind": "elite",
+      "act": 2,
+      "duty": "output",
+      "path": "res://resources/rooms/blasphemy_priest.tres",
+      "hp_eff": 521.0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "mechanic_summary": "每4拍第2拍自损5%（不致死）→ 玩家+2毒 → 本次重击×1.5。",
+      "turn_med": 9.0,
+      "turn_lo": 8,
+      "turn_hi": 10,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "呓语教徒",
+      "kind": "boss",
+      "act": 2,
+      "duty": "operation",
+      "path": "res://resources/rooms/whispering_cultist.tres",
+      "hp_eff": 746.0,
+      "intent_cycle": [
+        "lock",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "purify",
+        "burst"
+      ],
+      "mechanic_summary": "固定循环 锁轮→强化攻击×1.5（必兑现）→普通攻击；锁后不追加干扰。锁轮拍锁1列（宣告期定列），净化、利用锁符、间隙输出。",
+      "turn_med": 15.0,
+      "turn_lo": 14,
+      "turn_hi": 16,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "天平审判官",
+      "kind": "boss",
+      "act": 2,
+      "duty": "operation",
+      "path": "res://resources/rooms/scale_inquisitor.tres",
+      "hp_eff": 681.0,
+      "intent_cycle": [
+        "rule",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "switch_symbol",
+        "purify"
+      ],
+      "mechanic_summary": "循环 律法→攻击→重击：宣告拍同时0.5×攻击，按真实带选可达律法；达成下次攻击×0.5，违逆重击×2（只乘一次）；HP<50%补甲并锁消耗品槽。遵律、换符号、防御。",
+      "turn_med": 16.0,
+      "turn_lo": 14,
+      "turn_hi": 16,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "无名虚空",
+      "kind": "boss",
+      "act": 2,
+      "duty": "output",
+      "path": "res://resources/rooms/nameless_void.tres",
+      "hp_eff": 720.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "burst",
+        "defense"
+      ],
+      "mechanic_summary": "每3拍封锁1拍（提前1拍预告、到期自动恢复）：封锁拍攻击×0.7，P1封护符、P2封锁升级为护符/技能交替。依靠武器/消耗品与集中输出。",
+      "turn_med": 14.0,
+      "turn_lo": 14,
+      "turn_hi": 16,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "躁怒元素使",
+      "kind": "boss",
+      "act": 2,
+      "duty": "output",
+      "path": "res://resources/rooms/manic_elementalist.tres",
+      "hp_eff": 836.0,
+      "intent_cycle": [
+        "attack",
+        "steal",
+        "heavy"
+      ],
+      "counter_tags": [
+        "switch_symbol",
+        "armor_break"
+      ],
+      "mechanic_summary": "P1 攻击×2、每3拍自损5%（不致死）；HP<50%切冰、补甲45、攻击×0.85并引入夺轮（循环 A S H）。P1抢攻，P2换火系/破甲。",
+      "turn_med": 16.0,
+      "turn_lo": 14,
+      "turn_hi": 16,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "迷宫低语者",
+      "kind": "boss",
+      "act": 2,
+      "duty": "operation",
+      "path": "res://resources/rooms/maze_whisperer.tres",
+      "hp_eff": 887.0,
+      "intent_cycle": [
+        "jam",
+        "attack",
+        "lock",
+        "attack",
+        "scramble",
+        "attack"
+      ],
+      "counter_tags": [
+        "purify",
+        "burst"
+      ],
+      "mechanic_summary": "6拍轮转：注废→攻击→锁轮→强化攻击×1.5→乱权→攻击，每次干扰后必接直接攻击；HP<50%用混乱替换注废，无隐性随机乱权。净化、锁后强化拍防御、间隙输出。",
+      "turn_med": 15.0,
+      "turn_lo": 14,
+      "turn_hi": 16,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "圣辉游侠",
+      "kind": "normal",
+      "act": 3,
+      "duty": "base",
+      "path": "res://resources/rooms/a3_striker_light.tres",
+      "hp_eff": 306.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "defense",
+        "heal"
+      ],
+      "mechanic_summary": "每3拍第3拍重击，其中25%伤害穿透护盾。",
+      "turn_med": 4.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 0.0,
+      "near_cap_pct": 80.0,
+      "band_ok": false,
+      "class": "机制型离群",
+      "struct_ok": true
+    },
+    {
+      "name": "坍缩星核",
+      "kind": "normal",
+      "act": 3,
+      "duty": "build",
+      "path": "res://resources/rooms/collapsing_core.tres",
+      "hp_eff": 645.0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "burst",
+        "focus_fire"
+      ],
+      "mechanic_summary": "HP首次低于40%时易伤2回合，易伤期间攻击+30%（只触发一次）。",
+      "turn_med": 7.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "毒针群蝠",
+      "kind": "normal",
+      "act": 3,
+      "duty": "build",
+      "path": "res://resources/rooms/a3_swarm_poison.tres",
+      "hp_eff": 2977.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "double"
+      ],
+      "counter_tags": [
+        "shield",
+        "cleanse"
+      ],
+      "mechanic_summary": "每3拍第3拍双段攻击（60%×2），每段各附1层毒。",
+      "turn_med": 5.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": false,
+      "class": "机制型例外",
+      "struct_ok": true
+    },
+    {
+      "name": "深渊蛮兵",
+      "kind": "normal",
+      "act": 3,
+      "duty": "base",
+      "path": "res://resources/rooms/a3_brute_none.tres",
+      "hp_eff": 352.0,
+      "intent_cycle": [
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "burst"
+      ],
+      "mechanic_summary": "入场20甲；每2拍第1拍重击；破甲让下一次重击延后1拍。",
+      "turn_med": 6.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "深渊诡匠",
+      "kind": "normal",
+      "act": 3,
+      "duty": "operation",
+      "path": "res://resources/rooms/a3_trickster_dark.tres",
+      "hp_eff": 366.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "burst",
+        "defense"
+      ],
+      "mechanic_summary": "每3拍第1拍吸能-2（当拍仍是直接攻击）。",
+      "turn_med": 3.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 0.0,
+      "near_cap_pct": 80.0,
+      "band_ok": false,
+      "class": "机制型离群",
+      "struct_ok": true
+    },
+    {
+      "name": "湮灭使徒",
+      "kind": "normal",
+      "act": 3,
+      "duty": "base",
+      "path": "res://resources/rooms/annihilation_apostle.tres",
+      "hp_eff": 536.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "shield",
+        "burst"
+      ],
+      "mechanic_summary": "每4拍第3拍250%重击，之后自损3%（不致死）。",
+      "turn_med": 6.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "熔壳壁垒",
+      "kind": "normal",
+      "act": 3,
+      "duty": "build",
+      "path": "res://resources/rooms/a3_bulwark_fire.tres",
+      "hp_eff": 562.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "mechanic_summary": "入场20甲；有甲时每回合首次受击使你灼烧+1；破甲后不再触发。",
+      "turn_med": 7.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "虚空回响",
+      "kind": "normal",
+      "act": 3,
+      "duty": "operation",
+      "path": "res://resources/rooms/void_echo.tres",
+      "hp_eff": 451.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "heal",
+        "shield"
+      ],
+      "mechanic_summary": "每4拍第4拍完整重复上一拍直接攻击；上一拍非攻击则改为普攻。",
+      "turn_med": 6.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "裂界游魂",
+      "kind": "normal",
+      "act": 3,
+      "duty": "operation",
+      "path": "res://resources/rooms/riftsoul_wanderer.tres",
+      "hp_eff": 849.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attune"
+      ],
+      "counter_tags": [
+        "purify",
+        "shield"
+      ],
+      "mechanic_summary": "每3拍第3拍宣告同调（宣告拍同时造成直接伤害）；同调失败则本轮收益全无效。",
+      "turn_med": 3.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 0.0,
+      "near_cap_pct": 80.0,
+      "band_ok": false,
+      "class": "机制型离群",
+      "struct_ok": true
+    },
+    {
+      "name": "辉铁蛮兵",
+      "kind": "normal",
+      "act": 3,
+      "duty": "base",
+      "path": "res://resources/rooms/a3_brute_light.tres",
+      "hp_eff": 429.0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "burst",
+        "defense"
+      ],
+      "mechanic_summary": "每3拍第1拍自身攻击×0.5，其余拍正常重击循环。",
+      "turn_med": 6.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "霜语术士",
+      "kind": "normal",
+      "act": 3,
+      "duty": "operation",
+      "path": "res://resources/rooms/a3_caster_ice.tres",
+      "hp_eff": 386.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "cleanse",
+        "two_cols"
+      ],
+      "mechanic_summary": "每3拍第3拍冻结2列；下一拍保证直接攻击。",
+      "turn_med": 2.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 0.0,
+      "near_cap_pct": 80.0,
+      "band_ok": false,
+      "class": "机制型离群",
+      "struct_ok": true
+    },
+    {
+      "name": "黑曜壁垒",
+      "kind": "normal",
+      "act": 3,
+      "duty": "build",
+      "path": "res://resources/rooms/a3_bulwark_none.tres",
+      "hp_eff": 562.0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "burst"
+      ],
+      "mechanic_summary": "入场15甲；每4拍第1拍补10甲；当前护甲每点使重击+2%（上限+40%）。",
+      "turn_med": 7.0,
+      "turn_lo": 6,
+      "turn_hi": 7,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "圣盾守关",
+      "kind": "elite",
+      "act": 3,
+      "duty": "output",
+      "path": "res://resources/rooms/a3_elite_warden_light.tres",
+      "hp_eff": 554.0,
+      "intent_cycle": [
+        "lock",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "purify"
+      ],
+      "mechanic_summary": "锁轮拍补甲并锁1列 → 真实攻击必兑现 → 强化重击×1.5；破甲取消强化攻击并开1拍恢复窗。",
+      "turn_med": 14.0,
+      "turn_lo": 12,
+      "turn_hi": 14,
+      "near_pct": 95.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "湮灭领主",
+      "kind": "elite",
+      "act": 3,
+      "duty": "output",
+      "path": "res://resources/rooms/annihilation_lord.tres",
+      "hp_eff": 1411.0,
+      "intent_cycle": [
+        "heavy",
+        "attack",
+        "attack"
+      ],
+      "counter_tags": [
+        "defense",
+        "burst"
+      ],
+      "mechanic_summary": "高倍率重击（每循环+10%，上限+30%，行动后自损8%不致死）→ 虚弱拍×0.7不追加干扰 → 普通攻击。",
+      "turn_med": 12.0,
+      "turn_lo": 12,
+      "turn_hi": 14,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "终末庄家",
+      "kind": "elite",
+      "act": 3,
+      "duty": "operation",
+      "path": "res://resources/rooms/a3_elite_trickster_dark.tres",
+      "hp_eff": 646.0,
+      "intent_cycle": [
+        "jam",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "switch_symbol",
+        "purify"
+      ],
+      "mechanic_summary": "发牌（注废1列+反噬2回合）→ 跟注（玩家决定换不换符号）→ 收注（重击）。",
+      "turn_med": 12.0,
+      "turn_lo": 12,
+      "turn_hi": 14,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "终焉守望",
+      "kind": "elite",
+      "act": 3,
+      "duty": "operation",
+      "path": "res://resources/rooms/final_watcher.tres",
+      "hp_eff": 1042.0,
+      "intent_cycle": [
+        "attack",
+        "lock",
+        "heavy"
+      ],
+      "counter_tags": [
+        "purify",
+        "defense"
+      ],
+      "mechanic_summary": "目盲拍只普通攻击 → 锁1列 → 锁轮后接重击；不再出现目盲回合重击/夺轮/乱权。",
+      "turn_med": 13.0,
+      "turn_lo": 12,
+      "turn_hi": 14,
+      "near_pct": 100.0,
+      "near_cap_pct": 80.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "勇者的阴影",
+      "kind": "boss",
+      "act": 3,
+      "duty": "",
+      "path": "res://resources/rooms/hero_shadow.tres",
+      "hp_eff": 2317.0,
+      "intent_cycle": [],
+      "counter_tags": [],
+      "mechanic_summary": "P1每2回合复刻前8个BOSS机制之一；P2<66%追加Act3机制并回敬符号；P3<20%放下武器，无法击杀——任意三连/治疗符号/恢复净化消耗品即和解通关。",
+      "turn_med": 19.0,
+      "turn_lo": 17,
+      "turn_hi": 19,
+      "near_pct": 50.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "BOSS 复核",
+      "struct_ok": true
+    },
+    {
+      "name": "深渊监视者",
+      "kind": "boss",
+      "act": 3,
+      "duty": "operation",
+      "path": "res://resources/rooms/abyss_watcher.tres",
+      "hp_eff": 2070.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "mechanic_summary": "循环 A A H，每回合注废（宣告期定列）；P2<66% 每3拍预告、下拍停轮强制重转，注废×1.5、护甲40；P3<33% 注废×2、攻击×1.3、护甲45；强制重转/吞噬后一回合不追加注废。净化、留攻击列、空档爆发。",
+      "turn_med": 18.0,
+      "turn_lo": 17,
+      "turn_hi": 19,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    },
+    {
+      "name": "碎裂魔王",
+      "kind": "boss",
+      "act": 3,
+      "duty": "output",
+      "path": "res://resources/rooms/shattered_king.tres",
+      "hp_eff": 3006.0,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "mechanic_summary": "P1 循环 A A H、火属性高攻；P2<66% 切冰、循环 A H A、每回合叠甲+6（上限45）；P3<33% 切毒、循环 A A H、每回合挂毒2层；切换拍僵直不叠甲、不挂新毒，切换拍仍攻击。按阶段换元素、破甲、清净。",
+      "turn_med": 17.0,
+      "turn_lo": 17,
+      "turn_hi": 19,
+      "near_pct": 60.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "BOSS 复核",
+      "struct_ok": true
+    },
+    {
+      "name": "耻辱审判官",
+      "kind": "boss",
+      "act": 3,
+      "duty": "operation",
+      "path": "res://resources/rooms/grand_inquisitor.tres",
+      "hp_eff": 2025.0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "counter_tags": [
+        "focus_fire",
+        "switch_symbol"
+      ],
+      "mechanic_summary": "循环 A H A；罪业只记空转与重复同符号（攻击×(1+罪业×0.08)）；P2<66% 提前1拍预告、下回合剥盾，剥盾后一回合不剥盾（攻击×0.9）；P3<33% 罪业归零、低血伤害×2、攻击不停。少空转、避重复、抓间隙输出。",
+      "turn_med": 18.0,
+      "turn_lo": 17,
+      "turn_hi": 19,
+      "near_pct": 100.0,
+      "near_cap_pct": 50.0,
+      "band_ok": true,
+      "class": "达标",
+      "struct_ok": true
+    }
+  ]
+}
