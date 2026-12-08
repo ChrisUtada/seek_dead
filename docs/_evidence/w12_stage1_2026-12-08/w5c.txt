@@ -1,0 +1,337 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+生涯定向解锁迁移：旧账本 0/0、老点 0 → 统一余额 0（取较大值，不求和）
+已为你预选默认配装（可自由调整后再开战）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🐚 毒壳壁垒：硬壳——入场即拥有 20 护甲（破甲后本拍+下拍不攻击，每 3 拍补甲）
+▶ 回合 1 开始
+▶ 进入房间 1/25：毒壳壁垒（HP 170，攻击 12）
+PASS  审计覆盖 enemy_hp 写入点 ≥6（实测 14）
+PASS  enemy_hp 写入点全部落入允许形态；违规=[]
+PASS  唯一自损出口 enemy_self_damage 存在
+PASS  自损 after 路径：HP=1 自损后仍为 1
+PASS  自损 after 路径：不触发判胜
+☣ 酸蚀恶臭：毒液攻击挂毒 2 层、纯毒拍只挂毒；≥10 层爆炸 -30（爆炸前 1 拍公开），清净药剂可解
+🕯 献祭：每 1 回合自损 50% HP 换取额外毒层（可逼自损）
+PASS  酸弹献祭：HP=1 自损后仍为 1
+PASS  酸弹献祭：不触发判胜
+🌊 躁怒元素使：躁狂发作——攻击 ×2.0，每 1 拍自损 5% max HP（HP<50% 坠入抑郁：切冰属性 + 厚甲 45 + 夺轮）
+🌊 情绪坠入深渊：冰封防御展开——属性→冰（弱火），护甲 45，攻击 ×0.6，循环转入 A S H（夺轮单列）
+PASS  躁狂自损：HP=1 自损后仍为 1
+PASS  躁狂自损：不触发判胜
+PASS  普通第 6 回合 Lv0
+PASS  普通第 7 回合 Lv1
+PASS  普通第 8 回合仍 Lv1（每 2 回合 +1）
+PASS  普通第 9 回合 Lv2
+PASS  普通第 11 回合 Lv3
+PASS  普通第 15 回合 Lv5
+PASS  普通上限 Lv5
+PASS  精英第 8 回合 Lv0
+PASS  精英第 9 回合 Lv1
+PASS  精英第 11 回合 Lv2
+PASS  精英第 19 回合 Lv6
+PASS  精英上限 Lv6
+PASS  普通 Lv1 = +12%（实测 1.1200）
+PASS  普通 Lv5 = +60%（实测 1.6000）
+PASS  精英 Lv1 = +10%（实测 1.1000）
+PASS  精英 Lv6 = +60%（实测 1.6000）
+PASS  显式起算 5：第 4 回合 Lv0
+PASS  显式起算 5：第 5 回合 Lv1
+PASS  显式起算值被读取
+PASS  normal 默认起算 7
+PASS  elite 默认起算 9
+PASS  boss 不启用（起算 0）
+PASS  enemy_attack_effective 含狂暴：20×1.12→22（实测 22）
+PASS  include_enrage=false 不含狂暴（实测 20）
+PASS  HUD 预告值 == 22（实测「攻击 22」）
+敌人攻击 22（盾挡 0，受 22）
+PASS  实际承伤 22（100→78）
+☣ 测试 20（盾挡 0，受 20）
+PASS  DoT 不吃狂暴（100→80）
+PASS  跳变前 Lv2
+🌊 躁怒元素使：躁狂发作——攻击 ×2.0，每 1 拍自损 5% max HP（HP<50% 坠入抑郁：切冰属性 + 厚甲 45 + 夺轮）
+💥 躁狂失控：毒壳壁垒 -5 HP（剩余 95，自损不致死）
+PASS  阶段钩子执行后等级不归零（仍 Lv2）
+PASS  Boss 房恒 Lv0（turn=30）
+PASS  Boss 房倍率恒 1.0
+敌人攻击 1（盾挡 0，受 1）
+敌人注废 → 下一轮第 1 列被废铁占据（宣告时已定列）
+敌人夺轮 → 下一轮第 2 列转到第 2 跳自动停止（其余两列仍可控）
+PASS  每房落一行（实测 1）
+PASS  actions_attack=1
+PASS  actions_jam=1
+PASS  actions_steal=1
+PASS  turns=3
+PASS  最长连续非攻击=2（实测 2）
+PASS  non_attack_ratio=2/3（实测 0.6667）
+PASS  interf_cast=2
+PASS  interf_purified=1
+PASS  interf_applied=1
+PASS  forced_attack 按原因分列
+PASS  attune success/fail 分列
+PASS  confuse_self_damage=7
+PASS  自损合计 8 / 2 次
+PASS  killed_turn=4
+PASS  最低血线取最小 0.5
+PASS  CSV 列数 == 32
+PASS  行含列 room_name
+PASS  行含列 act
+PASS  行含列 kind
+PASS  行含列 turns
+PASS  行含列 actions_attack
+PASS  行含列 actions_heavy
+PASS  行含列 actions_double
+PASS  行含列 actions_jam
+PASS  行含列 actions_lock
+PASS  行含列 actions_scramble
+PASS  行含列 actions_steal
+PASS  行含列 actions_attune
+PASS  行含列 actions_confuse
+PASS  行含列 actions_rule
+PASS  行含列 actions_none
+PASS  行含列 non_attack_ratio
+PASS  行含列 max_non_attack_streak
+PASS  行含列 forced_attack_streak
+PASS  行含列 forced_attack_mult
+PASS  行含列 interf_cast
+PASS  行含列 interf_purified
+PASS  行含列 interf_applied
+PASS  行含列 attune_declared
+PASS  行含列 attune_success
+PASS  行含列 attune_fail
+PASS  行含列 confuse_marks
+PASS  行含列 confuse_self_damage
+PASS  行含列 enemy_self_damage_total
+PASS  行含列 enemy_self_damage_count
+PASS  行含列 player_damage_taken
+PASS  行含列 player_min_hp_ratio
+PASS  行含列 killed_turn
+PASS  probe 子进程退出码 0（实际 0）
+PASS  probe 子进程退出码 0（实际 0）
+PASS  probe 首次独立进程运行写入 CSV
+PASS  probe 第二次独立进程运行写入 CSV
+PASS  同种子两次独立进程 CSV 逐字节一致
+PASS  CSV 落盘内容与第二次运行一致（res://docs/baseline/enemy_pressure_2026-12-08/seed_4242.csv）
+PASS  probe CSV 含表头与至少 1 行数据（2 行）
+PASS  probe CSV 含列 room_name
+PASS  probe CSV 含列 act
+PASS  probe CSV 含列 kind
+PASS  probe CSV 含列 turns
+PASS  probe CSV 含列 actions_attack
+PASS  probe CSV 含列 actions_heavy
+PASS  probe CSV 含列 actions_double
+PASS  probe CSV 含列 actions_jam
+PASS  probe CSV 含列 actions_lock
+PASS  probe CSV 含列 actions_scramble
+PASS  probe CSV 含列 actions_steal
+PASS  probe CSV 含列 actions_attune
+PASS  probe CSV 含列 actions_confuse
+PASS  probe CSV 含列 actions_rule
+PASS  probe CSV 含列 actions_none
+PASS  probe CSV 含列 non_attack_ratio
+PASS  probe CSV 含列 max_non_attack_streak
+PASS  probe CSV 含列 forced_attack_streak
+PASS  probe CSV 含列 forced_attack_mult
+PASS  probe CSV 含列 interf_cast
+PASS  probe CSV 含列 interf_purified
+PASS  probe CSV 含列 interf_applied
+PASS  probe CSV 含列 attune_declared
+PASS  probe CSV 含列 attune_success
+PASS  probe CSV 含列 attune_fail
+PASS  probe CSV 含列 confuse_marks
+PASS  probe CSV 含列 confuse_self_damage
+PASS  probe CSV 含列 enemy_self_damage_total
+PASS  probe CSV 含列 enemy_self_damage_count
+PASS  probe CSV 含列 player_damage_taken
+PASS  probe CSV 含列 player_min_hp_ratio
+PASS  probe CSV 含列 killed_turn
+PASS  probe 数据行列数与表头一致
+PASS  SPIN 前同调横幅可见
+PASS  SPIN 前横幅文案含「同调」（「本轮：同调 · 仅三连有效（三列同符号）」）
+PASS  前两列失谐即显示「本轮已失谐」（「本轮已失谐」）
+PASS  狂暴时机制行可见
+PASS  显示「狂暴 Lv.1」（「狂暴 Lv.1」）
+PASS  显示深渊污染
+PASS  显示呪语强化
+PASS  无狂暴/污染/呪语时不占位
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+PASS  R5：SPIN 入口已刷新同调横幅
+PASS  R5：SPIN 入口横幅文案正确（「本轮：同调 · 仅三连有效（三列同符号）」）
+PASS  normal 真局加载真实房（res://resources/rooms/riftsoul_wanderer.tres）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🎼 裂界游魂：每 3 拍第 3 拍宣告同调（宣告拍同时造成一次直接攻击）
+▶ 回合 1 开始
+▶ 进入房间 1/1：裂界游魂（HP 674，攻击 34）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+获得 4 护盾
+🔍 伤害分解
+   🪓 斧斩  基础23(=14+9) × 连线2 = 46
+   合计 = 46
+连线造成 46 伤害（护甲剩 0）
+获得 4 护盾
+🔍 伤害分解
+   🪓 斧斩  基础23(=14+9) × 连线2 = 46
+   合计 = 46
+连线造成 46 伤害（护甲剩 0）
+敌人攻击 34（盾挡 8，受 26）
+敌人攻击 34（盾挡 0，受 34）
+▶ 回合 2 开始
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+▶ 回合 3 开始
+🎼 裂界宣告同调：本拍同时造成 34 直接伤害
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+获得 10 护盾
+💰 金币 +1
+获得 5 护盾
+🔍 伤害分解
+   🪓 斧斩  基础23(=14+9) = 23
+   合计 = 23
+连线造成 23 伤害（护甲剩 0）
+护盾 +0｜金币｜来源 
+护盾 +0｜斧斩｜来源 battle_axe
+护盾 +6｜余烬壁垒｜来源 fire_sword
+🎼 敌人同调 → 下一回合需整行同符号（非有效三连则本轮收益全部无效）
+敌人攻击 34（盾挡 15，受 19）
+▶ 回合 4 开始
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+敌人攻击 34（盾挡 0，受 34）
+获得 5 护盾
+回复 10 HP
+🗂 技能术式 T03 恢复术式
+🔍 伤害分解
+   🔥 火斩·火  基础18(=10+8) × 克制×1.5 = 54（⚡暴击 ×2）
+   ✚ 恢复术式：治疗 +25%（+3）
+   ✦ 牌谱「恢复术式」已触发
+   合计 = 54
+连线造成 54 伤害 [克制]（护甲剩 0）
+▶ 回合 5 开始
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+💰 金币 +1
+获得 6 护盾
+护盾 +1｜余烬壁垒｜来源 fire_sword
+护盾 +1｜余烬壁垒｜来源 fire_sword
+状态结算 18 伤害（灼烧/毒·含克制）
+敌人攻击 34（盾挡 11，受 23）
+▶ 回合 6 开始
+🎼 裂界宣告同调：本拍同时造成 34 直接伤害
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+🎼 敌人同调 → 下一回合需整行同符号（非有效三连则本轮收益全部无效）
+敌人攻击 34（盾挡 0，受 34）
+🎼 本轮已失谐：本次 SPIN 的全部收益无效
+▶ 回合 7 开始
+PASS  normal 真局打到第 7 回合（turn=7）
+PASS  normal 真实回合数 ≥ 起算回合（7≥7）
+PASS  normal 敌人活到起算回合（HP 674→487；DoT 照常结算）
+PASS  normal 起算后软狂暴 Lv≥1（实测 Lv1）
+PASS  normal 狂暴倍率 > 1（1.120）
+PASS  normal 起算回合 = 7
+PASS  normal HUD 机制行写入狂暴 Lv.1（狂暴 Lv.1）
+PASS  normal 起算后出现直接攻击/重击意图
+PASS  normal 意图真实伤害含狂暴（38>34）
+PASS  normal 意图预告显示真实值 38（攻击 38）
+PASS  elite 真局加载真实房（res://resources/rooms/annihilation_lord.tres）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+⚔ 湮灭领主：湮灭重击：重击（每循环 +10%，上限 +30%）→ ×0.7 虚弱拍 → 普通攻击；重击后自损 8%（不致死）
+▶ 回合 1 开始
+💥 湮灭重击 +0%（88），行动后自损 97
+▶ 进入房间 1/1：湮灭领主（HP 1210，攻击 44）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+💰 金币 +1
+获得 5 护盾
+🔍 伤害分解
+   🔥 火斩·火  基础18(=10+8) × 抗性×0.85 = 31（⚡暴击 ×2）
+   合计 = 30
+连线造成 30 伤害 [抵抗]（护甲剩 0）
+敌人攻击 88（盾挡 5，受 82）
+💥 反噬自身：湮灭领主 -97 HP（剩余 1083，自损不致死）
+▶ 回合 2 开始
+💨 湮灭虚弱拍：攻击 ×0.7（31），不追加干扰
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+获得 4 护盾
+🔍 伤害分解
+   🔥 火斩·火  基础18(=10+8) × 连线2 × 抗性×0.85 = 61（⚡暴击 ×2）
+   合计 = 61
+连线造成 61 伤害 [抵抗]（护甲剩 0）
+敌人攻击 31（盾挡 4，受 27）
+▶ 回合 3 开始
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+获得 6 护盾
+🔍 伤害分解
+   🪓 斧斩  基础23(=14+9) × 连线2 = 46
+   合计 = 46
+连线造成 46 伤害（护甲剩 0）
+敌人攻击 44（盾挡 6，受 38）
+▶ 回合 4 开始
+💥 湮灭重击 +10%（97），行动后自损 97
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+获得 4 护盾
+🔍 伤害分解
+   🪓 斧斩  基础23(=14+9) × 连线2 = 46
+   合计 = 46
+连线造成 46 伤害（护甲剩 0）
+敌人攻击 97（盾挡 4，受 93）
+💥 反噬自身：湮灭领主 -97 HP（剩余 833，自损不致死）
+▶ 回合 5 开始
+💨 湮灭虚弱拍：攻击 ×0.7（31），不追加干扰
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+敌人攻击 31（盾挡 0，受 31）
+💰 金币 +1
+获得 5 护盾
+🔍 伤害分解
+   🔥 火斩·火  基础18(=10+8) × 抗性×0.85 = 15
+   合计 = 15
+连线造成 15 伤害 [抵抗]（护甲剩 0）
+▶ 回合 6 开始
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+💰 金币 +2
+获得 4 护盾
+🗂 异常牌谱 U01 黄金弹（W/T/签名本回合抑制）
+🔍 伤害分解
+   🪓 斧斩  基础23(=14+9) = 23
+   🟡 黄金弹：battle_axe 普通伤害 +20%（+5）；W×120%×10% 转穿透（3）
+   ✦ 牌谱「黄金弹」已触发
+   小计 28 × 穿透直击 = 26
+连线造成 26 伤害（护甲剩 0）
+状态结算 10 伤害（灼烧/毒·含克制）
+敌人攻击 44（盾挡 9，受 35）
+▶ 回合 7 开始
+💥 湮灭重击 +20%（106），行动后自损 97
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+获得 5 护盾
+🔍 伤害分解
+   🪓 斧斩  基础23(=14+9) = 46（⚡暴击 ×2）
+   合计 = 46
+连线造成 46 伤害（护甲剩 0）
+敌人攻击 106（盾挡 5，受 100）
+💥 反噬自身：湮灭领主 -97 HP（剩余 639，自损不致死）
+▶ 回合 8 开始
+💨 湮灭虚弱拍：攻击 ×0.7（31），不追加干扰
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+获得 6 护盾
+护盾 +1｜余烬壁垒｜来源 fire_sword
+护盾 +1｜余烬壁垒｜来源 fire_sword
+敌人攻击 31（盾挡 6，受 25）
+敌人攻击 44（盾挡 0，受 44）
+▶ 回合 9 开始
+PASS  elite 真局打到第 9 回合（turn=9）
+PASS  elite 真实回合数 ≥ 起算回合（9≥9）
+PASS  elite 敌人活到起算回合（HP 1210→639；DoT 照常结算）
+PASS  elite 起算后软狂暴 Lv≥1（实测 Lv1）
+PASS  elite 狂暴倍率 > 1（1.100）
+PASS  elite 起算回合 = 9
+PASS  elite HUD 机制行写入狂暴 Lv.1（狂暴 Lv.1）
+PASS  elite 起算后出现直接攻击/重击意图
+PASS  elite 意图真实伤害含狂暴（48>44）
+PASS  elite 意图预告显示真实值 48（攻击 48）
+---
+W5C|RESULT PASS (checks=161 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 57 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 14 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
