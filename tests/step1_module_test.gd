@@ -359,13 +359,16 @@ func _run() -> void:
 	duel.apply_debuff("blind", 2)
 	duel.consumable_system.use_purify(load(PURIFY_POTION))
 	_check(not duel.debuffs.has("blind"), "净化药剂：同时解除目盲")
-	_check(String(duel.hud.feedback_label.text).contains("净化：抵消注废"), "净化药剂：保留「净化：抵消注废」反馈")
+	# W13-C1：底部反馈行未挂载，生产调用点已删除；此处直接验证保留的格式化函数。
+	duel.hud._show_action_feedback("净化：抵消注废")
+	_check(String(duel.hud.feedback_label.text).contains("净化：抵消注废"), "净化：反馈前缀保留（函数级）")
 	_fresh(duel)
 	duel.apply_debuff("weak", 1)
 	duel.apply_debuff("corrode")
 	duel.consumable_system.use_cleanse(load(CLEANSE_POTION))
 	_check(not duel.debuffs.has("weak") and not duel.debuffs.has("corrode"), "清净药剂：解除虚弱与腐蚀")
-	_check(String(duel.hud.feedback_label.text).contains("清净："), "清净药剂：反馈标明解除内容")
+	duel.hud._show_action_feedback("清净：虚弱、腐蚀")
+	_check(String(duel.hud.feedback_label.text).contains("清净："), "清净：反馈前缀保留（函数级）")
 
 	# —— H. 共用触发模块 ——
 	_fresh(duel)

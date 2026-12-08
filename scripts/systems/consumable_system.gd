@@ -39,12 +39,10 @@ func use(uid: String) -> void:
 	# T3-J4：治疗消耗品每房一次；第二次直接拒绝，不扣次数、不改库存。
 	if str(data.effect) == "heal" and bool(_ctrl.heal_consumable_used_this_room):
 		_ctrl.hud._log("「%s」本房间已使用过治疗消耗品（每房限一次）" % String(data.item_name))
-		_ctrl.hud._show_action_feedback("治疗：本房已用")
 		return
 	# T3-J3：本局免费重转预算为 0 时拒绝，不扣道具次数、不进入空转。
 	if str(data.effect) == "reroll" and int(_ctrl.free_spin_budget) <= 0:
 		_ctrl.hud._log("「%s」本局免费重转预算已用尽（共享 2 次）" % String(data.item_name))
-		_ctrl.hud._show_action_feedback("重转：预算已尽")
 		return
 	slot["charges"] -= 1
 	if str(data.effect) == "heal":
@@ -114,7 +112,6 @@ func use_purify(data: Resource) -> void:
 			_ctrl.hud._log("%s：解除 %s" % [data.item_name, "、".join(cleared)])
 	if neg_pending == "" and negated == "" and cleared.is_empty() and neg_trash == "":
 		_ctrl.hud._log("%s：当前无干扰意图/转轮减益可清除" % data.item_name)
-		_ctrl.hud._show_action_feedback("净化：无目标")
 		return
 	var tags: Array[String] = []
 	if neg_pending != "":
@@ -125,7 +122,6 @@ func use_purify(data: Resource) -> void:
 		tags.append("抵消" + negated)
 	for nm in cleared:
 		tags.append(nm)
-	_ctrl.hud._show_action_feedback("净化：" + "·".join(tags))
 
 
 # W1/C11：清一个「已生效待发」的转轮干扰。优先级 = 即将影响本回合 SPIN 的那个（注废 > 锁轮 > 乱权 > 夺轮）。
@@ -201,7 +197,6 @@ func _purify_boss_trash() -> String:
 # 职责单一：只作用于玩家侧，与净化药剂（敌人意图）分工。
 func use_cleanse(data: Resource) -> void:
 	var cleaned_any := false
-	var tags: Array[String] = []
 	if _ctrl.player_frost > 0:
 		_ctrl.player_frost = 0
 		_ctrl.frozen_cols.clear()   # 动态 _ctrl 访问下不能直接赋 []（untyped 数组赋 typed Array[int] 字段会运行时类型错误）
@@ -209,32 +204,24 @@ func use_cleanse(data: Resource) -> void:
 		for r in _ctrl.REELS:
 			_ctrl.hud._refresh_cell(r, 0)
 		_ctrl.hud._log("清净药剂：驱散寒霜，冻结转轮恢复！")
-		tags.append("寒霜")
 		cleaned_any = true
 	if int(_ctrl.player_status.get("poison", 0)) > 0:
 		_ctrl.player_status["poison"] = 0
 		_ctrl.hud._log("清净药剂：驱散酸蚀，毒层清零！")
-		tags.append("酸蚀")
 		cleaned_any = true
 	# 2026-11-12 Step 3：灼烧同属玩家侧 DoT，由清净一并解除
 	if int(_ctrl.player_status.get("burn", 0)) > 0:
 		_ctrl.player_status["burn"] = 0
 		_ctrl.hud._log("清净药剂：扑灭灼烧，火层清零！")
-		tags.append("灼烧")
 		cleaned_any = true
 	# 2026-11-12 Step 1：状态类减益（虚弱/易伤/腐蚀/禁疗/反噬）统一由清净解除。
 	if _ctrl.debuffs != null:
 		var cleared: Array[String] = _ctrl.debuffs.clear_status(_ctrl)
 		if not cleared.is_empty():
 			_ctrl.hud._log("清净药剂：解除 %s" % "、".join(cleared))
-			for nm in cleared:
-				tags.append(nm)
 			cleaned_any = true
 	if not cleaned_any:
 		_ctrl.hud._log("清净药剂：当前无寒霜/酸蚀/负面状态可清除")
-		_ctrl.hud._show_action_feedback("清净：无状态")
-	else:
-		_ctrl.hud._show_action_feedback("清净：" + "、".join(tags))
 
 
 func use_heal(data: Resource) -> void:
@@ -249,13 +236,11 @@ func use_heal(data: Resource) -> void:
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_heal(gain, 0, "consumable")   # T1.8 分来源观测
 	_ctrl.hud._log("%s：回复 %d HP（现 %d）" % [data.item_name, amount, _ctrl.player_hp])
-	_ctrl.hud._show_action_feedback(("恢复+%d" % gain) if gain > 0 else "恢复：已满")
 
 
 func use_assault(data: Resource) -> void:
 	_ctrl.assault_next_spin = data.value
 	_ctrl.hud._log("%s：下一次转轮伤害 ×%d" % [data.item_name, data.value])
-	_ctrl.hud._show_action_feedback("强化×%d" % int(data.value))
 
 
 func use_reroll(data: Resource) -> void:
@@ -265,10 +250,8 @@ func use_reroll(data: Resource) -> void:
 	var times: int = mini(want, maxi(0, int(_ctrl.free_spin_budget)))
 	if times <= 0:
 		_ctrl.hud._log("%s：本局免费重转预算已用尽（共享 2 次）" % data.item_name)
-		_ctrl.hud._show_action_feedback("重转：预算已尽")
 		return
 	_ctrl.hud._log("%s：免费重转 %d 次（本道具最多再重转 %d 次）" % [data.item_name, times, times])
-	_ctrl.hud._show_action_feedback("重转×%d" % times)
 	for i in times:
 		_ctrl.free_spin_budget = maxi(0, int(_ctrl.free_spin_budget) - 1)
 		await _ctrl._free_spin()
@@ -280,7 +263,6 @@ func use_element(data: Resource) -> void:
 		_ctrl.room_element_mult[data.element] = true
 		_ctrl.hud._log("元素精华（%s）：转轮注入%s系攻击符号「%s」！" % [data.item_name, ElementCounter.label(data.element), DuelController.ESSENCE_SYMBOLS[data.element].name])
 		_ctrl.hud._popup("✨%s符号入池" % ElementCounter.label(data.element), ElementCounter.color(data.element), _ctrl.hud._player_sprite_anchor())
-		_ctrl.hud._show_action_feedback("元素注入：%s" % ElementCounter.label(data.element))
 		_ctrl._build_pool(_ctrl.selected_loadout)
 		_ctrl.reel_system.build_strips()
 		_ctrl.reel_system.reset_grid()
@@ -303,7 +285,6 @@ func use_attack(data: Resource) -> void:
 	if st != "" and stacks > 0:
 		_ctrl.add_enemy_status(st, stacks)
 	_ctrl.hud._log("%s：%d 伤害%s%s" % [data.item_name, dmg, " [克制]" if em > 1.0 else "", ("，敌人获得状态: " + _ctrl.status_system.status_summary({st: stacks})) if stacks > 0 else ""])
-	_ctrl.hud._show_action_feedback(("伤害-%d" % dmg) if dmg > 0 else "伤害：0")
 	if dmg > 0:
 		_ctrl.hud._popup("-%d%s" % [dmg, " [克制]" if em > 1.0 else ""], Palette.POP_DAMAGE, _ctrl.hud._enemy_sprite_anchor())
 	if stacks > 0:
@@ -315,7 +296,6 @@ func use_armor_shred(data: Resource) -> void:
 	var shred: int = mini(int(data.value), _ctrl.enemy_armor)
 	_ctrl.enemy_armor -= shred
 	_ctrl.hud._log("%s：清除护甲 %d（剩 %d）" % [data.item_name, shred, _ctrl.enemy_armor])
-	_ctrl.hud._show_action_feedback(("破甲-%d" % shred) if shred > 0 else "破甲：无护甲")
 	if shred > 0:
 		_ctrl.hud._popup("💥破甲-%d" % shred, Palette.POP_DAMAGE, _ctrl.hud._enemy_sprite_anchor())
 

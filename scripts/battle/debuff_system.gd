@@ -347,7 +347,6 @@ func _strip_one_buff(ctrl) -> bool:
 	ctrl.player_buffs.erase(sym)
 	if ctrl.hud != null:
 		ctrl.hud._log("🪓 剥增益：移除「%s %s」（原剩余 %d 回合）" % [sym.label, sym.name, left])
-		ctrl.hud._show_action_feedback("剥增益：%s" % String(sym.name))
 	return true
 
 

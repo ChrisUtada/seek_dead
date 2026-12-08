@@ -191,6 +191,9 @@ var loadout_screen                     # 整备场景（scenes/ui/loadout_scene.
 # consumable_panel 字段（controller 持有）已废弃，HUD 内聚管理 cell。
 # 位置：左栏 PlayerPanel/VBox（GearBox 之后、PlayerBuffLabel 之前），保持 4 格子 2x2 形态
 # 与 CONSUMABLE_CAP=4 对齐，玩家一眼能数清剩余消耗品。
+# W13-C1：底部反馈行自 2026-11-17 起未挂载到场景（恒 null）。保留变量/函数供测试与未来接线；
+# 生产路径不再假装写入——原 _show_action_feedback 调用点已在 W13 删除（治疗/净化/缠绕/剥增益等）。
+# _show_turn_feedback 仍在 CombatSystem 每回合调用，但同样因无挂载而静默；分级逻辑由 reel_feedback_test 覆盖。
 var feedback_label: Control = null
 var attune_banner: Label = null   # W4：同调短横幅（敌人面板意图行下方；pending_attune 时可见）
 # 2026-11-17：转轮下方文字提示已移除（用户要求）；所有调用点均有判空，恒 null 即自动跳过

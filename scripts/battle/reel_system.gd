@@ -703,7 +703,6 @@ func lock_reel(r: int, use_visual: bool = true, reason: String = "player") -> vo
 		var need: int = _ctrl.debuffs.entangle_next(self)
 		if need >= 0 and r != need:
 			var dir_txt: String = "从左往右" if _ctrl.debuffs.entangle_order() == "ltr" else "从右往左"
-			_ctrl.hud._show_action_feedback("缠绕：先停第 %d 列" % (need + 1))
 			_ctrl.hud._log("🪢 缠绕：本回合需%s逐列停止（下一列：第 %d 列）" % [dir_txt, need + 1])
 			return
 	# 注废/锁轮列的结果是机制决定的，不进入视觉解析或输入缓冲。

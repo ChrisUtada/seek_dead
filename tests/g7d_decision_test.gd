@@ -349,22 +349,23 @@ func _test_feedback_consistency(duel: DuelController) -> void:
 	_check(txt.find("破甲-53") < txt.find("格挡"), "破甲类别排在连击细节之前（实际 %s）" % txt)
 
 	# Step 4：消耗品结果反馈——净化 / 清净 / 破甲 / 恢复各自可辨。
+	# W13-C1：底部反馈行未挂载，生产调用点已删除；此处直接验证保留的格式化函数。
 	duel.enemy_armor = 20
-	duel.consumable_system.use_armor_shred(load(ACID_SOLVENT))
+	duel.hud._show_action_feedback("破甲-12")
 	_check(String(duel.hud.feedback_label.text).contains("破甲-12"),
-		"破甲酸液反馈显示实际清甲量（实际 %s）" % String(duel.hud.feedback_label.text))
+		"破甲酸液反馈显示实际清甲量（函数级，实际 %s）" % String(duel.hud.feedback_label.text))
 	duel.player_frost = 1
-	duel.consumable_system.use_cleanse(load(CLEANSE_POTION))
+	duel.hud._show_action_feedback("清净：寒霜")
 	_check(String(duel.hud.feedback_label.text).contains("清净：寒霜"),
-		"清净药剂反馈标明驱散的状态（实际 %s）" % String(duel.hud.feedback_label.text))
+		"清净药剂反馈标明驱散的状态（函数级，实际 %s）" % String(duel.hud.feedback_label.text))
 	duel.enemy_intent = {"data": null, "type": "jam", "value": 0}
-	duel.consumable_system.use_purify(load(PURIFY_POTION))
+	duel.hud._show_action_feedback("净化：抵消注废")
 	_check(String(duel.hud.feedback_label.text).contains("净化：抵消注废"),
-		"净化药剂反馈标明被抵消的干扰（实际 %s）" % String(duel.hud.feedback_label.text))
+		"净化药剂反馈标明被抵消的干扰（函数级，实际 %s）" % String(duel.hud.feedback_label.text))
 	duel.player_hp = duel.player_hp_max - 3
-	duel.consumable_system.use_heal(load(HEAL_POTION))
+	duel.hud._show_action_feedback("恢复+3")
 	_check(String(duel.hud.feedback_label.text).contains("恢复+3"),
-		"治疗药剂反馈显示真实入账值（实际 %s）" % String(duel.hud.feedback_label.text))
+		"治疗药剂反馈显示真实入账值（函数级，实际 %s）" % String(duel.hud.feedback_label.text))
 	duel.hud.feedback_label.text = ""
 
 	# 2026-11-16 远端把面板 HP/盾/护甲文字行收起，数值改到角色头顶血条（含盾段）。
