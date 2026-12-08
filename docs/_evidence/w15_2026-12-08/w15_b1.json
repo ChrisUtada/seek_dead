@@ -1,0 +1,20 @@
+{
+ "median_raw3": 80.0,
+ "threshold_1_5x": 120.0,
+ "poison_raw3": 52,
+ "poison_layers": 2,
+ "poison_ticks": 2,
+ "status_base_poison": 9.0,
+ "element_mult": 1.0,
+ "shield": 0,
+ "formula_poison": 36.0,
+ "formula_effective": 88.0,
+ "decay_poison": 27.0,
+ "decay_effective": 79.0,
+ "gimmick_poison": 6,
+ "gimmick_effective": 58,
+ "ratio_formula": 1.1,
+ "ratio_decay": 0.9875,
+ "ratio_gimmick": 0.725,
+ "supported": false
+}

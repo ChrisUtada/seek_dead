@@ -1,0 +1,504 @@
+{
+  "generated_by": "tools/w15_threat_probe.gd",
+  "rows": [
+    {
+      "beats": [
+        {
+          "direct": 12,
+          "type": "attack",
+          "value": 12
+        },
+        {
+          "direct": 48,
+          "type": "heavy",
+          "value": 48
+        },
+        {
+          "direct": 24,
+          "type": "attack",
+          "value": 24
+        }
+      ],
+      "duty": "base",
+      "enemy_atk": 24,
+      "enemy_element": "light",
+      "hp": 0,
+      "idx": 0,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "name": "辉铁蛮兵",
+      "path": "res://resources/rooms/a3_brute_light.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 84,
+      "ria": 0,
+      "status_base_poison": 9.0,
+      "trait": "weak_self"
+    },
+    {
+      "beats": [
+        {
+          "direct": 48,
+          "type": "heavy",
+          "value": 48
+        },
+        {
+          "direct": 24,
+          "type": "attack",
+          "value": 24
+        },
+        {
+          "direct": 48,
+          "type": "heavy",
+          "value": 48
+        }
+      ],
+      "duty": "base",
+      "enemy_atk": 24,
+      "enemy_element": "none",
+      "hp": 115,
+      "idx": 1,
+      "intent_cycle": [
+        "heavy",
+        "attack"
+      ],
+      "name": "深渊蛮兵",
+      "path": "res://resources/rooms/a3_brute_none.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 120,
+      "ria": 0,
+      "status_base_poison": 9.0,
+      "trait": "heavy_pause"
+    },
+    {
+      "beats": [
+        {
+          "direct": 18,
+          "type": "attack",
+          "value": 18
+        },
+        {
+          "direct": 18,
+          "type": "attack",
+          "value": 18
+        },
+        {
+          "direct": 36,
+          "type": "heavy",
+          "value": 36
+        }
+      ],
+      "duty": "build",
+      "enemy_atk": 18,
+      "enemy_element": "fire",
+      "hp": 0,
+      "idx": 2,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "name": "熔壳壁垒",
+      "path": "res://resources/rooms/a3_bulwark_fire.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 72,
+      "ria": 1,
+      "status_base_poison": 9.0,
+      "trait": "burn_on_hit"
+    },
+    {
+      "beats": [
+        {
+          "direct": 18,
+          "type": "attack",
+          "value": 18
+        },
+        {
+          "direct": 36,
+          "type": "heavy",
+          "value": 36
+        },
+        {
+          "direct": 18,
+          "type": "attack",
+          "value": 18
+        }
+      ],
+      "duty": "build",
+      "enemy_atk": 18,
+      "enemy_element": "none",
+      "hp": 0,
+      "idx": 3,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "name": "黑曜壁垒",
+      "path": "res://resources/rooms/a3_bulwark_none.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 72,
+      "ria": 1,
+      "status_base_poison": 9.0,
+      "trait": "armor_periodic"
+    },
+    {
+      "beats": [
+        {
+          "direct": 21,
+          "type": "attack",
+          "value": 21
+        },
+        {
+          "direct": 21,
+          "type": "attack",
+          "value": 21
+        },
+        {
+          "direct": 21,
+          "type": "attack",
+          "value": 21
+        }
+      ],
+      "duty": "operation",
+      "enemy_atk": 21,
+      "enemy_element": "ice",
+      "hp": 0,
+      "idx": 4,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "name": "霜语术士",
+      "path": "res://resources/rooms/a3_caster_ice.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 63,
+      "ria": 3,
+      "status_base_poison": 9.0,
+      "trait": "frost_two_cycle"
+    },
+    {
+      "beats": [
+        {
+          "direct": 19,
+          "type": "attack",
+          "value": 19
+        },
+        {
+          "direct": 19,
+          "type": "attack",
+          "value": 19
+        },
+        {
+          "direct": 38,
+          "type": "heavy",
+          "value": 38
+        }
+      ],
+      "duty": "base",
+      "enemy_atk": 19,
+      "enemy_element": "light",
+      "hp": 0,
+      "idx": 5,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "name": "圣辉游侠",
+      "path": "res://resources/rooms/a3_striker_light.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 76,
+      "ria": 0,
+      "status_base_poison": 9.0,
+      "trait": "pierce_heavy"
+    },
+    {
+      "beats": [
+        {
+          "direct": 16,
+          "type": "attack",
+          "value": 16
+        },
+        {
+          "direct": 16,
+          "type": "attack",
+          "value": 16
+        },
+        {
+          "direct": 20,
+          "type": "double",
+          "value": 10
+        }
+      ],
+      "duty": "build",
+      "enemy_atk": 16,
+      "enemy_element": "poison",
+      "hp": 900,
+      "idx": 6,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "double"
+      ],
+      "name": "毒针群蝠",
+      "path": "res://resources/rooms/a3_swarm_poison.tres",
+      "player_element": "none",
+      "poison_after_3": 1,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [
+        {
+          "stacks": 1,
+          "turn": 4
+        }
+      ],
+      "raw3": 52,
+      "ria": 1,
+      "status_base_poison": 9.0,
+      "trait": "double_poison"
+    },
+    {
+      "beats": [
+        {
+          "direct": 23,
+          "type": "attack",
+          "value": 23
+        },
+        {
+          "direct": 23,
+          "type": "attack",
+          "value": 23
+        },
+        {
+          "direct": 23,
+          "type": "attack",
+          "value": 23
+        }
+      ],
+      "duty": "operation",
+      "enemy_atk": 23,
+      "enemy_element": "dark",
+      "hp": 0,
+      "idx": 7,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "name": "深渊诡匠",
+      "path": "res://resources/rooms/a3_trickster_dark.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 69,
+      "ria": 3,
+      "status_base_poison": 9.0,
+      "trait": "drain_cycle"
+    },
+    {
+      "beats": [
+        {
+          "direct": 32,
+          "type": "attack",
+          "value": 32
+        },
+        {
+          "direct": 32,
+          "type": "attack",
+          "value": 32
+        },
+        {
+          "direct": 80,
+          "type": "heavy",
+          "value": 80
+        }
+      ],
+      "duty": "base",
+      "enemy_atk": 32,
+      "enemy_element": "fire",
+      "hp": 175,
+      "idx": 8,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "name": "湮灭使徒",
+      "path": "res://resources/rooms/annihilation_apostle.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 144,
+      "ria": 0,
+      "status_base_poison": 9.0,
+      "trait": "big_heavy_self"
+    },
+    {
+      "beats": [
+        {
+          "direct": 30,
+          "type": "attack",
+          "value": 30
+        },
+        {
+          "direct": 60,
+          "type": "heavy",
+          "value": 60
+        },
+        {
+          "direct": 30,
+          "type": "attack",
+          "value": 30
+        }
+      ],
+      "duty": "build",
+      "enemy_atk": 30,
+      "enemy_element": "light",
+      "hp": 195,
+      "idx": 9,
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "name": "坍缩星核",
+      "path": "res://resources/rooms/collapsing_core.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 120,
+      "ria": 1,
+      "status_base_poison": 9.0,
+      "trait": "vulnerable_phase"
+    },
+    {
+      "beats": [
+        {
+          "direct": 38,
+          "type": "attack",
+          "value": 38
+        },
+        {
+          "direct": 38,
+          "type": "attack",
+          "value": 38
+        },
+        {
+          "direct": 38,
+          "type": "attune",
+          "value": 38
+        }
+      ],
+      "duty": "operation",
+      "enemy_atk": 38,
+      "enemy_element": "poison",
+      "hp": 220,
+      "idx": 10,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attune"
+      ],
+      "name": "裂界游魂",
+      "path": "res://resources/rooms/riftsoul_wanderer.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 114,
+      "ria": 3,
+      "status_base_poison": 9.0,
+      "trait": "attune_value"
+    },
+    {
+      "beats": [
+        {
+          "direct": 34,
+          "type": "attack",
+          "value": 34
+        },
+        {
+          "direct": 34,
+          "type": "attack",
+          "value": 34
+        },
+        {
+          "direct": 68,
+          "type": "heavy",
+          "value": 68
+        }
+      ],
+      "duty": "operation",
+      "enemy_atk": 34,
+      "enemy_element": "dark",
+      "hp": 117,
+      "idx": 11,
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "name": "虚空回响",
+      "path": "res://resources/rooms/void_echo.tres",
+      "player_element": "none",
+      "poison_after_3": 0,
+      "poison_after_4": 0,
+      "poison_after_5": 0,
+      "poison_base_gimmick": 2,
+      "poison_ticks": [],
+      "raw3": 136,
+      "ria": 3,
+      "status_base_poison": 9.0,
+      "trait": "echo_full"
+    }
+  ],
+  "seed": 2001
+}
