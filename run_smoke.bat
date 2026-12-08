@@ -102,7 +102,7 @@ REM standalone Godot processes (one at a time), then replay step 51's findstr on
 set "SLOW_STEPS=6,44,50,51,64"
 set "ALWAYS_STEPS=4,53,59,60,61,62,63,65,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113"
 REM W8 fast tier: smoke_root + key contracts + ACT1M/ACT2M/ACT3M. Always runs, in every tier.
-set "CORE_STEPS=4,53,59,65,68,69,71,72,98,99,102,103,104,105,106,109,110,111,112,113"
+set "CORE_STEPS=4,53,59,65,68,69,71,72,98,99,102,103,104,105,106"
 
 set /a SKIP_COUNT=0
 for %%S in (%SLOW_STEPS%) do set /a SKIP_COUNT+=1
