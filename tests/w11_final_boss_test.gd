@@ -21,6 +21,9 @@ extends Node
 #   F4：P3 三连终局——五条扣血路径先同步阶段再钳 1；进入时清理封死三连的 pending；
 #       退出投影/镜像、确定性 attack/heavy；仅有效三连通关（单治疗符号/恢复净化消耗品不再通关）；
 #       失败无效域 11 类收益全部无效、既有 DoT/护盾/房间状态保留；通关幂等。
+#   F5：状态呈现——HUD 常驻状态与 gimmick.status_snapshot() 同源（投影组/下次预告/镜像层/
+#       P3 血锁与三连进度）；预告=生效连续 3 周期；无 modal/暂停/新增窗口；失谐无效域
+#       有「本次 SPIN 无效」提示且零伤害/治疗飘字；长文本不截断。
 #
 # 纪律：只读产品行为；断言全部走 gimmick 的只读接缝或既有字段；不改数值。
 # ============================================================================
@@ -57,6 +60,7 @@ func _run() -> void:
 	_group_h_effects()
 	_group_i_bag_exclusion()
 	await _group_j_p3_finale()
+	await _group_k_f5_status()
 	print("---")
 	print("W11F|RESULT %s (checks=%d fails=%d)"
 		% ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -566,6 +570,125 @@ func _group_j_p3_finale() -> void:
 	_set_grid([FIRE, ICE, HEAL], ["fire", "ice", "none"])
 	g7b.on_special_triple(_duel)
 	_check(not bool(_duel.peaceful_win), "J on_special_triple 非有效三连不通关")
+
+
+# ---------------------------------------------------------------------------
+# K · F5 状态呈现与失谐反馈（C1–C5，无弹窗）
+# ---------------------------------------------------------------------------
+func _group_k_f5_status() -> void:
+	var lbl: Label = _duel.hud.enemy_mechanic_label
+
+	# —— K1 C1：P1 状态同源（投影组 / 预告 / 镜像层）+ HUD 一致 ——
+	var g1 = _start(9301)
+	var s1: Dictionary = g1.status_snapshot(_duel)
+	_check(String(s1.get("phase", "")) == "P1" and int(s1.get("pool_size", -1)) == ShadowG.PROJECTION_P1.size(),
+		"K C1 P1 快照阶段/投影组（%s，%d 项）" % [String(s1.get("phase", "")), int(s1.get("pool_size", -1))])
+	_check(bool(s1.get("mirror_on", true)) == false and int(s1.get("mirror_layers", -1)) == 0,
+		"K C1 P1 镜像未生效/0 层")
+	_duel.hud._refresh_meta()
+	_check(lbl.visible and lbl.text.contains("投影 P1·%d项" % ShadowG.PROJECTION_P1.size()),
+		"K C1 HUD 显示投影组（%s）" % lbl.text)
+	_check(lbl.text.contains("镜像：未生效（0层）"), "K C1 HUD 显示镜像未生效")
+	_beat(g1)
+	var s1b: Dictionary = g1.status_snapshot(_duel)
+	_check(String(s1b.get("next_name", "")) == g1.pending_name() and g1.pending_name() != "",
+		"K C1 下一拍快照 == pending（%s）" % String(s1b.get("next_name", "")))
+	_check(lbl.text.contains(String(s1b.get("next_name", ""))),
+		"K C1 HUD 预告与快照同源（%s）" % lbl.text)
+
+	# —— K1b C1：P2 投影组扩容 + 镜像生效 ——
+	var g2 = _start(9302)
+	_p3_prepare(g2, 500)   # HP 500/1000 = 50% → P2 区间；helper 置 _phase2=true
+	var s2: Dictionary = g2.status_snapshot(_duel)
+	_check(int(s2.get("pool_size", -1)) == ShadowG.PROJECTION_P1.size() + ShadowG.PROJECTION_P2.size(),
+		"K C1 P2 投影组 = P1+P2（%d 项）" % int(s2.get("pool_size", -1)))
+	_check(bool(s2.get("mirror_on", false)) and int(s2.get("mirror_layers", -1)) == 1,
+		"K C1 P2 镜像生效/1 层")
+	_duel.hud._refresh_meta()
+	_check(lbl.text.contains("投影 P2·%d项" % (ShadowG.PROJECTION_P1.size() + ShadowG.PROJECTION_P2.size()))
+		and lbl.text.contains("镜像：生效（1层）"),
+		"K C1 HUD 显示 P2 投影组与镜像生效（%s）" % lbl.text)
+
+	# —— K1c C1：P3 血锁 + 三连进度（未达成 → 达成）——
+	var g3 = _start(9303)
+	_p3_prepare(g3, 100)
+	_duel.sync_phase_before_clamp()
+	_set_grid([FIRE, FIRE, ICE], ["fire", "fire", "ice"])
+	var s3: Dictionary = g3.status_snapshot(_duel)
+	_check(bool(s3.get("p3_lock", false)) and int(s3.get("p3_cols", -1)) == 2 and not bool(s3.get("p3_ok", true)),
+		"K C1 P3 血锁/进度 2/3 未达成（%d）" % int(s3.get("p3_cols", -1)))
+	_duel.hud._refresh_meta()
+	_check(lbl.text.contains("P3 血锁") and lbl.text.contains("2/3") and lbl.text.contains("三连未达成"),
+		"K C1 HUD 显示 P3 血锁与进度（%s）" % lbl.text)
+	_set_grid([HEAL, HEAL, HEAL], ["none", "none", "none"])
+	var s3b: Dictionary = g3.status_snapshot(_duel)
+	_check(int(s3b.get("p3_cols", -1)) == 3 and bool(s3b.get("p3_ok", false)),
+		"K C1 P3 有效三连达成 3/3")
+	_duel.hud._refresh_meta()
+	_check(lbl.text.contains("有效三连 3/3"), "K C1 HUD 显示有效三连 3/3（%s）" % lbl.text)
+	_check(int(s3b.get("mirror_layers", -1)) == 0, "K C1 P3 镜像 0 层")
+
+	# —— K2 C2：预告=生效，连续 3 个周期 ——
+	var g4 = _start(9304)
+	var cycles_ok := true
+	for i in 3:
+		_beat(g4)
+		var pname: String = g4.pending_name()
+		_duel.hud._refresh_meta()
+		if pname == "" or not lbl.text.contains(pname):
+			cycles_ok = false
+		_beat(g4)
+		if g4.last_projection_name() != pname:
+			cycles_ok = false
+	_check(cycles_ok, "K C2 预告=生效，连续 3 周期")
+
+	# —— K3 C3：整场无 modal / 无暂停 / 无新增窗口节点 ——
+	var wins_before: int = _count_window_nodes(_duel)
+	_check(not _duel.get_tree().paused, "K C3 战斗未暂停")
+	# 失败路径
+	var g5 = _start(9305)
+	_p3_eval_prepare(g5, false)
+	await _duel.combat.evaluate()
+	_check(not _duel.get_tree().paused, "K C3 失败路径未暂停")
+	_check(_count_window_nodes(_duel) == wins_before, "K C3 失败路径无新增窗口节点")
+	# 通关路径
+	var g6 = _start(9306)
+	_p3_eval_prepare(g6, true)
+	await _duel.combat.evaluate()
+	_check(bool(_duel.peaceful_win) and not _duel.get_tree().paused,
+		"K C3 通关路径无暂停")
+	_check(_count_window_nodes(_duel) == wins_before, "K C3 通关路径无新增窗口节点")
+	var window_children := 0
+	for ch in _duel.hud.popup_layer.get_children():
+		if ch is Window:
+			window_children += 1
+	_check(window_children == 0, "K C3 飘字层不含窗口节点（%d 个）" % window_children)
+
+	# —— K4 C4：失谐反馈（无效域）视觉 + 零数值飘字 ——
+	var g7 = _start(9307)
+	_p3_eval_prepare(g7, false)
+	var pops_before: int = int(_duel.hud.damage_pop_count)
+	var hp_before: int = int(_duel.enemy_hp)
+	var shield_before: int = int(_duel.player_shield)
+	var gold_before: int = int(_duel.gold)
+	await _duel.combat.evaluate()
+	_duel.hud._refresh_meta()
+	_check(lbl.text.contains("本次 SPIN 无效"), "K C4 无效提示出现（%s）" % lbl.text)
+	_check(int(_duel.hud.damage_pop_count) == pops_before,
+		"K C4 无效域无伤害/治疗飘字（%d→%d）" % [pops_before, int(_duel.hud.damage_pop_count)])
+	_check(int(_duel.enemy_hp) == hp_before and int(_duel.player_shield) == shield_before
+		and int(_duel.gold) == gold_before, "K C4 无效域数值变动为 0")
+	# A3：长文本不截断（沿用 F2 的可见行口径）
+	await get_tree().process_frame
+	_check(lbl.get_visible_line_count() == lbl.get_line_count(),
+		"K A3 状态行无截断（lines=%d visible=%d）" % [lbl.get_line_count(), lbl.get_visible_line_count()])
+
+
+func _count_window_nodes(n: Node) -> int:
+	var c: int = 1 if n is Window else 0
+	for ch in n.get_children():
+		c += _count_window_nodes(ch)
+	return c
 
 
 # F4：五条扣血路径的真实入口（0-E）。
