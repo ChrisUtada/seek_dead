@@ -19,6 +19,19 @@ func on_turn_begin(ctrl) -> void:
 func on_damaged(ctrl, dmg: int) -> void:
 	pass
 
+# W11b F3：投影实例复用（勇者的阴影）——每次应用前由 shadow_projection 调用，
+# 把实例内部节拍预热到「本次必触发」的位置；真实房间不调用（行为不变）。
+func prime_for_projection(ctrl) -> void:
+	pass
+
+# W11b F3：投影生效拍内玩家对敌人造成伤害时转发（仅投影路径，不复制房级阶段钩子）。
+func on_projection_damaged(ctrl, dmg: int) -> void:
+	pass
+
+# W11b F3：投影生效拍结束（回合收口）时转发，用于清理只应持续本拍的投影状态。
+func on_projection_end(ctrl) -> void:
+	pass
+
 # 玩家转轮结算完成后调用（天平审判官 compulsion_rule 规则判定用：空转/MISS 回合也触发，
 # 时机 = combat.evaluate 攻击结算后、敌人行动前；gimmick 可读 ctrl.grid 停轮结果）
 func on_turn_resolved(ctrl) -> void:

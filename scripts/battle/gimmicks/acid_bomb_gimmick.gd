@@ -114,6 +114,13 @@ func on_turn_begin(ctrl) -> void:
 	ctrl.hud._log("☣ 酸蚀恶鬼：玩家中毒 +%d 层（%d 层）" % [add, stacks])
 
 
+# W11b F3：投影实例按次预热——清掉上一轮的毒囊暴露/剥毒节拍，保证本次应用立即挂毒。
+func prime_for_projection(_ctrl) -> void:
+	_turns = 0
+	_pause_left = 0
+	_window = ""
+
+
 func recovery_window(_ctrl) -> bool:
 	return _window == "恢复"
 

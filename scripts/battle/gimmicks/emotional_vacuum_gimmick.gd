@@ -103,6 +103,34 @@ func _rebuild_strips(ctrl) -> void:
 	ctrl.reel_system.reset_grid()
 	ctrl.hud._refresh_meta()
 
+# W11b F3：投影实例没有 on_room_start——按次激活并预热到封锁拍，保证本次必出护符封锁。
+func prime_for_projection(ctrl) -> void:
+	_active = true
+	_turns = maxi(1, _seal_every) - 1
+	_phase2 = false
+	_seal_this_turn = false
+	_warned_next = false
+	_seal_kind = ""
+	_p2_seal_index = 0
+	_skill_strips_out = false
+	_restore_pending = false
+	if ctrl != null:
+		ctrl.deprived_level = 0
+
+
+# W11b F3：投影只持续本拍——回合收口时恢复剥夺开关与技能带。
+func on_projection_end(ctrl) -> void:
+	_restore_pending = false
+	_seal_this_turn = false
+	if ctrl == null:
+		return
+	ctrl.deprived_level = 0
+	if _skill_strips_out:
+		_skill_strips_out = false
+		_rebuild_strips(ctrl)
+		ctrl.hud._log("⚫ 封锁解除：技能符号回到转轮带")
+
+
 # W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
 func on_hp_changed(ctrl) -> void:
 	on_damaged(ctrl, 0)

@@ -60,6 +60,16 @@ func on_turn_begin(ctrl) -> void:
 			ctrl.hud._refresh_meta()
 			_try_enter_phase2(ctrl)
 
+# W11b F3：投影单拍固定为 P1 躁狂（高攻 + 自损）。投影实例不复制房级阶段切换：
+# 把 _phase2_hp_ratio 置 0，避免把最终 BOSS 的属性/护甲切成冰系厚甲（0-C 的「不能机械复制房级副作用」）。
+func prime_for_projection(_ctrl) -> void:
+	_turns = 0
+	_phase2 = false
+	_phase2_hp_ratio = 0.0
+	_recovering = false
+	_switch_recover = false
+
+
 # W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
 func on_hp_changed(ctrl) -> void:
 	on_damaged(ctrl, 0)

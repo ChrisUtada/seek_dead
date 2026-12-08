@@ -14,6 +14,10 @@ extends Node
 #   F 兼容矩阵：0-C 夺轮/锁轮/混乱 + 0-I 一刀切；非干扰投影在已有同调下仍可抽。
 #   G 锁列（0-I I-3）：预告拍定列并显示；override 生效、-1 回退原 randi。
 #   F2：HUD enemy_mechanic_label 在 SPIN 前同步显示预告/生效/顺延，且与呪语倍率拼接不被覆盖。
+#   F3-1：10 个投影每次应用必出 brief 机制（装甲/反弹/毒/护甲回血/锁轮/自损/律法/剥夺/注废/攻击），
+#         brief 文案与单拍实际效果一致。
+#   F3-2：P2 镜像抽样零全局 RNG（≥8 拍）。
+#   F3-3：袋里只剩 1 个不兼容项时移出本轮袋，重装后不连续顺延。
 #
 # 纪律：只读产品行为；断言全部走 gimmick 的只读接缝或既有字段；不改数值。
 # ============================================================================
@@ -44,6 +48,8 @@ func _run() -> void:
 	_group_e_global_rng()
 	_group_f_compat()
 	_group_g_lock_col()
+	_group_h_effects()
+	_group_i_bag_exclusion()
 	print("---")
 	print("W11F|RESULT %s (checks=%d fails=%d)"
 		% ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -148,7 +154,8 @@ func _group_d_defer() -> void:
 	_check(g.defer_count() == 1 and g.pending_deferred(), "D 已有同调 + 律法投影 → 顺延")
 	_check(g.draw_count() == 1, "D 顺延不反复重抽（draw=%d）" % g.draw_count())
 	_check(g._rng.state == state_before, "D 顺延不消耗额外随机流")
-	_check(g.bag_size() == 1, "D 顺延放回袋底（袋内 %d 项）" % g.bag_size())
+	_check(g.bag_size() == 0 and g.excluded_count() == 1,
+		"D 顺延项移出本轮袋（袋内 %d 项 / 移出 %d 项）" % [g.bag_size(), g.excluded_count()])
 	_check(g.preview_text().contains("顺延") and g.preview_text().contains("已有同调"),
 		"D 预告明确写出顺延与原因（%s）" % g.preview_text())
 	var lbl: Label = _duel.hud.enemy_mechanic_label
@@ -199,6 +206,30 @@ func _group_e_global_rng() -> void:
 		actual.append(randi())
 	_check(expect == actual, "E 8 拍投影抽取零全局 RNG 消耗")
 	_check(g.draw_count() == 4, "E 8 拍抽 4 次（T-1 节律，实测 %d）" % g.draw_count())
+	# F3-2：P2 镜像抽样同样零全局 RNG（镜像拍 ≥8 次）。
+	var gm = _start(778899)
+	for r in _duel.grid.size():
+		if (_duel.grid[r] as Array).size() > 0:
+			_duel.grid[r][0] = load("res://resources/symbols/iron_slash.tres")
+	var mirror_ok := true
+	seed(2468)
+	for i in 12:
+		_duel.boss_atk_mult = 1.0
+		gm._apply_mirror(_duel)
+		if _duel.boss_atk_mult <= 1.0:
+			mirror_ok = false
+	var exp2: Array[int] = []
+	for i in 12:
+		exp2.append(randi())
+	seed(2468)
+	for i in 12:
+		_duel.boss_atk_mult = 1.0
+		gm._apply_mirror(_duel)
+	var act2: Array[int] = []
+	for i in 12:
+		act2.append(randi())
+	_check(mirror_ok, "E P2 镜像 12 拍均读取停轮符号（倍率上升）")
+	_check(exp2 == act2, "E P2 镜像 12 拍零全局 RNG 消耗")
 
 
 # ---------------------------------------------------------------------------
@@ -261,6 +292,8 @@ func _group_g_lock_col() -> void:
 	var wl = g._instances[4]
 	_duel.pending_lock_reel = -1
 	wl._turns = 2
+	wl._recovering = false
+	wl._recovery_next = false
 	wl.lock_col_override = 2
 	wl.on_turn_begin(_duel)
 	_check(int(_duel.pending_lock_reel) == 2, "G lock_col_override 生效（%d）" % int(_duel.pending_lock_reel))
@@ -272,6 +305,121 @@ func _group_g_lock_col() -> void:
 	wl.on_turn_begin(_duel)
 	_check(int(_duel.pending_lock_reel) >= 0 and int(_duel.pending_lock_reel) < int(_duel.REELS),
 		"G override=-1 回退原 randi 路径（%d）" % int(_duel.pending_lock_reel))
+
+
+# ---------------------------------------------------------------------------
+# H · F3-1 投影效果兑现（每次应用必出 brief 机制）
+# ---------------------------------------------------------------------------
+func _group_h_effects() -> void:
+	# 0 熔铸护甲：叠甲 + 冻结 1 列
+	var g0 = _start_forced(0, 8100)
+	var armor0: int = int(_duel.enemy_armor)
+	_beat(g0)
+	_check(g0.last_projection_name() == "熔铸护甲", "H 熔铸护甲生效")
+	_check(int(_duel.enemy_armor) == armor0 + 8,
+		"H 熔铸护甲：护甲 +8（%d→%d）" % [armor0, int(_duel.enemy_armor)])
+	_check(int(_duel.player_frost) >= 1, "H 熔铸护甲：冻结 1 列（frost=%d）" % int(_duel.player_frost))
+	_check(g0.preview_text().contains("叠甲") and g0.preview_text().contains("冻结"),
+		"H brief 与实际效果一致（%s）" % g0.preview_text())
+
+	# 1 石壳反弹：本拍受击反弹（标记 + 真实反伤，上限 5）
+	var g1 = _start_forced(1, 8101)
+	_beat(g1)
+	var inst1 = g1._instances[1]
+	_check(not bool(inst1._open), "H 石壳闭合：反弹已武装")
+	var php1: int = int(_duel.player_hp)
+	_duel.enemy_hp = _duel.enemy_hp_max
+	g1.on_damaged(_duel, 100)
+	_check(int(_duel.player_hp) == php1 - 5,
+		"H 石屑反弹 -5（上限 5，HP %d→%d）" % [php1, int(_duel.player_hp)])
+	_check(g1.preview_text().contains("反弹"), "H brief 说明本拍反弹")
+
+	# 2 酸蚀挂毒：立即挂毒（不依赖攻击）
+	var g2 = _start_forced(2, 8102)
+	_duel.player_status["poison"] = 0
+	_beat(g2)
+	_check(int(_duel.player_status.get("poison", 0)) >= 2,
+		"H 酸蚀挂毒：毒层 +2（%d）" % int(_duel.player_status.get("poison", 0)))
+	_check(g2.preview_text().contains("挂毒"), "H brief 说明立即挂毒")
+
+	# 3 茧居节律：闭合补甲（残血则回血）
+	var g3 = _start_forced(3, 8103)
+	_duel.enemy_hp = _duel.enemy_hp_max - 20
+	var hp3: int = int(_duel.enemy_hp)
+	_beat(g3)
+	_check(int(_duel.enemy_armor) == 45, "H 茧居节律：闭合补甲至 45（%d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_hp) == hp3 + 6,
+		"H 茧居节律：回血 +6（%d→%d）" % [hp3, int(_duel.enemy_hp)])
+	_check(g3.preview_text().contains("补甲") and g3.preview_text().contains("回血"),
+		"H brief 与实际效果一致")
+
+	# 4 呓语锁轮：本拍锁定预告拍定下的列
+	var g4 = _start_forced(4, 8104)
+	_beat(g4)
+	_check(int(_duel.pending_lock_reel) >= 0, "H 呓语锁轮：pending_lock_reel 已写（%d）" % int(_duel.pending_lock_reel))
+	_check(int(_duel.pending_lock_reel) == g4.pending_lock_col(), "H 锁列 = 预告拍定下的列（预告=生效）")
+	_check(abs(float(_duel.boss_atk_mult) - 1.5) < 0.001, "H 呓语锁轮：攻击 ×1.5")
+
+	# 5 躁抑交替：高攻 + 每拍自损（不复制房级阶段切换）
+	var g5 = _start_forced(5, 8105)
+	var hp5: int = int(_duel.enemy_hp)
+	var self5: int = int(ceil(float(_duel.enemy_hp_max) * 0.05))
+	_beat(g5)
+	_check(int(_duel.enemy_hp) == hp5 - self5,
+		"H 躁抑交替：自损 %d（%d→%d）" % [self5, hp5, int(_duel.enemy_hp)])
+	_check(abs(float(_duel.boss_atk_mult) - 2.0) < 0.001, "H 躁抑交替：攻击 ×2.0")
+	_check(String(_duel.enemy_element) == "none", "H 躁抑交替：不复制 P2 冰系切换（%s）" % String(_duel.enemy_element))
+
+	# 6 律法强迫：宣告本拍律法
+	var g6 = _start_forced(6, 8106)
+	_beat(g6)
+	_check(String(_duel.enemy_intent.get("type", "")) == "rule",
+		"H 律法强迫：本拍意图 rule（%s）" % String(_duel.enemy_intent.get("type", "")))
+	_check(String(g6._instances[6]._pending_rule) != "", "H 律法强迫：已宣告 pending_rule")
+
+	# 7 情感剥离：本拍封锁护符，收口恢复
+	var g7 = _start_forced(7, 8107)
+	_beat(g7)
+	_check(int(_duel.deprived_level) == 1, "H 情感剥离：护符封锁 deprived_level=1")
+	_check(abs(float(_duel.boss_atk_mult) - 0.7) < 0.001, "H 情感剥离：攻击 ×0.7")
+	g7.on_turn_resolved(_duel)
+	_check(int(_duel.deprived_level) == 0, "H 情感剥离：封锁只持续本拍（收口恢复）")
+
+	# 8 深渊侵蚀：向转轮注入废铁
+	var g8 = _start_forced(8, 8108)
+	var trash8: int = int(_duel.boss_trash)
+	_beat(g8)
+	_check(int(_duel.boss_trash) > trash8,
+		"H 深渊侵蚀：废铁 %d→%d" % [trash8, int(_duel.boss_trash)])
+
+	# 9 人格裂变：本拍凶猛攻击（P1 愤怒人格）
+	var g9 = _start_forced(9, 8109)
+	_beat(g9)
+	_check(String(_duel.enemy_intent.get("type", "")) in ["attack", "heavy"],
+		"H 人格裂变：本拍攻击（%s）" % String(_duel.enemy_intent.get("type", "")))
+	_check(abs(float(_duel.boss_atk_mult) - 1.15) < 0.001, "H 人格裂变：攻击 ×1.15")
+	_check(g9.preview_text().contains("攻击"), "H brief 与实际效果一致")
+
+
+# ---------------------------------------------------------------------------
+# I · F3-3 袋只剩 1 个不兼容项
+# ---------------------------------------------------------------------------
+func _group_i_bag_exclusion() -> void:
+	var g = _start(24680)
+	_duel.pending_attune = true
+	_force_bag(g, 6)
+	_beat(g)
+	_check(g.pending_deferred() and g.defer_count() == 1, "I 袋只剩 1 个不兼容项 → 顺延 1 次")
+	_check(g.bag_size() == 0 and g.excluded_count() == 1,
+		"I 不兼容项移出本轮袋（袋 %d / 移出 %d）" % [g.bag_size(), g.excluded_count()])
+	_beat(g)
+	_check(String(_duel.enemy_intent.get("type", "")) == "attack", "I 顺延拍执行普通攻击")
+	_duel.pending_attune = false
+	_beat(g)
+	_check(g.refill_count() == 1, "I 袋空后重装（refills=%d）" % g.refill_count())
+	_check(g.defer_count() == 1, "I 重装后不再连续顺延（defers=%d）" % g.defer_count())
+	_check(not g.pending_deferred() and g.pending_name() != "",
+		"I 重装后抽到可生效投影（%s）" % g.pending_name())
 
 
 # ---------------------------------------------------------------------------
@@ -340,13 +488,22 @@ func _reset_state() -> void:
 
 
 func _beat(g) -> void:
-	_duel.enemy_intent = {}
+	# 合法空意图（含 type=none）：投影实例可能向 intent 追加字段，HUD 读取时要求有 type。
+	_duel.enemy_intent = {"data": null, "type": "none", "value": 0}
 	g.on_turn_begin(_duel)
 
 
 func _force_bag(g, idx: int) -> void:
 	g._bag.clear()
 	g._bag.append(idx)
+
+
+# F3-1：强制袋内只有 idx，跑过 T-1 预告拍，返回待生效的 g（再 _beat 一次即应用）。
+func _start_forced(idx: int, seed_v: int) -> Resource:
+	var g = _start(seed_v)
+	_force_bag(g, idx)
+	_beat(g)
+	return g
 
 
 func _run_names(g, beats: int) -> Array[String]:

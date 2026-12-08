@@ -109,6 +109,14 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.hud._popup("❄ 寒潮升级！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 
 
+# W11b F3：投影实例复用——按次预热到加压拍，并清空叠层上限，保证本次应用必出「叠甲 + 冻结 1 列」。
+func prime_for_projection(_ctrl) -> void:
+	_turns = maxi(1, _first_pressure_turn) - 1
+	_stacks = 0
+	_last_pressure_turn = -1
+	_cancel_empower = false
+
+
 # 破甲：立即解冻 + 取消下一次强化攻击（下一次 H 拍降级为普通攻击）。
 func on_armor_break(ctrl) -> void:
 	_cancel_empower = true

@@ -41,9 +41,24 @@ func on_turn_begin(ctrl) -> void:
 	else:
 		ctrl.hud._log("🪨 石壳闭合：本拍受击反弹石屑（击杀一击不反弹）")
 
+# W11b F3：投影单拍固定为石壳闭合（受击反弹）——重置开合计时/展开态。
+func prime_for_projection(_ctrl) -> void:
+	_turns = 0
+	_open = false
+
+
 func on_damaged(ctrl, dmg: int) -> void:
 	if _open:
 		return
+	_do_reflect(ctrl, dmg)
+
+
+# W11b F3：投影路径不复制房级阶段钩子，只兑现石壳反弹。
+func on_projection_damaged(ctrl, dmg: int) -> void:
+	_do_reflect(ctrl, dmg)
+
+
+func _do_reflect(ctrl, dmg: int) -> void:
 	if dmg <= 0 or ctrl.enemy_hp <= 0:
 		return   # 击杀一击不反弹（抢杀奖励）
 	var reflect: int = mini(_reflect_cap, roundi(dmg * _reflect_ratio))

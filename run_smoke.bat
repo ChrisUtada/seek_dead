@@ -91,6 +91,9 @@ REM Measured 2026-12-01 on a full 70-step run: 4=108s 6=92s 44=99s 50=223s 64=57
 REM Step 51 is fast but shares step 50's log (same-tier rule). Step 4 is slow but
 REM stays in FAST via ALWAYS_STEPS. Keep these two lists disjoint: SKIP_COUNT
 REM below subtracts every SLOW_STEPS entry.
+REM Low-memory machines (2026-12-08): steps 44 and 50 are the two peak-memory suites
+REM and were OOM-killed twice on a 16GB box. For segmented verification run them as
+REM standalone Godot processes (one at a time), then replay step 51's findstr on 50's log.
 set "SLOW_STEPS=6,44,50,51,64"
 set "ALWAYS_STEPS=4,53,59,60,61,62,63,65,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,95,96,97,98,99,100,101,102,103,104,105,106,107,108"
 REM W8 fast tier: smoke_root + key contracts + ACT1M/ACT2M/ACT3M. Always runs, in every tier.

@@ -203,6 +203,17 @@ func _rule_met(ctrl, rule: String) -> bool:
 			return TripleRule.all_damage(g)
 	return false
 
+# W11b F3：投影单拍必宣告律法——预热到周期触发位，并清空上一轮奖励/惩罚/恢复残留。
+func prime_for_projection(_ctrl) -> void:
+	_turns = maxi(1, _rule_every) - 1
+	_pending_rule = ""
+	_rule_rot = 0
+	_reward_pending = false
+	_punish_pending = false
+	_recovering = false
+	_recovery_pending = false
+
+
 # W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
 func on_hp_changed(ctrl) -> void:
 	on_damaged(ctrl, 0)

@@ -103,6 +103,17 @@ func on_turn_begin(ctrl) -> void:
 	# 阶段倍率（循环意图由 RoomData.intent_cycle 提供，均为直接攻击）
 	ctrl.boss_atk_mult = _phase3_atk_mult if _phase3 else 1.0
 
+# W11b F3：投影单拍固定为 P1 注废（不复制房级 P2/P3 的护甲/倍率切换）。
+func prime_for_projection(_ctrl) -> void:
+	_phase2 = false
+	_phase3 = false
+	_flashback_pending = false
+	_flashback_armed = false
+	_p2_turn = 0
+	_skip_trash_next = false
+	_recovering = false
+
+
 # W1/C7（2026-12-06）：阶段阈值必须能从任何扣血路径推进（DoT/元素爆发/道具走
 # apply_enemy_hp_floor → on_hp_changed），不能只挂在玩家直击的 on_damaged 上，否则阶段会被旁路延后一回合。
 func on_hp_changed(ctrl) -> void:

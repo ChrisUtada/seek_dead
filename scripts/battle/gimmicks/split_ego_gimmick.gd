@@ -85,6 +85,14 @@ func on_turn_begin(ctrl) -> void:
 	ctrl.boss_atk_mult = _anger_atk_mult
 
 
+# W11b F3：投影单拍固定为 P1 愤怒人格（凶猛攻击 ×1.15）——不复制房级人格切换（属性/叠甲/挂毒）。
+func prime_for_projection(_ctrl) -> void:
+	_phase2 = false
+	_phase3 = false
+	_recovery_pending = false
+	_recovering = false
+
+
 # W11a：按循环下标写本拍意图（直接攻击 ↔ 直接攻击；零 RNG）。
 func _force_cycle(ctrl, cycle: Array) -> void:
 	var n: int = cycle.size()

@@ -68,6 +68,13 @@ func on_turn_begin(ctrl) -> void:
 			ctrl.hud._popup("🐚+%d" % gained, Palette.POP_HEAL, ctrl.hud._enemy_sprite_anchor())
 
 
+# W11b F3：投影单拍固定为「闭合」——重置开合计数与提前开合标记，保证本次必定补甲（残血则回血）。
+func prime_for_projection(_ctrl) -> void:
+	_turns = 0
+	_is_open = false
+	_open_early = false
+
+
 # 主动破甲（特殊三连）：闭合期缩短 1 拍——下一拍提前开合。
 func on_armor_break(ctrl) -> void:
 	if _is_open:

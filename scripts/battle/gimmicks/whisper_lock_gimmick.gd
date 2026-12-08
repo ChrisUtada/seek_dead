@@ -82,6 +82,13 @@ func _legacy_turn(ctrl) -> void:
 	if _recovering:
 		ctrl.hud._log("🌀 锁轮间隙：本回合不追加锁轮/乱权（净化与输出窗口）")
 
+# W11b F3：投影单拍必落锁轮——把 legacy 节拍预热到触发位（预告拍已定列，经 override 下发）。
+func prime_for_projection(_ctrl) -> void:
+	_turns = maxi(1, _lock_every) - 1
+	_recovering = false
+	_recovery_next = false
+
+
 # W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
 func on_hp_changed(ctrl) -> void:
 	on_damaged(ctrl, 0)
