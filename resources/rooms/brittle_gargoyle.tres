@@ -26,7 +26,7 @@ value_mult = 2.0
 [resource]
 script = ExtResource("1")
 name = "碎裂石像鬼"
-hp = 198
+hp = 289
 atk = 25
 element = "ice"
 kind = "boss"

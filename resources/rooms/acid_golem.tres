@@ -8,7 +8,7 @@
 script = ExtResource("1")
 name = "锈铁傀儡"
 hp = 155
-atk = 16
+atk = 12
 element = "ice"
 kind = "elite"
 gimmick_script = ExtResource("2")

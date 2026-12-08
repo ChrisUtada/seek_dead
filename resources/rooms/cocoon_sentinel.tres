@@ -35,7 +35,7 @@ value_mult = 2.0
 [resource]
 script = ExtResource("1")
 name = "茧居石雕"
-hp = 240
+hp = 185
 atk = 15
 element = "ice"
 kind = "boss"
