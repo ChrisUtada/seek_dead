@@ -69,3 +69,22 @@ docs/baseline/w12_band*/results.json
 
 # W12 阶段二分幕测量的当日基线副本（生成物，可用 w12 测量工具重跑）；汇总见 docs/_evidence/w12_stage2_*
 docs/baseline/w12_phase2_*/
+
+# 本地生成的媒体与产物（可由 tools 重跑生成，不入库）
+outputs/
+generated-images/
+generated-videos/
+tools/forge_work/
+docs/player_attack_*.mp4
+
+# 探针/闸门临时日志与开发期证据（正式证据放 docs/_evidence/w13_*）
+tools/*.log
+tools/t3l_*.txt
+tools/sd_smoke_t3l_outer.txt
+tools/w13_quick_outer*.txt
+tools/w13_full_outer*.txt
+docs/_evidence/w13_*_dev*/
+
+# W11b 明确标注「临时探针（不提交）」
+tools/w11b_hud_probe.gd
+tools/w11b_hud_probe.tscn
