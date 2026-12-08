@@ -1,0 +1,34 @@
+step=81 scene=t0_chest_secrecy_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:29:09
+result: (no RESULT line)
+--- tail ---
+⚔ 锈铁傀儡：锈铁节律：攻击拍补甲 → 锁轮拍冻结+腐蚀 → 重击；破甲解除腐蚀并把重击延后 1 拍
+▶ 回合 1 开始
+🛡 锈铁补甲 +4（1/2 层）
+▶ 进入房间 4/25：锈铁傀儡（HP 181，攻击 17）
+PASS  E 金币兜底真实 +15（实测 15）
+PASS  E 找到未持有的武器用于宝箱（res://resources/weapon_templates/absolute_zero.tres）
+宝箱：获得 绝对零度（已入本局武器仓库）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+⚔ 锈铁傀儡：锈铁节律：攻击拍补甲 → 锁轮拍冻结+腐蚀 → 重击；破甲解除腐蚀并把重击延后 1 拍
+▶ 回合 1 开始
+🛡 锈铁补甲 +4（1/2 层）
+▶ 进入房间 4/25：锈铁傀儡（HP 181，攻击 17）
+PASS  E 武器真实入仓
+PASS  E 武器不强制换装
+---
+T0-2 RESULT: 26 checks, 0 fails
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.

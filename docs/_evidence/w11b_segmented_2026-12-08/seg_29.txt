@@ -1,0 +1,34 @@
+step=29 scene=reel_pacing_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:25:49
+result: REELPACE|RESULT PASS (checks=25 fails=0)
+--- tail ---
+✨ 辉光游侠：辉光架盾——每 3 拍第 2 拍获得 12 甲；当拍未破则第 3 拍重击 ×1.5
+▶ 回合 1 开始
+▶ 进入房间 1/25：辉光游侠（HP 100，攻击 13）
+🎛 P1 预设：control（速度 当前 / 预览 0 / 视觉落点 关 / 缓冲 关 / 反馈 关）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+⏹ 夺轮：第 2 列转满 2 跳，自动停止（其余两列仍可控）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+⏹ 夺轮：第 2 列转满 2 跳，自动停止（其余两列仍可控）
+---
+REELPACE|RESULT PASS (checks=25 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 135 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 10 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

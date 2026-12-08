@@ -1,0 +1,34 @@
+step=33 scene=boss_rhythm_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:26:07
+result: PASSED 179 / FAILED 0
+--- tail ---
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🌘 勇者的阴影：万象投影——每 2 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<66% 深渊镜像，HP<20% 终极和解：仅有效三连通关）
+▶ 回合 1 开始
+🌘 投影预告（第 2 拍）：☣ 酸蚀挂毒 — 立即挂毒
+▶ 进入房间 1/1：勇者的阴影（HP 1838，攻击 51）
+🌗 深渊镜像：投影升级——追加 Act3 机制，你的符号将被回敬
+🌕 终极和解：勇者放下武器——HP 锁 1；仅有效三连通关（单个治疗符号 / 恢复净化消耗品不再通关）
+PASS  勇者的阴影：攻击消耗品不触发和解
+PASS  W10：呓语教徒循环以锁轮开场（L H A）
+PASS  W10：迷宫低语者 6 拍轮转以注废开场（J A L A C A）
+PASS  呓语教徒：单阶段（phase2_hp_ratio=0）
+PASS  迷宫低语者：双阶段（phase2_hp_ratio>0）
+PASS  迷宫低语者：P2 锁后强化倍率可用
+PASS  BOSS 幕池 4/5/4（实测 4/5/4）
+---
+PASSED 179 / FAILED 0
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

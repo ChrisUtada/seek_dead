@@ -1,0 +1,34 @@
+step=1 scene=p0a_intent_act_gate_test.gd
+exit=0 elapsed=3s at 2026-12-08 11:18:48
+result: PASSED 43 / FAILED 0
+--- tail ---
+PASS  Act1 纯教学 rust_blind_bat.tres：仅 attack/heavy，实测 ["attack", "heavy"]
+PASS  Act1 纯教学 toxin_spore.tres：仅 attack/heavy，实测 ["attack", "heavy"]
+PASS  Act2 无夺轮 a2_brute_dark.tres
+PASS  Act2 无夺轮 a2_brute_none.tres
+PASS  Act2 无夺轮 a2_bulwark_light.tres
+PASS  Act2 无夺轮 a2_bulwark_none.tres
+PASS  Act2 无夺轮 a2_caster_poison.tres
+PASS  Act2 无夺轮 a2_striker_dark.tres
+PASS  Act2 无夺轮 a2_swarm_fire.tres
+PASS  Act2 无夺轮 a2_trickster_none.tres
+PASS  Act2 无夺轮 beguiling_lantern.tres
+PASS  Act2 无夺轮 defiled_scribe.tres
+PASS  Act2 无夺轮 shadow_acolyte.tres
+PASS  Act2 无夺轮 void_whisperer.tres
+PASS  Act2 干扰意图已入池：["jam", "lock", "chaos"]
+PASS  Act3 合成诡匠（共享 trickster 族）出夺轮，实测 ["lock", "attack", "jam", "auto_stop", "chaos"]
+PASS  Act3 精英诡匠循环含干扰拍（族表干扰已清零，实测 ["jam", "attack", "heavy"]）
+PASS  重击者样本 (5)
+PASS  重击者零干扰 a1_brute_none.tres：实测 ["heavy", "attack"]
+PASS  重击者零干扰 a2_brute_dark.tres：实测 ["heavy", "attack"]
+PASS  重击者零干扰 a2_brute_none.tres：实测 ["attack", "heavy"]
+PASS  重击者零干扰 a3_brute_light.tres：实测 ["attack", "heavy"]
+PASS  重击者零干扰 a3_brute_none.tres：实测 ["attack", "heavy"]
+PASS  BOSS 显式表不受限：茧居 Act1 仍出注废，实测 ["jam", "heavy", "attack"]
+PASS  BOSS 显式表：呓语教徒 attack/lock 均出现且无 heavy/jam/chaos/auto_stop，实测 ["lock", "attack"]
+PASS  BOSS 默认表：合成空 Boss 房仍走 boss 表，实测 ["attack", "heavy"]
+PASS  抗护 rf=0 时干扰权重归零：实测 ["attack", "heavy"]
+PASS  过滤空表回落默认表：实测 ["heavy", "attack"]
+---
+PASSED 43 / FAILED 0

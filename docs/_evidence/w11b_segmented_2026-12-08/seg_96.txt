@@ -1,0 +1,34 @@
+step=96 scene=enemy_bugfix_contract_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:30:23
+result: BUGFIX|RESULT PASS (checks=50 fails=0)
+--- tail ---
+▶ 进入房间 1/1：重锤蛮兵（HP 140，攻击 16）
+🔒 呓语强化：敌人攻击 ×1.5
+敌人攻击 150（盾挡 0，受 150）
+PASS  C8 预告 150 == 实测 150（含机制强化倍率）
+敌人被削弱：攻击×0.6
+敌人攻击 60（盾挡 0，受 60）
+PASS  C8 减攻乘区同样同源（预告 60 / 实测 60）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+▶ 回合 1 开始
+▶ 进入房间 1/1：窃语咒师（HP 90，攻击 12）
+PASS  C9 同一回合的宣告列号稳定（2 == 2）
+PASS  C9 列号在 0..2（实测 2）
+PASS  C9 注废意图自带 reel 字段
+敌人注废 → 下一轮第 3 列被废铁占据（宣告时已定列）
+PASS  C9 执行时沿用宣告列（宣告 2 / 执行 2）
+PASS  C9 列号随回合轮转（2 → 0），不是恒列
+---
+BUGFIX|RESULT PASS (checks=50 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)

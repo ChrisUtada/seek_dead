@@ -104,7 +104,13 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 不兼容项移出本轮袋（F3-3）上线后，最终 Boss 的投影真正兑现机制（锁轮/律法/剥符/注废等），
 # 全流程两次独立读数一致（checks=2759 / total_checks=2761 / fails=0 / skipped=13），
 # 相对 F1 的 2766 净 -7。注意：仍是中间基线，F6 才做唯一一次正式重定。
-const EXPECTED_CHECKS := 2759  # W11b F3 中间基线；F6 最终重定
+# W11b F4 中间基线（2026-12-08）：P3 终局改为「仅有效三连」唯一出口（单个治疗符号 /
+# 恢复净化消耗品不再通关）+ P3 确定性意图后，本 THE 读数：末房勇者的阴影分别 31t / 27t
+# peaceful 收束（均走到 WON_GAME、房 25）；同一工作树两次独立进程读数一致
+# （checks=2570 / total_checks=2572 / fails=0 / skipped=13，相差 2759→2570 全部是逐拍
+# 不变量与条件性断言的实例数随回合轨迹改道，断言类别未删、skipped 清单同为 13）。
+# 注意：仍是中间基线，F6 才做唯一一次正式重定。
+const EXPECTED_CHECKS := 2570  # W11b F4 中间基线；F6 最终重定
 
 var _fails := 0
 var _checks := 0

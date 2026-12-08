@@ -1,0 +1,34 @@
+step=70 scene=w01_status_migration_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:28:23
+result: W01MIG|RESULT PASS (checks=9 fails=0)
+--- tail ---
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+PASS  3.4 chance=0.0：中毒 0 层（期望 0）
+PASS  3.5 B1-1 fire_sword 的 burn 已离池（has_burn=false）
+PASS  3.5 B1-2 fire_sword 仍提供 fire_slash（has_slash=true）
+PASS  3.5 B1-3 status_chance=1.0 一次结算后 burn +1（实测 1）
+PASS  3.6 W03 可达：三张毒伤=true，两张=false，含非毒武器=false，条件不含状态符号=true
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🌘 勇者的阴影：万象投影——每 2 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<66% 深渊镜像，HP<20% 终极和解：仅有效三连通关）
+▶ 回合 1 开始
+🌘 投影预告（第 2 拍）：🌀 呓语锁轮 — 锁定第 2 列
+▶ 进入房间 1/1：勇者的阴影（HP 1838，攻击 51）
+🌗 深渊镜像：投影升级——追加 Act3 机制，你的符号将被回敬
+🌕 终极和解：勇者放下武器——HP 锁 1；仅有效三连通关（单个治疗符号 / 恢复净化消耗品不再通关）
+🤝 勇者放下武器，与阴影握手言和——非暴力通关！
+PASS  3.7 P3 和解：三列毒牙触发 peaceful_win=true
+W01MIG|RESULT PASS (checks=9 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

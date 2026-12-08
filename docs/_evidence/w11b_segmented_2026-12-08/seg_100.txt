@@ -1,0 +1,34 @@
+step=100 scene=triple_attune_confuse_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:30:39
+result: TCONF|RESULT PASS (checks=153 fails=0)
+--- tail ---
+定向解锁 +1（来源：weapon:fire_sword，当前 23）
+定向解锁 +1（来源：weapon:battle_axe，当前 24）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+⚖ 天平审判官：律法宣告——宣告拍同时 0.5× 攻击；达成 → 下次攻击 ×0.5；违逆 → 重击 ×2.0（只乘一次）；HP<50% 严刑惩戒（护甲 35 + 锁消耗品槽）
+▶ 回合 1 开始
+⚖ 律法宣告：「纯律」——本拍同时以 0.5× 攻击（11），按律法停轮；违逆将遭重击惩戒
+▶ 进入房间 1/1：天平审判官（HP 525，攻击 22）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+💔 碎裂魔王：愤怒人格——攻击 ×1.15（HP<66% 恐惧人格：切冰叠甲；HP<33% 悲伤人格：切毒挂毒）
+▶ 回合 1 开始
+▶ 进入房间 1/1：碎裂魔王（HP 1348，攻击 41）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🌀 呓语锁轮：锁轮拍锁 1 列，紧接的强化攻击 ×1.5 必兑现；锁后不追加干扰
+▶ 回合 1 开始
+▶ 进入房间 1/1：呓语教徒（HP 508，攻击 26）
+PASS  J 61 房正常跑局禁搭校验全程为空（违规 0 房）
+---
+TCONF|RESULT PASS (checks=153 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)

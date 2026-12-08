@@ -1,0 +1,34 @@
+step=98 scene=intent_director_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:30:32
+result: DIRECTOR|RESULT PASS (checks=76 fails=0)
+--- tail ---
+PASS  G 锈盲蝠 循环 id 已定义（attack）
+PASS  G 锈盲蝠 循环 id 已定义（attack）
+PASS  G 锈盲蝠 循环 id 已定义（jam）
+PASS  G 毒孢菌 有 intent_cycle
+PASS  G 毒孢菌 循环 id 已定义（attack）
+PASS  G 毒孢菌 循环 id 已定义（attack）
+PASS  G 毒孢菌 循环 id 已定义（attack）
+PASS  G ACT1 普通怪 12 只（实测 12）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+▶ 回合 1 开始
+▶ 进入房间 1/1：重锤蛮兵（HP 140，攻击 16）
+PASS  H tooltip 含循环 1/3（实测 循环 1/3）
+PASS  H tooltip 进度随回合推进（实测 循环 2/3）
+PASS  H 预告数值同源（显示 攻击 150，期望含 150）
+---
+DIRECTOR|RESULT PASS (checks=76 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

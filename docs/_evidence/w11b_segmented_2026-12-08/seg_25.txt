@@ -1,0 +1,34 @@
+step=25 scene=g7d_decision_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:25:31
+result: PASSED 66 / FAILED 0
+--- tail ---
+PASS  机制替停不计入玩家停轮类别
+治疗药剂：回复 30 HP（现 80）
+「heal_potion」已用尽，移出腰带（可于商店补给）
+PASS  遥测记录消耗品实际使用 heal
+PASS  遥测 summary 包含新字段
+PASS  遥测摘要输出停轮类别
+PASS  房间资源可加载：frozen_urn.tres
+PASS  冰封铁瓮 机制摘要写明特殊三连破甲（实际 每3拍第1拍叠甲+冻结1列；HP<50%冻结2列并提前1拍预告；特殊三连破甲=解冻+取消下一次强化重击。破甲、清净。）
+PASS  冰封铁瓮 机制摘要不再误导为火系破甲
+PASS  冰封铁瓮 加压间隔 = 3 回合
+PASS  房间资源可加载：a1_elite_brute_ice.tres
+PASS  寒铁精英 机制摘要写明破甲解冻（实际 锁轮拍叠甲+冻结1列 → 下一拍强化攻击×1.5必兑现 → 重击；破甲解冻并把强化攻击延后1拍；2层甲封顶后循环继续。）
+PASS  寒铁精英 加压循环 = 3 拍
+---
+PASSED 66 / FAILED 0
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 2 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 6 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 6 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 37 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

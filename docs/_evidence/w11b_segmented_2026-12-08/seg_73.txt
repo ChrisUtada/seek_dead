@@ -1,0 +1,34 @@
+step=73 scene=boss_relic_ceremony_contract_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:28:33
+result: BOSSCEREMONY|RESULT PASS (checks=23 fails=0)
+--- tail ---
+PASS  A1-2 佩戴后战利品屏为 BOSS 模式
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0 / 充能+1/回合
+PASS  B4-4 确认后被动生效（charm_charge_start=1）
+PASS  B4-3 连点不重复入账（遗物 1）
+PASS  B4-3 重复 grant 被去重（返回 false）
+PASS  B4-6 已入账不再弹仪式（实测 ）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+PASS  B4-2 复位后被动归零（实测 0）
+PASS  A1-1 跳过路径仪式层已展示
+金币 +12（清房 10 + 利息 2，共 48）
+🏆 BOSS 遗物自动入账：深渊凝视（不占槽）
+PASS  B4-2 跳过与佩戴等价（实测 ["res://resources/charms/abyss_gaze_relic.tres"]）
+PASS  B4-2 跳过后弹层关闭
+PASS  A1-1 跳过后战利品屏可见
+PASS  A1-2 跳过后战利品屏为 BOSS 模式
+BOSSCEREMONY|RESULT PASS (checks=23 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.

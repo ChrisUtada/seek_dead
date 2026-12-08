@@ -1,0 +1,34 @@
+step=2 scene=p0b_boss_loot_theme_test.gd
+exit=0 elapsed=3s at 2026-12-08 11:18:50
+result: PASSED 270 / FAILED 0
+--- tail ---
+PASS  shattered_king.tres 掉落池 ≥2 把，实测 5
+PASS  shattered_king.tres 引用存在 res://resources/weapon_templates/frozen_spear.tres
+PASS  shattered_king.tres 加载为 WeaponData：frozen_spear.tres
+PASS  shattered_king.tres 引用存在 res://resources/weapon_templates/absolute_zero.tres
+PASS  shattered_king.tres 加载为 WeaponData：absolute_zero.tres
+PASS  shattered_king.tres 引用存在 res://resources/weapon_templates/ice_gun.tres
+PASS  shattered_king.tres 加载为 WeaponData：ice_gun.tres
+PASS  shattered_king.tres 引用存在 res://resources/weapon_templates/fire_sword.tres
+PASS  shattered_king.tres 加载为 WeaponData：fire_sword.tres
+PASS  shattered_king.tres 引用存在 res://resources/weapon_templates/iron_sword.tres
+PASS  shattered_king.tres 加载为 WeaponData：iron_sword.tres
+PASS  shattered_king.tres [fire] 克制武器 ≥2，实测 ["ice", "ice", "ice", "fire", "none"]
+PASS  shattered_king.tres 信物存在 res://resources/charms/crown_fragment_relic.tres
+PASS  whispering_cultist.tres 掉落池 ≥2 把，实测 5
+PASS  whispering_cultist.tres 引用存在 res://resources/weapon_templates/holy_sword.tres
+PASS  whispering_cultist.tres 加载为 WeaponData：holy_sword.tres
+PASS  whispering_cultist.tres 引用存在 res://resources/weapon_templates/dawn_bow.tres
+PASS  whispering_cultist.tres 加载为 WeaponData：dawn_bow.tres
+PASS  whispering_cultist.tres 引用存在 res://resources/weapon_templates/plague_reaper.tres
+PASS  whispering_cultist.tres 加载为 WeaponData：plague_reaper.tres
+PASS  whispering_cultist.tres 引用存在 res://resources/weapon_templates/venom_queen.tres
+PASS  whispering_cultist.tres 加载为 WeaponData：venom_queen.tres
+PASS  whispering_cultist.tres 引用存在 res://resources/weapon_templates/iron_sword.tres
+PASS  whispering_cultist.tres 加载为 WeaponData：iron_sword.tres
+PASS  whispering_cultist.tres [dark] 克制武器 ≥2，实测 ["light", "light", "poison", "poison", "none"]
+PASS  whispering_cultist.tres 信物存在 res://resources/charms/silence_seal_relic.tres
+PASS  呓语教徒 name 已修复，实测「呓语教徒」
+PASS  呓语教徒池前两把光系（dark 弱光），实测 ["light", "light", "poison", "poison", "none"]
+---
+PASSED 270 / FAILED 0

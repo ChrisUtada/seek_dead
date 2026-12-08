@@ -2,12 +2,13 @@ extends Node
 
 # P0-FINAL 真·最终 Boss 致死前置拦截专项测试。
 # 仅针对勇者的阴影：任何直击/穿透/DoT/元素爆发致死时先钳 HP=1 并进入 P3，
-# 禁止归 0 击杀跳过和解；P3 停攻；三和解路径分别通关；奖励只在和解后出现；
-# 不重复触发阶段、不消耗额外 RNG；其他 Boss 直接击杀行为不变。
+# 禁止归 0 击杀跳过和解；P3 恢复攻击（W11b F4）；唯一通关出口 = 有效三连；
+# 奖励只在和解后出现；不重复触发阶段、不消耗额外 RNG；其他 Boss 直接击杀行为不变。
 # 隔离 APPDATA 运行。
 
 const HEAL := "res://resources/symbols/heal.tres"
 const POISON := "res://resources/symbols/poison.tres"   # kind=status，唯一无核心符号武器的三连和解通路
+const DAMAGE := "res://resources/symbols/fire_slash.tres"
 
 var _checks := 0
 var _fails := 0
@@ -53,7 +54,8 @@ func _run() -> void:
 	duel.apply_enemy_hp_floor()
 	_check(duel.enemy_hp == 1, "满血巨额直击：HP 钳制为 1（不归 0）")
 	_check(bool(g._phase2) and bool(g._phase3), "满血巨额直击：P2/P3 均进入")
-	_check(String(duel.enemy_intent.get("type", "")) == "none", "满血巨额直击：P3 停攻（意图 none）")
+	_check(String(duel.enemy_intent.get("type", "")) in ["attack", "heavy"],
+		"满血巨额直击：P3 恢复攻击（意图 %s）" % String(duel.enemy_intent.get("type", "")))
 	_check(near_one(duel.boss_atk_mult), "P3：boss_atk_mult 归 1")
 	_check(not bool(duel.peaceful_win), "仅进入 P3 不算和解，不直接通关")
 	# 阶段切换不重复触发：重复收口不应改变 HP 或阶段标志（幂等，且实现无 RNG 调用）
@@ -94,27 +96,37 @@ func _run() -> void:
 	_check(duel.enemy_hp == 1, "元素爆发致死：HP 钳制为 1")
 	_check(bool(g._phase3), "元素爆发致死：进入 P3")
 
-	# 场景5：三种和解路径分别通关
-	# a) 任意三连
+	# 场景5：唯一通关出口 = 有效三连（W11b F4 起没有替代出口）
+	# a) 三列同符号（有效三连）
 	_start_room(duel, "勇者的阴影")
 	g = duel.current_gimmick
 	_to_p3(duel, g)
+	_fill_same(duel, DAMAGE)
 	g.on_special_triple(duel)
-	_check(bool(duel.peaceful_win), "和解路径 a：任意三连通关")
+	_check(bool(duel.peaceful_win), "和解唯一出口：有效三连通关")
 	_check(duel.game_state == duel.FlowState.WON, "三连后 game_state=WON")
-	# b) 治疗符号
+	# b) 单个治疗符号不再通关（旧条件 b 已移除）
 	_start_room(duel, "勇者的阴影")
 	g = duel.current_gimmick
 	_to_p3(duel, g)
+	_fill_same(duel, DAMAGE)
 	duel.grid[0][0] = load(HEAL)
 	g.on_turn_resolved(duel)
-	_check(bool(duel.peaceful_win), "和解路径 b：治疗符号通关")
-	# c) 恢复/净化消耗品
+	_check(not bool(duel.peaceful_win), "单个治疗符号不再通关")
+	# c) 恢复/净化消耗品不再通关（旧条件 c 已移除）
 	_start_room(duel, "勇者的阴影")
 	g = duel.current_gimmick
 	_to_p3(duel, g)
+	_fill_same(duel, DAMAGE)
 	g.on_consumable_used(duel, "cleanse")
-	_check(bool(duel.peaceful_win), "和解路径 c：净化消耗品通关")
+	_check(not bool(duel.peaceful_win), "净化消耗品不再通关")
+	# 治疗三连仍可通关（§9.5.7：治疗/护盾/增益三连有效）
+	_start_room(duel, "勇者的阴影")
+	g = duel.current_gimmick
+	_to_p3(duel, g)
+	_fill_same(duel, HEAL)
+	g.on_turn_resolved(duel)
+	_check(bool(duel.peaceful_win), "治疗三连仍可通关")
 	# 5b) 三列同符号即和解（口径 a 收口）——poison(status) 三列，走 on_turn_resolved。
 	# 修前：on_turn_resolved 只认 heal，且 on_special_triple 仅在 acc[triple] 为真时回调
 	#（status 三连不设 acc[triple]），故 poison_dagger 进 P3 无解 → 此例应为红。
@@ -151,6 +163,7 @@ func _run() -> void:
 	_check(duel.enemy_hp == 1, "致死前置拦截：先钳 1 未死亡")
 	_check(duel.game_state == duel.FlowState.PLAYING and not bool(duel.peaceful_win), "进入 P3 但未和解：仍未通关、未发奖")
 	_to_p3(duel, g)
+	_fill_same(duel, DAMAGE)
 	g.on_special_triple(duel)
 	_check(bool(duel.peaceful_win) and duel.game_state == duel.FlowState.WON, "和解成功：状态 WON")
 	g.on_special_triple(duel)   # 重复和解回调
@@ -246,6 +259,12 @@ func _to_p3(duel: DuelController, g) -> void:
 	duel.enemy_hp = 19
 	g.on_damaged(duel, 0)
 	duel.enemy_hp = 1   # hp_floor 会锁 1
+
+
+# W11b F4：三列同符号（P3 有效三连最小构造）。
+func _fill_same(duel: DuelController, path: String) -> void:
+	for r in duel.REELS:
+		duel.grid[r][0] = load(path)
 
 func _first_non_shadow_boss(duel: DuelController):
 	for r in duel.ALL_ROOMS:

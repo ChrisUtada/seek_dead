@@ -1,0 +1,34 @@
+step=31 scene=step1_module_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:26:01
+result: STEP1|RESULT PASS (checks=68 fails=0)
+--- tail ---
+PASS  HUD tooltip 含应对提示
+PASS  HUD 玩家状态行显示减益
+💢 虚弱：攻击收益 -20%（1 回合）｜应对：换功能符号 / 清净药剂
+🩸 易伤：承伤 +25%（2 回合）｜应对：防御 / 抢斩杀 / 清净药剂
+🧪 腐蚀：护盾收益 -25%（破甲或清净解除）（直到解除）｜应对：破甲 / 恢复 / 清净药剂
+🔋 吸能：充能 0 → 0
+🔋 吸能：充能 -2（不低于 0）｜应对：提前爆发 / 重新积累
+🌫 目盲：隐藏后续预览，当前中心符号仍可见（2 回合）｜应对：看当前格 / 净化药剂
+🪢 缠绕：本回合需按指定方向逐列停止（1 回合）｜应对：按顺序操作 / 净化药剂
+🚫 禁疗：治疗收益 -50%（不完全禁止）（1 回合）｜应对：护盾 / 抢攻 / 清净药剂
+🪓 剥增益：当前没有可移除的增益
+🪓 剥增益：移除一个当前增益｜应对：提前使用 / 重新获得 / 抢攻
+💢 虚弱 结束
+🪢 缠绕 结束
+🚫 禁疗 结束
+PASS  减益施加/计时/提示/HUD 全程不消耗全局 RNG
+---
+STEP1|RESULT PASS (checks=68 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 6 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 6 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 29 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.

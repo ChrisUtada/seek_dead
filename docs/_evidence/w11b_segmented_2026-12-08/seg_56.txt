@@ -1,0 +1,34 @@
+step=56 scene=m02b_chapter_run_boss_match_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:27:19
+result: M02BMATCH|RESULT PASS (checks=21 fails=0)
+--- tail ---
+🐚 毒壳壁垒：硬壳——入场即拥有 20 护甲（破甲后本拍+下拍不攻击，每 3 拍补甲）
+▶ 回合 1 开始
+▶ 进入房间 1/25：毒壳壁垒（HP 170，攻击 12）
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+已为你预选默认配装（可自由调整后再开战）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🦇 锈盲蝠：锈蚀——首次受击后下一轮注废 1 列；此后随循环第 4 拍注废（不叠加）
+▶ 回合 1 开始
+▶ 进入房间 1/25：锈盲蝠（HP 75，攻击 10）
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+已为你预选默认配装（可自由调整后再开战）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🍄 毒孢菌：毒孢——HP 首次低于 50% / 25% 时各使你中毒 2 层（两档独立，清净可解）
+▶ 回合 1 开始
+▶ 进入房间 1/25：毒孢菌（HP 80，攻击 12）
+M02BMATCH|RESULT PASS (checks=21 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 15 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 15 RID...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 55 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

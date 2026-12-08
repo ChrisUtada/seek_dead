@@ -18,12 +18,18 @@ extends Node
 #         brief 文案与单拍实际效果一致。
 #   F3-2：P2 镜像抽样零全局 RNG（≥8 拍）。
 #   F3-3：袋里只剩 1 个不兼容项时移出本轮袋，重装后不连续顺延。
+#   F4：P3 三连终局——五条扣血路径先同步阶段再钳 1；进入时清理封死三连的 pending；
+#       退出投影/镜像、确定性 attack/heavy；仅有效三连通关（单治疗符号/恢复净化消耗品不再通关）；
+#       失败无效域 11 类收益全部无效、既有 DoT/护盾/房间状态保留；通关幂等。
 #
 # 纪律：只读产品行为；断言全部走 gimmick 的只读接缝或既有字段；不改数值。
 # ============================================================================
 
 const ROOM_NAME := "勇者的阴影"
 const ShadowG = preload("res://scripts/battle/gimmicks/shadow_projection_gimmick.gd")
+const FIRE := "res://resources/symbols/fire_slash.tres"
+const ICE := "res://resources/symbols/ice_shot.tres"
+const HEAL := "res://resources/symbols/heal.tres"
 
 var _checks := 0
 var _fails := 0
@@ -50,6 +56,7 @@ func _run() -> void:
 	_group_g_lock_col()
 	_group_h_effects()
 	_group_i_bag_exclusion()
+	await _group_j_p3_finale()
 	print("---")
 	print("W11F|RESULT %s (checks=%d fails=%d)"
 		% ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -420,6 +427,223 @@ func _group_i_bag_exclusion() -> void:
 	_check(g.defer_count() == 1, "I 重装后不再连续顺延（defers=%d）" % g.defer_count())
 	_check(not g.pending_deferred() and g.pending_name() != "",
 		"I 重装后抽到可生效投影（%s）" % g.pending_name())
+	# F4 收口 ③：袋被「移出」抽空后的回退分支必须回到完整池，绝不能返回空列表。
+	# _draw_next 在 bag 为空时 _rebuild_bag(true)：整池重入（含上一轮移出项），再抽 1 项。
+	var pool_n: int = ShadowG.PROJECTION_P1.size()
+	_check(g.refill_count() == 1 and g.bag_size() + 1 == pool_n,
+		"I 空袋回退到完整池重装（抽后袋内 %d + 已抽 1 = 池 %d）" % [g.bag_size(), pool_n])
+	_check(g.excluded_count() == 0,
+		"I 重装后上一轮移出项重新纳入（excluded=%d）" % g.excluded_count())
+	var pend_idx: int = int(g.get("_pending_idx"))
+	_check(pend_idx >= 0 and pend_idx < pool_n and g.pending_name() != "",
+		"I 空袋回退给出保底项，绝不空抽（idx=%d name=%s）" % [pend_idx, g.pending_name()])
+	# 直接打空袋分支（不依赖 _beat 节奏）：排除清空后立即抽，也必须自愈重装。
+	var g2 = _start(24681)
+	_duel.pending_attune = true
+	_force_bag(g2, 6)
+	_beat(g2)                       # 唯一项不兼容 → 移出，bag 空
+	_check(g2.bag_size() == 0, "I 排除后袋确实为空（%d）" % g2.bag_size())
+	g2._bag.clear()                 # 极端：袋被外部清空
+	_duel.pending_attune = false
+	_beat(g2)                       # 偶数拍：兑现顺延（普通攻击），不抽
+	_beat(g2)                       # 下一抽取拍（turns=3）→ 空袋自愈
+	_check(g2.refill_count() == 1 and g2.bag_size() + 1 == pool_n,
+		"I 排除后空袋自愈重装（抽后剩 %d / 池 %d）" % [g2.bag_size(), pool_n])
+	_check(int(g2.get("_pending_idx")) >= 0 and g2.pending_name() != "",
+		"I 排除后空袋仍给出可生效投影（%s）" % g2.pending_name())
+
+
+# ---------------------------------------------------------------------------
+# J · F4 P3 三连终局
+# ---------------------------------------------------------------------------
+func _group_j_p3_finale() -> void:
+	# —— J1 五条扣血路径：先同步阶段、再钳 1（0-E / §9.5.7）——
+	# 核爆固定为 maxHP 比例（12.5%），用较低的起手 HP 构成致死，验证同样钳 1 而非归 0。
+	var paths := [
+		{"name": "直击", "hp": 205}, {"name": "穿透", "hp": 205}, {"name": "DoT", "hp": 205},
+		{"name": "核爆", "hp": 100}, {"name": "自损", "hp": 205},
+	]
+	for c in paths:
+		var g = _start(9100)
+		_p3_prepare(g, int(c["hp"]))
+		_run_damage_path(String(c["name"]))
+		_check(g.p3_finale_active() and int(_duel.enemy_hp) == 1,
+			"J %s 致死：进入 P3 且 HP 钳 1（hp=%d）" % [String(c["name"]), int(_duel.enemy_hp)])
+	# 21% 自损致死 → 进 P3、HP=1（F0 I-2 指定用例）
+	var g_self = _start(9100)
+	_p3_prepare(g_self, 210)
+	_duel.enemy_self_damage(9999, "测试自损")
+	_check(g_self.p3_finale_active() and int(_duel.enemy_hp) == 1, "J 21% 自损致死 → 进 P3、HP=1")
+
+	# —— J2 进入 P3 清理会封死三连的 pending（0-G P3）——
+	var gp = _start(9101)
+	_p3_prepare(gp, 100)
+	_duel.pending_jam_reel = 1
+	_duel.pending_lock_reel = 2
+	_duel.pending_steal_reel = 0
+	_duel.pending_chaos = true
+	_duel.pending_auto_stop = true
+	_duel.pending_confuse_reel = 0
+	_duel.confused_cols.append(0)
+	_duel.frozen_cols.append(1)
+	_duel.player_frost = 3
+	_duel.sync_phase_before_clamp()
+	_check(gp.p3_finale_active() and int(_duel.pending_jam_reel) == -1
+		and int(_duel.pending_lock_reel) == -1 and int(_duel.pending_steal_reel) == -1,
+		"J P3 清理注废/锁轮/夺轮")
+	_check(not bool(_duel.pending_chaos) and not bool(_duel.pending_auto_stop)
+		and int(_duel.pending_confuse_reel) == -1 and _duel.confused_cols.is_empty(),
+		"J P3 清理乱权/自动停/混乱列")
+	_check(_duel.frozen_cols.is_empty() and int(_duel.player_frost) == 0, "J P3 清理冻结列")
+
+	# —— J3 P3 退出投影/镜像，恢复攻击 ——
+	var g3 = _start(9102)
+	_p3_prepare(g3, 100)
+	_duel.sync_phase_before_clamp()
+	_set_grid([FIRE, ICE, HEAL], ["fire", "ice", "none"])
+	_duel.boss_atk_mult = 1.0
+	_beat(g3)
+	_check(g3.draw_count() == 0 and g3.applied_count() == 0, "J P3 不再抽/应用投影")
+	_check(abs(float(_duel.boss_atk_mult) - 1.0) < 0.001, "J P3 不再镜像（倍率 1.0）")
+	_check(String(_duel.enemy_intent.get("type", "")) in ["attack", "heavy"],
+		"J P3 意图 attack/heavy（%s）" % String(_duel.enemy_intent.get("type", "")))
+	_check(g3.preview_text().contains("三连"), "J P3 预告显示仅三连通关（%s）" % g3.preview_text())
+
+	# —— J4 意图确定性 attack/attack/heavy（零 RNG 干扰类）——
+	var g4 = _start(9103)
+	_p3_prepare(g4, 100)
+	_duel.sync_phase_before_clamp()
+	var intent_ok := true
+	for i in 6:
+		_beat(g4)
+		var t := String(_duel.enemy_intent.get("type", ""))
+		if not (t in ["attack", "heavy"]) or (t == "heavy") != (g4._turns % 3 == 0):
+			intent_ok = false
+	_check(intent_ok, "J P3 意图确定性 attack/attack/heavy（6 拍）")
+
+	# —— J5 失败无效域：非三连时本次 SPIN 的收益全部无效（0-D）——
+	var g5 = _start(9104)
+	_p3_eval_prepare(g5, false)
+	await _duel.combat.evaluate()
+	_check(bool(_duel.last_settlement_acc.get("p3_failed", false)),
+		"J P3 非三连：last_settlement_acc.p3_failed")
+	_check(int(_duel.enemy_hp) == 1 and int(_duel.enemy_armor) == 5,
+		"J P3 失败：攻击/破甲无效（hp=%d 甲=%d）" % [int(_duel.enemy_hp), int(_duel.enemy_armor)])
+	_check(int(_duel.player_hp) == 40 and int(_duel.player_shield) == 7,
+		"J P3 失败：治疗/护盾无效（hp=%d 盾=%d）" % [int(_duel.player_hp), int(_duel.player_shield)])
+	_check(int(_duel.gold) == 30 and int(_duel.charge_points) == 0, "J P3 失败：金币/充能无效")
+	_check(_duel.player_buffs.is_empty(), "J P3 失败：无新增益")
+	_check(int(_duel.enemy_status.get("poison", 0)) == 1, "J P3 失败：既有 DoT 层保留")
+
+	# —— J6 有效三连 → 唯一通关出口 + 幂等 ——
+	var g6 = _start(9105)
+	_p3_eval_prepare(g6, true)
+	_check(not bool(_duel.peaceful_win), "J 有效三连前未通关")
+	await _duel.combat.evaluate()
+	_check(bool(_duel.peaceful_win) and _duel.game_state == DuelController.FlowState.WON,
+		"J 有效三连 → 通关")
+	_check(not bool(_duel.last_settlement_acc.get("p3_failed", false)),
+		"J 有效三连不进入失败无效域")
+	g6.on_turn_resolved(_duel)
+	_check(bool(_duel.peaceful_win) and _duel.game_state == DuelController.FlowState.WON,
+		"J 通关幂等（重复回调不二次结算）")
+
+	# —— J7 单治疗符号 / 消耗品不再通关 ——
+	var g7 = _start(9106)
+	_p3_prepare(g7, 100)
+	_duel.sync_phase_before_clamp()
+	_set_grid([HEAL, FIRE, ICE], ["none", "fire", "ice"])
+	g7.on_turn_resolved(_duel)
+	_check(not bool(_duel.peaceful_win), "J 单个治疗符号不再通关")
+	g7.on_consumable_used(_duel, "heal")
+	g7.on_consumable_used(_duel, "purify")
+	g7.on_consumable_used(_duel, "cleanse")
+	_check(not bool(_duel.peaceful_win), "J 恢复/净化消耗品不再通关")
+	# on_special_triple 只认 grid 口径的有效三连（不被 acc["triple"] 绕过）
+	var g7b = _start(9106)
+	_p3_prepare(g7b, 100)
+	_duel.sync_phase_before_clamp()
+	_set_grid([FIRE, ICE, HEAL], ["fire", "ice", "none"])
+	g7b.on_special_triple(_duel)
+	_check(not bool(_duel.peaceful_win), "J on_special_triple 非有效三连不通关")
+
+
+# F4：五条扣血路径的真实入口（0-E）。
+func _run_damage_path(path_name: String) -> void:
+	match path_name:
+		"直击":
+			_duel.combat.apply_enemy_damage(9999.0, false)
+		"穿透":
+			_duel.combat.apply_enemy_damage(9999.0, true)
+		"DoT":
+			_duel.enemy_status["poison"] = 100
+			_duel.combat.tick_status()
+		"核爆":
+			_duel.enemy_armor = 50
+			_duel.combat.on_counter("element")
+		"自损":
+			_duel.enemy_self_damage(9999, "测试自损")
+
+
+# F4：把 P1/P2 阈值以上的敌人置于「本次伤害后 HP=hp」的入参位置。
+func _p3_prepare(g, hp: int) -> void:
+	_duel.enemy_hp_max = 1000
+	_duel.enemy_hp = hp
+	_duel.enemy_armor = 0
+	_duel.enemy_armor_max = 0
+	_duel.enemy_element = "none"
+	_duel.enemy_status.clear()
+	_duel.enemy_status_pending.clear()
+	_duel.pending_jam_reel = -1
+	_duel.pending_lock_reel = -1
+	_duel.pending_steal_reel = -1
+	_duel.pending_chaos = false
+	_duel.pending_auto_stop = false
+	_duel.pending_confuse_reel = -1
+	_duel.confused_cols.clear()
+	_duel.frozen_cols.clear()
+	_duel.player_frost = 0
+	_duel.peaceful_win = false
+	_duel.game_state = DuelController.FlowState.PLAYING
+	g._phase2 = true
+	g._phase3 = false
+
+
+# F4：P3 结算无效域的公共局面（可直接 evaluate）。
+func _p3_eval_prepare(g, valid_triple: bool) -> void:
+	_p3_prepare(g, 100)
+	_duel.sync_phase_before_clamp()
+	_duel.turn_count = 7
+	_duel.turn_resolved = false
+	_duel.enemy_hp = 1
+	_duel.enemy_armor = 5
+	_duel.enemy_element = "none"
+	_duel.enemy_status.clear()
+	_duel.enemy_status["poison"] = 1
+	_duel.player_hp_max = 100
+	_duel.player_hp = 40
+	_duel.player_shield = 7
+	_duel.player_buffs.clear()
+	_duel.player_status.clear()
+	_duel.gold = 30
+	_duel.charge_points = 0
+	_duel.assault_next_spin = 1.0
+	_duel._elem_triple = false
+	_duel.debuffs.reset()
+	_duel.charm_shield_trickle = 0
+	_duel.charm_heal_trickle = 0
+	_duel.charm_room_shield = 0
+	if valid_triple:
+		_set_grid([HEAL, HEAL, HEAL], ["none", "none", "none"])
+	else:
+		_set_grid([FIRE, ICE, HEAL], ["fire", "ice", "none"])
+
+
+func _set_grid(paths: Array, elems: Array) -> void:
+	for c in 3:
+		_duel.grid[c][0] = load(String(paths[c]))
+		_duel.grid_elem[c][0] = String(elems[c])
+		_duel.grid_src[c][0] = ""
 
 
 # ---------------------------------------------------------------------------

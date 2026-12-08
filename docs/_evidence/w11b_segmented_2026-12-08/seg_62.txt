@@ -1,0 +1,34 @@
+step=62 scene=t3_h_skill_convert_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:28:00
+result: T3HCVT|RESULT PASS (checks=36 fails=0)
+--- tail ---
+   合计 = 15
+连线造成 15 伤害（护甲剩 0）
+PASS  C3 flame_staff/ember_spark = 15（实际 15）
+💰 金币 +2
+🔍 伤害分解
+   ❄ 霜裂·冰  基础14(=9+5) × 中性×1.0 = 14
+   合计 = 14
+连线造成 14 伤害（护甲剩 0）
+PASS  C3 ice_staff/frost_shard = 14（实际 14）
+💰 金币 +2
+🔍 伤害分解
+   🧊 霜棘·冰  基础11 × 中性×1.0 = 11
+   合计 = 11
+连线造成 11 伤害（护甲剩 0）
+PASS  C3 ice_gun/glacier_spear = 11（实际 11）
+T3HCVT|RESULT PASS (checks=36 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 31 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

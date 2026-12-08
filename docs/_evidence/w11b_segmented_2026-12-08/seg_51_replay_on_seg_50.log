@@ -1,0 +1,6 @@
+step 51 replay (assertion step, no separate process)
+command: findstr /C:"PATTERNSIG|RESULT PASS" %TEMP%\seg_50.log
+exit=0 (found)
+match: PATTERNSIG|RESULT PASS (checks=8 in_band=8 out_of_band=0 exempt=0)
+DEV: 0 (out_of_band 0 + exempt 0; same regex as run_smoke.bat:2047)
+note: seg_50.log was captured by PowerShell as UTF-16LE; converted to UTF-8 without BOM before replay.

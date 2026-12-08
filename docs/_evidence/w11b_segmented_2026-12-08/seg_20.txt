@@ -1,0 +1,25 @@
+step=20 scene=g8_loadout_layout_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:22:41
+result: G8_LAYOUT|RESULT PASS (117/117)
+--- tail ---
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+◆ ACT1 DEMO 模式：武器 10 / 技能 9 / 道具 27 / 房间 20（仅 ACT1，不含真·最终）
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+生涯定向解锁迁移：旧账本 0/0、老点 0 → 统一余额 0（取较大值，不求和）
+已为你预选默认配装（可自由调整后再开战）
+G8_LAYOUT|RESULT PASS (117/117)
+ERROR: 4 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:55 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 30 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

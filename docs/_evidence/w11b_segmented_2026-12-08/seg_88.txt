@@ -1,0 +1,34 @@
+step=88 scene=mastery_channel_consistency_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:29:36
+result: MASTERYCH|RESULT PASS (checks=17 fails=0)
+--- tail ---
+MASTERYCH|PASS|A1 rare 武器在 common 报价 +3（直测）
+MASTERYCH|PASS|A5 rare 武器出现在 common 报价仍 +3（实测 3）
+MASTERYCH|PASS|A6 熟练文案改为按武器稀有度转化
+MASTERYCH|PASS|A6 文案写出实际武器稀有度 rare
+MASTERYCH|PASS|A1 common 武器在 rare 报价 +1（直测）
+MASTERYCH|PASS|A5 common 武器出现在 rare 报价仍 +1（实测 1）
+MASTERYCH|PASS|A6 文案写出实际武器稀有度 common
+MASTERYCH|PASS|A5 跨通道一致：Draft 3 == 宝箱 3（rare 恒 +3）
+MASTERYCH|PASS|A5 满 R4 时 grant 返回 0
+MASTERYCH|PASS|A5 R4 重复候选仍生成（用于验证拒绝路径）
+MASTERYCH|PASS|A5 R4 结算被拒（mastery_failed）
+MASTERYCH|PASS|A5 R4 拒绝不写熟练、不改金币
+MASTERYCH|PASS|A5 R4 拒绝不消耗结算机会
+MASTERYCH|PASS|A3 找到 rare 武器熟练候选
+MASTERYCH|PASS|A3 点数与武器稀有度不一致被拒（mastery_rarity_mismatch）
+MASTERYCH|PASS|A3 不一致拒绝不写熟练、不改金币
+MASTERYCH|PASS|A3 不一致拒绝不消耗结算机会
+MASTERYCH|RESULT PASS (checks=17 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)

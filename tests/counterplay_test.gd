@@ -440,14 +440,12 @@ func _clear_room() -> Dictionary:
 
 
 func _play_one_turn() -> String:
-	# P3（真·最终和解）：优先消耗品；否则定向锁列凑三连。
+	# P3（真·最终和解，W11b F4）：唯一出口 = 有效三连；消耗品不再通关（只用于续命/净化，
+	# 由普通路径按需使用）。定向锁列凑三连。
 	if _p3_active():
-		if _p3_try_consumable():
-			await get_tree().process_frame
-			return "OK"
 		_p3_turns += 1
 		if _p3_turns > 10:
-			_check(false, "P3 无可达和解通路（无消耗品且无法凑三连）")
+			_check(false, "P3 无可达和解通路（无法在 10 拍内凑出有效三连）")
 			return "P3_NO_RECONCILE"
 	# 普通路径：SPIN + 逐列按停；P3 时替换为定向锁列
 	_duel._on_spin_pressed()
@@ -512,16 +510,6 @@ func _p3_active() -> bool:
 			_check(false, "P3 探测字段漂移：勇者的阴影 gimmick 无 _phase3 字段")
 		return false
 	return g.get("_phase3") == true
-
-
-func _p3_try_consumable() -> bool:
-	for it in _duel.consumable_slots:
-		var res: Resource = load(String(it.get("path", "")))
-		if res != null and String(res.effect) in ["heal", "purify", "cleanse"]:
-			_duel.consumable_system.use(String(it.get("uid", "")))
-			if _duel.game_state == DuelController.FlowState.WON:
-				return true
-	return false
 
 
 # 三列是同一 base 的洗牌，选一个在首列出现次数最多的非废铁符号作为三连目标。

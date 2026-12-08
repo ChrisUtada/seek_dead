@@ -1,0 +1,34 @@
+step=41 scene=loot_growth_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:26:44
+result: LOOTGROWTH|RESULT PASS (checks=30 fails=0)
+--- tail ---
+PASS  重复结算不重复授予
+PASS  已带护符候选标记为金币转化
+战利品转化：金币 +6（共 31）
+PASS  重复护符结算金币 +6
+战利品转化：金币 +6（共 31）
+PASS  满腰带结算金币 +6
+PASS  满槽候选冻结 needs_replace
+PASS  满槽直接结算返回 needs_replace
+战利品：获得武器 燧发枪（已加入转轮带）
+PASS  失败后腾出槽位仍可结算（未消耗结算机会）
+⚒ 重复转化：焚世法杖 熟练 +5（R2 · 5/7）
+✦ 焚世法杖 达 R2：可选择一项铭印
+PASS  图鉴记录最高 R 等级（R2）
+PASS  图鉴记录最高熟练点数（5）
+---
+LOOTGROWTH|RESULT PASS (checks=30 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 31 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

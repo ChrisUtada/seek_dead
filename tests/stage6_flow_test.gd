@@ -332,20 +332,20 @@ func _test_d2_boss_phase_window() -> void:
 	_duel.enemy_hp = int(float(_duel.enemy_hp_max) * 0.66)
 	g._sync_phase_by_hp(_duel)
 	_check(bool(g.get("_phase2")) and not bool(g.get("_phase3")), "D2 HP≤66% 进入深渊镜像窗口")
-	# P3：HP 触及 20% → 终极和解，HP 锁 1、敌人放下武器
+	# P3：HP 触及 20% → 终极和解，HP 锁 1、恢复攻击（W11b F4）
 	_duel.enemy_hp = int(float(_duel.enemy_hp_max) * 0.20)
 	g._sync_phase_by_hp(_duel)
 	_check(bool(g.get("_phase3")) and int(_duel.enemy_hp) >= 1,
 		"D2 HP≤20%% 进入终极和解窗口且 HP 锁 1（%d）" % int(_duel.enemy_hp))
 	g.on_turn_begin(_duel)
-	_check(String(_duel.enemy_intent.get("type", "")) == "none" and int(_duel.enemy_intent.get("value", -1)) == 0,
-		"D2 和解期敌人意图 none / value 0")
-	# 治疗窗口：转出 heal 符号即和解通关
+	_check(String(_duel.enemy_intent.get("type", "")) in ["attack", "heavy"],
+		"D2 和解期敌人恢复预告攻击（%s）" % String(_duel.enemy_intent.get("type", "")))
+	# 治疗窗口：有效三连（此处治疗三列同符号）即和解通关；单治疗符号不再通关。
 	for r in 3:
 		_duel.grid[r][0] = load(SYM_HEAL)
 	g.on_turn_resolved(_duel)
 	_check(bool(_duel.peaceful_win) and _duel.game_state == DuelController.FlowState.WON,
-		"D2 治疗符号触发非暴力和解（peaceful=%s state=%s）" % [
+		"D2 治疗三连触发和解（peaceful=%s state=%s）" % [
 			str(bool(_duel.peaceful_win)), str(int(_duel.game_state))])
 	print("STAGE6|D2|PASS|P2=66|P3=20|projection=2|heal_window=ok")
 

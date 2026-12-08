@@ -1,0 +1,34 @@
+step=42 scene=loot_ui_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:26:49
+result: LOOTUI|RESULT PASS (checks=97 fails=0)
+--- tail ---
+       [5] lines (res://scripts/systems/machine_summary.gd:139)
+       [6] _refresh_meta (res://scripts/ui/battle_hud.gd:2193)
+       [7] set_interroom_enabled (res://scripts/ui/battle_hud.gd:120)
+       [8] _fresh (res://tests/loot_ui_test.gd:128)
+       [9] _test_weapon_reward_changes_loadout (res://tests/loot_ui_test.gd:506)
+       [10] _run (res://tests/loot_ui_test.gd:60)
+       [11] _test_replace_flow (res://tests/loot_ui_test.gd:499)
+       [12] _frames (res://tests/loot_ui_test.gd:91)
+金币 +8（清房 5 + 利息 3，共 55）
+PASS  合法换装 def 结算成功（）
+PASS  合法换装奖励确实改变双武器配装（resolver 路径）
+金币 +8（清房 5 + 利息 3，共 63）
+战利品重抽：金币 -5（下次 10，剩余 2 次）
+战利品重抽：金币 -10（下次 15，剩余 1 次）
+PASS  开关奖励屏不改战利品 RNG 种子
+PASS  开关奖励屏不改房间表
+PASS  找到非最终 BOSS 房
+PASS  BOSS 战利品卡带品质角标（【稀有】暗 夜幕镰刀 新武器 · 进转轮带）
+PASS  BOSS 战利品出现武器候选
+PASS  BOSS 武器候选带品质字段
+---
+LOOTUI|RESULT PASS (checks=97 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 32 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

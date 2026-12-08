@@ -1,0 +1,34 @@
+step=64 scene=t3_phase3_freq_ab_test.tscn
+exit=0 elapsed=29s at 2026-12-08 11:37:20
+result: PH3FREQ_AB|RESULT PASS (checks=14 fails=0)
+--- tail ---
+敌人被削弱：攻击×0.5
+☣ 状态侵蚀 9（盾挡 0，受 9）
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+🔍 伤害分解
+   🔥 余烬迸发·火  基础15(=8+7) × 连线2 × 中性×1.0 = 30
+   🔥 火斩·火  基础18(=10+8) × 中性×1.0 = 36（⚡暴击 ×2）
+   合计 = 66
+❄ 寒鳞蝠：寒鳞——自身获得霜（现 5 层，上限 5）
+连线造成 66 伤害（护甲剩 0）
+⚡ 元素充能爆发：75 穿透伤害（直击 HP，无视护甲）
+PH3AB|B|护盾/回合 0.75|承伤/回合 9.70|击杀回合 11.20|状态事件 6.20|胜 5/5
+PH3AB|PRE|护盾/回合 0.00|承伤/回合 8.99|击杀回合 14.00|状态事件 12.80|胜 5/5
+PH3AB|频率|W01 基线 26.9% → 实测 26.8%|Δ -0.1pp（内容基线）
+PASS  E4 内容基线 W01 ±3pp（基线 26.9%，实测 26.8%）
+PH3AB|E5|承伤变化 -7.9%（>15% 只建议调 base/权重，不改条件）
+PH3FREQ_AB|RESULT PASS (checks=14 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,34 @@
+step=11 scene=m2_weapon_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:22:04
+result: PASSED 90 / FAILED 0
+--- tail ---
+⚒ 熟练 火焰剑 +1（R2 · 3/7）
+✦ 火焰剑 达 R2：可选择一项铭印
+金币 +7（清房 5 + 利息 2，共 38）
+PASS  战后结算待处理
+PASS  技艺已授予
+PASS  确认前不进入间歇
+SHOP_FALLBACK act=1 品质=rare 类别=passive → 实际=同类别换品质(rare→uncommon) 候选数=13
+⚒ 熟练 火焰剑 +1（R2 · 4/7）
+金币 +7（清房 5 + 利息 2，共 45）
+PASS  未选铭印不保留到下一战斗房
+PASS  未选择铭印时不额外生成铭印
+PASS  武器卡 tooltip 含 R2 熟练等级
+PASS  武器 tooltip 含熟练进度
+PASS  技能卡 tooltip 含已习得技艺
+PASS  玩家区：常驻成长行可见
+PASS  玩家区：常驻成长行显示技艺计数
+---
+PASSED 90 / FAILED 0
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:55 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)

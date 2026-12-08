@@ -1,0 +1,34 @@
+step=68 scene=t3_frozen_column_contract_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:28:16
+result: FROZENCOL|RESULT PASS (checks=8 fails=0)
+--- tail ---
+   合计 = 72
+连线造成 72 伤害（护甲剩 0）
+PASS  A1-1 冻结第 2 列后只结算 2 格（实测 2）
+PASS  A1-2 冻结一列后不成立三连（实测 triple=false）
+PASS  A1-3 赔付线仍是 3 张卡（实测 3）
+PASS  A1-3 冻结列卡片 valid=false（第 2 列，实测 false）
+PASS  A1-3 冻结后三条件规则不成立
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+🔍 伤害分解
+   🔥 火斩·火  基础18(=10+8) × 连线3 × 中性×1.0 = 108（⚡暴击 ×2）
+   合计 = 108
+连线造成 108 伤害（护甲剩 0）
+PASS  A1-4 不冻结时三格全部结算（实测 3）
+PASS  A1-4 不冻结时同符号三连成立
+PASS  A1-4 不冻结时三条件规则成立
+FROZENCOL|RESULT PASS (checks=8 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

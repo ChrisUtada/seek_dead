@@ -187,14 +187,11 @@ func _one_run(duel: DuelController, seed_v: int) -> void:
 
 
 func _play_one_turn(duel: DuelController) -> String:
-	# P3（真·最终和解）：优先消耗品；否则定向锁列凑三连（任意非废铁符号，含 status）
+	# P3（真·最终和解，W11b F4）：唯一出口 = 有效三连（定向锁列）；消耗品不再通关。
 	if _p3_active(duel):
-		if _p3_try_consumable(duel):
-			await get_tree().process_frame
-			return "OK"
 		_p3_turns += 1
 		if _p3_turns > 10:
-			_check(false, "P3 无可达和解通路（无消耗品且无法凑三连）")
+			_check(false, "P3 无可达和解通路（无法在 10 拍内凑出有效三连）")
 			return "P3_NO_RECONCILE"
 	duel._on_spin_pressed()
 	var target = null
@@ -235,16 +232,6 @@ func _p3_active(duel: DuelController) -> bool:
 			_check(false, "P3 探测字段漂移：勇者的阴影 gimmick 无 _phase3 字段")
 		return false
 	return g.get("_phase3") == true
-
-
-func _p3_try_consumable(duel: DuelController) -> bool:
-	for it in duel.consumable_slots:
-		var res: Resource = load(String(it.get("path", "")))
-		if res != null and String(res.effect) in ["heal", "purify", "cleanse"]:
-			duel.consumable_system.use(String(it.get("uid", "")))
-			if duel.game_state == DuelController.FlowState.WON:
-				return true
-	return false
 
 
 func _p3_pick_target(duel: DuelController):

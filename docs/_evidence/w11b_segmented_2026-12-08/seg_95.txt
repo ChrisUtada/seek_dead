@@ -1,0 +1,34 @@
+step=95 scene=t3m0_turn_timing_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:30:13
+result: T3M0TURN|RESULT PASS (checks=100 fails=0)
+--- tail ---
+PASS  N1 无盾 回合11 护盾段 planned = 0.00s（盾格 0，实测 0.00s）
+💰 金币 +1
+🔍 伤害分解
+   ⚔️ 铁斩  基础12(=11+1) × 连线2 = 24
+   合计 = 24
+连线造成 24 伤害（护甲剩 0）
+T3M0TURN|N1 无盾|12|0|1.60|0.00
+PASS  N1 无盾 回合12 planned > 0（1.60s）
+PASS  N1 无盾 回合12 护盾段 planned = 0.00s（盾格 0，实测 0.00s）
+T3M0TURNSUM|N1 无盾|盾格 0|planned 19.08s|护盾段 0.00s|占比 0.0%
+PASS  治愈音素材可加载且为 AudioStreamWAV（res://assets/audio/reel/sym_heal.wav）
+PASS  治愈音素材时长在 1.40–1.60s（实测 1.500s）
+PASS  HEAL_SFX_HOLD 停留未覆盖素材时长（hold 1.45s，素材 1.50s，允许尾差 0.06s）
+PASS  HEAL_SFX_HOLD 必须大于逐格间隔（hold 1.45s > cells 0.32s）
+T3M0|HEALSFX|hold=1.45|len=1.50|cells=0.32
+T3M0TURN|RESULT PASS (checks=100 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 46 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 7 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

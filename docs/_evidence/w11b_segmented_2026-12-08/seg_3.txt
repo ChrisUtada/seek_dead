@@ -1,0 +1,34 @@
+step=3 scene=smoke_lint.gd
+exit=0 elapsed=3s at 2026-12-08 11:18:54
+result: PASSED 1500 / FAILED 0
+--- tail ---
+PASS  循环意图 id 已定义 res://resources/rooms/void_whisperer.tres (attack)
+PASS  循环意图 id 已定义 res://resources/rooms/void_whisperer.tres (attack)
+PASS  循环意图 id 已定义 res://resources/rooms/void_whisperer.tres (attack)
+PASS  连续非攻击上限 ≥0 res://resources/rooms/void_whisperer.tres
+PASS  循环连续干扰 ≤2 res://resources/rooms/void_whisperer.tres（实测 0）
+PASS  循环意图 id 已定义 res://resources/rooms/whispering_cultist.tres (lock)
+PASS  循环意图 id 已定义 res://resources/rooms/whispering_cultist.tres (heavy)
+PASS  循环意图 id 已定义 res://resources/rooms/whispering_cultist.tres (attack)
+PASS  连续非攻击上限 ≥0 res://resources/rooms/whispering_cultist.tres
+PASS  循环连续干扰 ≤1 res://resources/rooms/whispering_cultist.tres（实测 1）
+PASS  ACT1 普通怪 12 只（实测 12）
+PASS  ACT2 普通怪 12 只（实测 12）
+PASS  ACT3 普通怪 12 只（实测 12）
+PASS  BalanceConfig.player_hp_base > 0（=100）
+PASS  BalanceConfig.crit_chance > 0（=0.2）
+PASS  BalanceConfig.charge_max > 0（=6）
+PASS  BalanceConfig.ante_act_step_hp > 0（=1.75）
+PASS  BalanceConfig.ante_act_step_atk > 0（=1.3）
+PASS  BalanceConfig.ante_room_step_hp > 0（=1.08）
+PASS  BalanceConfig.ante_room_step_atk > 0（=1.04）
+PASS  BalanceConfig.player_dmg_mult > 0（=1.0）
+PASS  BalanceConfig.gold_per_coin > 0（=1）
+PASS  crit_chance < 1
+PASS  ante 幕间台阶 ≥1（递增曲线）
+PASS  heal_overflow_shield_cap_pct ∈ (0,1]（=0.2）
+PASS  空增益乘区 = 1.0
+PASS  加法聚合 2+3=5
+PASS  乘法聚合空增益透传
+---
+PASSED 1500 / FAILED 0

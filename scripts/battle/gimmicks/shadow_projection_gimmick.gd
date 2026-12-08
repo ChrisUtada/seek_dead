@@ -15,9 +15,9 @@ const P2_INTENTS := [
 #   不调 on_room_start——房级副作用（剥护符/重置 boss_trash）不触发）。
 # P2 深渊与创伤的镜像（HP<66% 一次性）：投影池追加 Act3 机制（abyss_erosion 注废/split_ego 人格切换）
 #   + 每回合镜像玩家停轮符号（boss_atk_mult ×（1 + base×mirror_base_per））+ 意图 attack 40/heavy 30/chaos 30。
-# P3 终极和解（HP<20% 一次性，非暴力）：enemy_hp 锁 1（无法击杀）+ 意图 none（敌人放下武器）——
-#   达成任一和解条件即通关（resolve_peaceful_win）：a) 任意三连（on_special_triple）b) 转出 heal 符号
-#   （on_turn_resolved 检测 grid）c) 使用 heal/purify/cleanse 消耗品（on_consumable_used 钩子）。
+# P3 终极和解（HP<20% 一次性，非暴力）：enemy_hp 锁 1（无法击杀）+ 恢复确定性攻击——不再投影/镜像。
+#   W11b F4 起唯一通关出口 = 有效三连（TripleRule：三列 resource_path 相同、跨武器计入；
+#   攻击/治疗/护盾/增益有效；MISS/废铁/金币不算）。单个治疗符号、恢复/净化消耗品不再通关。
 # 组合型新解法规范豁免：真·最终 = 复刻验收（前 11 个 BOSS 全部组合型新解法之和），不新增内容（2026-08-10 拍板）。
 # T24 参数化：projection_every/mirror_base_per/phase2_hp_ratio/phase3_hp_ratio 读 gimmick_params。
 # 单侧性纪律：只操作本 BOSS 的 enemy_hp/enemy_intent/boss_atk_mult（敌人侧），复刻机制由既有 gimmick 自管。
@@ -37,6 +37,14 @@ const P2_INTENTS := [
 #     生效拍内的玩家伤害经 on_projection_damaged 转发（石屑反弹），回合收口经 on_projection_end 清理。
 #   · F3-2 P2 镜像切投影专用 RNG（零全局 RNG）。
 #   · F3-3 不兼容投影移出本轮袋直到重装，避免「袋里只剩它」时连续顺延。
+#
+# W11b F4（2026-12-08，§9.5.7）：
+#   · 血锁：所有扣血路径（直击/穿透/DoT/核爆/自损）先经 sync_phase_before_clamp 同步 P2/P3，再钳 1。
+#   · P3 退出投影/镜像；清理会封死三连的 pending（注废/锁轮/乱权/自动停/混乱列/冻结列）；
+#     恢复确定性 attack/heavy 攻击（零 RNG）。
+#   · 通关唯一出口 = TripleRule 有效三连（on_special_triple / on_turn_resolved 双入口，幂等）；
+#     单个治疗符号、恢复/净化消耗品不再通关。
+#   · 失败无效域：combat_system.evaluate() 经 p3_finale_active() 跳过本次 SPIN 的全部新收益。
 
 const PROJECTION_P1 := [
 	preload("res://scripts/battle/gimmicks/rust_armor_gimmick.gd"),
@@ -153,19 +161,20 @@ func on_room_start(ctrl) -> void:
 	_applied_count = 0
 	_refill_count = 0
 	_rebuild_bag(false)
-	ctrl.hud._log("🌘 勇者的阴影：万象投影——每 %d 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<%d%% 深渊镜像，HP<%d%% 终极和解：非暴力通关）" % [_projection_every, int(_phase2_hp_ratio * 100), int(_phase3_hp_ratio * 100)])
+	ctrl.hud._log("🌘 勇者的阴影：万象投影——每 %d 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<%d%% 深渊镜像，HP<%d%% 终极和解：仅有效三连通关）" % [_projection_every, int(_phase2_hp_ratio * 100), int(_phase3_hp_ratio * 100)])
 
 func on_turn_begin(ctrl) -> void:
 	_turns += 1
 	_force_attack_this_turn = false
 	if _phase3:
-		# P3：停止投影/预告（F4 再补恢复攻击；当前仍为放下武器）。
+		# F4：P3 退出投影/预告/镜像，恢复确定性攻击（attack/attack/heavy，零 RNG）。
 		_pending_idx = -1
 		_pending_turn = -1
 		_pending_defer = false
+		_active_idx = -1
 		_preview_text = ""
-		ctrl.enemy_intent = {"data": null, "type": "none", "value": 0}
 		ctrl.boss_atk_mult = 1.0
+		_apply_p3_intent(ctrl)
 		_refresh_hud(ctrl)
 		return
 	ctrl.boss_atk_mult = 1.0
@@ -200,31 +209,19 @@ func on_turn_resolved(ctrl) -> void:
 	if not _phase3:
 		return
 	var g: Array = ctrl.grid
-	# 和解条件 a) 口径收口（2026-11-24）：任意三列同符号即和解，不再依赖 on_special_triple。
-	# 原 on_special_triple 仅在 acc["triple"] 为真时回调，而 acc["triple"] 只由 damage/special
-	# 三连设置——status(poison) / heal / buff 三连都不覆盖，poison_dagger 这类无核心符号武器
-	# 进 P3 会死局。此处直接读 grid 三列，补上「任意三连」的基线口径（§5 T1 / gimmick:17）。
-	# 排除 trash/gold：废铁/金币的三列不算「符号三连」，不可和解。
-	# 4c：三列同符号按 resource_path 比较而非对象引用——同一符号的多份实例也应算三连。
-	# W4（2026-12-06）：判定收口到 TripleRule.is_valid_triple（行为等价重构；口径 = grid 三列路径相同、
-	# 排除 MISS/废铁/金币）。与 combat counts 口径的已知差异见 triple_rule.gd 头部说明。
-	if TripleRule.is_valid_triple(g, ctrl.grid_elem):
+	# F4（§9.5.7 / 0-F）：通关唯一出口 = 有效三连（TripleRule：三列 resource_path 相同、
+	# 排除 MISS/废铁/金币；治疗/护盾/增益三连同样有效；同元素不同符号不算）。
+	# 单治疗符号（旧条件 b）与恢复/净化消耗品（旧条件 c）已移除，不再作为替代出口。
+	var valid: bool = TripleRule.is_valid_triple(g, ctrl.grid_elem)
+	_preview_text = "终极和解：本拍%s — 仅有效三连通关" % ("有效三连！" if valid else "未形成三连")
+	_refresh_hud(ctrl)
+	if valid:
 		ctrl.resolve_peaceful_win()
-		return
-	# 和解条件 b)：本回合转轮打出治疗（heal）符号
-	for reel in g:
-		if reel.size() > 0 and reel[0] != null and reel[0].kind == "heal":
-			ctrl.resolve_peaceful_win()
-			return
 
 func on_special_triple(ctrl) -> void:
-	# 和解条件 a)：任意符号三连匹配
-	if _phase3:
-		ctrl.resolve_peaceful_win()
-
-func on_consumable_used(ctrl, effect: String) -> void:
-	# 和解条件 c)：使用恢复/净化类消耗品
-	if _phase3 and effect in ["heal", "purify", "cleanse"]:
+	# 和解条件 a)：只有 grid 口径的有效三连才算（combat counts 的 acc["triple"] 可能含
+	# 冻结/锁轮剔除后的族三连，口径不同，不能作为通关依据）；resolve_peaceful_win 自身幂等。
+	if _phase3 and TripleRule.is_valid_triple(ctrl.grid, ctrl.grid_elem):
 		ctrl.resolve_peaceful_win()
 
 # P0-FINAL：阶段推进与血锁的唯一入口，on_damaged 与 hp_floor 共用，不复制第二套状态机。
@@ -263,15 +260,27 @@ func _sync_phase_by_hp(ctrl) -> void:
 	# P0-FINAL 要求致死前置拦截，跨阈值一击也必须立即进入 P3，禁止先归 0 再锁血。
 	if _phase2 and not _phase3 and _phase3_hp_ratio > 0.0 and ctrl.enemy_hp <= hp3:
 		_phase3 = true
-		ctrl.enemy_hp = maxi(1, ctrl.enemy_hp)   # 非暴力：HP 锁 1，无法击杀
-		ctrl.enemy_intent = {"data": null, "type": "none", "value": 0}
-		ctrl.boss_atk_mult = 1.0
+		# F4（§9.5.7 / 0-G）：P3 退出投影/镜像，并清理会封死三连的 pending 效果。
+		_end_active_projection(ctrl)
 		_pending_idx = -1
 		_pending_turn = -1
 		_pending_defer = false
 		_preview_text = ""
-		ctrl.hud._log("🌕 勇者放下武器，走向投影——达成和解（任意三连 / 治疗符号 / 恢复净化消耗品）即通关")
-		ctrl.hud._popup("🌕 放下武器……", Palette.POP_HEAL, ctrl.hud._enemy_sprite_anchor())
+		ctrl.pending_jam_reel = -1
+		ctrl.pending_lock_reel = -1
+		ctrl.pending_steal_reel = -1
+		ctrl.pending_chaos = false
+		ctrl.pending_auto_stop = false
+		ctrl.pending_confuse_reel = -1
+		ctrl.confused_cols.clear()
+		ctrl.pending_interf_types.clear()
+		ctrl.frozen_cols.clear()
+		ctrl.player_frost = 0
+		ctrl.boss_atk_mult = 1.0
+		ctrl.enemy_hp = maxi(1, ctrl.enemy_hp)   # 非暴力：HP 锁 1，无法击杀
+		_apply_p3_intent(ctrl)
+		ctrl.hud._log("🌕 终极和解：勇者放下武器——HP 锁 1；仅有效三连通关（单个治疗符号 / 恢复净化消耗品不再通关）")
+		ctrl.hud._popup("🌕 终极和解……", Palette.POP_HEAL, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 	if _phase3:
 		ctrl.enemy_hp = maxi(1, ctrl.enemy_hp)   # 非暴力：锁 1 兜底（防 DoT/爆炸等旁路击杀）
@@ -282,6 +291,31 @@ func _sync_phase_by_hp(ctrl) -> void:
 func hp_floor(ctrl) -> int:
 	_sync_phase_by_hp(ctrl)
 	return 1 if _phase3 else -1
+
+
+# F0 I-2：直击/穿透/DoT/核爆/自损的统一前置钩子——在「本次伤害后的 HP（可为 0）」上推进 P2/P3。
+# duel_controller 在写入 enemy_hp 之后、记账之前调用；_sync_phase_by_hp 末尾的兜底钳位即血锁。
+func sync_phase_before_clamp(ctrl) -> void:
+	_sync_phase_by_hp(ctrl)
+
+
+# F4 / F0 0-D：P3 终局期间声明失败无效域；其余阶段返回 false，结算路径完全不变。
+func p3_finale_active() -> bool:
+	return _phase3
+
+
+# F4：P3 恢复明确预告的攻击——确定性 attack / attack / heavy 循环（零 RNG），
+# 不含 jam/freeze/steal/confusion/强制重转。意图在 SPIN 前写入，HUD 照常预告。
+func _apply_p3_intent(ctrl) -> void:
+	if _turns % 3 == 0:
+		var sd: IntentData = ctrl.status_system.intent_def("heavy")
+		var v: int = int(ctrl.enemy_atk * sd.value_mult) if sd != null else int(ctrl.enemy_atk) * 2
+		ctrl.enemy_intent = {"data": sd, "type": "heavy", "value": v}
+		_preview_text = "终极和解：仅有效三连通关 — 本拍重击（%d）" % v
+	else:
+		var sd2: IntentData = ctrl.status_system.intent_def("attack")
+		ctrl.enemy_intent = {"data": sd2, "type": "attack", "value": int(ctrl.enemy_atk)}
+		_preview_text = "终极和解：仅有效三连通关 — 本拍攻击（%d）" % int(ctrl.enemy_atk)
 
 
 # ---------------------------------------------------------------------------
@@ -400,8 +434,12 @@ func _end_active_projection(ctrl) -> void:
 # F2：预告/生效文案写入后立即刷新 HUD（enemy_mechanic_label 经 rhythm_window 读取）。
 # 不依赖回合流调用点恰好排在 on_turn_begin 之后：房间开场与直接钩子调用都能在 SPIN 前看到。
 func _refresh_hud(ctrl) -> void:
-	if ctrl != null and ctrl.hud != null:
-		ctrl.hud._refresh_meta()
+	if ctrl == null:
+		return
+	# W11b F4：用 get() 探测 hud，允许只读接缝（测试探针）不带 HUD 时直接跳过刷新。
+	var h = ctrl.get("hud")
+	if h != null:
+		h._refresh_meta()
 
 
 func _incompat_reason(idx: int, ctrl) -> String:

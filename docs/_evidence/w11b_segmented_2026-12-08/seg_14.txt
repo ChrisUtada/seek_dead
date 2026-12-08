@@ -1,0 +1,34 @@
+step=14 scene=p1_readability_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:22:16
+result: P1READ|RESULT PASS (checks=51 fails=0)
+--- tail ---
+🛡 熔铸节律：加压拍（叠甲+冻结）→ 恢复间隙；HP<50% 时冻结升级为 2 列且提前 1 拍预告
+⚠ 熔铸爆发：护甲 +8（1/3 层，护甲 8/8）
+❄ 寒霜侵蚀：冻结 1 列（次回合自消，清净药剂可当回合解除）
+⚔ 熔铸间隙：本回合不再叠甲/冻结，抓住破甲与输出窗口
+🎛 P1 预设：control（速度 当前 / 预览 0 / 视觉落点 关 / 缓冲 关 / 反馈 关）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+🎛 P1 预设：visual（速度 当前 / 预览 0 / 视觉落点 开 / 缓冲 关 / 反馈 关）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+🎛 P1 预设：readable（速度 慢化 / 预览 2 / 视觉落点 开 / 缓冲 开 / 反馈 开）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+⏳ 第 1 列进入输入缓冲：下一拍锁定视觉中心符号
+🎛 P1 预设：preview（速度 当前 / 预览 2 / 视觉落点 关 / 缓冲 关 / 反馈 关）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+🎛 P1 预设：control（速度 当前 / 预览 0 / 视觉落点 关 / 缓冲 关 / 反馈 关）
+---
+P1READ|RESULT PASS (checks=51 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:55 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 51 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 10 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

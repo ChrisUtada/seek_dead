@@ -1,0 +1,108 @@
+[1] exit=0 elapsed=3s at 2026-12-08 11:18:48 :: PASSED 43 / FAILED 0
+[2] exit=0 elapsed=3s at 2026-12-08 11:18:50 :: PASSED 270 / FAILED 0
+[3] exit=0 elapsed=3s at 2026-12-08 11:18:54 :: PASSED 1500 / FAILED 0
+[4] exit=0 elapsed=73s at 2026-12-08 11:20:06 :: SMOKE|RESULT PASS (checks=2570 total_checks=2572 fails=0 skipped=13)
+[5] exit=0 elapsed=7s at 2026-12-08 11:20:13 :: PASSED 16 / FAILED 0
+[6] exit=0 elapsed=80s at 2026-12-08 11:21:39 :: PASSED 31 / FAILED 0
+[7] exit=0 elapsed=3s at 2026-12-08 11:21:43 :: PASSED 217 / FAILED 0
+[8] exit=0 elapsed=4s at 2026-12-08 11:21:46 :: PASSED 8 / FAILED 0
+[9] exit=0 elapsed=4s at 2026-12-08 11:21:50 :: PASSED 59 / FAILED 0
+[10] exit=0 elapsed=3s at 2026-12-08 11:21:53 :: PASSED 55 / FAILED 0
+[11] exit=0 elapsed=4s at 2026-12-08 11:22:04 :: PASSED 90 / FAILED 0
+[12] exit=0 elapsed=3s at 2026-12-08 11:22:07 :: PASSED 12 / FAILED 0
+[13] exit=0 elapsed=5s at 2026-12-08 11:22:12 :: PASSED 49 / FAILED 0
+[14] exit=0 elapsed=3s at 2026-12-08 11:22:16 :: P1READ|RESULT PASS (checks=51 fails=0)
+[15] exit=0 elapsed=3s at 2026-12-08 11:22:19 :: PASSED 66 / FAILED 0
+[16] exit=0 elapsed=3s at 2026-12-08 11:22:27 :: PASSED 80 / FAILED 0
+[17] exit=0 elapsed=3s at 2026-12-08 11:22:31 :: PASSED 34 / FAILED 0
+[18] exit=0 elapsed=4s at 2026-12-08 11:22:34 :: PASSED 54 / FAILED 0
+[19] exit=0 elapsed=3s at 2026-12-08 11:25:09 :: G5_JOURNAL|RESULT PASS (24/24)
+[20] exit=0 elapsed=3s at 2026-12-08 11:22:41 :: G8_LAYOUT|RESULT PASS (117/117)
+[21] exit=0 elapsed=3s at 2026-12-08 11:25:19 :: (no RESULT line)
+[22] exit=0 elapsed=3s at 2026-12-08 11:25:22 :: PASSED 46 / FAILED 0
+[23] exit=0 elapsed=3s at 2026-12-08 11:25:25 :: G8_SCREENS|RESULT PASS (217/217)
+[24] exit=0 elapsed=3s at 2026-12-08 11:25:29 :: PASSED 32 / FAILED 0
+[25] exit=0 elapsed=3s at 2026-12-08 11:25:31 :: PASSED 66 / FAILED 0
+[26] exit=0 elapsed=4s at 2026-12-08 11:25:43 :: PASSED 416 / FAILED 0
+[27] exit=0 elapsed=0s at 2026-12-08 11:25:43 :: REELCLOCK|RESULT PASS (checks=75 fails=0)
+[28] exit=0 elapsed=3s at 2026-12-08 11:25:46 :: REELABSORB|RESULT PASS (checks=20 fails=0)
+[29] exit=0 elapsed=3s at 2026-12-08 11:25:49 :: REELPACE|RESULT PASS (checks=25 fails=0)
+[30] exit=0 elapsed=3s at 2026-12-08 11:25:52 :: REELFEEDBACK|RESULT PASS (checks=22 fails=0)
+[31] exit=0 elapsed=3s at 2026-12-08 11:26:01 :: STEP1|RESULT PASS (checks=68 fails=0)
+[32] exit=0 elapsed=3s at 2026-12-08 11:26:04 :: PASSED 148 / FAILED 0
+[33] exit=0 elapsed=3s at 2026-12-08 11:26:07 :: PASSED 179 / FAILED 0
+[34] exit=0 elapsed=3s at 2026-12-08 11:26:10 :: PASSED 4594 / FAILED 0
+[35] exit=0 elapsed=3s at 2026-12-08 11:26:14 :: REELSOURCE|RESULT PASS (checks=18 fails=0)
+[36] exit=0 elapsed=3s at 2026-12-08 11:26:22 :: WEAPONARCH|RESULT PASS (checks=19 fails=0)
+[37] exit=0 elapsed=3s at 2026-12-08 11:26:25 :: LOOTFREQ|RESULT PASS (checks=35 fails=0)
+[38] exit=0 elapsed=1s at 2026-12-08 11:26:26 :: LOOTPOOL|RESULT PASS (checks=87 fails=0)
+[39] exit=0 elapsed=3s at 2026-12-08 11:26:30 :: LOOTOFFER|RESULT PASS (checks=37 fails=0)
+[40] exit=0 elapsed=6s at 2026-12-08 11:26:35 :: LOOTEXPLORE|RESULT PASS (checks=24 fails=0)
+[41] exit=0 elapsed=3s at 2026-12-08 11:26:44 :: LOOTGROWTH|RESULT PASS (checks=30 fails=0)
+[42] exit=0 elapsed=4s at 2026-12-08 11:26:49 :: LOOTUI|RESULT PASS (checks=97 fails=0)
+[43] exit=0 elapsed=14s at 2026-12-08 11:27:03 :: LOOTBAL|RESULT PASS (checks=86 fails=0)
+[44] exit=0 elapsed=101s at 2026-12-08 11:33:06 :: COUNTER|RESULT PASS (checks=166 fails=0)
+[45] exit=0 elapsed=4s at 2026-12-08 11:37:52 :: GROWTHLOOT|RESULT PASS (checks=12 fails=0)
+[46] exit=0 elapsed=4s at 2026-12-08 11:37:56 :: SLOTGROWTH|RESULT PASS (checks=58 fails=0)
+[47] exit=0 elapsed=22s at 2026-12-08 11:38:18 :: BOSSQUALITY|RESULT PASS (checks=46 fails=0)
+[48] exit=0 elapsed=6s at 2026-12-08 11:38:24 :: PATTERNMATCH|RESULT PASS (checks=300 fails=0)
+[49] exit=0 elapsed=4s at 2026-12-08 11:38:28 :: PATTERNFLOW|RESULT PASS (checks=17 fails=0)
+[50] exit=0 elapsed=169s at 2026-12-08 11:36:05 :: PATTERNSIG|RESULT PASS (checks=8 in_band=8 out_of_band=0 exempt=0)
+[52] exit=0 elapsed=1s at 2026-12-08 11:27:09 :: PATTERNREACH|RESULT PASS (checks=53 fails=0)
+[53] exit=0 elapsed=0s at 2026-12-08 11:27:49 :: T3NOSTATUS|RESULT PASS (checks=3 fails=0)
+[54] exit=0 elapsed=3s at 2026-12-08 11:27:12 :: M02BINFO|RESULT PASS (checks=43 fails=0)
+[55] exit=0 elapsed=3s at 2026-12-08 11:27:15 :: M02BFLOW|RESULT PASS (checks=33 fails=0)
+[56] exit=0 elapsed=4s at 2026-12-08 11:27:19 :: M02BMATCH|RESULT PASS (checks=21 fails=0)
+[57] exit=0 elapsed=3s at 2026-12-08 11:27:22 :: T19CT|RESULT PASS (checks=18 fails=0)
+[58] exit=0 elapsed=3s at 2026-12-08 11:27:25 :: (no RESULT line)
+[59] exit=0 elapsed=0s at 2026-12-08 11:27:49 :: T3NOWEAPON|RESULT PASS (checks=3 fails=0)
+[60] exit=0 elapsed=4s at 2026-12-08 11:27:53 :: T3J|RESULT PASS (checks=25 fails=0)
+[61] exit=0 elapsed=4s at 2026-12-08 11:27:57 :: T3H|RESULT PASS (checks=90 fails=0)
+[62] exit=0 elapsed=4s at 2026-12-08 11:28:00 :: T3HCVT|RESULT PASS (checks=36 fails=0)
+[63] exit=0 elapsed=4s at 2026-12-08 11:28:04 :: PH3WARD|RESULT PASS (checks=110 fails=0)
+[64] exit=0 elapsed=29s at 2026-12-08 11:37:20 :: PH3FREQ_AB|RESULT PASS (checks=14 fails=0)
+[65] exit=0 elapsed=4s at 2026-12-08 11:28:08 :: PAT3SLOT|RESULT PASS (checks=308 fails=0)
+[66] exit=0 elapsed=3s at 2026-12-08 11:27:34 :: T3M0HOOK|RESULT PASS (checks=19 fails=0)
+[67] exit=0 elapsed=5s at 2026-12-08 11:27:39 :: T3M1MERGE|RESULT PASS (checks=43 fails=0)
+[68] exit=0 elapsed=3s at 2026-12-08 11:28:16 :: FROZENCOL|RESULT PASS (checks=8 fails=0)
+[69] exit=0 elapsed=3s at 2026-12-08 11:28:20 :: LETHALCLAMP|RESULT PASS (checks=5 fails=0)
+[70] exit=0 elapsed=4s at 2026-12-08 11:28:23 :: W01MIG|RESULT PASS (checks=9 fails=0)
+[71] exit=0 elapsed=3s at 2026-12-08 11:28:26 :: BOSSTHEME|RESULT PASS (checks=37 fails=0)
+[72] exit=0 elapsed=3s at 2026-12-08 11:28:29 :: SHOPTOOLTIP|RESULT PASS (checks=35 fails=0)
+[73] exit=0 elapsed=3s at 2026-12-08 11:28:33 :: BOSSCEREMONY|RESULT PASS (checks=23 fails=0)
+[74] exit=0 elapsed=3s at 2026-12-08 11:28:36 :: CHESTREVEAL|RESULT PASS (checks=12 fails=0)
+[75] exit=0 elapsed=4s at 2026-12-08 11:28:45 :: BOSSCEREMONYFLOW|RESULT PASS (checks=21 fails=0 mode=佩戴)
+[76] exit=0 elapsed=4s at 2026-12-08 11:28:49 :: BOSSCEREMONYFLOW|RESULT PASS (checks=21 fails=0 mode=跳过)
+[77] exit=0 elapsed=4s at 2026-12-08 11:28:53 :: D5SIG|RESULT PASS (checks=107 fails=0)
+[78] exit=0 elapsed=6s at 2026-12-08 11:28:58 :: STAGE5|RESULT PASS (checks=209 fails=0)
+[79] exit=0 elapsed=4s at 2026-12-08 11:29:02 :: STAGE6|RESULT PASS (checks=43 fails=0)
+[80] exit=0 elapsed=4s at 2026-12-08 11:29:06 :: T3STEP0|RESULT PASS (checks=52 fails=0)
+[81] exit=0 elapsed=3s at 2026-12-08 11:29:09 :: (no RESULT line)
+[82] exit=0 elapsed=4s at 2026-12-08 11:29:18 :: P0FINAL|RESULT PASS (checks=35 fails=0)
+[83] exit=0 elapsed=3s at 2026-12-08 11:29:21 :: T3CSRC|RESULT PASS (checks=21 fails=0)
+[84] exit=0 elapsed=0s at 2026-12-08 11:29:22 :: T3CPANEL|RESULT PASS (checks=13 fails=0)
+[85] exit=0 elapsed=5s at 2026-12-08 11:29:26 :: T3K|RESULT PASS (checks=27 fails=0)
+[86] exit=0 elapsed=3s at 2026-12-08 11:29:30 :: T3LSUP|RESULT PASS (checks=52 fails=0)
+[87] exit=0 elapsed=3s at 2026-12-08 11:29:33 :: H4|RESULT PASS (checks=12 fails=0)
+[88] exit=0 elapsed=3s at 2026-12-08 11:29:36 :: MASTERYCH|RESULT PASS (checks=17 fails=0)
+[89] exit=0 elapsed=4s at 2026-12-08 11:29:46 :: SAVE_ROUNDTRIP|RESULT PASS (checks=4 fails=0)
+[90] exit=0 elapsed=13s at 2026-12-08 11:29:59 :: (no RESULT line)
+[91] exit=0 elapsed=3s at 2026-12-08 11:30:02 :: (no RESULT line)
+[92] exit=0 elapsed=3s at 2026-12-08 11:30:06 :: T3BCOM|RESULT PASS (checks=29 fails=0)
+[93] exit=0 elapsed=3s at 2026-12-08 11:30:09 :: T4DQ|RESULT PASS (checks=40 fails=0)
+[94] exit=0 elapsed=1s at 2026-12-08 11:27:41 :: H4SKILLUI|RESULT PASS (checks=71 fails=0)
+[95] exit=0 elapsed=4s at 2026-12-08 11:30:13 :: T3M0TURN|RESULT PASS (checks=100 fails=0)
+[96] exit=0 elapsed=4s at 2026-12-08 11:30:23 :: BUGFIX|RESULT PASS (checks=50 fails=0)
+[97] exit=0 elapsed=5s at 2026-12-08 11:30:28 :: I7|RESULT PASS (checks=16 fails=0 gaps=0)
+[98] exit=0 elapsed=4s at 2026-12-08 11:30:32 :: DIRECTOR|RESULT PASS (checks=76 fails=0)
+[99] exit=0 elapsed=4s at 2026-12-08 11:30:36 :: INTERF|RESULT PASS (checks=60 fails=0)
+[100] exit=0 elapsed=4s at 2026-12-08 11:30:39 :: TCONF|RESULT PASS (checks=153 fails=0)
+[101] exit=0 elapsed=13s at 2026-12-08 11:37:38 :: W5C|RESULT PASS (checks=139 fails=0)
+[102] exit=0 elapsed=4s at 2026-12-08 11:30:49 :: ACT1M|RESULT PASS (checks=241 fails=0)
+[103] exit=0 elapsed=5s at 2026-12-08 11:30:54 :: ACT2M|RESULT PASS (checks=340 fails=0)
+[104] exit=0 elapsed=5s at 2026-12-08 11:30:58 :: ACT3M|RESULT PASS (checks=353 fails=0)
+[105] exit=0 elapsed=5s at 2026-12-08 11:31:04 :: W9M|RESULT PASS (checks=274 fails=0)
+[106] exit=0 elapsed=6s at 2026-12-08 11:31:09 :: W10M|RESULT PASS (checks=348 fails=0)
+[107] exit=0 elapsed=5s at 2026-12-08 11:31:14 :: W11M|RESULT PASS (checks=133 fails=0)
+[108] exit=0 elapsed=4s at 2026-12-08 11:31:19 :: W11F|RESULT PASS (checks=127 fails=0)
+[51] exit=0 (replay) :: findstr PATTERNSIG|RESULT PASS on seg_50.log -> found

@@ -1,0 +1,34 @@
+step=40 scene=loot_explore_test.tscn
+exit=0 elapsed=6s at 2026-12-08 11:26:35
+result: LOOTEXPLORE|RESULT PASS (checks=24 fails=0)
+--- tail ---
+PASS  探索武器 epic 占比 0.030 ≈ chest 表 0.030
+PASS  探索品质不读普通战表（rare 0.217 vs normal 0.050）
+PASS  探索专用 RNG 同种子可复现（36 次）
+PASS  同种子线性探索物品完全可复现
+PASS  换种子探索内容随之变化
+PASS  线性探索物品全部来自 chest 来源（异常 0）
+PASS  线性探索永不冻结 BOSS 信物（泄漏 0）
+PASS  同种子重建物品路径不变（不稳定 0 / 60）
+PASS  样本覆盖线性宝箱房（97）
+LOOTEXPLORE|info|金币兜底宝箱已跳过 0 个（不计入物品路径断言）
+PASS  探索抽取不消耗全局 RNG
+PASS  技能类别在探索来源为空 → 明确返回空
+PASS  act1 商店类别序列 4 格、1 武器格且与品质阶梯对齐
+PASS  act2 商店类别序列 4 格、1 武器格且与品质阶梯对齐
+PASS  act3 商店类别序列 4 格、1 武器格且与品质阶梯对齐
+PASS  非法幕次商店类别为空
+---
+LOOTEXPLORE|RESULT PASS (checks=24 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)

@@ -74,6 +74,21 @@ func hp_floor(ctrl) -> int:
 	return -1
 
 
+# W11b F4（2026-12-08）/ F0 I-2：扣血路径「先同步阶段、再钳 1」的可选前置钩子。
+# 调用时机由 duel_controller 统一：enemy_hp 已写入「本次伤害后的值（可为 0）」之后、
+# 记账与死亡判定之前（直击/穿透/DoT/核爆/自损同一收口点）。
+# 默认空实现 = 不改变其它敌人的阶段语义；仅勇者的阴影 opt-in（内部 _sync_phase_by_hp）。
+func sync_phase_before_clamp(ctrl) -> void:
+	pass
+
+
+# W11b F4（2026-12-08）/ F0 0-D：P3 终局失败无效域的 opt-in 声明。
+# 默认 false = 不启用；勇者的阴影在 P3 返回 true，combat_system.evaluate() 据此在
+# 「未形成有效三连」时跳过本次 SPIN 的全部新收益（既有 DoT/护盾/房间状态/护符照常）。
+func p3_finale_active() -> bool:
+	return false
+
+
 # 2026-11-12 Step 1：玩家破甲（护甲清零）后调用——共用触发模块的「首次破甲」触发点。
 func on_armor_break(ctrl) -> void:
 	pass

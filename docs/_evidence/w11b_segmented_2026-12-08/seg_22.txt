@@ -1,0 +1,34 @@
+step=22 scene=g7b_trim_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:25:22
+result: PASSED 46 / FAILED 0
+--- tail ---
+PASS  确认后弹层关闭
+PASS  确认后本幕次数用尽
+PASS  重开弹层不复活次数或候选
+PASS  入口状态停在 used
+PASS  商店子系统存在
+PASS  换装后不再强制补货精简剪
+PASS  营地精简仍可用：授予精简剪后次数 +1
+SHOP_FALLBACK act=1 品质=rare 类别=passive → 实际=同类别换品质(rare→uncommon) 候选数=13
+PASS  货架已生成
+PASS  找到可替换的新武器
+替换：火焰剑 → 绝对零度（-29 金，余 970）
+PASS  替换确实发生
+PASS  换装不再改写货架（before=["acolyte_blade.tres", "heal_potion.tres", "focus.tres", "counter_shield.tres"], after=["acolyte_blade.tres", "heal_potion.tres", "focus.tres", "counter_shield.tres"], -[] +[]）
+PASS  换装不再强制补货精简剪
+---
+PASSED 46 / FAILED 0
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.

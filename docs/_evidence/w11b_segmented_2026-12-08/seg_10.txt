@@ -1,0 +1,34 @@
+step=10 scene=m2_growth_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:21:53
+result: PASSED 55 / FAILED 0
+--- tail ---
+PASS  探针关闭时不结算房胜利技艺
+PASS  废铁改判：本房次数未用
+🔁 废铁改判：第 1 列（敌方废铁） → 环形带最近有效符号（本房已用）
+PASS  废铁改判：废铁落点触发并用掉 1 次
+PASS  废铁改判：每房 1 次用尽
+PASS  next_symbol：下一格为带子位置 +1 的符号
+PASS  next_symbol：末格后循环回到首格
+PASS  next_symbol：空带子返回 null
+金币 +5（清房 5 + 利息 0，共 12）
+PASS  普通房胜利进入战后结算
+PASS  战后先展示同层战利品三选一
+PASS  战利品三选一界面可见
+PASS  战利品固定三张同层卡
+PASS  战利品结算前不进入房间间歇
+PASS  新一局：技艺清零
+PASS  新一局：保底状态清零
+---
+PASSED 55 / FAILED 0
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:55 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)

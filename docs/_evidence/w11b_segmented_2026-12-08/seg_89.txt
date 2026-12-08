@@ -1,0 +1,34 @@
+step=89 scene=save_roundtrip_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:29:46
+result: SAVE_ROUNDTRIP|RESULT PASS (checks=4 fails=0)
+--- tail ---
+   GDScript backtrace (most recent call first):
+       [0] warn (res://scripts/utils/debug.gd:29)
+       [1] load_from_save (res://scripts/battle/circuit_system.gd:249)
+       [2] load_from_lobby (res://scripts/battle/circuit_system.gd:224)
+       [3] _ready (res://scripts/battle/duel_controller.gd:493)
+       [4] _boot (res://tests/save_roundtrip_test.gd:32)
+       [5] _test_corrupt (res://tests/save_roundtrip_test.gd:127)
+       [6] _ready (res://tests/save_roundtrip_test.gd:26)
+       [7] _test_old_save (res://tests/save_roundtrip_test.gd:118)
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+生涯定向解锁迁移：旧账本 0/0、老点 0 → 统一余额 0（取较大值，不求和）
+已为你预选默认配装（可自由调整后再开战）
+WARNING: CircuitSystem: 回路存档已修正 - inventory_unknown:bogus; inventory_duplicate:circuit_pair; equipped_unknown:nope; equ
+ipped_duplicate:circuit_pair
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] warn (res://scripts/utils/debug.gd:29)
+       [1] load_from_save (res://scripts/battle/circuit_system.gd:249)
+       [2] _test_corrupt (res://tests/save_roundtrip_test.gd:138)
+       [3] _boot (res://tests/save_roundtrip_test.gd:38)
+SAVE|PASS|B4 损坏回路数据被修正（未知/重复/非法 equipped/超限）并记录，修正结果写回
+SAVE_ROUNDTRIP|RESULT PASS (checks=4 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 30 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 81 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

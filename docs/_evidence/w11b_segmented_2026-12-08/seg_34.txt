@@ -1,0 +1,34 @@
+step=34 scene=item_taxonomy_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:26:10
+result: PASSED 4594 / FAILED 0
+--- tail ---
+PASS  shadow_dagger.tres BOSS 池武器标记 boss 来源
+PASS  shadow_dagger.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [3, 2]）
+PASS  iron_sword.tres BOSS 池武器标记 boss 来源
+PASS  iron_sword.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [3, 1, 2]）
+PASS  fire_sword.tres BOSS 池武器标记 boss 来源
+PASS  fire_sword.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [1, 3]）
+PASS  flame_staff.tres BOSS 池武器标记 boss 来源
+PASS  flame_staff.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [1]）
+PASS  holy_sword.tres BOSS 池武器标记 boss 来源
+PASS  holy_sword.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [1, 2]）
+PASS  dawn_bow.tres BOSS 池武器标记 boss 来源
+PASS  dawn_bow.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [1, 2]）
+PASS  cinder_cleaver.tres BOSS 池武器标记 boss 来源
+PASS  cinder_cleaver.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [1]）
+PASS  abyss_staff.tres BOSS 池武器标记 boss 来源
+PASS  abyss_staff.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [3]）
+PASS  frozen_spear.tres BOSS 池武器标记 boss 来源
+PASS  frozen_spear.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [2, 3]）
+PASS  absolute_zero.tres BOSS 池武器标记 boss 来源
+PASS  absolute_zero.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act2-3，引用幕 [2, 3]）
+PASS  ice_gun.tres BOSS 池武器标记 boss 来源
+PASS  ice_gun.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [2, 3]）
+PASS  ice_staff.tres BOSS 池武器标记 boss 来源
+PASS  ice_staff.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [2]）
+PASS  plague_reaper.tres BOSS 池武器标记 boss 来源
+PASS  plague_reaper.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act1-3，引用幕 [2]）
+PASS  venom_queen.tres BOSS 池武器标记 boss 来源
+PASS  venom_queen.tres BOSS 池武器覆盖其所在 BOSS 的幕次（act2-3，引用幕 [2]）
+---
+PASSED 4594 / FAILED 0

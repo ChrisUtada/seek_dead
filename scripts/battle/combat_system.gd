@@ -391,10 +391,21 @@ func evaluate() -> void:
 			_ctrl._telemetry.on_attune_result(not detuned)
 		if int(_ctrl.pending_confuse_reel) >= 0:
 			_ctrl._telemetry.on_interf_applied("confuse")
+	# W11b F4（§9.5.7 / F0 0-D）：P3 失败无效域——勇者的阴影进入 P3 后，未形成有效三连时
+	# 本次 SPIN 新产生的 11 类收益全部无效。与同调失谐共用 `_phase_turn_close` 收口
+	#（tick_buffs / debuff 计时 / gimmick.on_turn_resolved / 血锁 / 既有 DoT 照常）。
+	var p3_failed: bool = false
+	if _ctrl.current_gimmick != null and _ctrl.current_gimmick.has_method("p3_finale_active") \
+			and bool(_ctrl.current_gimmick.p3_finale_active()):
+		p3_failed = not TripleRule.is_valid_triple(_ctrl.grid, _ctrl.grid_elem)
+	if p3_failed:
+		acc["p3_failed"] = true
 	var counts := {}
 	var settle_t0 := Time.get_ticks_usec()
 	if detuned:
 		_detune_turn(acc)
+	elif p3_failed:
+		_p3_fail_turn(acc)
 	else:
 		counts = _phase_symbols(acc)
 		_phase_defense(acc)
@@ -1249,6 +1260,23 @@ func _detune_turn(acc: Dictionary) -> void:
 	_phase_turn_close(acc)
 
 
+# —— W11b F4（2026-12-08）：P3 终局失败无效域（§9.5.7 / F0 0-D）——
+# 与 `_detune_turn` 同构：跳过全部收益阶段（攻击/治疗/护盾/增益/金币/命中赋状态/G/W/T/U/
+# 签名/回路/充能/核爆），但回合收口一致执行：既有 DoT 计时、既有护盾、房间级状态、
+# 独立护符计时、gimmick.on_turn_resolved 与血锁都保留。
+# 强袭同样作废且不退次数（本次 SPIN 已消费）；不追加处决重击（敌人按已预告意图正常行动）。
+func _p3_fail_turn(acc: Dictionary) -> void:
+	if float(_ctrl.assault_next_spin) != 1.0:
+		_ctrl.hud._log("🎼 和解失败：强袭作废（次数不退）")
+	_ctrl.assault_next_spin = 1.0
+	_ctrl._elem_triple = false
+	acc["p3_failed"] = true
+	if _ctrl.hud != null:
+		_ctrl.hud._show_action_feedback("和解失败：本轮收益无效")
+		_ctrl.hud._log("🌕 和解失败：本次 SPIN 的全部收益无效（仅有效三连通关）")
+	_phase_turn_close(acc)
+
+
 # ---------------------------------------------------------------------------
 # 回合播报（2026-11-16）：结算与表现分离——先全部算完，再按「读格 → 攻击齐亮」回放。
 # 纯展示：只读 acc / grid，不写战斗状态、不改数值、不消耗 RNG。
@@ -1768,7 +1796,10 @@ func apply_enemy_damage(amount: float, pierce: bool) -> float:
 		# 2026-12-01：致死钳零——负血没有语义（死亡判定全用 <= 0），且会以 after 值
 		# 漏进 damage_ledger，被血条/飘字/统计读到。血锁不受影响：hp_floor 仍是
 		# 「先扣、再 maxi(floor, hp) 拉回」。
+		# W11b F4：先写入本次伤害后的 HP（可为 0），再同步 P2/P3 阶段并执行血锁钳 1；
+		# after 取收口后的真实值，禁止跨阈值先归 0 再锁。
 		_ctrl.enemy_hp = maxi(0, _ctrl.enemy_hp - dmg)
+		_ctrl.sync_phase_before_clamp()
 		# T4：穿透段——before 为加之前真实 HP，after 为扣除后真实 HP（账本不重算）。
 		_ctrl.damage_ledger.record("pierce", dmg, hp_before, int(_ctrl.enemy_hp), "", "none", "apply_enemy_damage")
 		_turn_enemy_pierce_damage += dmg   # 穿透伤害（直击 HP，不吃护甲）
@@ -1780,7 +1811,9 @@ func apply_enemy_damage(amount: float, pierce: bool) -> float:
 	var to_hp = dmg - to_armor
 	var hp_before: int = int(_ctrl.enemy_hp)
 	# 2026-12-01：同上，常规伤害同样钳到 0（hp_before 仍在减之前取）。
+	# W11b F4：同一收口——写入后立即同步阶段并血锁钳 1。
 	_ctrl.enemy_hp = maxi(0, _ctrl.enemy_hp - to_hp)
+	_ctrl.sync_phase_before_clamp()
 	# T4：破甲后真正进 HP 的部分才记账（amount=to_hp，不是总伤害），保证飘字与血条一致。
 	if to_hp > 0:
 		_ctrl.damage_ledger.record("hit", int(to_hp), hp_before, int(_ctrl.enemy_hp), "", "none", "apply_enemy_damage")
@@ -1886,6 +1919,10 @@ func tick_status() -> int:
 			var before: int = hp_now
 			hp_now = maxi(0, hp_now - one)
 			_ctrl.enemy_hp = hp_now
+			# W11b F4：DoT 同样先同步阶段、再血锁钳 1；游标同步为收口后的真实值，
+			# 后续段不会再从 0 继续扣（记账 before/after 均为真实值）。
+			_ctrl.sync_phase_before_clamp()
+			hp_now = int(_ctrl.enemy_hp)
 			var kind: String = "dot_burst" if pop_tag.contains("爆发") else "dot"
 			_ctrl.damage_ledger.record(kind, one, before, hp_now, pop_tag, pop_elem, "tick_status")
 		if _ctrl._career != null:

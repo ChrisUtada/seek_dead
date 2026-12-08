@@ -1,0 +1,34 @@
+step=38 scene=loot_source_pool_test.tscn
+exit=0 elapsed=1s at 2026-12-08 11:26:26
+result: LOOTPOOL|RESULT PASS (checks=87 fails=0)
+--- tail ---
+PASS  chest 已有探索标签物品（62）
+PASS  chest 默认不返回 BOSS 信物（泄漏 0）
+PASS  D1 索引对既有归档资源标记 archived（abyss_scythe.tres）
+PASS  D1 归档资源注入 _index 后仍被候选层拒绝（abyss_scythe.tres）
+PASS  D1 同路径未归档对照进入候选（证明是 archived 字段在拦截）
+PASS  roll 结果品质与物品 rarity 一致（偏差 0）
+PASS  roll 默认不含信物（泄漏 0）
+PASS  roll_n 同层无放回（重复 0）
+PASS  roll_n 所有候选同品质（偏差 0）
+PASS  同层不足 n 返回 short_tier（count=1）
+PASS  act1 精英护符无 epic → empty_tier（empty_tier）
+PASS  forced_quality 精确进入该层
+PASS  shop 不随机品质（source_not_random:shop）
+PASS  LootPool 抽取不消耗全局 RNG
+PASS  同种子两条专用流序列一致
+PASS  不同种子序列不同
+PASS  act1 阶梯返回 4 格（T1.5 返工 6→4；实测 4）
+PASS  act1 阶梯每格都有货
+PASS  act1 阶梯跨格无重复
+PASS  act1 阶梯品质多重集一致
+PASS  act2 阶梯返回 4 格（T1.5 返工 6→4；实测 4）
+PASS  act2 阶梯每格都有货
+PASS  act2 阶梯跨格无重复
+PASS  act2 阶梯品质多重集一致
+PASS  act3 阶梯返回 4 格（T1.5 返工 6→4；实测 4）
+PASS  act3 阶梯每格都有货
+PASS  act3 阶梯跨格无重复
+PASS  act3 阶梯品质多重集一致
+---
+LOOTPOOL|RESULT PASS (checks=87 fails=0)

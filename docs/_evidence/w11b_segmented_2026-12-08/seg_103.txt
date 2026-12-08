@@ -1,0 +1,34 @@
+step=103 scene=act2_mechanic_test.tscn
+exit=0 elapsed=5s at 2026-12-08 11:30:54
+result: ACT2M|RESULT PASS (checks=340 fails=0)
+--- tail ---
+▶ 进入房间 1/1：虚空低语者（HP 228，攻击 18）
+🌀 虚空低语者：虚空低语——重复上一拍攻击（50%）：上一拍非攻击——改为普通攻击（18）
+PASS  H 虚空上一拍为「none」时退化为普通攻击（实测 attack 18）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🌀 虚空低语者：虚空低语——每 3 拍第 3 拍以 50% 重复上一拍攻击；上一拍非攻击则普攻
+▶ 回合 1 开始
+▶ 进入房间 1/1：虚空低语者（HP 228，攻击 18）
+🌀 虚空低语者：虚空低语——重复上一拍攻击（50%）：上一拍非攻击——改为普通攻击（18）
+PASS  H 虚空真实 execution 后上一拍 steal → 本拍普通攻击
+PASS  I 迷魂灯笼 循环含 steal 且 act=2（仅循环产出）
+PASS  I 迷魂灯笼 循环第 1 拍即 steal（房间显式声明，非随机池）
+PASS  I ACT2 只有迷魂灯笼的循环含 steal（实测 1 只）
+PASS  I act=2 随机池过滤剔除 steal/auto_stop（["attack", "heavy", "jam", "lock", "chaos"]）
+PASS  I act=2 随机池过滤保留 jam/lock/chaos（["attack", "heavy", "jam", "lock", "chaos"]）
+PASS  I act=3 随机池过滤保留 steal/auto_stop
+PASS  I steal 解锁幕仍为 3（未修改 INTENT_UNLOCK_ACT）
+---
+ACT2M|RESULT PASS (checks=340 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)

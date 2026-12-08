@@ -1,0 +1,34 @@
+step=15 scene=m1_post_battle_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:22:19
+result: PASSED 66 / FAILED 0
+--- tail ---
+PASS  补给位与构筑位不重复（第 15 次）
+PASS  满血补给位不出纯治疗（第 16 次）
+PASS  补给位与构筑位不重复（第 16 次）
+PASS  满血补给位不出纯治疗（第 17 次）
+PASS  补给位与构筑位不重复（第 17 次）
+PASS  满血补给位不出纯治疗（第 18 次）
+PASS  补给位与构筑位不重复（第 18 次）
+PASS  满血补给位不出纯治疗（第 19 次）
+PASS  补给位与构筑位不重复（第 19 次）
+PASS  满血补给位不出纯治疗（第 20 次）
+PASS  补给位与构筑位不重复（第 20 次）
+PASS  多次生成覆盖多种候选（7 类）
+PASS  补给/构筑组合不是固定同义卡
+金币 +7（清房 5 + 利息 2，共 38）
+掉落：治疗药剂 但腰带已满 → 折算金币 +3
+PASS  腰带满时普通战仍只给成长，不发放消耗品
+---
+PASSED 66 / FAILED 0
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:55 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)

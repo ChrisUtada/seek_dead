@@ -2446,13 +2446,31 @@ func enemy_self_damage(amount: int, tag: String = "反噬") -> int:
 	if dmg <= 0:
 		return 0
 	var before: int = int(enemy_hp)
-	enemy_hp = maxi(1, before - dmg)
+	# W11b F4 / F0 I-2：先写入「本次伤害后的 HP（可为 0）」，再同步阶段（仅勇者的阴影 opt-in），
+	# 最后钳 1——自损同样不能跨阈值直接击杀跳过 P3 终局。
+	enemy_hp = maxi(0, before - dmg)
+	sync_phase_before_clamp()
+	enemy_hp = maxi(1, enemy_hp)
 	var lost: int = before - int(enemy_hp)
 	if lost > 0:
 		if _telemetry != null:
 			_telemetry.on_enemy_self_damage(lost)
 		hud._log("💥 %s：%s -%d HP（剩余 %d，自损不致死）" % [tag, enemy_name, lost, int(enemy_hp)])
 	return lost
+
+
+## W11b F4（§9.5.7 / F0 0-E）：扣血路径统一收口——先同步 P2/P3 阶段，再执行血锁钳 1。
+## 调用时机固定：enemy_hp 已写入「本次伤害后的值（可为 0）」之后、记账与死亡判定之前。
+## 钩子只对实现了 sync_phase_before_clamp 的 gimmick 生效（仅勇者的阴影 opt-in，其它敌人 no-op），
+## 因此直击/穿透/DoT/核爆/自损共用一个收口点，不会跨阈值先归 0 再锁、也不会跳过终局。
+func sync_phase_before_clamp() -> void:
+	if current_gimmick != null and current_gimmick.has_method("sync_phase_before_clamp"):
+		current_gimmick.sync_phase_before_clamp(self)
+	# P3 血锁兜底：钩子可能刚进入 P3，立刻抬到下限（与 apply_enemy_hp_floor 同一下限来源）。
+	if current_gimmick != null and current_gimmick.has_method("hp_floor"):
+		var floor_v: int = current_gimmick.hp_floor(self)
+		if floor_v > 0:
+			enemy_hp = maxi(floor_v, enemy_hp)
 
 
 ## P-审计 P1（2026-08-24）：不可击杀锁血统一收口。

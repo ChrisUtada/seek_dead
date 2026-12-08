@@ -1,0 +1,34 @@
+step=74 scene=chest_reveal_contract_test.tscn
+exit=0 elapsed=3s at 2026-12-08 11:28:36
+result: CHESTREVEAL|RESULT PASS (checks=12 fails=0)
+--- tail ---
+⚔ 腐殖巨蠕：腐殖毒压：每回合挂毒；每 4 拍第 4 拍预告剥离一个增益，下拍执行（可提前用掉）
+▶ 回合 1 开始
+☣ 腐殖：玩家中毒 +1 层（1 层）
+▶ 进入房间 4/25：腐殖巨蠕（HP 169，攻击 14）
+PASS  C3-4 确认后入仓
+PASS  C3-4 确认只发一次（0→1）
+PASS  C3-4 重复确认不重复发放（实测 1）
+宝箱：获得 燧发枪（已入本局武器仓库）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+⚔ 腐殖巨蠕：腐殖毒压：每回合挂毒；每 4 拍第 4 拍预告剥离一个增益，下拍执行（可提前用掉）
+▶ 回合 1 开始
+☣ 腐殖：玩家中毒 +1 层（1 层）
+▶ 进入房间 4/25：腐殖巨蠕（HP 169，攻击 14）
+PASS  C3-5 跳过表现直接确认等价（1→2）
+PASS  C3-5 跳过路径不改金币（25→25）
+CHESTREVEAL|RESULT PASS (checks=12 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

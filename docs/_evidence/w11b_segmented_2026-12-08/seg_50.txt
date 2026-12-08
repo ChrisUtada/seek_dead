@@ -1,0 +1,34 @@
+step=50 scene=pattern_sample_run_test.tscn
+exit=0 elapsed=169s at 2026-12-08 11:36:05
+result: PATTERNSIG|RESULT PASS (checks=8 in_band=8 out_of_band=0 exempt=0)
+--- tail ---
+  [样板] 黎明圣辉：每场预计触发 普通 1.4 次 / 精英 1.7 次 / BOSS 2.4 次（组成率中位 17.2%）
+  [样板] 毒爆连携：有效武器牌 3/2/1/0 = 1978/2669/1186/167 回合（5 种子×1200 轮）
+  [样板] 毒爆连携[中频高潮]：组成率中位 21.8%（22.3%/21.8%/21.3%/23.1%/21.6%）｜每 4.6 回合一次（波动 4.3–4.7）｜触发率中位 21.8%｜多命中 0
+  [样板] 毒爆连携：每场预计触发 普通 1.7 次 / 精英 2.2 次 / BOSS 3.0 次（组成率中位 21.8%）
+  [样板] 毒爆连携（毒后）：有效武器牌 3/2/1/0 = 3253/2224/477/46 回合（5 种子×1200 轮）
+  [样板] 毒爆连携（毒后）[中频高潮]：组成率中位 20.3%（20.6%/19.6%/19.7%/20.3%/20.3%）｜每 4.9 回合一次（波动 4.9–5.1）｜触发率中位 20.3%｜多命中 0
+  [样板] 毒爆连携（毒后）：每场预计触发 普通 1.6 次 / 精英 2.0 次 / BOSS 2.8 次（组成率中位 20.3%）
+  [样板] [种子组B] 毒爆连携[中频高潮]：组成率中位 21.7%（21.7%/20.6%/22.1%/20.7%/22.5%）｜每 4.6 回合一次｜5 种子×1200 轮
+  [样板] [种子组B] 毒爆连携（毒后）[中频高潮]：组成率中位 19.4%（21.3%/19.1%/18.4%/19.7%/19.4%）｜每 5.2 回合一次｜5 种子×1200 轮
+  [样板] 普通（寒鳞蝠，HP 80）：一回合后敌方 HP 80 → 0
+  [样板] 精英（寒铁精英，HP 200）：一回合后敌方 HP 200 → 200
+  [样板] BOSS（碎裂石像鬼，HP 198）：一回合后敌方 HP 198 → 198
+  [样板] 绝对零度线（仅报告，不设门禁；迁移前即超，待平衡）：组成率中位 49.6%｜每 2.0 回合一次
+  [样板] 冰杖+冰霜枪（仅报告，不设门禁；迁移前即超，待平衡）：组成率中位 28.3%｜每 3.5 回合一次
+---
+PATTERNSAMPLE|RESULT PASS (checks=81 fails=0)
+PATTERNSAMPLE_B|RESULT PASS (checks=6 fails=0)
+PATTERNSIG|RESULT PASS (checks=8 in_band=8 out_of_band=0 exempt=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 5 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 5 RIDs...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)

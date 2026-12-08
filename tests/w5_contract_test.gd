@@ -27,6 +27,9 @@ const ALLOWED_WRITES := [
 	"enemy_hp = maxi(0, ",
 	"enemy_hp = hp_now",
 	"enemy_hp = maxi(1, before - dmg)",
+	# W11b F4（2026-12-08）：自损先写「本次伤害后的 HP（可为 0）」再同步阶段、最后钳 1。
+	"enemy_hp = maxi(0, before - dmg)",
+	"enemy_hp = maxi(1, enemy_hp)",
 	"enemy_hp = maxi(floor_v, enemy_hp)",
 	"enemy_hp = maxi(1, ctrl.enemy_hp)",
 	"enemy_hp = mini(",

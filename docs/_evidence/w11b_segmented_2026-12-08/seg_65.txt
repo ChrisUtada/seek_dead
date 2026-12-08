@@ -1,0 +1,34 @@
+step=65 scene=pattern_contract_3slot_test.tscn
+exit=0 elapsed=4s at 2026-12-08 11:28:08
+result: PAT3SLOT|RESULT PASS (checks=308 fails=0)
+--- tail ---
+🔍 伤害分解
+   🔥 火斩·火  基础18(=10+8) × 连线2 × 中性×1.0 = 36
+   💥🔥 炎爆·火  基础15 × 中性×1.0 = 30（⚡暴击 ×2）
+   🔥 烈焰共鸣：火系伤害 +25%（+17）
+   ✦ 牌谱「烈焰共鸣」已触发
+   合计 = 82
+连线造成 82 伤害（护甲剩 0）
+PASS  D6 固定场景伤害 52.5 不变（52.50）
+PASS  D6 固定场景特殊伤害 30.0 不变（30.00）
+PASS  D6 固定场景护盾 0.0 不变（0.00）
+PASS  D6 固定场景签名不变（）
+PASS  D6 固定场景基础牌谱 W01 不变（W01）
+PASS  D6 固定场景状态不变（{"burn":1}）
+PASS  D6 未声明字段时 solve_rule 不消耗全局 RNG
+PASS  D6 声明 min_distinct_sources=2 时 solve_rule 不消耗全局 RNG
+PAT3SLOT|RESULT PASS (checks=308 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+Godot_v4.7-stable_win64_console.exe : WARNING: 10 RIDs of type "CanvasItem" were leaked.
+At C:\Users\chris\AppData\Local\Temp\f4_batch.ps1:61 char:5
++     & $godot --headless --fixed-fps 60 --path $proj ("res://tests/" + ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: 10 RID...m" were leaked.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 45 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
