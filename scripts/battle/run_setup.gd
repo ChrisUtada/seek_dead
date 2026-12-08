@@ -11,6 +11,15 @@ extends RefCounted
 
 var _ctrl  # DuelController
 
+# W12（2026-12-08）：房位职责固定抽怪（W0 §9 冻结口径）。
+# 每幕 3 个普通位固定 base → build → operation；2 个精英位固定 output → operation。
+# BOSS 保留 boss_role 权重（fixed 6 / rotating 3 / hidden 2），不走职责槽。
+# 抽怪只读本局专用流 duty_rng（seed = shop_run_seed ^ 0x0D07）：不碰全局 RNG，
+# 不读取玩家强度/构筑做动态缩放；同一局同一房不重复。
+const NORMAL_DUTY_SEQ: Array[String] = ["base", "build", "operation"]
+const ELITE_DUTY_SEQ: Array[String] = ["output", "operation"]
+const DUTY_RNG_XOR := 0x0D07
+
 
 func _init(ctrl) -> void:
 	_ctrl = ctrl
@@ -35,6 +44,9 @@ func build_run() -> Array[RoomData]:
 	# 用每局固定一次的 shop_run_seed 播种，保证同种子同输入下类型/内容可复现。
 	var special_rng := RandomNumberGenerator.new()
 	special_rng.seed = maxi(1, int(_ctrl.shop_run_seed) ^ 0x5A17)
+	# W12：房位职责抽怪专用流（与特殊房流互不消耗）。同一 forced_run_seed 下房序列逐字节一致。
+	var duty_rng := RandomNumberGenerator.new()
+	duty_rng.seed = maxi(1, int(_ctrl.shop_run_seed) ^ DUTY_RNG_XOR)
 	var used_events: Array = []   # §5：同一事件一局内不重复
 	# M4-01：demo.act_only 时只跑 ACT1（ALL_ROOMS 已在 controller 侧收窄，这里再显式兜底）
 	var acts := int(_ctrl.BALANCE.run_acts)
@@ -43,11 +55,12 @@ func build_run() -> Array[RoomData]:
 	for a in range(1, acts + 1):
 		if not by_act.has(a):
 			continue
-		var pools := {}   # kind -> 打乱后的候选（pop 逐个取用）
+		var pools := {}   # kind -> 按 resource_path 稳定排序的候选（确定性顺序，不 shuffle）
 		for k in ["normal", "elite", "boss"]:
-			var arr: Array = by_act[a][k].duplicate()
-			arr.shuffle()
-			pools[k] = arr
+			pools[k] = _sorted_by_path(by_act[a][k])
+		var normal_slot := 0
+		var elite_slot := 0
+		var used: Array = []
 		for kind in _ctrl.BALANCE.run_act_layout:
 			# M-02a（§10.1）：camp 是 Boss 前非战斗营地，不从怪物池抽取、不生成敌人。
 			# 用内存哨兵 RoomData（不落 resources/rooms/，避免污染 ALL_ROOMS 的房数断言与 BOSS 抽取池）。
@@ -64,7 +77,26 @@ func build_run() -> Array[RoomData]:
 				continue
 			if not pools.has(kind) or pools[kind].is_empty():
 				continue
-			var pick: RoomData = pick_boss(pools["boss"]) if kind == "boss" else pools[kind].pop_back()
+			var pick: RoomData = null
+			if kind == "boss":
+				# W12：BOSS 保留 boss_role 权重，随机源改为本局专用流（不消费全局 RNG）。
+				pick = pick_boss(pools["boss"], duty_rng)
+			else:
+				# W12 §9：普通位 base → build → operation；精英位 output → operation。
+				var duty := ""
+				if kind == "normal":
+					duty = NORMAL_DUTY_SEQ[normal_slot % NORMAL_DUTY_SEQ.size()]
+					normal_slot += 1
+				elif kind == "elite":
+					duty = ELITE_DUTY_SEQ[elite_slot % ELITE_DUTY_SEQ.size()]
+					elite_slot += 1
+				pick = _pick_by_duty(pools[kind], duty, duty_rng, used)
+				if pick == null:
+					# 数据缺 duty 标签时的确定性兜底：排序后首个未用候选（不引入随机）。
+					pick = _pick_first_unused(pools[kind], used)
+			if pick == null:
+				continue
+			used.append(pick)
 			run.append(pick)
 	if _ctrl.BALANCE.run_include_final_boss and final_boss != null:
 		if not (_ctrl.demo_active() and _ctrl.demo_config.act_only):
@@ -173,14 +205,46 @@ func _event_pool(act: int) -> Array:
 	return out
 
 
+# W12：按 resource_path 稳定排序（确定性顺序的基底；resource_path 唯一）。
+func _sorted_by_path(arr: Array) -> Array:
+	var out: Array = arr.duplicate()
+	out.sort_custom(func(x, y): return String(x.resource_path) < String(y.resource_path))
+	return out
+
+
+# W12：职责槽选怪——同一 duty 桶内用本局专用流取一个，排除本局已用房（同局不重复）。
+func _pick_by_duty(candidates: Array, duty: String, rng: RandomNumberGenerator, used: Array) -> RoomData:
+	if duty == "":
+		return null
+	var bucket: Array = []
+	for c in candidates:
+		if String(c.duty) == duty and not used.has(c):
+			bucket.append(c)
+	if bucket.is_empty():
+		return null
+	return bucket[rng.randi_range(0, bucket.size() - 1)]
+
+
+# W12：职责标签缺失时的确定性兜底——取排序后首个未用候选，不消耗随机流。
+func _pick_first_unused(candidates: Array, used: Array) -> RoomData:
+	for c in candidates:
+		if not used.has(c):
+			return c
+	return null
+
+
 # 常规 BOSS 抽取（4 候选选 1）：fixed 固定首领默认高权重、rotating 轮替随机、
 # hidden 隐秘——「幕内全清后开启」在 BOSS 槽恒满足，故恒可入选。
-func pick_boss(candidates: Array) -> RoomData:
+# W12：随机源改为调用方传入的本局专用流（不消费全局 RNG）；rng 为空时按 run seed 自建。
+func pick_boss(candidates: Array, rng: RandomNumberGenerator = null) -> RoomData:
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.seed = maxi(1, int(_ctrl.shop_run_seed) ^ DUTY_RNG_XOR)
 	var weights: Dictionary = _ctrl.BALANCE.run_boss_weights
 	var total := 0
 	for c in candidates:
 		total += int(weights.get(c.boss_role, 1))
-	var roll: int = randi() % maxi(1, total)
+	var roll: int = rng.randi_range(0, maxi(1, total) - 1)
 	for c in candidates:
 		roll -= int(weights.get(c.boss_role, 1))
 		if roll < 0:

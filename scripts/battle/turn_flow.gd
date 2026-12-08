@@ -62,8 +62,10 @@ func begin_player_turn() -> void:
 	# 2026-11-16 DoT 相位：上回合结算中/敌人回合新挂的层，从本回合起允许 tick
 	_ctrl.enemy_status_pending.clear()
 	# 深渊凝视（信物）：每回合开始元素充能 +N（不触发爆发，爆发仍由克制命中驱动）
+	# W12：钳在 charge_max——P3 失谐拍不再走 _phase_attack 的爆发清零，无上限累加会越过 HUD 口径。
 	if _ctrl.charm_charge_start > 0 and _ctrl.deprived_level < 1:
-		_ctrl.charge_points += _ctrl.charm_charge_start
+		_ctrl.charge_points = mini(_ctrl.charge_points + _ctrl.charm_charge_start,
+			int(DuelController.BALANCE.charge_max))
 	_ctrl.locked_consumable_slot = -1   # 天平审判官：律法锁槽仅锁 1 回合，新回合开始即解锁
 	_ctrl.hud._refresh_consumable_panel()
 	_ctrl.hud._log("▶ 回合 %d 开始" % _ctrl.turn_count)

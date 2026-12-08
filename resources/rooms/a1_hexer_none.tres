@@ -15,6 +15,7 @@ element = "none"
 kind = "normal"
 act = 1
 intent_cycle = Array[String](["jam", "attack", "attack"])
+duty = "operation"
 art = ExtResource("art_room")
 art_scale = 2.0
 gimmick_script = ExtResource("3")

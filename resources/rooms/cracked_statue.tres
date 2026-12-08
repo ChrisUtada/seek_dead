@@ -13,6 +13,7 @@ element = "light"
 kind = "normal"
 act = 1
 intent_cycle = Array[String](["attack", "heavy", "attack"])
+duty = "operation"
 armor = 16
 art = ExtResource("art_room")
 art_scale = 2.0
