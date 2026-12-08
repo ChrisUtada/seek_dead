@@ -1,0 +1,671 @@
+extends Node
+
+# ============================================================================
+# W15 · A2 含成长存活探针（只测不改值）
+# 运行：
+#   Godot --headless --fixed-fps 60 --path <项目> res://tools/w15_survival_probe.tscn -- \
+#       --out=res://docs/_evidence/w15_2026-12-08 [--seeds=2001,...] [--act=1|2|3] [--speed=20]
+#
+# 与 W13 的差异（W15 §1）：
+#   · 宝箱一律开启、事件按可支付交易、营地休整、战后 Draft 确定性选择、商店按策略买治疗。
+#   · 真实 100 HP 起幕；尺子 B 初始构筑与 W13 相同；真实 ROOMS 房序。
+#   · 每房战斗前与奖励/商店阶段用派生种子重钉随机流，同种子跨进程可复现。
+#   · bot 与 W13 相同：完美停轮 + HP<40% 喝治疗 + 干扰净化 + HP<35% 抢防御符号。
+#
+# 策略在 docs/_evidence/w15_2026-12-08/w15_strategy.md 跑前冻结，不因读数改策略。
+#
+# 输出：<out>/survival_results.json
+#   rows[] 每房一行；acts[] 每幕每种子一行。
+# ============================================================================
+
+const SEEDS_DEFAULT := [2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010,
+	2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020]
+const OUT_DEFAULT := "res://docs/_evidence/w15_2026-12-08"
+const TURN_CAP := 120
+const HEAL_PCT := 0.4
+const LOW_HP_PCT := 0.6
+const DEF_PCT := 0.35
+const TIME_SCALE_DEFAULT := 20.0
+
+var TURN_CAP_LOCAL := TURN_CAP
+
+const RULER_B := {
+	"1": {"id": "B1", "weapons": ["iron_sword", "fire_sword"], "skills": ["guard"],
+		"charms": [], "consumables": ["heal_potion", "purify_potion"]},
+	"2": {"id": "B2", "weapons": ["iron_sword", "fire_sword"], "skills": ["guard"],
+		"charms": ["guard_charm"], "consumables": ["heal_potion", "purify_potion"]},
+	"3": {"id": "B3", "weapons": ["fire_sword", "holy_sword"], "skills": ["holy_verdict", "aegis"],
+		"charms": ["sharp_charm"], "consumables": ["heal_potion", "purify_potion"]},
+}
+
+const RIA_NORMAL := {"base": 0, "build": 1, "operation": 3}
+const RIA_ELITE := {"output": 2, "operation": 4}
+const RIA_BOSS := 5
+
+const DAMAGE_EFFECTS := [
+	"run_power_bonus", "run_symbol_bonus", "symbol_effect_bonus",
+	"pick_perk", "flame_affinity", "learn_signature",
+]
+const RARITY_RANK := {"common": 0, "uncommon": 1, "rare": 2, "epic": 3}
+
+var OUT := OUT_DEFAULT
+var SEEDS: Array = SEEDS_DEFAULT
+var ONLY_ACT := 0
+var TIME_SCALE := TIME_SCALE_DEFAULT
+
+var duel: DuelController
+var rows: Array = []
+var acts: Array = []
+var _t0 := 0
+
+# 本幕计数器（_run_act 内重置）
+var _reward_picks: Array = []
+var _shop_spend := 0
+var _shop_buys := 0
+var _consumable_uses := 0
+
+
+func _ready() -> void:
+	_t0 = Time.get_ticks_msec()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			OUT = arg.substr(6)
+		elif arg.begins_with("--seeds="):
+			SEEDS = _parse_ints(arg.substr(8))
+		elif arg.begins_with("--act="):
+			ONLY_ACT = int(arg.substr(6))
+		elif arg.begins_with("--turncap="):
+			TURN_CAP_LOCAL = int(arg.substr(10))
+		elif arg.begins_with("--speed="):
+			TIME_SCALE = float(arg.substr(8))
+	Engine.time_scale = TIME_SCALE
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	SaveSystem.reset_lobby_data()
+	duel = load("res://scenes/duel/duel.tscn").instantiate() as DuelController
+	duel.demo_config.enabled = false
+	add_child(duel)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	duel.hud.relic_ceremony_enabled = false   # 探针不驱动佩戴仪式；BOSS 奖励直接进奖励屏
+	await _run_all()
+	_write_outputs()
+	_print_summary()
+	print("W15SURV|DONE|rows=%d|acts=%d|elapsed=%dms" % [
+		rows.size(), acts.size(), Time.get_ticks_msec() - _t0])
+	SaveSystem.reset_lobby_data()
+	get_tree().quit(0)
+
+
+func _run_all() -> void:
+	var act_list: Array[int] = [1, 2, 3]
+	if ONLY_ACT > 0:
+		act_list = [ONLY_ACT]
+	for seed_v in SEEDS:
+		for a in act_list:
+			var res: Dictionary = await _run_act(int(seed_v), int(a))
+			rows.append_array(res["rooms"])
+			acts.append(res["summary"])
+			var sm: Dictionary = res["summary"]
+			print("W15SURV|ACT|seed=%d|act=%d|end_hp=%d/%d|ratio=%.3f|dead=%s|heal=%d|rooms=%d|gold=%d|spend=%d" % [
+				int(seed_v), int(a), int(sm["end_hp"]), int(sm["hp_max"]),
+				float(sm["end_ratio"]), str(bool(sm["dead"])), int(sm["heal_total"]),
+				int(sm["rooms"]), int(sm["gold_end"]), int(sm["shop_spend"])])
+
+
+func _run_act(seed_v: int, act: int) -> Dictionary:
+	var ruler: Dictionary = RULER_B.get(str(clampi(act, 1, 3)), RULER_B["1"])
+	_apply_ruler(ruler)
+	seed(seed_v)
+	duel.forced_run_seed = seed_v
+	# 与 W12/W13 同一初始化入口：full_reset 建 ROOMS / 重置局内状态 / 真实 HP=base。
+	duel._confirm_loadout()
+	await get_tree().process_frame
+	duel.player_hp_max = int(duel.BALANCE.player_hp_base)
+	duel.player_hp = duel.player_hp_max
+	duel.readability.apply_preset("readable")
+
+	_reward_picks = []
+	_shop_spend = 0
+	_shop_buys = 0
+	_consumable_uses = 0
+
+	var room_idx: Array[int] = []
+	for i in duel.ROOMS.size():
+		var r: RoomData = duel.ROOMS[i]
+		if int(r.act) == act:
+			room_idx.append(i)
+
+	var out_rooms: Array = []
+	var dead := false
+	var heal_total := 0
+	var killed_at := -1
+	for pos in room_idx.size():
+		var idx: int = room_idx[pos]
+		var room: RoomData = duel.ROOMS[idx]
+		var kind := String(room.kind)
+		if kind == "chest":
+			out_rooms.append(await _run_chest(seed_v, act, idx, room))
+			continue
+		if kind == "event":
+			out_rooms.append(await _run_event(seed_v, act, idx, room))
+			continue
+		if kind == "camp":
+			var camp_row: Dictionary = await _run_camp(seed_v, act, idx, room)
+			heal_total += int(camp_row["heal_total"])
+			out_rooms.append(camp_row)
+			continue
+		if kind != "normal" and kind != "elite" and kind != "boss":
+			continue
+
+		var hp0: int = int(duel.player_hp)
+		var max0: int = int(duel.player_hp_max)
+		var d0: int = int(duel._telemetry.damage_taken)
+		var h0: int = int(duel._telemetry.heal_total)
+		var gold0: int = int(duel.gold)
+		var uses0: int = _consumable_uses
+		# 每房重钉随机流；连续性由 HP/消耗品/金币/成长状态承担。
+		seed(int((seed_v * 131 + idx * 977 + act * 7919) & 0x7fffffff))
+		duel.in_interroom = false
+		var ria := _ria_for(room)
+		duel.start_room_data(room, idx, ria, false)
+		duel.game_state = DuelController.FlowState.PLAYING
+		duel._busy = false
+		duel.readability.apply_preset("readable")
+		await get_tree().process_frame
+
+		var loop := 0
+		while loop < TURN_CAP_LOCAL:
+			loop += 1
+			if duel.game_state != DuelController.FlowState.PLAYING:
+				break
+			_auto_consume()
+			var err: String = await _play_turn()
+			if err != "OK":
+				break
+
+		var terminal := "CAP"
+		if duel.peaceful_win:
+			terminal = "WON_PEACE"
+		elif duel.game_state == DuelController.FlowState.WON or int(duel.enemy_hp) <= 0:
+			terminal = "WON"
+		elif duel.game_state == DuelController.FlowState.LOST:
+			terminal = "LOST"
+
+		var reward_txt := ""
+		if terminal == "WON" or terminal == "WON_PEACE":
+			if kind == "boss":
+				await _settle_boss_reward(seed_v, act, idx)
+				reward_txt = "BOSS_SKIP"
+			else:
+				reward_txt = await _settle_post_battle(seed_v, act, idx)
+			await _shop_strategy(seed_v, act, idx)
+		elif terminal == "CAP":
+			# 未决出胜负：本房不计奖励，继续下一房。
+			pass
+
+		var dmg: int = int(duel._telemetry.damage_taken) - d0
+		var heal: int = int(duel._telemetry.heal_total) - h0
+		heal_total += heal
+		var hp_end: int = maxi(0, int(duel.player_hp))
+		var row_dead := terminal == "LOST"
+		if row_dead:
+			hp_end = 0
+		out_rooms.append({
+			"name": String(room.name), "act": act, "kind": kind,
+			"duty": String(room.duty), "ria": ria, "idx": idx, "seed": seed_v,
+			"turns": int(duel.turn_count), "terminal": terminal,
+			"hp_start": hp0, "hp_end": hp_end, "hp_max": max0,
+			"damage_taken": dmg, "heal_total": heal, "dead": row_dead,
+			"reward": reward_txt,
+			"gold_start": gold0, "gold_end": int(duel.gold),
+			"consumable_uses": _consumable_uses - uses0,
+		})
+		if row_dead:
+			dead = true
+			killed_at = idx
+			for rest in range(pos + 1, room_idx.size()):
+				var ridx: int = room_idx[rest]
+				var rr: RoomData = duel.ROOMS[ridx]
+				var rk := String(rr.kind)
+				if rk != "normal" and rk != "elite" and rk != "boss":
+					continue
+				out_rooms.append({
+					"name": String(rr.name), "act": act, "kind": rk,
+					"duty": String(rr.duty), "ria": _ria_for(rr), "idx": ridx, "seed": seed_v,
+					"turns": 0, "terminal": "SKIP_DEAD",
+					"hp_start": 0, "hp_end": 0, "hp_max": max0,
+					"damage_taken": 0, "heal_total": 0, "dead": true,
+					"reward": "", "gold_start": int(duel.gold), "gold_end": int(duel.gold),
+					"consumable_uses": 0,
+				})
+			break
+
+	var end_hp := 0 if dead else int(duel.player_hp)
+	var hp_max := int(duel.player_hp_max)
+	var summary := {
+		"act": act, "seed": seed_v, "dead": dead, "killed_at_idx": killed_at,
+		"end_hp": end_hp, "hp_max": hp_max,
+		"end_ratio": (float(end_hp) / float(hp_max)) if hp_max > 0 else 0.0,
+		"heal_total": heal_total, "rooms": out_rooms.size(),
+		"gold_end": int(duel.gold), "shop_spend": _shop_spend, "shop_buys": _shop_buys,
+		"consumable_uses": _consumable_uses, "reward_picks": _reward_picks.duplicate(),
+	}
+	return {"rooms": out_rooms, "summary": summary}
+
+
+func _run_chest(seed_v: int, act: int, idx: int, room: RoomData) -> Dictionary:
+	var hp0: int = int(duel.player_hp)
+	var max0: int = int(duel.player_hp_max)
+	seed(int((seed_v * 401 + idx * 1229 + act * 7919) & 0x7fffffff))
+	duel.in_interroom = false
+	duel._start_linear_special(idx)
+	await get_tree().process_frame
+	var params: Dictionary = room.gimmick_params
+	var pick := "%s:%s" % [String(params.get("category", "")), String(params.get("item_path", ""))]
+	duel._linear_chest_open()
+	await get_tree().process_frame
+	_reward_picks.append({"idx": idx, "kind": "chest", "pick": pick})
+	return {
+		"name": String(room.name), "act": act, "kind": "chest", "duty": "",
+		"ria": -1, "idx": idx, "seed": seed_v, "turns": 0, "terminal": "CHEST",
+		"hp_start": hp0, "hp_end": int(duel.player_hp), "hp_max": max0,
+		"damage_taken": 0, "heal_total": 0, "dead": false,
+		"reward": pick, "gold_start": int(duel.gold), "gold_end": int(duel.gold),
+		"consumable_uses": 0,
+	}
+
+
+func _run_event(seed_v: int, act: int, idx: int, room: RoomData) -> Dictionary:
+	var hp0: int = int(duel.player_hp)
+	var max0: int = int(duel.player_hp_max)
+	var gold0: int = int(duel.gold)
+	seed(int((seed_v * 409 + idx * 1231 + act * 7919) & 0x7fffffff))
+	duel.in_interroom = false
+	duel._start_linear_special(idx)
+	await get_tree().process_frame
+	var params: Dictionary = room.gimmick_params
+	var opts: Array = params.get("options", [])
+	var pick := "abandon"
+	var opt_index := -1
+	if not opts.is_empty():
+		var o: Dictionary = opts[0]
+		var give := String(o.get("give", ""))
+		var give_amt := int(o.get("give_amount", 0))
+		var ok := true
+		if give == "hp" and int(duel.player_hp) <= give_amt:
+			ok = false
+		if give == "gold" and int(duel.gold) < give_amt:
+			ok = false
+		if ok:
+			opt_index = 0
+			pick = String(o.get("label", "option0"))
+			duel._linear_event_choose(0)
+		else:
+			# 支付不起：策略规定改为放弃，不选“拒绝交易”路径。
+			pick = "abandon"
+			duel._linear_event_abandon()
+	else:
+		duel._linear_event_skip()
+	await get_tree().process_frame
+	# 事件结算后是房间歇态；补一次货架，保证后续商店策略有货。
+	if duel._shop_system.shop_offers.is_empty():
+		duel._roll_shop()
+	await _shop_strategy(seed_v, act, idx)
+	_reward_picks.append({"idx": idx, "kind": "event", "pick": pick})
+	return {
+		"name": String(room.name), "act": act, "kind": "event", "duty": "",
+		"ria": -1, "idx": idx, "seed": seed_v, "turns": 0, "terminal": "EVENT",
+		"hp_start": hp0, "hp_end": int(duel.player_hp), "hp_max": max0,
+		"damage_taken": 0, "heal_total": 0, "dead": false,
+		"reward": pick, "gold_start": gold0, "gold_end": int(duel.gold),
+		"consumable_uses": 0,
+	}
+
+
+func _run_camp(seed_v: int, act: int, idx: int, room: RoomData) -> Dictionary:
+	var hp0: int = int(duel.player_hp)
+	var max0: int = int(duel.player_hp_max)
+	var h0: int = int(duel._telemetry.heal_total)
+	seed(int((seed_v * 419 + idx * 1237 + act * 7919) & 0x7fffffff))
+	duel.in_interroom = false
+	duel._start_linear_camp(idx)
+	await get_tree().process_frame
+	duel._linear_camp_rest()
+	await get_tree().process_frame
+	var gained: int = int(duel._telemetry.heal_total) - h0
+	await _shop_strategy(seed_v, act, idx)
+	return {
+		"name": String(room.name), "act": act, "kind": "camp", "duty": "",
+		"ria": -1, "idx": idx, "seed": seed_v, "turns": 0, "terminal": "CAMP",
+		"hp_start": hp0, "hp_end": int(duel.player_hp), "hp_max": max0,
+		"damage_taken": 0, "heal_total": gained, "dead": false,
+		"reward": "rest", "gold_start": int(duel.gold), "gold_end": int(duel.gold),
+		"consumable_uses": 0,
+	}
+
+
+func _settle_post_battle(seed_v: int, act: int, idx: int) -> String:
+	# 等 HUD 把战后 Draft 打开（击杀演出结束后才 begin_post_battle）。
+	var waited := 0
+	while not duel.room_flow.post_battle_active and waited < 900:
+		waited += 1
+		await get_tree().process_frame
+	if not duel.room_flow.post_battle_active:
+		return "NO_REWARD"
+	seed(int((seed_v * 173 + idx * 1009 + act * 7919) & 0x7fffffff))
+	var view: Dictionary = duel._reward_system.loot_offer_view()
+	var opts: Array = view.get("options", [])
+	var pick := _choose_draft_option(opts)
+	if pick.is_empty():
+		duel._on_reward_skip_pressed()
+		_reward_picks.append({"idx": idx, "kind": "battle", "pick": "skip"})
+		return "skip"
+	var label := "%s:%s" % [String(pick.get("effect_id", "")), String(pick.get("title", ""))]
+	# 武器替换在 controller 层走真实替换路径；其余走 Draft 结算。
+	if String(pick.get("effect_id", "")) in ["weapon_replace", "weapon_swap", "weapon_acquire"] \
+			and bool(pick.get("needs_replace", false)):
+		var old_path := _lowest_power_equipped()
+		duel._apply_reward_weapon_replace(String(pick.get("path", "")), old_path)
+	else:
+		var i := int(pick.get("_index", 0))
+		var res: Dictionary = duel._reward_system.settle_loot_offer(i)
+		if not bool(res.get("ok", false)):
+			duel._reward_system.settle_loot_skip()
+		duel.room_flow.after_loot_settled()
+	await get_tree().process_frame
+	_reward_picks.append({"idx": idx, "kind": "battle", "pick": label})
+	return label
+
+
+func _choose_draft_option(opts: Array) -> Dictionary:
+	var hp_ratio := float(duel.player_hp) / float(maxi(1, duel.player_hp_max))
+	# 1) 低血：治疗/护盾/最大生命类。
+	if hp_ratio < LOW_HP_PCT:
+		for i in opts.size():
+			var o: Dictionary = opts[i]
+			if String(o.get("effect_id", "")) in ["heal", "shield_next_battle", "max_hp", "maxhp"]:
+				o = o.duplicate()
+				o["_index"] = i
+				return o
+	# 2) 最高稀有度伤害/技能（同级按展示顺序；> 保持首个）。
+	var best: Dictionary = {}
+	var best_rank := -1
+	for i in opts.size():
+		var o: Dictionary = opts[i]
+		if not (String(o.get("effect_id", "")) in DAMAGE_EFFECTS):
+			continue
+		var r := int(RARITY_RANK.get(String(o.get("rarity", "common")), 0))
+		if r > best_rank:
+			best_rank = r
+			best = o.duplicate()
+			best["_index"] = i
+	if not best.is_empty():
+		return best
+	# 3) 武器：只接受严格高于当前最低 base_power 的来武器。
+	var lowest := _lowest_power_equipped_value()
+	for i in opts.size():
+		var o: Dictionary = opts[i]
+		if not (String(o.get("effect_id", "")) in ["weapon_replace", "weapon_swap", "weapon_acquire"]):
+			continue
+		var path := String(o.get("path", ""))
+		var wd = load(path)
+		if wd == null:
+			continue
+		if float(wd.base_power) > lowest:
+			o = o.duplicate()
+			o["_index"] = i
+			return o
+	return {}
+
+
+func _lowest_power_equipped_value() -> float:
+	var lo := INF
+	for p in duel.selected_loadout:
+		var wd = load(String(p))
+		if wd != null:
+			lo = minf(lo, float(wd.base_power))
+	return lo if lo != INF else 0.0
+
+
+func _lowest_power_equipped() -> String:
+	var lo := INF
+	var path := ""
+	for p in duel.selected_loadout:
+		var wd = load(String(p))
+		if wd != null and float(wd.base_power) < lo:
+			lo = float(wd.base_power)
+			path = String(p)
+	return path
+
+
+func _settle_boss_reward(_seed_v: int, _act: int, _idx: int) -> void:
+	var waited := 0
+	while (duel.hud.reward_screen == null or not duel.hud.reward_screen.visible) and waited < 900:
+		waited += 1
+		await get_tree().process_frame
+	# BOSS 奖励发生在幕终，不进入后续战斗；按冻结策略跳过。
+	duel._on_reward_skip_pressed()
+	await get_tree().process_frame
+
+
+func _shop_strategy(seed_v: int, act: int, idx: int) -> void:
+	if not duel.in_interroom:
+		return
+	if int(duel.player_hp) >= int(float(duel.player_hp_max) * LOW_HP_PCT):
+		return
+	if duel._shop_system.shop_offers.is_empty():
+		seed(int((seed_v * 211 + idx * 1117 + act * 7919) & 0x7fffffff))
+		duel._roll_shop()
+	for offer in duel._shop_system.shop_offers:
+		if bool(offer.get("sold", false)):
+			continue
+		if String(offer.get("kind", "")) != "active":
+			continue
+		var data = load(String(offer.get("path", "")))
+		if data == null or String(data.effect) != "heal":
+			continue
+		if int(offer.get("price", 9999)) > int(duel.gold):
+			continue
+		if duel.consumable_slots.size() >= duel.CONSUMABLE_CAP:
+			continue
+		seed(int((seed_v * 223 + idx * 1123 + act * 7919) & 0x7fffffff))
+		var g0 := int(duel.gold)
+		duel._on_shop_buy_pressed(offer)
+		var spent := g0 - int(duel.gold)
+		if spent > 0:
+			_shop_spend += spent
+			_shop_buys += 1
+		return
+
+
+func _ria_for(room: RoomData) -> int:
+	var kind := String(room.kind)
+	var duty := String(room.duty)
+	if kind == "normal":
+		return int(RIA_NORMAL.get(duty, 0))
+	if kind == "elite":
+		return int(RIA_ELITE.get(duty, 2))
+	if kind == "boss":
+		return RIA_BOSS
+	return 0
+
+
+func _apply_ruler(ruler: Dictionary) -> void:
+	var weapons: Array[String] = []
+	for stem in ruler["weapons"]:
+		weapons.append(_find_weapon(stem))
+	duel.selected_loadout.assign(weapons)
+	var skills: Array[String] = []
+	for stem in ruler["skills"]:
+		skills.append("res://resources/skills/%s.tres" % String(stem))
+	duel.selected_skills.assign(skills)
+	var consumables: Array[String] = []
+	for stem in ruler["consumables"]:
+		consumables.append("res://resources/consumables/%s.tres" % String(stem))
+	duel.selected_consumables.assign(consumables)
+	var charms: Array[String] = []
+	for stem in ruler["charms"]:
+		charms.append(_find_charm(stem))
+	duel.selected_charms.assign(charms)
+	duel.skill_max = maxi(1, ruler["skills"].size())
+	duel.charm_max = maxi(1, ruler["charms"].size())
+
+
+func _find_weapon(stem: String) -> String:
+	for p in duel.WEAPON_POOL:
+		if p.ends_with("/" + stem + ".tres"):
+			return p
+	return duel.WEAPON_POOL[0]
+
+
+func _find_charm(stem: String) -> String:
+	for p in duel.ITEM_POOL:
+		if p.ends_with("/" + stem + ".tres"):
+			return p
+	return ""
+
+
+func _auto_consume() -> void:
+	if duel.player_hp < int(duel.player_hp_max * HEAL_PCT):
+		_use_effect("heal")
+	if duel.pending_jam_reel >= 0 or duel.pending_lock_reel >= 0 or duel.pending_chaos or duel.pending_auto_stop:
+		_use_effect("purify")
+
+
+func _use_effect(effect: String) -> bool:
+	for item in duel.consumable_slots:
+		var data: Resource = load(String(item["path"]))
+		if data != null and String(data.effect) == effect:
+			var uid := String(item["uid"])
+			var before := _charges_of(uid)
+			duel.consumable_system.use(uid)
+			if _charges_of(uid) < before:
+				_consumable_uses += 1
+			return true
+	return false
+
+
+func _charges_of(uid: String) -> int:
+	for item in duel.consumable_slots:
+		if String(item.get("uid", "")) == uid:
+			return int(item.get("charges", 0))
+	return 0
+
+
+func _play_turn() -> String:
+	duel._on_spin_pressed()
+	var frames := 0
+	var target := ""
+	while frames < 900:
+		frames += 1
+		if duel.reel_system.spinning:
+			if target == "":
+				target = _turn_target()
+			var r: int = -1
+			if duel.debuffs != null and duel.debuffs.entangle_active():
+				r = duel.debuffs.entangle_next(duel.reel_system)
+			else:
+				r = _next_reel()
+			if r >= 0 and not duel.reel_system.reel_stopped[r] and not duel.reel_system.is_absorbing(r):
+				var strip: Array = duel.reel_system.reel_strips[r]
+				if not strip.is_empty():
+					var idx := -1
+					for i in strip.size():
+						var sym = strip[i][0]
+						if sym != null and String(sym.resource_path) == target:
+							idx = i
+							break
+					duel.reel_system.reel_cursor[r] = (idx if idx >= 0 else 0)
+					duel.reel_system.lock_reel(r, false, "player")
+		elif not duel._busy:
+			return "OK"
+		await get_tree().process_frame
+	return "TIMEOUT"
+
+
+func _turn_target() -> String:
+	if duel.player_hp < int(duel.player_hp_max * DEF_PCT):
+		var def_path := _find_def_symbol()
+		if def_path != "":
+			return def_path
+	return String(duel.readability.target_symbol_path)
+
+
+func _find_def_symbol() -> String:
+	for r in range(duel.reel_system.reel_strips.size()):
+		var strip: Array = duel.reel_system.reel_strips[r]
+		for cell in strip:
+			if cell.is_empty():
+				continue
+			var sym = cell[0]
+			if sym == null:
+				continue
+			var k := String(sym.kind)
+			if k == "shield" or k == "heal":
+				return String(sym.resource_path)
+	return ""
+
+
+func _next_reel() -> int:
+	for r in range(duel.reel_system.reel_stopped.size()):
+		if not duel.reel_system.reel_stopped[r] and not duel.reel_system.has_pending_stop(r):
+			return r
+	return -1
+
+
+func _write_outputs() -> void:
+	var meta := {
+		"generated_by": "tools/w15_survival_probe.gd",
+		"seeds": SEEDS,
+		"only_act": ONLY_ACT,
+		"time_scale": TIME_SCALE,
+		"turn_cap": TURN_CAP_LOCAL,
+		"ruler_b": RULER_B,
+		"strategy": "docs/_evidence/w15_2026-12-08/w15_strategy.md",
+		"rows": rows,
+		"acts": acts,
+	}
+	var f := FileAccess.open(OUT + "/survival_results.json", FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(meta, "  "))
+
+
+func _print_summary() -> void:
+	for a in [1, 2, 3]:
+		var ss: Array = []
+		for s in acts:
+			if int(s["act"]) == a:
+				ss.append(s)
+		if ss.is_empty():
+			continue
+		var dead := 0
+		var end_ok := 0
+		var ratios: Array = []
+		for s in ss:
+			if bool(s["dead"]):
+				dead += 1
+			else:
+				ratios.append(float(s["end_ratio"]))
+				if float(s["end_ratio"]) >= 0.6:
+					end_ok += 1
+		var med := _median(ratios)
+		print("W15SURV|SUM|act=%d|n=%d|dead=%d|end_ge60=%d|end_ratio_med=%.3f" % [
+			a, ss.size(), dead, end_ok, med])
+
+
+func _median(a: Array) -> float:
+	if a.is_empty():
+		return 0.0
+	var b := a.duplicate()
+	b.sort()
+	var n := b.size()
+	if n % 2 == 1:
+		return float(b[n / 2])
+	return (float(b[n / 2 - 1]) + float(b[n / 2])) / 2.0
+
+
+func _parse_ints(text: String) -> Array:
+	var out: Array = []
+	for part in text.split(",", false):
+		out.append(int(part.strip_edges()))
+	return out
