@@ -10,6 +10,7 @@ name = "邪颂祭司"
 hp = 255
 atk = 19
 element = "poison"
+attack_element_by_type = {"heavy": "poison"}
 kind = "elite"
 gimmick_script = ExtResource("2")
 act = 2

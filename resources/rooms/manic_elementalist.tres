@@ -29,6 +29,7 @@ name = "躁怒元素使"
 hp = 325
 atk = 18
 element = "fire"
+attack_element = "fire"
 kind = "boss"
 act = 2
 boss_role = "rotating"

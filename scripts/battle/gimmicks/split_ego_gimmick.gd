@@ -104,7 +104,9 @@ func _force_cycle(ctrl, cycle: Array) -> void:
 	var value: int = int(ctrl.enemy_atk)
 	if tid == "heavy" and sd != null:
 		value = int(round(float(ctrl.enemy_atk) * float(sd.value_mult)))
-	ctrl.enemy_intent = {"data": sd, "type": tid, "value": value}
+	# W14-E4：三阶段攻击元素 P1 火 / P2 冰 / P3 毒（本机制显式声明，随意图在 SPIN 前可见）。
+	var elem := "poison" if _phase3 else ("ice" if _phase2 else "fire")
+	ctrl.enemy_intent = {"data": sd, "type": tid, "value": value, "attack_element": elem}
 
 # W1/C7：阶段阈值可从任何扣血路径推进（DoT/爆发/道具）
 func on_hp_changed(ctrl) -> void:

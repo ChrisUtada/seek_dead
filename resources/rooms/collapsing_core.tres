@@ -10,6 +10,7 @@ name = "坍缩星核"
 hp = 195
 atk = 17
 element = "light"
+attack_element_by_type = {"heavy": "light"}
 kind = "normal"
 act = 3
 intent_cycle = Array[String](["attack", "heavy", "attack"])

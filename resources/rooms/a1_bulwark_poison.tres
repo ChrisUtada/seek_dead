@@ -12,6 +12,7 @@ hp = 128
 atk = 12
 archetype = ExtResource("2")
 element = "poison"
+attack_element_by_type = {"heavy": "poison"}
 kind = "normal"
 act = 1
 intent_cycle = Array[String](["attack", "attack", "heavy"])

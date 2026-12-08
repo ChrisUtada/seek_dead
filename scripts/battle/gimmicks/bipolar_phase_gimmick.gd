@@ -49,6 +49,8 @@ func on_turn_begin(ctrl) -> void:
 		ctrl.enemy_intent = {"data": att, "type": "attack", "value": int(ctrl.enemy_atk)}
 		ctrl.hud._log("🌊 躁狂：本拍只是攻击（夺轮只在抑郁期出现）")
 	if _phase2:
+		# W14-E4：抑郁期攻击元素切冰（P1 由房间数据 fire；steal 拍仍为 none）。
+		_stamp_phase_attack_element(ctrl, "ice")
 		if _recovering:
 			ctrl.hud._log("🌊 情绪低垂：转换首拍攻击 ×%s，不追加新干扰，趁空档换火系/破甲或恢复" % _depressed_atk_mult)
 		return
@@ -59,6 +61,15 @@ func on_turn_begin(ctrl) -> void:
 			ctrl.enemy_self_damage(self_dmg, "躁狂失控")
 			ctrl.hud._refresh_meta()
 			_try_enter_phase2(ctrl)
+
+# W14-E4：阶段攻击元素只写在直接攻击拍上（rule/steal 等由 finalize 强制 none）。
+func _stamp_phase_attack_element(ctrl, elem: String) -> void:
+	if ctrl == null or not (ctrl.enemy_intent is Dictionary):
+		return
+	var t := String(ctrl.enemy_intent.get("type", ""))
+	if t in ["attack", "heavy", "double"]:
+		ctrl.enemy_intent["attack_element"] = elem
+
 
 # W11b F3：投影单拍固定为 P1 躁狂（高攻 + 自损）。投影实例不复制房级阶段切换：
 # 把 _phase2_hp_ratio 置 0，避免把最终 BOSS 的属性/护甲切成冰系厚甲（0-C 的「不能机械复制房级副作用」）。

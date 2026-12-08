@@ -29,6 +29,7 @@ name = "冰封铁瓮"
 hp = 185
 atk = 17
 element = "ice"
+attack_element_by_type = {"heavy": "ice"}
 kind = "boss"
 act = 1
 boss_role = "fixed"

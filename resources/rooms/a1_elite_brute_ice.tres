@@ -12,6 +12,7 @@ hp = 113
 atk = 20
 archetype = ExtResource("2")
 element = "ice"
+attack_element_by_type = {"heavy": "ice"}
 kind = "elite"
 gimmick_script = ExtResource("3")
 act = 1

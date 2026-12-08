@@ -10,6 +10,7 @@ name = "锈铁傀儡"
 hp = 155
 atk = 12
 element = "ice"
+attack_element_by_type = {"heavy": "ice"}
 kind = "elite"
 gimmick_script = ExtResource("2")
 act = 1
