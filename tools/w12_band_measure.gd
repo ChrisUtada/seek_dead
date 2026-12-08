@@ -5,7 +5,7 @@ extends Node
 # 运行：
 #   Godot --headless --fixed-fps 60 --path <项目> res://tools/w12_band_measure.tscn -- \
 #       --out=res://docs/baseline/w12_band_2026-12-08 [--seeds=2001,...] [--only=normal,elite,boss]
-#       [--monster=余烬傀儡] [--ruler=1|2|3|C] [--speed=20]
+#       [--monster=余烬傀儡] [--act=1|2|3] [--ruler=1|2|3|C] [--speed=20]
 #
 # 口径：
 #   · 真实房间资源 + start_room_data 真实回合链路；每怪 N 场、固定种子集、单进程串行。
@@ -50,6 +50,7 @@ var OUT := OUT_DEFAULT
 var SEEDS: Array = SEEDS_DEFAULT
 var ONLY: Array = []
 var ONLY_MONSTER := ""
+var ONLY_ACT := 0
 var FORCE_RULER := ""
 var TIME_SCALE := TIME_SCALE_DEFAULT
 
@@ -69,6 +70,8 @@ func _ready() -> void:
 			ONLY = arg.substr(7).split(",", false)
 		elif arg.begins_with("--monster="):
 			ONLY_MONSTER = arg.substr(10)
+		elif arg.begins_with("--act="):
+			ONLY_ACT = int(arg.substr(6))
 		elif arg.begins_with("--ruler="):
 			FORCE_RULER = arg.substr(8)
 		elif arg.begins_with("--speed="):
@@ -96,6 +99,8 @@ func _measure_all() -> void:
 		if not ONLY.is_empty() and not ONLY.has(kind):
 			continue
 		if ONLY_MONSTER != "" and String(room.name) != ONLY_MONSTER:
+			continue
+		if ONLY_ACT > 0 and int(room.act) != ONLY_ACT:
 			continue
 		var ruler := _ruler_for(room)
 		var ria := _ria_for(room)
