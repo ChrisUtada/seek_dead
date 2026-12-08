@@ -12,7 +12,7 @@ extends Node
 #   D 两种应对：counter_tags 的每个标签都有真实可执行路径。
 #   E 阶段边界 + 切换拍仍攻击：切换不改已公布意图，切换拍 enemy_acted=true 且真实造成伤害。
 #   F 深渊专项：污染上限 ≤24 / 净化 floor(30%) 且每房 ≤1 次 / P2 预告拍不重转 / P3 仍有应对拍。
-#   H R7/R8/R4：Run A 断言源码守卫 / rule_every lint / 三列同符号异元素口径。
+#   H R7/R8/R4：Run D 覆盖源码守卫 / rule_every lint / 三列同符号异元素口径。
 #   I 相位探针：P2/P3 阈值上下各一次（直接 HP 边界，不依赖免检清单）。
 #
 # 纪律：只读产品行为；循环路径零 RNG；不改数值、不消耗额外 RNG 作为断言手段。
@@ -375,14 +375,14 @@ func _group_f_abyss() -> void:
 # H · R7 / R8 / R4
 # ---------------------------------------------------------------------------
 func _group_h_r7_r8_r4() -> void:
-	# R7：Run A 断言源码守卫（真实读数在 step 4 的 smoke_root 日志）。
-	# 工单原口径「至少进入 ACT2」在朴素策略下不可达（83 种子筛查，全部止于 ACT1），
-	# 退守到实测最强里程碑「至少到达 ACT1 BOSS（房 8）」并在源码注释登记偏差。
+	# R7：源码守卫（真实读数在 step 4 的 smoke_root 日志）。
+	# W12 起 R7 已由 Run D（会通关的 bot + 固定种子）承接：断言整局房数、到达 ACT3 常规 BOSS、
+	# 终止 WON_GAME 与总回合常量；Run A 只保留「≥3 房」下限，不再承担覆盖长度。
 	var smoke_src := FileAccess.get_file_as_string("res://tests/smoke_root.gd")
-	_check(smoke_src.contains("max_act") and smoke_src.contains("max_room")
-		and smoke_src.contains("至少到达 ACT1 BOSS") and smoke_src.contains("83 个种子"),
-		"H R7 smoke_root 用真实幕/房读数守住 ACT1 全段（ACT2 不可达已登记）")
-	print("W11M|R7|source_guard=present|actual=run_smoke step4|milestone=ACT1_BOSS")
+	_check(smoke_src.contains("RUN_D_SEED") and smoke_src.contains("RUN_D_EXPECT_ROOMS_TOTAL")
+		and smoke_src.contains("RUN_D_EXPECT_TOTAL_TURNS") and smoke_src.contains("Run D 到达 ACT3 常规 BOSS"),
+		"H R7 smoke_root 用 Run D 真实房/回合读数守住整局（ACT3 BOSS 里程碑）")
+	print("W11M|R7|source_guard=present|actual=run_smoke step4|milestone=ACT3_BOSS|driver=RunD")
 
 	# R8：有 intent_cycle 的房，rule_every 必须为 0。
 	var cycle_rooms := 0

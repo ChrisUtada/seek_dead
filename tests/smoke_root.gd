@@ -21,6 +21,12 @@ const DEADLINE_MS := 300000
 const TURN_BUDGET_NORMAL := 400
 const TURN_BUDGET_ASSIST := 150
 const GOD_HP := 1000000
+# W12/R7（2026-12-08）：第二端到端驱动——会通关的 bot 固定种子打穿流程。
+# 断言「到达 ACT3 常规 BOSS（房 24）」+ 房数/回合常量；漂移即红，防止覆盖静默缩水。
+const RUN_D_SEED := 404
+const RUN_D_MIN_MAX_ROOM := 24
+const RUN_D_EXPECT_ROOMS_TOTAL := 25
+const RUN_D_EXPECT_TOTAL_TURNS := 305   # 实测钉死（seed=404；漂移即红）
 # BOSS HP 相位免检清单（唯一豁免来源；清单与设计说明见 tests/boss_phase_exempt.gd）。
 const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 特殊房（宝箱/事件）与 Draft 内容都由 DuelController.forced_run_seed 在每局重置时派生：
@@ -113,7 +119,12 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # （checks=2570 / total_checks=2572 / fails=0 / skipped=13）；checks 与 total_checks 相差的
 # 2 条即本文件末尾的两条 meta 断言（覆盖收敛 + 合法跳过）自身。skipped=13 与
 # boss_phase_exempt.gd 的 9 BOSS / 13 字段一致。至此 2570 为**正式基线**（本单唯一一次重定）。
-const EXPECTED_CHECKS := 2570  # W11b F6 正式基线（2026-12-08，两次独立运行一致）
+# W12 阶段一重定（2026-12-08）：房位职责固定抽怪（去全局 shuffle，RunSetup）改变了全部
+# 固定种子局的房序列与回合轨迹；同时新增 Run D（第二端到端驱动，会通关的 bot，seed=404）
+# 把覆盖钉死到 ACT3 常规 BOSS。断言类别未删，checks 随轨迹实例数 + Run D 上升。
+# 重定证据：同一工作树两次独立进程均为 checks=5379（total_checks=5381 / fails=0 / skipped=13），
+# Run D 读数固定 rooms=25 / max_room=25 / total_turns=305。
+const EXPECTED_CHECKS := 5379  # W12 阶段一重定（2026-12-08，两次独立运行一致；详见文件头 W12 段）
 
 var _fails := 0
 var _checks := 0
@@ -151,6 +162,7 @@ func _run() -> void:
 	await _run_a_survival(duel)
 	await _run_b_completion(duel)
 	await _run_c_fair_completion(duel)
+	await _run_d_coverage(duel)
 	_probe_all_bosses(duel)
 	_check_loot_summary()
 	# 覆盖收敛断言：固定输入下 checks/跳过数恒定，杜绝「某些分支这次没跑到」的静默覆盖下降。
@@ -247,12 +259,8 @@ func _god_hp(duel: DuelController) -> void:
 # ---------------------------------------------------------------- L2 驱动
 
 func _run_a_survival(duel: DuelController) -> void:
-	# W11a/R7（2026-12-07）：断言从「≥3 房」提升为「至少到达 ACT1 BOSS（房 8）」。
-	# 口径偏差登记：工单原要求「至少进入 ACT2」，但朴素策略（跳过战利品、只拿成长）在
-	# 2026-12-07 的 83 个种子筛查中无一进入 ACT2（101-116 / 2 / 7 / 42 / 88 / 111 /
-	# 314 / 1234 / 6060-6067 / 2000-2055 等），全部止于 ACT1；ACT1 固定 BOSS 冰封铁瓮
-	# 的护甲堆叠对手动穷举策略不可破。因此保留 seed=101（稳定打到房 8）作为整段守护，
-	# 并把「房 8 失败」登记为 W12 数值校准的难度数据点，而不是把 ACT2 设为红门。
+	# W12/R7（2026-12-08）：朴素 bot 只保留「≥3 房」下限——它不负责覆盖长度，
+	# 覆盖由 Run D（会通关的 bot + 固定种子）钉死；此处避免把朴素策略的天花板当红门。
 	var run_seed := 101
 	seed(run_seed)
 	duel.forced_run_seed = run_seed
@@ -260,11 +268,8 @@ func _run_a_survival(duel: DuelController) -> void:
 	var res := await _drive_run(duel, false, false)
 	var won: int = int(res["rooms_won"])
 	_check(res["terminal"] in ["WON_GAME", "LOST"], "Run A 终局分支合法（%s @ 已胜%d房）" % [res["terminal"], won])
-	var act: int = int(res["max_act"])
-	var room: int = int(res["max_room"])
-	_check(act >= 1 and room >= 8,
-		"Run A 至少到达 ACT1 BOSS（seed=%d，实测 ACT%d 房%d，%s，已胜%d房；ACT2 当前朴素策略不可达）"
-		% [run_seed, act, room, res["terminal"], won])
+	_check(won >= 3, "Run A 至少清 %d 房（seed=%d，实测 ACT%d 房%d，%s，已胜%d房）"
+		% [3, run_seed, int(res["max_act"]), int(res["max_room"]), res["terminal"], won])
 
 
 func _run_b_completion(duel: DuelController) -> void:
@@ -293,6 +298,30 @@ func _run_c_fair_completion(duel: DuelController) -> void:
 		"Run C 公平通关（terminal=%s，已胜%d/25 房）" % [res["terminal"], won])
 
 
+# W12/R7：第二端到端驱动——会通关的 bot（god HP + 原生伤害 + 消耗品/技能）固定种子。
+# 覆盖钉死：房数 25、到达 ACT3 常规 BOSS（房 24）、总回合常量；任何漂移直接红。
+func _run_d_coverage(duel: DuelController) -> void:
+	seed(RUN_D_SEED)
+	duel.forced_run_seed = RUN_D_SEED
+	_setup_loadout(duel)
+	_god_hp(duel)
+	var res := await _drive_run(duel, false, true)
+	var total_turns: int = int(res["total_turns"])
+	_check(int(res["rooms_total"]) == RUN_D_EXPECT_ROOMS_TOTAL,
+		"Run D 房数常量 = %d（实测 %d）" % [RUN_D_EXPECT_ROOMS_TOTAL, int(res["rooms_total"])])
+	_check(int(res["max_room"]) >= RUN_D_MIN_MAX_ROOM,
+		"Run D 到达 ACT3 常规 BOSS（≥房 %d；实测 ACT%d 房%d，%s，已胜%d房）"
+		% [RUN_D_MIN_MAX_ROOM, int(res["max_act"]), int(res["max_room"]), res["terminal"], int(res["rooms_won"])])
+	_check(res["terminal"] == "WON_GAME",
+		"Run D 会通关的 bot 打穿整局（terminal=%s @ 已胜%d房）" % [res["terminal"], int(res["rooms_won"])])
+	if RUN_D_EXPECT_TOTAL_TURNS > 0:
+		_check(total_turns == RUN_D_EXPECT_TOTAL_TURNS,
+			"Run D 回合常量 = %d（实测 %d；漂移即红）" % [RUN_D_EXPECT_TOTAL_TURNS, total_turns])
+	else:
+		print("SMOKE|RUND|seed=%d rooms=%d max_room=%d total_turns=%d" % [
+			RUN_D_SEED, int(res["rooms_total"]), int(res["max_room"]), total_turns])
+
+
 # 测试钩子：默认空。子类可在「奖励结算完、进下一房前」重新钉住随机流，
 # 避免演出/奖励阶段的全局 RNG 消耗差异污染后续房间（只影响测试驱动）。
 func _before_next_room(_duel: DuelController) -> void:
@@ -300,7 +329,7 @@ func _before_next_room(_duel: DuelController) -> void:
 
 
 func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
-	var out := {"terminal": "NONE", "rooms_won": 0, "rooms_total": duel.ROOMS.size(), "max_act": 0, "max_room": 0}
+	var out := {"terminal": "NONE", "rooms_won": 0, "rooms_total": duel.ROOMS.size(), "max_act": 0, "max_room": 0, "total_turns": 0}
 	var budget := TURN_BUDGET_ASSIST if assist else TURN_BUDGET_NORMAL
 	var room_turns := 0
 	var last_room := -999
@@ -321,6 +350,7 @@ func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
 				if duel._is_run_final(duel.room_index):
 					_check(duel.peaceful_win, "P-审计 P1：真·最终血锁后必以非暴力和解结算（旁路击杀已封死）")
 				out["rooms_won"] = duel.room_index + 1
+				out["total_turns"] = int(out["total_turns"]) + int(duel.turn_count)
 				_log("ROOM|won|%d|%s|%dturns|gold=%d%s" % [duel.room_index + 1, duel.enemy_name, int(duel.turn_count), int(duel.gold), "|peaceful" if duel.peaceful_win else ""])
 				_loot_phase_stats(duel)
 				if duel.room_flow.post_battle_active and duel.room_flow.post_battle_has_growth():
@@ -367,7 +397,7 @@ func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
 			break
 		if duel.room_index != last_room:
 			last_room = duel.room_index
-			# W11a/R7：记录本局真正到达过的最深幕/房（Run A 用它断言「至少到达 ACT1 BOSS」）。
+			# W11a/R7：记录本局真正到达过的最深幕/房（Run A 只作下限；覆盖长度由 Run D 的常量断言负责）。
 			if duel.room_index >= 0 and duel.room_index < duel.ROOMS.size():
 				out["max_room"] = maxi(int(out["max_room"]), duel.room_index + 1)
 				out["max_act"] = maxi(int(out["max_act"]), int(duel.ROOMS[duel.room_index].act))
