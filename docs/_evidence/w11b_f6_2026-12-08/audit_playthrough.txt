@@ -1,0 +1,91 @@
+step=audit_playthrough (independent pre-check, 3 fixed seeds)
+exit=0 elapsed=115s
+--- AUD / assertions ---
+AUD|RUN|seed=11
+AUD|ROOM|seed11|1|normal|余烬傀儡|normal_trait|turns=3|dmg=34|gold=31
+AUD|ROOM|seed11|2|normal|窃语咒师|normal_trait|turns=5|dmg=18|gold=41
+AUD|ROOM|seed11|3|event|窃语咒师|normal_trait|turns=5|dmg=18|gold=41
+AUD|ROOM|seed11|4|elite|毒疫术士|w9_elite|turns=4|dmg=61|gold=49
+AUD|ROOM|seed11|5|normal|毒孢菌|normal_trait|turns=3|dmg=31|gold=57
+AUD|ROOM|seed11|6|elite|锈铁傀儡|w9_elite|turns=5|dmg=71|gold=65
+AUD|ROOM|seed11|7|camp|锈铁傀儡|w9_elite|turns=5|dmg=71|gold=65
+AUD|ROOM|seed11|8|boss|冰封铁瓮|rust_armor|turns=12|dmg=274|gold=65
+AUD|ROOM|seed11|9|normal|铁臂蛮兵|normal_trait|turns=5|dmg=83|gold=74
+AUD|ROOM|seed11|10|normal|迷面诡匠|normal_trait|turns=5|dmg=77|gold=87
+AUD|ROOM|seed11|11|chest|迷面诡匠|normal_trait|turns=5|dmg=77|gold=87
+AUD|ROOM|seed11|12|elite|深渊咏者|w9_elite|turns=9|dmg=186|gold=97
+AUD|ROOM|seed11|13|normal|迷魂灯笼|normal_trait|turns=10|dmg=104|gold=111
+AUD|ROOM|seed11|14|elite|深渊咒师|w9_elite|turns=5|dmg=66|gold=125
+AUD|ROOM|seed11|15|camp|深渊咒师|w9_elite|turns=5|dmg=66|gold=125
+AUD|ROOM|seed11|16|boss|无名虚空|emotional_vacuum|turns=9|dmg=222|gold=127
+AUD|ROOM|seed11|17|normal|圣辉游侠|normal_trait|turns=5|dmg=98|gold=140
+AUD|ROOM|seed11|18|normal|霜语术士|normal_trait|turns=7|dmg=109|gold=156
+AUD|ROOM|seed11|19|chest|霜语术士|normal_trait|turns=7|dmg=109|gold=156
+AUD|ROOM|seed11|20|elite|终末庄家|w9_elite|turns=13|dmg=60318|gold=169
+AUD|ROOM|seed11|21|normal|深渊诡匠|normal_trait|turns=9|dmg=179|gold=185
+AUD|ROOM|seed11|22|elite|圣盾守关|w9_elite|turns=15|dmg=493|gold=201
+AUD|ROOM|seed11|23|camp|圣盾守关|w9_elite|turns=15|dmg=493|gold=201
+AUD|ROOM|seed11|24|boss|碎裂魔王|split_ego|turns=21|dmg=1350|gold=206
+AUD|ROOM|seed11|25|boss|勇者的阴影|shadow_projection|turns=49|dmg=4609|gold=214|peaceful
+PASS  seed11 最终房为非暴力和解（peaceful_win=true）
+AUD|SUMMARY|seed=11|terminal=WON_GAME|rooms=25|shop_visits=24|shop_rarity={ "common": 32, "uncommon": 40, "rare": 16, "epic": 8 }|intents={ "1": { "attack": 22, "heavy": 6, "jam": 2, "lock": 2 }, "2": { "attack": 22, "heavy": 12, "lock": 5, "steal": 4 }, "3": { "attack": 66, "heavy": 35, "jam": 11, "lock": 5, "rule": 2 } }|charms=0|anvil=0|peaceful
+PASS  seed11 真最终必须 WON_GAME 且恰好25房（WON_GAME，胜25房，ROOMS=25）
+AUD|RUN|seed=22
+AUD|ROOM|seed22|1|normal|锈盲蝠|normal_trait|turns=3|dmg=19|gold=33
+AUD|ROOM|seed22|2|normal|腐化史莱姆|normal_trait|turns=3|dmg=23|gold=40
+AUD|ROOM|seed22|3|event|腐化史莱姆|normal_trait|turns=3|dmg=23|gold=40
+AUD|ROOM|seed22|4|elite|腐殖巨蠕|w9_elite|turns=3|dmg=29|gold=48
+AUD|ROOM|seed22|5|normal|重锤蛮兵|normal_trait|turns=5|dmg=102|gold=57
+AUD|ROOM|seed22|6|elite|寒铁精英|w9_elite|turns=8|dmg=143|gold=65
+AUD|ROOM|seed22|7|camp|寒铁精英|w9_elite|turns=8|dmg=143|gold=65
+AUD|ROOM|seed22|8|boss|冰封铁瓮|rust_armor|turns=14|dmg=335|gold=66
+AUD|ROOM|seed22|9|normal|暗行游侠|normal_trait|turns=2|dmg=14|gold=75
+AUD|ROOM|seed22|10|normal|暮色蛮兵|normal_trait|turns=6|dmg=101|gold=88
+AUD|ROOM|seed22|11|chest|暮色蛮兵|normal_trait|turns=6|dmg=101|gold=88
+AUD|ROOM|seed22|12|elite|深渊咒师|w9_elite|turns=3|dmg=47|gold=98
+AUD|ROOM|seed22|13|normal|虚空低语者|normal_trait|turns=3|dmg=37|gold=109
+AUD|ROOM|seed22|14|elite|邪颂祭司|w9_elite|turns=12|dmg=487|gold=125
+AUD|ROOM|seed22|15|camp|邪颂祭司|w9_elite|turns=12|dmg=487|gold=125
+AUD|ROOM|seed22|16|boss|躁怒元素使|bipolar_phase|turns=16|dmg=718|gold=129
+AUD|ROOM|seed22|17|normal|圣辉游侠|normal_trait|turns=7|dmg=158|gold=143
+AUD|ROOM|seed22|18|normal|黑曜壁垒|normal_trait|turns=10|dmg=223|gold=160
+AUD|ROOM|seed22|19|chest|黑曜壁垒|normal_trait|turns=10|dmg=223|gold=160
+AUD|ROOM|seed22|20|elite|湮灭领主|w9_elite|turns=19|dmg=1351|gold=179
+AUD|ROOM|seed22|21|normal|辉铁蛮兵|normal_trait|turns=15|dmg=485|gold=195
+AUD|ROOM|seed22|22|elite|圣盾守关|w9_elite|turns=23|dmg=937|gold=214
+AUD|ROOM|seed22|23|camp|圣盾守关|w9_elite|turns=23|dmg=937|gold=214
+AUD|ROOM|seed22|24|boss|深渊监视者|abyss_erosion|turns=48|dmg=3648|gold=223
+AUD|ROOM|seed22|25|boss|勇者的阴影|shadow_projection|turns=74|dmg=7104|gold=237|peaceful
+PASS  seed22 最终房为非暴力和解（peaceful_win=true）
+AUD|SUMMARY|seed=22|terminal=WON_GAME|rooms=25|shop_visits=24|shop_rarity={ "common": 32, "uncommon": 40, "rare": 16, "epic": 8 }|intents={ "1": { "attack": 25, "heavy": 7, "lock": 3 }, "2": { "attack": 28, "heavy": 11, "lock": 1, "steal": 2 }, "3": { "attack": 104, "heavy": 72, "lock": 8, "rule": 4, "jam": 7, "chaos": 1 } }|charms=0|anvil=0|peaceful
+PASS  seed22 真最终必须 WON_GAME 且恰好25房（WON_GAME，胜25房，ROOMS=25）
+AUD|RUN|seed=33
+AUD|ROOM|seed33|1|normal|裂石像|normal_trait|turns=7|dmg=84|gold=35
+AUD|ROOM|seed33|2|normal|暗影诡匠|normal_trait|turns=3|dmg=13|gold=35
+AUD|ROOM|seed33|3|event|暗影诡匠|normal_trait|turns=3|dmg=13|gold=35
+AUD|ROOM|seed33|4|elite|寒铁精英|w9_elite|turns=10|dmg=156|gold=42
+AUD|ROOM|seed33|5|normal|冰锋群蝠|normal_trait|turns=2|dmg=22|gold=50
+AUD|ROOM|seed33|6|elite|腐殖巨蠕|w9_elite|turns=3|dmg=16|gold=59
+AUD|ROOM|seed33|7|camp|腐殖巨蠕|w9_elite|turns=3|dmg=16|gold=59
+AUD|ROOM|seed33|8|boss|碎裂石像鬼|glass_cannon|turns=13|dmg=404|gold=65
+AUD|ROOM|seed33|9|normal|炎锋群蝠|normal_trait|turns=4|dmg=24|gold=74
+AUD|ROOM|seed33|10|normal|亵渎书吏|normal_trait|turns=5|dmg=67|gold=83
+AUD|ROOM|seed33|11|event|亵渎书吏|normal_trait|turns=5|dmg=67|gold=83
+AUD|ROOM|seed33|12|elite|深渊咏者|w9_elite|turns=11|dmg=213|gold=96
+AUD|ROOM|seed33|13|normal|暮色蛮兵|normal_trait|turns=6|dmg=107|gold=107
+AUD|ROOM|seed33|14|elite|深渊咒师|w9_elite|turns=10|dmg=167|gold=121
+AUD|ROOM|seed33|15|camp|深渊咒师|w9_elite|turns=10|dmg=167|gold=121
+AUD|ROOM|seed33|16|boss|呓语教徒|whisper_lock|turns=19|dmg=735|gold=126
+AUD|ROOM|seed33|17|normal|深渊诡匠|normal_trait|turns=5|dmg=70|gold=139
+AUD|ROOM|seed33|18|normal|霜语术士|normal_trait|turns=12|dmg=219|gold=157
+AUD|ROOM|seed33|19|chest|霜语术士|normal_trait|turns=12|dmg=219|gold=157
+AUD|ROOM|seed33|20|elite|湮灭领主|w9_elite|turns=17|dmg=1227|gold=171
+AUD|ROOM|seed33|21|normal|黑曜壁垒|normal_trait|turns=19|dmg=555|gold=190
+AUD|ROOM|seed33|22|elite|终焉守望|w9_elite|turns=32|dmg=1929|gold=207
+AUD|ROOM|seed33|23|camp|终焉守望|w9_elite|turns=32|dmg=1929|gold=207
+AUD|ROOM|seed33|24|boss|深渊监视者|abyss_erosion|turns=48|dmg=3731|gold=216
+AUD|ROOM|seed33|25|boss|勇者的阴影|shadow_projection|turns=70|dmg=6436|gold=224|peaceful
+PASS  seed33 最终房为非暴力和解（peaceful_win=true）
+AUD|SUMMARY|seed=33|terminal=WON_GAME|rooms=25|shop_visits=24|shop_rarity={ "common": 32, "uncommon": 40, "rare": 16, "epic": 8 }|intents={ "1": { "attack": 20, "heavy": 7, "lock": 5, "double": 6 }, "2": { "attack": 23, "double": 1, "lock": 15, "heavy": 14 }, "3": { "attack": 111, "heavy": 65, "lock": 11, "jam": 8, "rule": 2, "chaos": 6 } }|charms=0|anvil=0|peaceful
+PASS  seed33 真最终必须 WON_GAME 且恰好25房（WON_GAME，胜25房，ROOMS=25）
+AUD|RESULT PASS (checks=6 fails=0)

@@ -1,0 +1,34 @@
+step=4 baseline run 2
+exit=0 (isolated APPDATA, single process)
+result: SMOKE|RESULT PASS (checks=2570 total_checks=2572 fails=0 skipped=13)
+--- tail ---
+SMOKE|ROOM|won|24|碎裂魔王|17turns|gold=259
+SMOKE|ROOM|enter|25/boss|勇者的阴影|HP2916
+SMOKE|PHASE||_phase2→true
+SMOKE|PHASE||_phase3→true
+SMOKE|ROOM|won|25|勇者的阴影|27turns|gold=283|peaceful
+SMOKE|PROBE|count|13
+SMOKE|PROBE|ok|深渊监视者|phases=_phase2,_phase3
+SMOKE|PROBE|ok|酸蚀恶鬼|phases=cycle-only
+SMOKE|PROBE|ok|碎裂石像鬼|phases=cycle-only
+SMOKE|PROBE|ok|茧居石雕|phases=cycle-only
+SMOKE|PROBE|ok|冰封铁瓮|phases=_phase2
+SMOKE|PROBE|ok|耻辱审判官|phases=_phase2,_phase3
+SMOKE|PROBE|ok|勇者的阴影|phases=_phase2,_phase3
+SMOKE|PROBE|ok|躁怒元素使|phases=_phase2
+SMOKE|PROBE|ok|迷宫低语者|phases=_phase2
+SMOKE|PROBE|ok|无名虚空|phases=_phase2
+SMOKE|PROBE|ok|天平审判官|phases=_phase2
+SMOKE|PROBE|ok|碎裂魔王|phases=_phase2,_phase3
+SMOKE|PROBE|ok|呓语教徒|phases=cycle-only
+SMOKE|LOOT|offers=35|common=0|uncommon=0|rare=0|epic=0|growth=4
+SMOKE|RESULT PASS (checks=2570 total_checks=2572 fails=0 skipped=13)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 39 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

@@ -1,0 +1,42 @@
+step=F6 acceptance suite (w11b_f6_acceptance_test.tscn)
+exit=0
+--- F6A / assertions ---
+F6A|D|seed=11|terminal=WON_GAME|rooms=25|p1@1|p2@15|p3@35|p3spins=2|triples=1|win=Y|hp_p3=996843|dmg_p3=62|hp_end=996843|preview=17/17|p1dist={ "律法强迫": 1, "躁抑交替": 1, "熔铸护甲": 1, "石屑反弹": 1, "呓语锁轮": 1, "茧居节律": 1, "酸蚀挂毒": 1 }|p2dist={ "律法强迫": 1, "茧居节律": 1, "酸蚀挂毒": 1, "呓语锁轮": 1, "深渊侵蚀": 1, "熔铸护甲": 1, "躁抑交替": 1, "石屑反弹": 1, "人格裂变": 1, "情感剥离": 1 }
+PASS  D seed11 完整流程 25 房通关（WON_GAME / 胜25）
+PASS  D seed11 P3 有效三连通关
+PASS  D seed11 阶段按 P1→P2→P3 推进（1→15→35）
+PASS  D seed11 预告=生效 100%（17/17）
+PASS  D seed11 发牌只落在设计池（P1 8 项 / P2 10 项）
+F6A|D|seed=22|terminal=WON_GAME|rooms=25|p1@1|p2@24|p3@56|p3spins=2|triples=1|win=Y|hp_p3=994875|dmg_p3=63|hp_end=994875|preview=27/27|p1dist={ "情感剥离": 2, "石屑反弹": 1, "酸蚀挂毒": 1, "呓语锁轮": 1, "茧居节律": 1, "律法强迫": 2, "躁抑交替": 2, "熔铸护甲": 2 }|p2dist={ "深渊侵蚀": 2, "酸蚀挂毒": 2, "人格裂变": 1, "石屑反弹": 1, "熔铸护甲": 2, "律法强迫": 1, "躁抑交替": 1, "茧居节律": 2, "情感剥离": 1, "呓语锁轮": 2 }
+PASS  D seed22 完整流程 25 房通关（WON_GAME / 胜25）
+PASS  D seed22 P3 有效三连通关
+PASS  D seed22 阶段按 P1→P2→P3 推进（1→24→56）
+PASS  D seed22 预告=生效 100%（27/27）
+PASS  D seed22 发牌只落在设计池（P1 8 项 / P2 10 项）
+F6A|D|seed=33|terminal=WON_GAME|rooms=25|p1@1|p2@32|p3@60|p3spins=2|triples=1|win=Y|hp_p3=994811|dmg_p3=64|hp_end=994811|preview=30/30|p1dist={ "酸蚀挂毒": 2, "律法强迫": 2, "呓语锁轮": 2, "躁抑交替": 2, "茧居节律": 2, "石屑反弹": 2, "情感剥离": 2, "熔铸护甲": 2 }|p2dist={ "呓语锁轮": 1, "律法强迫": 1, "深渊侵蚀": 1, "人格裂变": 1, "情感剥离": 1, "熔铸护甲": 2, "茧居节律": 2, "躁抑交替": 2, "酸蚀挂毒": 2, "石屑反弹": 1 }
+PASS  D seed33 完整流程 25 房通关（WON_GAME / 胜25）
+PASS  D seed33 P3 有效三连通关
+PASS  D seed33 阶段按 P1→P2→P3 推进（1→32→60）
+PASS  D seed33 预告=生效 100%（30/30）
+PASS  D seed33 发牌只落在设计池（P1 8 项 / P2 10 项）
+F6A|DIST|p1={ "律法强迫": 5, "躁抑交替": 5, "熔铸护甲": 5, "石屑反弹": 4, "呓语锁轮": 4, "茧居节律": 4, "酸蚀挂毒": 4, "情感剥离": 4 }|p2={ "律法强迫": 3, "茧居节律": 5, "酸蚀挂毒": 5, "呓语锁轮": 4, "深渊侵蚀": 4, "熔铸护甲": 5, "躁抑交替": 4, "石屑反弹": 3, "人格裂变": 3, "情感剥离": 3 }|never_p1=[]|never_p2=[]
+PASS  D 投影分布 P1 有发牌（35 次）
+PASS  D 投影分布 P2 有发牌（39 次）
+F6A|C|build=输出向|attempts=5|wins=5|rate=100%|avg_spins=1.0|reasons={  }|replay=OK|spins=[1, 1, 1, 1, 1]
+PASS  C 输出向 构筑至少一次真实和解（5/5）
+PASS  C 输出向 固定种子复跑读数一致（OK）
+PASS  C 输出向 失败原因已记录（{  }）
+F6A|C|build=防御向|attempts=5|wins=5|rate=100%|avg_spins=1.0|reasons={  }|replay=OK|spins=[1, 1, 1, 1, 1]
+PASS  C 防御向 构筑至少一次真实和解（5/5）
+PASS  C 防御向 固定种子复跑读数一致（OK）
+PASS  C 防御向 失败原因已记录（{  }）
+F6A|C|build=治疗向|attempts=5|wins=5|rate=100%|avg_spins=1.0|reasons={  }|replay=OK|spins=[1, 1, 1, 1, 1]
+PASS  C 治疗向 构筑至少一次真实和解（5/5）
+PASS  C 治疗向 固定种子复跑读数一致（OK）
+PASS  C 治疗向 失败原因已记录（{  }）
+F6A|B3|spins=12|state=0|peaceful=false|hp=1000000->999184|enemy_hp=120|intent=heavy
+PASS  B3 长期不三连：战斗继续（state=0）
+PASS  B3 长期不三连：没有误解和
+PASS  B3 长期不三连：失谐拍无伤害、血锁不破（120→120）
+PASS  B3 长期不三连：敌人按 P3 确定性攻击（intent=heavy，回合=12）
+F6A|RESULT PASS (checks=30 fails=0)
