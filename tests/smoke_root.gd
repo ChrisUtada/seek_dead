@@ -26,7 +26,7 @@ const GOD_HP := 1000000
 const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
-const RUN_D_EXPECT_TOTAL_TURNS := 305   # 实测钉死（seed=404；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS := 483   # 实测钉死（seed=404；漂移即红；W12 阶段二重定）
 # BOSS HP 相位免检清单（唯一豁免来源；清单与设计说明见 tests/boss_phase_exempt.gd）。
 const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 特殊房（宝箱/事件）与 Draft 内容都由 DuelController.forced_run_seed 在每局重置时派生：
@@ -124,7 +124,7 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 把覆盖钉死到 ACT3 常规 BOSS。断言类别未删，checks 随轨迹实例数 + Run D 上升。
 # 重定证据：同一工作树两次独立进程均为 checks=5379（total_checks=5381 / fails=0 / skipped=13），
 # Run D 读数固定 rooms=25 / max_room=25 / total_turns=305。
-const EXPECTED_CHECKS := 5379  # W12 阶段一重定（2026-12-08，两次独立运行一致；详见文件头 W12 段）
+const EXPECTED_CHECKS := 6919  # W12 阶段二重定（2026-12-08，两次独立运行一致；详见文件头 W12 段）
 
 var _fails := 0
 var _checks := 0

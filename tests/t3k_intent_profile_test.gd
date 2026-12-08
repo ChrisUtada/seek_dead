@@ -44,7 +44,12 @@ const LOCK := "res://resources/intents/lock.tres"
 #   并补齐阶段字段（冰封铁瓮/迷宫/躁怒/天平/无名虚空 P2，呓语教徒单阶段）；HP/ATK 未动。
 #   快照哈希重钉一次（同一工作树两次运行一致）：
 #   旧 9a8462f3...3f01 → 新 60b02a9c...17be（rooms 61 / archetypes 21 不变）。
-const EXPECTED_SNAPSHOT := "60b02a9c1eecef54daeb6ed3bc4ebd628dd6c48beca73e84d7e4c1e1e1f417be"
+# 2026-12-08 W12 阶段二：按分幕带宽校准 HP/ATK（ACT1/2/3，含毒针群蝠 HP 定位修复）。
+#   机制/意图/按幕/抗扰规则未改，但数值进入快照，故重钉一次（同一工作树两次运行一致）：
+#   旧 60b02a9c...17be → 新 746713a3...f184（rooms 61 / archetypes 21 不变）。
+#   同单修正 D1 非确定性：_boot 现设 forced_run_seed=s（原取墙钟，首房跨进程随机，
+#   会抽到首拍零伤害的普通怪导致 D1 随机红；HEAD 上同样可复现）。
+const EXPECTED_SNAPSHOT := "746713a375752fc361c60da19e7d36a27bf551542f9d0f6f279e86518e47f184"
 
 var _checks := 0
 var _fails := 0
@@ -492,6 +497,10 @@ func _boot(s: int, confirm: bool = true) -> DuelController:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	d.demo_config.enabled = false
+	# W12（2026-12-08）：未设 forced_run_seed 时 shop_run_seed 取墙钟（Time.get_ticks_msec），
+	# 同一进程内也会因启动时刻不同而抽到不同首房，D1「低血普通怪一回合击杀」曾因此随机红。
+	# 固定为传入种子，让整条链路（房序列/条带/意图）跨进程可复现；生产默认行为不变。
+	d.forced_run_seed = s
 	if d.reel_system != null:
 		d.reel_system._timer.stop()
 	d.selected_loadout.assign([FIRE, IRON])

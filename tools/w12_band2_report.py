@@ -210,6 +210,7 @@ def main():
     ap.add_argument("results")
     ap.add_argument("--before", default="")
     ap.add_argument("--out", default="")
+    ap.add_argument("--json-out", default="")
     ap.add_argument("--title", default="W12 阶段二 · 分幕落带判定")
     args = ap.parse_args()
     summary = load(args.results)
@@ -229,6 +230,24 @@ def main():
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         with open(args.out, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
+    if args.json_out:
+        frozen = []
+        for s in sorted(summary, key=lambda x: (x["act"], KIND_ORDER.index(x["kind"]), x["name"])):
+            ok, why = band_ok(s)
+            frozen.append({
+                "name": s["name"], "kind": s["kind"], "act": s["act"],
+                "path": s["path"], "duty": s["duty"], "hp_eff": s["hp_eff"],
+                "turn_med": s["med"], "turn_lo": s["lo"], "turn_hi": s["hi"],
+                "near_pct": round(s["near_pct"], 2), "band_ok": ok, "band_why": why,
+                "dmg_med": s["dmg_med"], "dmg_pct": round(s["dmg_pct"], 2) if s["dmg_pct"] is not None else None,
+                "dmg_cap_pct": DMG_CAP_PCT[s["kind"]],
+                "dmg_ok": s["dmg_pct"] is not None and s["dmg_pct"] <= DMG_CAP_PCT[s["kind"]],
+                "sustain_pct": round(s["sustain_pct"], 2), "sustain_ok": s["sustain_pct"] >= 80.0,
+            })
+        Path(args.json_out).parent.mkdir(parents=True, exist_ok=True)
+        with open(args.json_out, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"generated_by": "tools/w12_band2_report.py", "rows": frozen}, f,
+                      ensure_ascii=False, indent=2)
 
 
 if __name__ == "__main__":

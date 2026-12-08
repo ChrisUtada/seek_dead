@@ -26,6 +26,8 @@ const DIRECT := ["attack", "heavy", "double"]
 const TripleRule = preload("res://scripts/battle/triple_rule.gd")
 
 # W11a 基准表（工单 §2.1–§2.3；hero_shadow 属 W11b 不在此表）。
+# W12 阶段二（2026-12-08）：碎裂魔王 HP 440 → 668（ACT3 BOSS 带 17–19 校准），
+# 仅同步本表 HP；机制/循环/标签未改。
 const EXPECTED := {
 	"深渊监视者": {"script": "abyss_erosion_gimmick",
 		"cycles": [["attack", "attack", "heavy"]],
@@ -34,7 +36,7 @@ const EXPECTED := {
 	"碎裂魔王": {"script": "split_ego_gimmick",
 		"cycles": [["attack", "attack", "heavy"], ["attack", "heavy", "attack"], ["attack", "attack", "heavy"]],
 		"duty": "output", "tags": ["armor_break", "cleanse"], "act": 3,
-		"hp": 440, "atk": 24, "armor": 20},
+		"hp": 668, "atk": 24, "armor": 20},
 	"耻辱审判官": {"script": "shame_counter_gimmick",
 		"cycles": [["attack", "heavy", "attack"]],
 		"duty": "operation", "tags": ["focus_fire", "switch_symbol"], "act": 3,

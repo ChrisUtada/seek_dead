@@ -5,7 +5,7 @@ extends Node
 # 运行：
 #   Godot --headless --fixed-fps 60 --path <项目> res://tools/w12_band_measure.tscn -- \
 #       --out=res://docs/baseline/w12_band_2026-12-08 [--seeds=2001,...] [--only=normal,elite,boss]
-#       [--monster=余烬傀儡] [--act=1|2|3] [--ruler=1|2|3|C] [--speed=20]
+#       [--monster=余烬傀儡] [--stem=a3_swarm_poison] [--act=1|2|3] [--ruler=1|2|3|C] [--speed=20] [--turncap=120]
 #
 # 口径：
 #   · 真实房间资源 + start_room_data 真实回合链路；每怪 N 场、固定种子集、单进程串行。
@@ -24,6 +24,8 @@ const OUT_DEFAULT := "res://docs/baseline/w12_band_2026-12-08"
 const TURN_CAP := 120
 const HEAL_PCT := 0.4
 const TIME_SCALE_DEFAULT := 20.0
+
+var TURN_CAP_LOCAL := TURN_CAP
 
 const RULER_B := {
 	"1": {"id": "B1", "weapons": ["iron_sword", "fire_sword"], "skills": ["guard"],
@@ -50,9 +52,11 @@ var OUT := OUT_DEFAULT
 var SEEDS: Array = SEEDS_DEFAULT
 var ONLY: Array = []
 var ONLY_MONSTER := ""
+var ONLY_STEM := ""
 var ONLY_ACT := 0
 var FORCE_RULER := ""
 var TIME_SCALE := TIME_SCALE_DEFAULT
+var DEBUG_TURNS := false
 
 var duel: DuelController
 var rows: Array = []
@@ -70,13 +74,22 @@ func _ready() -> void:
 			ONLY = arg.substr(7).split(",", false)
 		elif arg.begins_with("--monster="):
 			ONLY_MONSTER = arg.substr(10)
+		elif arg.begins_with("--stem="):
+			ONLY_STEM = arg.substr(7)
 		elif arg.begins_with("--act="):
 			ONLY_ACT = int(arg.substr(6))
 		elif arg.begins_with("--ruler="):
 			FORCE_RULER = arg.substr(8)
+		elif arg.begins_with("--turncap="):
+			TURN_CAP_LOCAL = int(arg.substr(10))
 		elif arg.begins_with("--speed="):
 			TIME_SCALE = float(arg.substr(8))
+		elif arg == "--debug":
+			DEBUG_TURNS = true
 	Engine.time_scale = TIME_SCALE
+	if DEBUG_TURNS:
+		print("W12DBG|ARGS|out=%s|seeds=%s|stem=%s|act=%d|ruler=%s|speed=%.1f|turncap=%d" % [
+			OUT, str(SEEDS), ONLY_STEM, ONLY_ACT, FORCE_RULER, TIME_SCALE, TURN_CAP_LOCAL])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	SaveSystem.reset_lobby_data()
 	duel = load("res://scenes/duel/duel.tscn").instantiate() as DuelController
@@ -99,6 +112,8 @@ func _measure_all() -> void:
 		if not ONLY.is_empty() and not ONLY.has(kind):
 			continue
 		if ONLY_MONSTER != "" and String(room.name) != ONLY_MONSTER:
+			continue
+		if ONLY_STEM != "" and String(room.resource_path).get_file().get_basename() != ONLY_STEM:
 			continue
 		if ONLY_ACT > 0 and int(room.act) != ONLY_ACT:
 			continue
@@ -159,7 +174,7 @@ func _fight(room: RoomData, seed_v: int, ruler: Dictionary, ria: int = 0) -> Dic
 	var intent_hist := {}
 	var window_hist := {}
 	var loop := 0
-	while loop < TURN_CAP:
+	while loop < TURN_CAP_LOCAL:
 		loop += 1
 		if duel.game_state != DuelController.FlowState.PLAYING:
 			break
@@ -169,6 +184,10 @@ func _fight(room: RoomData, seed_v: int, ruler: Dictionary, ria: int = 0) -> Dic
 				window_hist[w] = int(window_hist.get(w, 0)) + 1
 		_auto_consume()
 		var err := await _play_turn()
+		if DEBUG_TURNS:
+			print("W12DBG|%s|seed%d|loop=%d|turn=%d|ehp=%d/%d|err=%s|intent=%s" % [
+				String(room.name), seed_v, loop, int(duel.turn_count), int(duel.enemy_hp),
+				int(duel.enemy_hp_max), err, str(duel.last_enemy_intent.get("type", ""))])
 		if err != "OK":
 			break
 		var li: Dictionary = duel.last_enemy_intent
