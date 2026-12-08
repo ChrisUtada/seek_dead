@@ -47,6 +47,21 @@ static func multiplier(atk: String, def: String) -> float:
 	return MULT_NEUTRAL
 
 
+# W14（2026-12-09）：元素防御盾的独立、较温和的承伤倍率（E0 冻结 0.80 / 1.00 / 1.25）。
+# 关系仍完全读取上面的 multiplier（0.85 / 1.00 / 1.50），只映射倍率，不改关系表。
+const WARD_RESIST_MULT := 0.80      # 攻击被守护抵抗，或同元素
+const WARD_NEUTRAL_MULT := 1.00     # 中性 / 任一方 none
+const WARD_ADVANTAGE_MULT := 1.25   # 攻击克制守护
+
+static func ward_multiplier(attack: String, ward: String) -> float:
+	var m := multiplier(attack, ward)
+	if is_equal_approx(m, MULT_RESIST):
+		return WARD_RESIST_MULT
+	if is_equal_approx(m, MULT_ADVANTAGE):
+		return WARD_ADVANTAGE_MULT
+	return WARD_NEUTRAL_MULT
+
+
 # 关系描述：克制 / 抵抗 / 同源 / 中性
 static func relation(atk: String, def: String) -> String:
 	if atk == "none" or def == "none":

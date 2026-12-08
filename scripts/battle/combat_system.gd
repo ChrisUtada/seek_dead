@@ -1732,7 +1732,7 @@ func enemy_attack_effective(raw: int, include_enrage: bool = true) -> int:
 	return int(round(float(raw) * atk_down * _ctrl.boss_atk_mult * taken_mult * pattern_mult * enrage_mult))
 
 
-func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = "") -> void:
+func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = "", attack_element: String = "") -> void:
 	var atk_down = 1.0 - min(0.5, _ctrl.enemy_status.get("frost", 0) * 0.2 + _ctrl.enemy_status.get("poison", 0) * 0.2)
 	# 2026-11-12 Step 1：易伤在敌人→玩家唯一伤害闸口折算（+25%）。
 	var taken_mult: float = _ctrl.debuffs.taken_mult() if _ctrl.debuffs != null else 1.0
@@ -1748,18 +1748,33 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 		_ctrl.hud._log("🔒 呓语强化：敌人攻击 ×%s" % ElementCounter.fmt_mult(_ctrl.boss_atk_mult))
 	if atk_down < 1.0:
 		_ctrl.hud._log("敌人被削弱：攻击×%s" % ElementCounter.fmt_mult(atk_down))
-	var blocked = min(_ctrl.player_shield, eff)
+	# W14-E2（E0 §5.2 / §2.3）：守护倍率只作用于可格挡部分（eff），且每段命中前独立判盾。
+	# 穿透旁路（enemy_system._do_attack）不经过这里，天然不吃守护；DoT/反弹 reason != attack 也不吃。
+	var elem := attack_element if ElementCounter.is_valid_element(attack_element) else "none"
+	var ward := "none"
+	var ward_mult := 1.0
+	if reason == "attack" and _ctrl.player_shield > 0 and String(_ctrl.ward_element) != "none":
+		ward = String(_ctrl.ward_element)
+		ward_mult = ElementCounter.ward_multiplier(elem, ward)
+	var adjusted: int = eff
+	if not is_equal_approx(ward_mult, 1.0):
+		adjusted = int(round(float(eff) * ward_mult))
+		_ctrl.hud._log("🛡 %s攻击 × %s守护（%s）= %d" % [
+			ElementCounter.label(elem), ElementCounter.label(ward),
+			ElementCounter.fmt_mult(ward_mult), adjusted])
+	var blocked = min(_ctrl.player_shield, adjusted)
 	_ctrl.player_shield -= blocked
-	var dealt = max(0, eff - blocked)
+	var dealt = max(0, adjusted - blocked)
 	var hp_before_hit := int(_ctrl.player_hp)   # P0：扣血前 HP，供 HUD 显示影子值（不反推，避免乘区误差）
 	_ctrl.player_hp -= dealt
-	# N-03：闸口分解值顺带记入只读账本（eff=原始攻击/blocked=盾挡/dealt=HP损失）。
+	# N-03：闸口分解值顺带记入只读账本（eff=原始攻击/adjusted=守护后/blocked=盾挡/dealt=HP损失）。
 	# 只记 reason=="attack"——DoT/反弹是即时伤害、无「攻击前预览」，不入账避免污染。
 	# 多段攻击（主攻击+追加）均走 attack，由 add_player_segment 聚合，hp_before 只在第一段记录。
 	if reason == "attack" and _ctrl.damage_preview != null:
-		_ctrl.damage_preview.add_player_segment(hp_before_hit, eff, blocked, dealt)
+		_ctrl.damage_preview.add_player_segment(hp_before_hit, eff, blocked, dealt,
+			adjusted, elem, ward, ward_mult)
 	if _ctrl._telemetry != null:
-		_ctrl._telemetry.on_player_hit(eff, blocked, dealt)   # M1-06：意图出手/承伤/格挡
+		_ctrl._telemetry.on_player_hit(adjusted, blocked, dealt)   # M1-06：意图出手/承伤/格挡
 		_ctrl._telemetry.on_player_damage(dealt)              # W5：按房承伤
 		_ctrl._telemetry.sample_player_hp(int(_ctrl.player_hp), int(_ctrl.player_hp_max))
 	if dealt > 0:
@@ -1776,7 +1791,7 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 			_ctrl.hud._popup("%s -%d" % [tag, dealt], _dot_pop_color(tag), _ctrl.hud._player_sprite_anchor(), true)
 	# P1：日志按来源分类——原来所有 reason 都写「敌人攻击」，DoT/反弹也被误记成敌人出手
 	var log_tag: String = src_tag if src_tag != "" else ("敌人攻击" if reason == "attack" else ("↩ 反弹" if reason == "reflect" else "☣ 状态侵蚀"))
-	_ctrl.hud._log("%s %d（盾挡 %d，受 %d）" % [log_tag, eff, blocked, dealt])
+	_ctrl.hud._log("%s %d（盾挡 %d，受 %d）" % [log_tag, adjusted, blocked, dealt])
 	# 石屑之心（信物）：反弹 thorns×原始攻击 给敌人（穿透护甲直击 HP；被剥夺时失效）
 	var thorns: float = _ctrl.charm_thorns if _ctrl.deprived_level < 1 else 0.0
 	if thorns > 0.0 and dealt > 0:

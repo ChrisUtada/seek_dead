@@ -22,6 +22,10 @@ var player_hp_loss: int = 0              # 实际 HP 损失（多段累加）
 var player_pierce_bypass: int = 0        # 穿透护盾直扣 HP（圣辉游侠旁路，多段累加）
 var player_segment_count: int = 0        # 敌人攻击段数（主攻击 + 追加攻击）
 var player_ghost_hp: int = -1            # 玩家幽灵 HP（命中前显示；-1 = 不显示，跟随真实值）
+# W14-E2（2026-12-09）：元素守护分解（只读，供 HUD/测试归因；不参与任何扣血）。
+var player_ward_adjusted: int = 0        # 守护倍率后进入盾/HP 的合计（多段累加）
+var player_ward_element: String = "none" # 最近一次实际生效的守护元素（none = 无）
+var player_segments: Array[Dictionary] = []   # 逐段明细（含穿透旁路段）
 
 # —— 敌人侧（玩家 → 敌人）——
 var enemy_hp_before: int = 0             # 玩家出手前敌人真实 HP
@@ -48,23 +52,39 @@ func enemy_total_hp_loss() -> int:
 func player_total_hp_loss() -> int:
 	return player_hp_loss + player_pierce_bypass
 
-# 逐段累计玩家侧一段攻击（闸口 eff/blocked/dealt 已经是乘区后结果，这里只求和）。
+# 逐段累计玩家侧一段攻击（eff=现有乘区后、守护前；adjusted=守护后实际进入盾/HP）。
 # hp_before 只在第一段记录，保证幽灵值 = 出手前真实 HP。
-func add_player_segment(hp_before_hit: int, eff: int, blocked: int, dealt: int) -> void:
+# W14-E2：额外记录攻击元素 / 生效守护 / 守护倍率；旧调用不传则等价于无守护。
+func add_player_segment(hp_before_hit: int, eff: int, blocked: int, dealt: int,
+		adjusted: int = -1, attack_element: String = "none",
+		ward_element: String = "none", ward_mult: float = 1.0) -> void:
 	if player_segment_count == 0:
 		player_hp_before = hp_before_hit
+	var adj: int = eff if adjusted < 0 else adjusted
 	player_segment_count += 1
 	player_raw_attack += eff
+	player_ward_adjusted += adj
 	player_shield_blocked += blocked
 	player_hp_loss += dealt
+	if ward_element != "none":
+		player_ward_element = ward_element
+	player_segments.append({
+		"kind": "attack", "raw": eff, "adjusted": adj, "blocked": blocked,
+		"dealt": dealt, "element": attack_element, "ward": ward_element, "mult": ward_mult,
+	})
 
 # 记录一次穿透护盾旁路直扣 HP（enemy_system._do_attack 的圣辉游侠 pierce_pct）。
 # 该路径绕过 enemy_deal_damage，故单独累加；同样只在第一段记 hp_before。
+# W14-E2：穿透不吃守护/护盾，逐段明细单独记一条（不与可格挡段合并）。
 func add_player_pierce(hp_before_hit: int, pierce: int) -> void:
 	if player_segment_count == 0:
 		player_hp_before = hp_before_hit
 	player_segment_count += 1
 	player_pierce_bypass += pierce
+	player_segments.append({
+		"kind": "pierce", "raw": pierce, "adjusted": pierce, "blocked": 0,
+		"dealt": pierce, "element": "none", "ward": "none", "mult": 1.0,
+	})
 
 # 新回合/新房间重置全部账本
 func reset(turn: int) -> void:
@@ -76,6 +96,9 @@ func reset(turn: int) -> void:
 	player_pierce_bypass = 0
 	player_segment_count = 0
 	player_ghost_hp = -1
+	player_ward_adjusted = 0
+	player_ward_element = "none"
+	player_segments.clear()
 	enemy_hp_before = 0
 	enemy_armor_before = 0
 	enemy_armor_loss = 0

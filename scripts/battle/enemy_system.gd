@@ -51,6 +51,10 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		_ctrl.invalidate_state()
 		return
 	var it: Dictionary = _ctrl.enemy_intent
+	# W14-E2：本次直接攻击的攻击元素（rule/attune/干扰拍恒 none）；追加攻击沿用同一元素。
+	var direct_elem := "none"
+	if String(it.get("type", "")) in ["attack", "heavy", "double"]:
+		direct_elem = String(it.get("attack_element", "none"))
 	# W5：真正执行的意图计数（眩晕/被 DoT 击倒在上面已 return，不计入分母）。
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_enemy_action(String(it.get("type", "attack")))
@@ -67,7 +71,7 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		"attune":          _do_attune(it)
 		"confuse":         _do_confuse(it)
 		"none":            _ctrl.hud._log("敌人意图落空（已被净化）")
-	_resolve_extra_attacks()
+	_resolve_extra_attacks(direct_elem)
 	_resolve_self_damage_after()
 	_ctrl.enemy_intent = {}
 	_ctrl.ward_element = "none"   # W14-E1：本次敌方行动结束，守护不跨回合常驻
@@ -89,7 +93,7 @@ func _do_attack(it: Dictionary) -> void:
 				_ctrl.damage_preview.add_player_pierce(hp_before_pierce, pierce)
 			_ctrl.hud._popup("🗡穿透 -%d" % pierce, Palette.POP_DAMAGE, _ctrl.hud._player_sprite_anchor())
 			_ctrl.hud._log("🗡 穿透护盾：%d 点直接命中（本次攻击 %d 的 %d%%）" % [pierce, raw, int(round(pct * 100.0))])
-	_ctrl.combat.enemy_deal_damage(raw, "attack")
+	_ctrl.combat.enemy_deal_damage(raw, "attack", "", String(it.get("attack_element", "none")))
 	# 毒针群蝠：主攻击附带毒层
 	if int(_ctrl.enemy_attack_poison) > 0:
 		var stacks: int = int(_ctrl.enemy_attack_poison)
@@ -109,8 +113,10 @@ func _do_double(it: Dictionary) -> void:
 	# W8 毒针群蝠：毒按「每段」结算（主段 + 追加段各附 enemy_attack_poison 层）。
 	var poison: int = int(_ctrl.enemy_attack_poison)
 	_ctrl.enemy_attack_poison = 0
+	# W14-E2（E0 §4.2）：多段首版共用同一攻击元素，逐段独立判盾/守护。
+	var elem := String(it.get("attack_element", "none"))
 	for i in 2:
-		_ctrl.combat.enemy_deal_damage(raw, "attack")
+		_ctrl.combat.enemy_deal_damage(raw, "attack", "", elem)
 		if poison > 0:
 			_ctrl.player_status["poison"] = int(_ctrl.player_status.get("poison", 0)) + poison
 			_ctrl.hud._log("🧪 毒针：第 %d 段附带毒 +%d 层（共 %d）" % [
@@ -139,7 +145,8 @@ func _do_poison(_it: Dictionary) -> void:
 
 
 # Step 3：一次行动的多段攻击（炎锋群蝠 / 毒针群蝠），逐段走统一伤害闸口。
-func _resolve_extra_attacks() -> void:
+# W14-E2：追加段沿用主攻击的攻击元素（E0 §4.2「多段共用同一元素」）。
+func _resolve_extra_attacks(attack_element: String = "none") -> void:
 	var list: Array = _ctrl.enemy_extra_attacks
 	_ctrl.enemy_extra_attacks = []
 	for item in list:
@@ -147,7 +154,7 @@ func _resolve_extra_attacks() -> void:
 		var value: int = int(d.get("value", 0))
 		if value <= 0:
 			continue
-		_ctrl.combat.enemy_deal_damage(value, "attack")
+		_ctrl.combat.enemy_deal_damage(value, "attack", "", attack_element)
 		var poison: int = int(d.get("poison", 0))
 		if poison > 0:
 			_ctrl.player_status["poison"] = int(_ctrl.player_status.get("poison", 0)) + poison
