@@ -1703,6 +1703,7 @@ class VitalBar:
 
 
 var player_vitals: Control
+var _player_ward_badge: Label = null   # W14-E3：护盾旁的元素守护小图标
 var enemy_vitals: Control
 var player_hp_bar: VitalBar
 var enemy_hp_bar: VitalBar
@@ -1729,6 +1730,7 @@ func _build_vitals() -> void:
 		var pv := _make_vitals(player_sprite, Palette.POP_DAMAGE)
 		player_vitals = pv["root"]
 		player_hp_bar = pv["hp"]
+		_player_ward_badge = pv["ward"]
 	if enemy_sprite != null:
 		var ev := _make_vitals(enemy_sprite, Palette.POP_DAMAGE)
 		enemy_vitals = ev["root"]
@@ -1757,7 +1759,19 @@ func _make_vitals(host: Control, hp_color: Color) -> Dictionary:
 	hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hp)
 
-	return {"root": root, "hp": hp}
+	# W14-E3：护盾旁的元素守护小图标（只有文字字形，none 隐藏）。
+	# 挂在血条末端的右上方，读取实时 ward_element（不经过惰性 state，SPIN 开始即消失）。
+	var ward := Label.new()
+	ward.name = "WardBadge"
+	ward.position = Vector2(VITAL_W + 2.0, -4.0)
+	ward.add_theme_font_size_override("font_size", 9)
+	ward.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	ward.add_theme_constant_override("outline_size", 2)
+	ward.mouse_filter = Control.MOUSE_FILTER_PASS
+	ward.visible = false
+	root.add_child(ward)
+
+	return {"root": root, "hp": hp, "ward": ward}
 
 
 # 整条（血段 + 盾段）按实际宽度重新居中
@@ -1857,6 +1871,26 @@ func _shield_len_of(value: int, hp_max: int) -> float:
 	return maxf(2.0, round(r * SHIELD_MAX_LEN))
 
 
+# W14-E3：护盾旁的元素守护小图标。none 隐藏；读实时字段（不读惰性 state），
+# SPIN 开始 ward 清空后下一次刷新即消失。tooltip 说明护盾为 0 时不生效。
+func _refresh_ward_badge() -> void:
+	if _player_ward_badge == null or controller == null:
+		return
+	var ward := String(controller.ward_element)
+	if ward == "none":
+		_player_ward_badge.visible = false
+		return
+	_player_ward_badge.visible = true
+	_player_ward_badge.text = ElementCounter.label(ward)
+	_player_ward_badge.add_theme_color_override("font_color", ElementCounter.color(ward))
+	var tip := "元素守护：%s" % ElementCounter.label(ward)
+	if int(controller.player_shield) > 0:
+		tip += "\n护盾 >0 时，敌方直接攻击按 0.80 / 1.00 / 1.25 承伤"
+	else:
+		tip += "\n护盾为 0：守护暂不生效"
+	_player_ward_badge.tooltip_text = tip
+
+
 func _refresh_vitals() -> void:
 	var hp_max: int = max(1, controller.state.player_hp_max)
 	# 幽灵值只在「真实 HP 尚未超过影子」（敌人攻击扣血尚未到命中帧）时显示；
@@ -1868,6 +1902,7 @@ func _refresh_vitals() -> void:
 	_apply_hp_bar(player_hp_bar, player_vitals, pv_r, _pv_hp_prev, pv_sl)
 	_pv_hp_prev = pv_r
 	_recenter_vitals(player_vitals, player_hp_bar)
+	_refresh_ward_badge()
 
 	var ev_max: int = max(1, controller.state.enemy_hp_max)
 	# N-03：命中帧前读敌人幽灵值（结算前快照），命中帧释放后才跟随真实值。
@@ -2023,18 +2058,50 @@ func release_enemy_preview() -> void:
 
 # 玩家侧受击命中帧（_release_enemy_hit）顺带弹分项飘字：原始攻击/盾挡/实际损失。
 # 账本里已聚合多段，这里只弹一次；数值全部读账本，不重算。
-func _player_hit_breakdown_popup() -> void:
-	var pv = controller.damage_preview if controller != null else null
-	if pv == null or not pv.has_player_attack():
-		return
+# W14-E3：玩家受击分项文本（攻 / 守护倍率 / 盾挡 / 受 / 穿 / 盾破失效）。
+# 纯函数只读账本，供飘字与测试共用；多段守护倍率不一致时显示「分段」。
+func player_hit_breakdown_text(pv) -> String:
 	var parts: Array[String] = []
 	parts.append("攻%d" % pv.player_raw_attack)
+	var ward := String(pv.player_ward_element)
+	var first_mult := 1.0
+	var mixed := false
+	var ward_seen := false
+	var had_ward_hit := false
+	var broke := false
+	for s in pv.player_segments:
+		if String(s.get("kind", "")) != "attack":
+			continue
+		var m := float(s.get("mult", 1.0))
+		if String(s.get("ward", "none")) != "none" and not is_equal_approx(m, 1.0):
+			if not ward_seen:
+				first_mult = m
+				ward_seen = true
+			elif not is_equal_approx(m, first_mult):
+				mixed = true
+			had_ward_hit = true
+		elif had_ward_hit and is_equal_approx(m, 1.0):
+			broke = true
+	if ward_seen and ward != "none":
+		if mixed:
+			parts.append("%s守×分段" % ElementCounter.label(ward))
+		else:
+			parts.append("%s守×%s" % [ElementCounter.label(ward), ElementCounter.fmt_mult(first_mult)])
 	if pv.player_shield_blocked > 0:
 		parts.append("盾挡%d" % pv.player_shield_blocked)
 	parts.append("受%d" % pv.player_hp_loss)
 	if pv.player_pierce_bypass > 0:
 		parts.append("穿%d" % pv.player_pierce_bypass)
-	_popup(" ".join(parts), Palette.POP_DAMAGE, _player_sprite_anchor(), true)
+	if broke:
+		parts.append("盾破·守护失效")
+	return " ".join(parts)
+
+
+func _player_hit_breakdown_popup() -> void:
+	var pv = controller.damage_preview if controller != null else null
+	if pv == null or not pv.has_player_attack():
+		return
+	_popup(player_hit_breakdown_text(pv), Palette.POP_DAMAGE, _player_sprite_anchor(), true)
 
 
 # 敌人立绘切换（RoomData.art 数据驱动）：旧图退场（淡出+缩小）→ 换图 → 新图入场（淡入复位）。
@@ -2361,18 +2428,20 @@ func _refresh_meta() -> void:
 		var name_txt: String = _intent_display_name(t)
 		if data != null and data.display_name != "":
 			name_txt = data.display_name
+		# W14-E3：攻击元素在 SPIN 前可见（none 不染色）；只对直接攻击类型显示。
+		var elem_prefix := _attack_element_prefix(String(t))
 		match t:
 			"attack", "heavy", "rule":
 				# W1/C8：显示真实伤害（含 boss_atk_mult / 虚弱 / 易伤 / 霜封），与结算同源
 				# W10：律法宣告拍同时造成 0.5× 攻击，同样显示真实值（预告值 = 结算值）
 				var shown: int = controller.combat.enemy_attack_effective(int(controller.state.enemy_intent["value"]))
-				enemy_intent_label.text = "%s %d" % [name_txt, shown]
+				enemy_intent_label.text = "%s%s %d" % [elem_prefix, name_txt, shown]
 				enemy_intent_icon.visible = true
 				stage_intent_txt = enemy_intent_label.text
 			"double":
 				# W6/R1：多段攻击——value 是单段值，显示「N×2」，与两段结算同源。
 				var shown_d: int = controller.combat.enemy_attack_effective(int(controller.state.enemy_intent["value"]))
-				enemy_intent_label.text = "%s %d×2" % [name_txt, shown_d]
+				enemy_intent_label.text = "%s%s %d×2" % [elem_prefix, name_txt, shown_d]
 				enemy_intent_icon.visible = true
 				stage_intent_txt = enemy_intent_label.text
 			"jam", "lock", "chaos", "auto_stop", "scramble", "steal", "confuse":
@@ -2474,6 +2543,16 @@ func _intent_cycle_tooltip() -> String:
 		parts.append("夺轮：第 %d 列转到第 2 跳自动停" % (int(controller.state.pending_steal_reel) + 1))
 	# W4（2026-12-06）：同调/混乱——宣告期与生效期都给 tooltip，满足 W0 §7「预告必须显示目标/规则」。
 	var et := String(controller.state.enemy_intent.get("type", ""))
+	# W14-E3（§4.3）：攻击元素 / 穿透比例 / 多段数量在 SPIN 前可见。
+	if et in ["attack", "heavy", "double"]:
+		var ae := String(controller.state.enemy_intent.get("attack_element", "none"))
+		if ae != "none" and ElementCounter.is_valid_element(ae):
+			parts.append("攻击元素：%s" % ElementCounter.label(ae))
+		var pierce_pct: int = int(round(float(controller.enemy_attack_pierce_pct) * 100.0))
+		if pierce_pct > 0:
+			parts.append("穿透：%d%%（直扣 HP，不吃守护/护盾）" % pierce_pct)
+		if et == "double":
+			parts.append("多段：2 段，每段独立判盾")
 	if et == "attune" or bool(controller.state.pending_attune):
 		parts.append("同调：下一回合需整行同符号（三列同符号，MISS/废铁/金币不算）")
 	if et == "confuse" or int(controller.state.pending_confuse_reel) >= 0:
@@ -2485,6 +2564,15 @@ func _intent_cycle_tooltip() -> String:
 		else:
 			parts.append("混乱：一列攻击符号转为自伤")
 	return "\n".join(parts)
+
+
+func _attack_element_prefix(t: String) -> String:
+	if not (t in ["attack", "heavy", "double"]):
+		return ""
+	var e := String(controller.state.enemy_intent.get("attack_element", "none"))
+	if e == "none" or not ElementCounter.is_valid_element(e):
+		return ""
+	return "%s " % ElementCounter.label(e)
 
 
 func _intent_display_name(t: String) -> String:

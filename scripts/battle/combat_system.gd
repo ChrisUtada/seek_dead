@@ -997,7 +997,10 @@ func _pick_track(patterns: Array, track: String) -> Array:
 # W14-E1：从本次 SPIN 的真实落定序列重算守护元素。只写状态，不改任何数值。
 # 失谐/P3 失败分支不调用 → 不生成新守护（begin_spin 已清为 none）。
 func _update_ward_element() -> void:
+	var prev := String(_ctrl.ward_element)
 	_ctrl.ward_element = _ctrl.reel_system.compute_ward_element()
+	if String(_ctrl.ward_element) != prev:
+		_ctrl.invalidate_state()   # W14-E3：HUD 守护小图标跟随刷新
 
 
 # —— 阶段 2：防御 / 增益 / 状态先落地 ——
@@ -1765,6 +1768,9 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 	var blocked = min(_ctrl.player_shield, adjusted)
 	_ctrl.player_shield -= blocked
 	var dealt = max(0, adjusted - blocked)
+	# W14-E3：盾破归因——本段吃了守护且把护盾打空，后续段将按无守护结算。
+	if ward != "none" and reason == "attack" and int(_ctrl.player_shield) == 0:
+		_ctrl.hud._log("🛡 护盾被打空：守护失效，后续段按无守护结算")
 	var hp_before_hit := int(_ctrl.player_hp)   # P0：扣血前 HP，供 HUD 显示影子值（不反推，避免乘区误差）
 	_ctrl.player_hp -= dealt
 	# N-03：闸口分解值顺带记入只读账本（eff=原始攻击/adjusted=守护后/blocked=盾挡/dealt=HP损失）。

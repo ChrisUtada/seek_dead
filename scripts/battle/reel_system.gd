@@ -402,6 +402,7 @@ func begin_spin() -> void:
 	# W14-E1：新 SPIN = 新落定序列与新守护；不继承上一 SPIN（免费重转同样走这里）。
 	landed_events.clear()
 	_ctrl.ward_element = "none"
+	_ctrl.invalidate_state()   # W14-E3：HUD 守护小图标在 SPIN 开始即消失
 	# W3：本轮锁轮列（基础收益有效 / 组合无效）——由 begin_spin 唯一记录，evaluate 读取。
 	# 用 clear() 而非赋 []：lock_cols 声明为 Array[int]，赋无类型数组会运行时报错。
 	_ctrl.lock_cols.clear()
