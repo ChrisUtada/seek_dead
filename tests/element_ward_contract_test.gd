@@ -439,7 +439,6 @@ func _set_grid_sym(col: int, sym_id: String, elem: String) -> void:
 func _set_strip(col: int, sym_id: String, elem: String, src: String) -> void:
 	_duel.reel_system.reel_strips[col] = [
 		[load("res://resources/symbols/" + sym_id + ".tres"), elem, src]]
-	_duel.reel_system.reel_cursor[col] = 0
 
 
 func _await_stopped(cols: Array) -> bool:
