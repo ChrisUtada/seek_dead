@@ -409,6 +409,7 @@ func evaluate() -> void:
 	else:
 		counts = _phase_symbols(acc)
 		_phase_defense(acc)
+		_update_ward_element()
 		_phase_counter(counts, acc)
 		_apply_patterns(acc)
 		_apply_circuits(acc, counts)   # G4-3/G4-6：本局回路（牌谱后、攻击前，读本回合已收集事件）
@@ -991,6 +992,12 @@ func _pick_track(patterns: Array, track: String) -> Array:
 		if String(p.track) == track:
 			out.append(p)
 	return out
+
+
+# W14-E1：从本次 SPIN 的真实落定序列重算守护元素。只写状态，不改任何数值。
+# 失谐/P3 失败分支不调用 → 不生成新守护（begin_spin 已清为 none）。
+func _update_ward_element() -> void:
+	_ctrl.ward_element = _ctrl.reel_system.compute_ward_element()
 
 
 # —— 阶段 2：防御 / 增益 / 状态先落地 ——

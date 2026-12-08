@@ -104,6 +104,9 @@ var _turns := 0
 var _projected := false
 var _instances: Array = []
 var _p2_room_data: RoomData
+# W14-E1：投影可选声明的攻击元素（按 PROJECTION_P1+P2 下标对齐；空/缺省 = none）。
+# 只认这里的显式声明，绝不从被投影 Boss 的 RoomData.element / ctrl.enemy_element 自动推导。
+var _projection_attack_elements: Array = []
 
 # —— W11b F1：随机袋 / 预告 / 兼容 ——
 var _rng := RandomNumberGenerator.new()
@@ -133,6 +136,9 @@ func on_room_start(ctrl) -> void:
 	_mirror_base_per = float(p.get("mirror_base_per", 0.05))
 	_phase2_hp_ratio = float(p.get("phase2_hp_ratio", 0.66))
 	_phase3_hp_ratio = float(p.get("phase3_hp_ratio", 0.2))
+	# W14-E1：投影攻击元素显式声明表（E4 仍为空；机制先接好，合成测试覆盖）。
+	var pae = p.get("projection_attack_elements", [])
+	_projection_attack_elements = (pae as Array).duplicate() if pae is Array else []
 	_phase2 = false
 	_phase3 = false
 	_turns = 0
@@ -195,6 +201,9 @@ func on_turn_begin(ctrl) -> void:
 		# 意图：非复刻/非顺延拍掷 P2 表（复刻回合由复刻机制决定，如律法覆盖）
 		if not _projected and not _force_attack_this_turn:
 			ctrl.enemy_intent = ctrl.status_system.roll_intent(_p2_room_data)
+	# W14-E1：投影攻击元素只由本次生效投影的显式声明决定；无声明即 none。
+	# 只读本表，绝不读 RoomData.element / enemy_element（E0 §5.1 裁定 4）。
+	_stamp_projection_attack_element(ctrl, _active_idx)
 
 
 # F3-2：镜像抽样走投影专用 RNG（零全局 RNG）；单独成函数便于 W11F 直接验证。
@@ -366,12 +375,32 @@ func _apply_p3_intent(ctrl) -> void:
 	if _turns % 3 == 0:
 		var sd: IntentData = ctrl.status_system.intent_def("heavy")
 		var v: int = int(ctrl.enemy_atk * sd.value_mult) if sd != null else int(ctrl.enemy_atk) * 2
-		ctrl.enemy_intent = {"data": sd, "type": "heavy", "value": v}
+		ctrl.enemy_intent = {"data": sd, "type": "heavy", "value": v, "attack_element": "none"}
 		_preview_text = "终极和解：仅有效三连通关 — 本拍重击（%d）" % v
 	else:
 		var sd2: IntentData = ctrl.status_system.intent_def("attack")
-		ctrl.enemy_intent = {"data": sd2, "type": "attack", "value": int(ctrl.enemy_atk)}
+		ctrl.enemy_intent = {"data": sd2, "type": "attack", "value": int(ctrl.enemy_atk), "attack_element": "none"}
 		_preview_text = "终极和解：仅有效三连通关 — 本拍攻击（%d）" % int(ctrl.enemy_atk)
+
+
+# W14-E1：投影拍的攻击元素声明。idx < 0（非投影拍）不写，交回 IntentDirector.finalize
+# 按房间数据收口；声明缺失/非法/非直接意图一律 none。
+func _stamp_projection_attack_element(ctrl, idx: int) -> void:
+	if ctrl == null or not (ctrl.enemy_intent is Dictionary):
+		return
+	var it: Dictionary = ctrl.enemy_intent
+	var t := String(it.get("type", ""))
+	if idx < 0:
+		return
+	if not (t in ["attack", "heavy", "double"]):
+		it["attack_element"] = "none"
+		return
+	var declared := "none"
+	if idx < _projection_attack_elements.size():
+		var raw = _projection_attack_elements[idx]
+		if raw is String and ElementCounter.is_valid_element(raw) and String(raw) != "none":
+			declared = String(raw)
+	it["attack_element"] = declared
 
 
 # ---------------------------------------------------------------------------

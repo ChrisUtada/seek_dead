@@ -36,6 +36,7 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		_ctrl.enemy_attack_poison = 0
 		_ctrl.enemy_attack_pierce_pct = 0.0
 		_ctrl.enemy_self_damage_after = 0
+		_ctrl.ward_element = "none"   # W14-E1：敌方行动结束即清守护
 		return
 	# 2026-11-12 Step 2：行动失效（裂石像破甲窗口）——消耗一次，跳过本次意图。
 	if int(_ctrl.enemy_stunned) > 0:
@@ -46,6 +47,7 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		_ctrl.enemy_attack_poison = 0
 		_ctrl.enemy_attack_pierce_pct = 0.0
 		_ctrl.enemy_self_damage_after = 0
+		_ctrl.ward_element = "none"   # W14-E1：眩晕也算该回合敌方行动结束
 		_ctrl.invalidate_state()
 		return
 	var it: Dictionary = _ctrl.enemy_intent
@@ -68,6 +70,7 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 	_resolve_extra_attacks()
 	_resolve_self_damage_after()
 	_ctrl.enemy_intent = {}
+	_ctrl.ward_element = "none"   # W14-E1：本次敌方行动结束，守护不跨回合常驻
 	_ctrl.invalidate_state()   # 敌人攻击扣血/意图清空（DoT 已在回合开始结算）
 
 

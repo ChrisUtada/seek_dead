@@ -53,6 +53,8 @@ func begin_player_turn() -> void:
 	if _ctrl.game_state != _ctrl.FlowState.PLAYING:
 		return
 	_ctrl.turn_count += 1
+	# W14-E1：守护是「当前这次敌方行动」的状态，不跨回合常驻（SPIN 开始再清一次兜底）。
+	_ctrl.ward_element = "none"
 	_ctrl.turn_resolved = false   # 2026-11-12 Step 3：进入转轮前相位（debuff 计时用）
 	# W6：敌人侧易伤（余烬傀儡失衡）按玩家回合递减——触发当回合生效，下一回合末归零。
 	if int(_ctrl.enemy_vulnerable_turns) > 0:

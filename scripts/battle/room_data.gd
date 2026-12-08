@@ -25,6 +25,10 @@ extends Resource
 # 检查器下拉：@export_enum 需字面量（Godot 限制），词汇与 ElementCounter.ELEMENT_ENUM 同步，
 # 漂移由 duel_controller._ready 的 is_valid_element 启动校验兜底。
 @export_enum("none", "fire:火", "ice:冰", "poison:毒", "light:光", "dark:暗") var element: String = "none"  # 元素（弱/抗由 ElementCounter 推导，不存冗余字段）
+# W14-E1（2026-12-09）：攻击元素——独立于上方 element（敌人弱抗），首版只供 attack/heavy/double。
+# 默认 none；按意图类型的显式覆盖用 attack_element_by_type 字典（键 = attack/heavy/double）。
+@export_enum("none", "fire:火", "ice:冰", "poison:毒", "light:光", "dark:暗") var attack_element: String = "none"
+@export var attack_element_by_type: Dictionary = {}
 @export_enum("normal", "elite", "chest", "event", "camp", "boss") var kind: String = "normal"    # 房间类型（chest/event=宝箱/事件非战斗房，camp=Boss 前营地；M-02a）
 @export var gimmick_script: Script      # BOSS 专属机制脚本（extends BossGimmick）；非 BOSS 房留空。_start_room 实例化并赋值 current_gimmick
 @export var gimmick_params: Dictionary = {}  # T24：gimmick 参数字典（如 rust_armor 的 interval/per_stack/max_stacks）；空 = gimmick 默认值

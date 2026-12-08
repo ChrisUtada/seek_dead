@@ -110,6 +110,32 @@ func finalize(base: Dictionary) -> Dictionary:
 			if _ctrl._telemetry != null:
 				_ctrl._telemetry.on_forced_attack("streak")
 			_ctrl.hud._log("⏱ 连续干扰上限：本回合强制直接攻击（上限 %d）" % maxs)
+	# W14-E1：攻击元素的唯一收口点——所有覆写/兜底完成后按最终类型校验。
+	out = _stamp_attack_element(out, base)
+	return out
+
+
+# W14-E1（2026-12-09）：攻击元素只允许 attack/heavy/double 携带，且与 RoomData.element（弱抗）分离。
+# 优先保留机制显式声明（out 自带键）；否则取基线同类型声明；最后回落到房间数据。
+# 非法值/非直接意图一律 none——rule/attune 与纯状态/干扰拍不得携带元素。
+func _stamp_attack_element(out: Dictionary, base: Dictionary) -> Dictionary:
+	var t := String(out.get("type", "attack"))
+	if not (t in DIRECT_TYPES):
+		out["attack_element"] = "none"
+		return out
+	var declared := ""
+	if out.has("attack_element"):
+		declared = String(out.get("attack_element", "none"))
+	elif base.has("attack_element") and String(base.get("type", "")) == t:
+		declared = String(base.get("attack_element", "none"))
+	if declared == "":
+		var room: RoomData = _current_room()
+		if room != null:
+			var by_type: Dictionary = room.attack_element_by_type
+			declared = String(by_type.get(t, room.attack_element))
+	if not ElementCounter.is_valid_element(declared):
+		declared = "none"
+	out["attack_element"] = declared
 	return out
 
 

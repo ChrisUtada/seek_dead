@@ -226,6 +226,9 @@ var player_hp: int = int(BALANCE.player_hp_base)
 var player_hp_max: int = int(BALANCE.player_hp_base)
 var gold: int = int(BALANCE.starting_gold)   # 局内金币起始值（单一真源 balance_config.tres）
 var player_shield = 0
+# W14-E1（2026-12-09）：本 SPIN 的元素守护候选（none/fire/ice/poison/light/dark）。
+# 只写状态，不改伤害；倍率消费在 E2。begin_spin / 新回合 / 敌方行动结束清空。
+var ward_element: String = "none"
 
 # 敌人 / 房间状态
 var room_index = 0
@@ -1646,6 +1649,7 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	player_shield += _reward_system.run_shield_next   # M4：上一房奖励的结界在本房开局生效
 	player_shield += charm_room_shield    # M6：守望护符每房开局护盾（无名虚空由 gimmick on_room_start 扣回）
 	player_shield += growth.room_shield()   # M2-01：技艺「守势」每房开局护盾
+	ward_element = "none"                 # W14-E1：守护不跨房残留
 	mastery.reset_room()                  # M2-02：本房结算记录清零（熟练按房结算）
 	_reward_system.run_shield_next = 0
 	pending_jam_reel = -1

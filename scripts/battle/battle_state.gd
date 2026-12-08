@@ -73,6 +73,7 @@ var shop_offers: Array[Dictionary] = []
 var selected_consumables: Array[String] = []
 var reward_is_boss: bool = false
 var player_shield: int = 0
+var ward_element: String = "none"   # W14-E1：本 SPIN 元素守护候选（none = 无）
 var player_hp_max: int = 100
 var player_hp: int = 100
 var loadout_max: int = 2
@@ -153,6 +154,7 @@ static func build(ctrl) -> BattleState:
 	s.selected_consumables = ctrl.selected_consumables
 	s.reward_is_boss = ctrl.reward_is_boss
 	s.player_shield = ctrl.player_shield
+	s.ward_element = ctrl.ward_element
 	s.player_hp_max = ctrl.player_hp_max
 	s.player_hp = ctrl.player_hp
 	s.loadout_max = ctrl.loadout_max

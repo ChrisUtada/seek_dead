@@ -101,6 +101,10 @@ var _sfx_tick_index := 0
 var _sfx_rng := RandomNumberGenerator.new()
 
 var reel_strips: Array = []            # [reel] -> Array[ [SymbolData, element, source_weapon_id] ]
+# W14-E1（2026-12-09）：本次 SPIN 的真实落定序列（E0 §2.1）。
+# 每条 {col:int, reason:String, eligible:bool}；冻结列占位但 eligible=false。
+# begin_spin 清零；自动落定在 begin_spin 按列号追加；手动/夺轮在 _lock_at（吸附完成）追加。
+var landed_events: Array[Dictionary] = []
 var reel_cursor: Array[int] = []       # [reel] -> 当前带子索引（旋转时递增，取模长度）
 var reel_stopped: Array[bool] = []     # [reel] -> 该列是否已停
 var _locked_prev_sym: Array = []       # [reel] -> 锁轮保留的上一轮符号
@@ -395,6 +399,9 @@ func begin_spin() -> void:
 	_locked_prev_sym = []
 	_locked_prev_elem = []
 	_locked_prev_src = []
+	# W14-E1：新 SPIN = 新落定序列与新守护；不继承上一 SPIN（免费重转同样走这里）。
+	landed_events.clear()
+	_ctrl.ward_element = "none"
 	# W3：本轮锁轮列（基础收益有效 / 组合无效）——由 begin_spin 唯一记录，evaluate 读取。
 	# 用 clear() 而非赋 []：lock_cols 声明为 Array[int]，赋无类型数组会运行时报错。
 	_ctrl.lock_cols.clear()
@@ -407,6 +414,8 @@ func begin_spin() -> void:
 			_locked_prev_elem.append(_ctrl.grid_elem[r][0] if _ctrl.grid_elem.size() > r and _ctrl.grid_elem[r].size() > 0 else "none")
 			_locked_prev_src.append(String(_ctrl.grid_src[r][0]) if _ctrl.grid_src.size() > r and _ctrl.grid_src[r].size() > 0 else "")
 			_ctrl.hud.set_reel_enabled(r, false)
+			# 冻结列：格失效 → 只占「SPIN 开始自动落定」的顺序位，不提供护盾/不成为守护候选。
+			landed_events.append({"col": r, "reason": "frozen", "eligible": false})
 			continue
 		if r == _ctrl.pending_lock_reel:
 			# 2026-08-14 锁轮语义修正（用户拍板）：锁定列本轮不转——转轮开始前即固定显示
@@ -420,6 +429,8 @@ func begin_spin() -> void:
 			_ctrl.hud.set_reel_enabled(r, false)
 			_ctrl.hud._refresh_cell(r, 0)   # spin 前刷新：金框 + 固定符号立即可见
 			_ctrl.lock_cols.append(r)       # W3：该列结算时只走「1 格基础通道」
+			# 锁轮列：保留上一符号并照常结算 → 可成为守护候选（顺序位 = SPIN 开始）。
+			landed_events.append({"col": r, "reason": "lock", "eligible": true})
 			_ctrl.hud._log("🔒 第 %d 列被锁轮：本轮固定不转（符号照常结算）" % (r + 1))
 			continue
 		var strip_len = reel_strips[r].size() if reel_strips.size() > r and not reel_strips[r].is_empty() else 1
@@ -989,6 +1000,9 @@ func _lock_at(r: int, idx: int, reason: String) -> void:
 			_ctrl.grid_elem[r][0] = "none"
 			_set_grid_src(r, 0, "")
 	reel_stopped[r] = true
+	# W14-E1：真实落定（吸附完成）才进入本次序列；点击/排队不算。
+	# 注废列落成废铁 → 非候选；锁轮列保留符号 → 可候选（冻结列不会走到这里）。
+	landed_events.append({"col": r, "reason": reason, "eligible": reason != "jam"})
 	# W5：干扰真正生效（注废/锁轮落点被替换、夺轮被强制停）——只统计机制接管的那一列。
 	if _ctrl._telemetry != null:
 		match reason:
@@ -1007,6 +1021,30 @@ func _lock_at(r: int, idx: int, reason: String) -> void:
 			break
 	if all:
 		finish_spin()
+
+
+# W14-E1（E0 §2.1）：本次 SPIN 的守护候选 = 落定序列中最后一个「成功落定、格有效、
+# kind=="shield" 且 element!="none"」的符号。只读最终 grid 与本次序列，不读上一 SPIN。
+# 用符号自身 element（不是 grid_elem：后者可能继承武器元素，会把通用盾误判成元素盾）。
+func compute_ward_element() -> String:
+	var ward := "none"
+	for ev in landed_events:
+		if not bool(ev.get("eligible", false)):
+			continue
+		var col: int = int(ev.get("col", -1))
+		if col < 0 or col >= _ctrl.grid.size():
+			continue
+		var reel: Array = _ctrl.grid[col]
+		if reel.size() <= 0 or reel[0] == null or not (reel[0] is Resource):
+			continue
+		var sym = reel[0]
+		if String(sym.kind) != "shield":
+			continue
+		var elem := String(sym.element)
+		if elem == "none" or not ElementCounter.is_valid_element(elem):
+			continue
+		ward = elem
+	return ward
 
 
 # 停止下一列（空格）：依次锁定尚未停下的列，时机由玩家掌握。
