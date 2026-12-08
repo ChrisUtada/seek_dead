@@ -377,14 +377,35 @@ func _group_f_abyss() -> void:
 # H · R7 / R8 / R4
 # ---------------------------------------------------------------------------
 func _group_h_r7_r8_r4() -> void:
-	# R7：源码守卫（真实读数在 step 4 的 smoke_root 日志）。
-	# W12 起 R7 已由 Run D（会通关的 bot + 固定种子）承接：断言整局房数、到达 ACT3 常规 BOSS、
-	# 终止 WON_GAME 与总回合常量；Run A 只保留「≥3 房」下限，不再承担覆盖长度。
-	var smoke_src := FileAccess.get_file_as_string("res://tests/smoke_root.gd")
-	_check(smoke_src.contains("RUN_D_SEED") and smoke_src.contains("RUN_D_EXPECT_ROOMS_TOTAL")
-		and smoke_src.contains("RUN_D_EXPECT_TOTAL_TURNS") and smoke_src.contains("Run D 到达 ACT3 常规 BOSS"),
-		"H R7 smoke_root 用 Run D 真实房/回合读数守住整局（ACT3 BOSS 里程碑）")
-	print("W11M|R7|source_guard=present|actual=run_smoke step4|milestone=ACT3_BOSS|driver=RunD")
+	# R7：行为守卫（不再 grep 源码字符串）。
+	# 用与 Run D 相同的固定种子直接调用真实 _build_run()，断言房序列形态：
+	# 3 幕 × 8 房 + 真·最终 = 25；ACT3 有常规 BOSS；末房为真·最终。
+	# 回合/通关读数仍由 smoke_root 的 Run D 常量断言负责（本组只守覆盖结构）。
+	var saved_seed: int = int(_duel.shop_run_seed)
+	var saved_rooms: Array = _duel.ROOMS.duplicate()
+	_duel.shop_run_seed = 404
+	var run: Array = _duel._build_run()
+	_duel.shop_run_seed = saved_seed
+	_duel.ROOMS = saved_rooms
+	_check(run.size() == 25, "H R7 Run D 种子 404 房序列 = 25（实测 %d）" % run.size())
+	var act_counts := {}
+	var has_act3_boss := false
+	var last_final := false
+	for i in run.size():
+		var rr: RoomData = run[i]
+		if not act_counts.has(int(rr.act)):
+			act_counts[int(rr.act)] = 0
+		act_counts[int(rr.act)] = int(act_counts[int(rr.act)]) + 1
+		if int(rr.act) == 3 and String(rr.kind) == "boss":
+			has_act3_boss = true
+		if i == run.size() - 1:
+			last_final = bool(rr.final_boss)
+	_check(act_counts.get(1, 0) == 8 and act_counts.get(2, 0) == 8, "H R7 ACT1/ACT2 各 8 房（%s）" % str(act_counts))
+	_check(int(act_counts.get(3, 0)) == 9, "H R7 ACT3 = 8 房 + 真·最终（%d）" % int(act_counts.get(3, 0)))
+	_check(has_act3_boss, "H R7 ACT3 含常规 BOSS")
+	_check(last_final, "H R7 末房为真·最终（勇者的阴影）")
+	print("W11M|R7|behavior=build_run_seed404|rooms=%d|act_counts=%s|act3_boss=%s|last_final=%s|turns_guard=smoke_root RunD"
+		% [run.size(), str(act_counts), str(has_act3_boss), str(last_final)])
 
 	# R8：有 intent_cycle 的房，rule_every 必须为 0。
 	var cycle_rooms := 0

@@ -17,7 +17,10 @@ extends Node
 # ② gimmick 相位单调翻转 ③ 经济收支非负与清房入账。汇总行前缀 SMOKE|。
 # ============================================================================
 
-const DEADLINE_MS := 300000
+# 2026-12-08 W13（换机后重跑）：旧机 300s 可跑完 Run D 的 483 回合；本机同轨迹需更长墙钟，
+# 300s 会在末房 P3 中途触发 DEADLINE（24 房已胜、轨迹未漂移）。放宽到 1800s 只改墙钟容差，
+# 不改回合常量、不改断言；实测 Run D 仍为 25 房 / 483 回合 / WON_GAME。
+const DEADLINE_MS := 1800000
 const TURN_BUDGET_NORMAL := 400
 const TURN_BUDGET_ASSIST := 150
 const GOD_HP := 1000000
