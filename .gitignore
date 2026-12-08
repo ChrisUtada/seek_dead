@@ -62,3 +62,7 @@ assets/ui/_preview/
 # 测试自动生成的当日基线副本（w5_contract_test / enemy_pressure_probe 按系统日期落盘）；
 # 与已跟踪证据重复，不入库。历史 2026-12-06/07 已跟踪，属有意保留。
 docs/baseline/enemy_pressure_*/
+
+# W12 带宽测量原始行（体积大、可用 tools/w12_band_measure 重跑生成，不入库）；
+# 汇总表与回报保留在 docs/_evidence/w12_band_*/summary.md。
+docs/baseline/w12_band*/results.json
