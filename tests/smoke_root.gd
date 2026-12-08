@@ -100,17 +100,20 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # Run B/C 的战斗轨迹与条件性断言实例数改道（2717→2647，-70）；断言类别未删，只是同类实例
 # 随回合数变化。同一工作树连跑两次 --core 均为 checks=2647（total_checks=2649 / skipped=13，
 # 唯一 fails 就是本条常量断言本身）。Run A 仍止步 ACT1 BOSS 房 8（见 _run_a_survival 注释）。
-# W11b F3 中间基线（2026-12-08）：投影按次预热（F3-1）、P2 镜像专用 RNG（F3-2）、
+# W11b F3 读数（2026-12-08）：投影按次预热（F3-1）、P2 镜像专用 RNG（F3-2）、
 # 不兼容项移出本轮袋（F3-3）上线后，最终 Boss 的投影真正兑现机制（锁轮/律法/剥符/注废等），
 # 全流程两次独立读数一致（checks=2759 / total_checks=2761 / fails=0 / skipped=13），
-# 相对 F1 的 2766 净 -7。注意：仍是中间基线，F6 才做唯一一次正式重定。
-# W11b F4 中间基线（2026-12-08）：P3 终局改为「仅有效三连」唯一出口（单个治疗符号 /
+# 相对 F1 的 2766 净 -7。该值是过程读数，已被 F4/F6 读数取代。
+# W11b F4 读数（2026-12-08）：P3 终局改为「仅有效三连」唯一出口（单个治疗符号 /
 # 恢复净化消耗品不再通关）+ P3 确定性意图后，本 THE 读数：末房勇者的阴影分别 31t / 27t
 # peaceful 收束（均走到 WON_GAME、房 25）；同一工作树两次独立进程读数一致
 # （checks=2570 / total_checks=2572 / fails=0 / skipped=13，相差 2759→2570 全部是逐拍
 # 不变量与条件性断言的实例数随回合轨迹改道，断言类别未删、skipped 清单同为 13）。
-# 注意：仍是中间基线，F6 才做唯一一次正式重定。
-const EXPECTED_CHECKS := 2570  # W11b F4 中间基线；F6 最终重定
+# W11b F6 正式基线（2026-12-08）：F6 收口时同一工作树再用两次独立进程复跑，读数一致
+# （checks=2570 / total_checks=2572 / fails=0 / skipped=13）；checks 与 total_checks 相差的
+# 2 条即本文件末尾的两条 meta 断言（覆盖收敛 + 合法跳过）自身。skipped=13 与
+# boss_phase_exempt.gd 的 9 BOSS / 13 字段一致。至此 2570 为**正式基线**（本单唯一一次重定）。
+const EXPECTED_CHECKS := 2570  # W11b F6 正式基线（2026-12-08，两次独立运行一致）
 
 var _fails := 0
 var _checks := 0
