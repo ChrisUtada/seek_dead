@@ -1,0 +1,34 @@
+step=85
+exit=0 elapsed=5s at 2026-12-08 12:09:13
+result: T3K|RESULT PASS (checks=27 fails=0)
+--- tail ---
+T3K|PASS|D1 低血普通怪一回合击杀；玩家先结算、敌人死亡后本回合不再行动、展示不延长战斗
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+已为你预选默认配装（可自由调整后再开战）
+🎛 P1 预设：readable（速度 慢化 / 预览 2 / 视觉落点 开 / 缓冲 开 / 反馈 开）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+🐚 毒壳壁垒：硬壳——入场即拥有 20 护甲（破甲后本拍+下拍不攻击，每 3 拍补甲）
+▶ 回合 1 开始
+▶ 进入房间 1/25：毒壳壁垒（HP 170，攻击 12）
+T3K|K6_ACT|ok=true
+T3K|PASS|D1 干扰意图按幕开放（Act1 普通/精英无 jam/lock/chaos/auto_stop）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+🕳 深渊侵蚀：循环 A A H，每回合向转轮注入废铁，池越大/血越低注入越多；HP<66% 闪回暴走（每3拍预告，下拍强制重转），HP<33% 深渊吞噬（废铁×2+高攻×1.3）
+▶ 回合 1 开始
+🕳 深渊侵蚀 +1 废铁（注废列 2，池 6，HP 100%）
+▶ 进入房间 1/25：深渊监视者（HP 1304，攻击 44）
+T3K|K6_PRESSURE|boss_gimmick=true|hp=1304|atk=44|rows=2
+T3K|PASS|D1 精英/Boss 压力保留（Boss 机制仍实例化、HP/攻击/合法意图非空）
+T3K|PASS|D2 首遇集合与持久化已从控制器移除
+T3K|SNAPSHOT|hash=60b02a9c1eecef54daeb6ed3bc4ebd628dd6c48beca73e84d7e4c1e1e1f417be|rooms=61|archetypes=21|probes=75|chars=27051
+T3K|PASS|E1 敌人数值/意图/按幕/抗扰快照哈希与基线一致
+T3K|RESULT PASS (checks=27 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 15 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 55 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

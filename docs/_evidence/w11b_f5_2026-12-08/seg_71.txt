@@ -1,0 +1,34 @@
+step=71
+exit=0 elapsed=3s at 2026-12-08 12:08:18
+result: BOSSTHEME|RESULT PASS (checks=37 fails=0)
+--- tail ---
+PASS  brittle_gargoyle [ice] 主题池含相克元素 fire 武器（池元素 ["fire", "fire", "fire", "none"]）
+PASS  cocoon_sentinel 主题池不含归档武器（归档 []）
+PASS  cocoon_sentinel 主题池三档齐备 uncommon/rare/epic（缺 []；实测 { "uncommon": 1, "rare": 1, "epic": 1 }）
+PASS  cocoon_sentinel [ice] 主题池含相克元素 fire 武器（池元素 ["fire", "fire", "fire", "none"]）
+PASS  frozen_urn 主题池不含归档武器（归档 []）
+PASS  frozen_urn 主题池三档齐备 uncommon/rare/epic（缺 []；实测 { "uncommon": 1, "rare": 1, "epic": 1 }）
+PASS  frozen_urn [ice] 主题池含相克元素 fire 武器（池元素 ["fire", "fire", "fire", "none"]）
+PASS  grand_inquisitor 主题池不含归档武器（归档 []）
+PASS  grand_inquisitor 主题池三档齐备 uncommon/rare/epic（缺 []；实测 { "uncommon": 1, "rare": 1, "epic": 1 }）
+PASS  grand_inquisitor [light] 主题池含相克元素 dark 武器（池元素 ["dark", "dark", "dark", "none"]）
+PASS  manic_elementalist 主题池不含归档武器（归档 []）
+PASS  manic_elementalist 主题池三档齐备 uncommon/rare/epic（缺 []；实测 { "uncommon": 1, "rare": 2, "epic": 1 }）
+PASS  manic_elementalist [fire] 主题池含相克元素 ice 武器（池元素 ["ice", "ice", "ice", "ice", "none"]）
+PASS  maze_whisperer 主题池不含归档武器（归档 []）
+PASS  maze_whisperer 主题池三档齐备 uncommon/rare/epic（缺 []；实测 { "uncommon": 1, "rare": 2, "epic": 1 }）
+PASS  maze_whisperer [dark] 主题池含相克元素 light 武器（池元素 ["light", "light", "poison", "poison", "none"]）
+PASS  nameless_void 主题池不含归档武器（归档 []）
+PASS  nameless_void 主题池三档齐备 uncommon/rare/epic（缺 []；实测 { "uncommon": 1, "rare": 2, "epic": 1 }）
+PASS  nameless_void [dark] 主题池含相克元素 light 武器（池元素 ["light", "light", "poison", "poison", "none"]）
+PASS  scale_inquisitor 主题池不含归档武器（归档 []）
+PASS  scale_inquisitor 主题池三档齐备 uncommon/rare/epic（缺 []；实测 { "uncommon": 1, "rare": 1, "epic": 1 }）
+PASS  scale_inquisitor [light] 主题池含相克元素 dark 武器（池元素 ["dark", "dark", "dark", "none"]）
+PASS  shattered_king 主题池不含归档武器（归档 []）
+PASS  shattered_king 主题池三档齐备 uncommon/rare/epic（缺 []；实测 { "uncommon": 1, "rare": 2, "epic": 1 }）
+PASS  shattered_king [fire] 主题池含相克元素 ice 武器（池元素 ["ice", "ice", "ice", "fire", "none"]）
+PASS  whispering_cultist 主题池不含归档武器（归档 []）
+PASS  whispering_cultist 主题池三档齐备 uncommon/rare/epic（缺 []；实测 { "uncommon": 1, "rare": 2, "epic": 1 }）
+PASS  whispering_cultist [dark] 主题池含相克元素 light 武器（池元素 ["light", "light", "poison", "poison", "none"]）
+BOSSTHEME|RESULT PASS (checks=37 fails=0)
+

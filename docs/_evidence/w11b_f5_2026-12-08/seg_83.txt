@@ -1,0 +1,34 @@
+step=83
+exit=0 elapsed=4s at 2026-12-08 12:09:08
+result: T3CSRC|RESULT PASS (checks=21 fails=0)
+--- tail ---
+PASS  打开来源面板不消耗 RNG（seed 2390410318）
+PASS  打开来源面板不改 enemy_hp（85）
+PASS  打开来源面板不改 charge_points（0）
+PASS  打开来源面板不推进回合（turn 1）
+PASS  不给 sources 时不出现「本轮来源」区段
+PASS  不给 sources 时来源行数为 0
+获得 4 护盾
+敌人获得状态: 燃+1
+🗂 武器牌谱 W07 强化燃刃
+🔍 伤害分解
+   ⚔️ 铁斩  基础12(=11+1) = 12
+   🔥 火斩  基础10 = 10
+   ✦ 牌谱「强化燃刃」已触发
+   合计 = 22
+🔥 余烬傀儡：余烬失衡——非火伤害使傀儡失衡 2 回合（承伤 +25%，集中输出）
+连线造成 22 伤害（护甲剩 0）
+PASS  真实 evaluate 快照产出非空来源（实测 3 行）
+PASS  真实来源所有 value >= 0
+PASS  真实来源覆盖 damage/status/pattern（实测 ["damage", "status", "pattern"]）
+PASS  真实来源含牌谱「强化燃刃」行
+T3CSRC|RESULT PASS (checks=21 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 37 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 5 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

@@ -1,0 +1,34 @@
+step=86
+exit=0 elapsed=3s at 2026-12-08 12:09:16
+result: T3LSUP|RESULT PASS (checks=52 fails=0)
+--- tail ---
+T3LSUP|PASS|B1 现有组合不可达标记 == 失去牌谱/签名的真实差集
+T3LSUP|PASS|A3 机会成本用例：含克制候选
+战利品替换：铁剑 → 烬光军刀
+T3LSUP|PASS|A3 满槽时选中克制武器走真实替换结算
+T3LSUP|PASS|A3 只换 1 件武器（不是额外多发）
+T3LSUP|PASS|A3 本局仓库只新增该武器 1 次
+T3LSUP|PASS|A3 选武器不额外发放强化（本局伤害加成不变）
+T3LSUP|PASS|A3 选武器不额外发放符号强化
+T3LSUP|PASS|B3 旧武器熟练仍留在旧武器（不转移）
+T3LSUP|PASS|B3 新武器不继承旧武器熟练
+T3LSUP|PASS|A6 同一组只结算一次
+T3LSUP|PASS|C1 本幕首领信息公开：ChapterInfo 返回数据
+T3LSUP|PASS|C1 首领名称取自本局 RoomData
+T3LSUP|PASS|C1 首领机制公开接口已移除（2026-12-01 起不在战前公布核心机制）
+T3LSUP|PASS|C1 首遇/敌情导览已移除
+T3LSUP|PASS|L8 元素倍率常量为原值 1.5 / 0.85 / 1.0（未被 0.7 等全局值替换）
+T3LSUP|PASS|L8 单项倍率实测：克制 1.5 / 中性 1.0 / 同元素 0.85 / none 1.0
+T3LSUP|PASS|L8 元素表源码不含全局 0.7 折减
+T3LSUP|PASS|L8 玩家无元素防御属性（静态扫描无相关字段）：[]
+T3LSUP|PASS|L8 敌方攻击结算不引用玩家元素
+T3LSUP|PASS|L8 自动获得反证用例：含克制候选
+T3LSUP|PASS|L8 仅构建候选不会自动装备/入库
+T3LSUP|RESULT PASS (checks=52 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+

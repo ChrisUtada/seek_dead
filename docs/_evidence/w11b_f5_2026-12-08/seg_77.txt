@@ -1,0 +1,34 @@
+step=77
+exit=0 elapsed=4s at 2026-12-08 12:08:41
+result: D5SIG|RESULT PASS (checks=107 fails=0)
+--- tail ---
+PASS  D2 携带炼狱巨斧但无其来源牌 → INFERNO 不生效（实际 ）
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+PASS  D3 携带霜晶法杖但牌型无其来源 → ICESTAFF 不生效（实际 ）
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+🗂 武器牌谱 W03 毒爆连携
+PASS  D4 毒 3 层 → VENOMQUEEN 不生效（实际 ）
+PASS  D4 毒 3 层时基础 W03 仍 +2 → 5 层（实际 5）
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+🗂 武器牌谱 W04 黎明圣辉
+PASS  D5 基础 W04 命中（W04）
+PASS  D5 无光系伤害牌（第三张为辉光壁垒）→ SUNFORGED 不生效（实际 ）
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+🗂 武器牌谱 W04 黎明圣辉·黎明圣辉·圣裁齐射
+PASS  D6 未携带日铸圣剑 → 圣辉长剑签名接管（实际 SIG_W04_HOLYSWORD）
+=== E 不叠加（基础 W01 与签名同场）===
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+🗂 武器牌谱 W01 烈焰共鸣·烈焰共鸣·余烬展开
+PASS  E1 基础 W01 命中
+PASS  E1 基础与签名同时满足时只保留签名（实际 SIG_W01_FLAMESTAFF）
+PASS  E2 只应用签名 +40% 火伤（Δ21.2，期望 21.2；基础 +25% 未叠加）
+PASS  E3 只应用签名燃烧 +2（2；基础 +1 未叠加）
+PASS  E4 基础 W01 没有额外伤害/穿透叠加（穿透 Δ0.0）
+D5SIG|RESULT PASS (checks=107 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+

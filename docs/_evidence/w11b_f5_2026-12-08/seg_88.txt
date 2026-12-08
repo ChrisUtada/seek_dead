@@ -1,0 +1,34 @@
+step=88
+exit=0 elapsed=4s at 2026-12-08 12:09:23
+result: MASTERYCH|RESULT PASS (checks=17 fails=0)
+--- tail ---
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+▶ 回合 1 开始
+▶ 进入房间 1/25：重锤蛮兵（HP 140，攻击 16）
+MASTERYCH|PASS|A1 rare 武器在 common 报价 +3（直测）
+MASTERYCH|PASS|A5 rare 武器出现在 common 报价仍 +3（实测 3）
+MASTERYCH|PASS|A6 熟练文案改为按武器稀有度转化
+MASTERYCH|PASS|A6 文案写出实际武器稀有度 rare
+MASTERYCH|PASS|A1 common 武器在 rare 报价 +1（直测）
+MASTERYCH|PASS|A5 common 武器出现在 rare 报价仍 +1（实测 1）
+MASTERYCH|PASS|A6 文案写出实际武器稀有度 common
+MASTERYCH|PASS|A5 跨通道一致：Draft 3 == 宝箱 3（rare 恒 +3）
+MASTERYCH|PASS|A5 满 R4 时 grant 返回 0
+MASTERYCH|PASS|A5 R4 重复候选仍生成（用于验证拒绝路径）
+MASTERYCH|PASS|A5 R4 结算被拒（mastery_failed）
+MASTERYCH|PASS|A5 R4 拒绝不写熟练、不改金币
+MASTERYCH|PASS|A5 R4 拒绝不消耗结算机会
+MASTERYCH|PASS|A3 找到 rare 武器熟练候选
+MASTERYCH|PASS|A3 点数与武器稀有度不一致被拒（mastery_rarity_mismatch）
+MASTERYCH|PASS|A3 不一致拒绝不写熟练、不改金币
+MASTERYCH|PASS|A3 不一致拒绝不消耗结算机会
+MASTERYCH|RESULT PASS (checks=17 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

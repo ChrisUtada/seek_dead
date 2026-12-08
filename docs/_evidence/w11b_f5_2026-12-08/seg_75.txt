@@ -1,0 +1,34 @@
+step=75
+exit=0 elapsed=4s at 2026-12-08 12:08:33
+result: BOSSCEREMONYFLOW|RESULT PASS (checks=21 fails=0 mode=浣╂埓)
+--- tail ---
+PASS  A3-1 仪式期间未生成奖励候选
+PASS  A3-4 仪式阶段 loot rng.state 不变
+金币 +11（清房 10 + 利息 1，共 36）
+🏆 BOSS 遗物自动入账：霜核之心（不占槽）
+定向解锁 +1（来源：career:first_clear，当前 1）
+🏅 生涯成就：初次深入 — 首次击败任意 ACT1 BOSS
+PASS  A3-2 佩戴 后 run_relics == 1（实测 ["res://resources/charms/frost_core_relic.tres"]）
+PASS  A3-2 佩戴 后战利品屏可见
+PASS  A3-2 佩戴 后 reward_is_boss == true
+PASS  A3-2 佩戴 后仪式层关闭
+PASS  A3-2 确认后才发清房金币（25→36）
+PASS  A3-4 奖励在确认后才生成（loot rng 前进）
+PASS  A3-3 战利品屏有可选奖励（1）
+PASS  A3-3 首张奖励是按钮
+BOSS 战利品：获得武器 焚世法杖（已加入转轮带）
+SHOP_FALLBACK act=1 品质=rare 类别=passive → 实际=同类别换品质(rare→uncommon) 候选数=13
+PASS  A3-3 选完后奖励屏关闭
+PASS  A3-3 选完后进入歇态可继续（in_interroom=true）
+PASS  A3-3 选完不重复发遗物（实测 1）
+PASS  A3-3 重复 grant 仍被去重
+BOSSCEREMONYFLOW|RESULT PASS (checks=21 fails=0 mode=佩戴)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 39 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

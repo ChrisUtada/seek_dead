@@ -1,0 +1,34 @@
+step=97
+exit=0 elapsed=4s at 2026-12-08 12:10:03
+result: I7|RESULT PASS (checks=16 fails=0 gaps=0)
+--- tail ---
+▶ 回合 1 开始
+▶ 进入房间 1/25：暗影诡匠（HP 95，攻击 14）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+🌘 勇者的阴影：万象投影——每 2 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<66% 深渊镜像，HP<20% 终极和解：仅有效三连通关）
+▶ 回合 1 开始
+🌘 投影预告（第 2 拍）：⚫ 情感剥离 — 本拍封锁护符（攻击 ×0.7）
+▶ 进入房间 25/25：勇者的阴影（HP 2916，攻击 64）
+▶ 回合 2 开始
+🌘 投影：复刻【情感剥离】机制！
+⚫ 护符封锁：本拍护符被动全部失效（下一拍自动恢复）
+⚫ 情感封锁：本拍封锁护符——敌人攻击 ×0.7（代价拍）
+✖ 你被状态伤害击倒。
+TELEMETRY|回合0 · 三连0(0%) · 旋转0次均0.00s · 敌攻0 承伤0 格挡0 · 清房0 均TTK0.0s · 换武器0 · 奖励卡0 选择率0% · 目标停中0/0(0%) 缓冲0 []
+📊 本局遥测：回合0 · 三连0(0%) · 旋转0次均0.00s · 敌攻0 承伤0 格挡0 · 清房0 均TTK0.0s · 换武器0 · 奖励卡0 选择率0% · 目标停中0/0(0%) 缓冲0 []
+已为你预选默认配装（可自由调整后再开战）
+I7|PASS|C8 终局管道：最终 Boss 胜/负两条路径均走完结算与结束流程，重复触发幂等
+I7|PASS|C8 生成与流程状态/全局随机流解耦（扰动种子 1/20261206/987654321 全部一致）
+I7|PASS|C8 冻结表再生成两次与提交文件零差异（119685 bytes，258 行）
+I7|NOTE|export_presets=ok|external_export=checked_separately
+I7|PASS|C8 导出预设结构完整（实际构建状态见独立导出命令）
+I7|RESULT PASS (checks=16 fails=0 gaps=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 20 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 69 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

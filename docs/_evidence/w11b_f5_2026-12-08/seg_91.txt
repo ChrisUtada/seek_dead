@@ -1,0 +1,34 @@
+step=91
+exit=0 elapsed=3s at 2026-12-08 12:09:44
+result: (no RESULT line)
+--- tail ---
+PASS  放弃 按钮文案明确（实测：放弃事件（直接继续））
+事件：放弃事件，无收益无代价
+特殊房结算完成：可开商店，或进入下一房
+PASS  放弃 不支付（金币不变）
+PASS  放弃 不获得（最大生命不变）
+PASS  放弃 推进（守卫置位）
+PASS  放弃后 不能再次领取（不重复扣款/发放）
+PASS  无选项 显示明确空状态/继续入口（实测：事件 | 事件：没有合法选项，可直接继续 |  继续 ）
+PASS  无选项 存在继续/跳过入口
+事件：无合法选项，直接继续
+特殊房结算完成：可开商店，或进入下一房
+PASS  无选项 继续后推进
+事件：金币不足，未推进，可重新选择
+PASS  支付不足 二次守护不推进（守卫未置位）
+PASS  支付不足 二次守护不扣款（实测 10）
+PASS  支付不足 事件弹层仍可见（允许重选）
+事件交易：金币 -25，最大生命 +8
+特殊房结算完成：可开商店，或进入下一房
+PASS  事件不写 owned/weapons
+PASS  事件不发掉落/腰带
+PASS  事件金币变化只来自代价（实测 -25）
+---
+T0-3 RESULT: 53 checks, 0 fails
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+

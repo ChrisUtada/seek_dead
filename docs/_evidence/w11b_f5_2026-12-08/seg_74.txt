@@ -1,0 +1,34 @@
+step=74
+exit=0 elapsed=4s at 2026-12-08 12:08:29
+result: CHESTREVEAL|RESULT PASS (checks=12 fails=0)
+--- tail ---
+PASS  C3-1 揭示层渲染三格（实测 3）
+PASS  C3-1 三格路径相同且等于冻结物品（实测 ["res://resources/weapon_templates/inferno_axe.tres", "res://resources/weapon_templates/inferno_axe.tres", "res://resources/weapon_templates/inferno_axe.tres"]）
+PASS  C3-2 揭示不改金币（25→25）
+PASS  C3-2 揭示不入仓（0→0）
+PASS  C3-2 揭示不动腰带
+宝箱：获得 炼狱巨斧（已入本局武器仓库）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+⚔ 锈铁傀儡：锈铁节律：攻击拍补甲 → 锁轮拍冻结+腐蚀 → 重击；破甲解除腐蚀并把重击延后 1 拍
+▶ 回合 1 开始
+🛡 锈铁补甲 +4（1/2 层）
+▶ 进入房间 4/25：锈铁傀儡（HP 181，攻击 17）
+PASS  C3-4 确认后入仓
+PASS  C3-4 确认只发一次（0→1）
+PASS  C3-4 重复确认不重复发放（实测 1）
+宝箱：获得 燧发枪（已入本局武器仓库）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+⚔ 锈铁傀儡：锈铁节律：攻击拍补甲 → 锁轮拍冻结+腐蚀 → 重击；破甲解除腐蚀并把重击延后 1 拍
+▶ 回合 1 开始
+🛡 锈铁补甲 +4（1/2 层）
+▶ 进入房间 4/25：锈铁傀儡（HP 181，攻击 17）
+PASS  C3-5 跳过表现直接确认等价（1→2）
+PASS  C3-5 跳过路径不改金币（25→25）
+CHESTREVEAL|RESULT PASS (checks=12 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+

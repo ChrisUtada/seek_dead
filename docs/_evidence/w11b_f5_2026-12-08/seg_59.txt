@@ -1,0 +1,12 @@
+step=59
+exit=0 elapsed=0s at 2026-12-08 12:07:48
+result: T3NOWEAPON|RESULT PASS (checks=3 fails=0)
+--- tail ---
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+PASS  扫描到武器资源（90）
+  归档且仍带状态符号（0）：[]
+PASS  归档武器仍带状态符号 == 0（实测 0）
+PASS  白名单已清零：全部正式武器状态符号离池（实测 []）
+T3NOWEAPON|RESULT PASS (checks=3 fails=0)
+

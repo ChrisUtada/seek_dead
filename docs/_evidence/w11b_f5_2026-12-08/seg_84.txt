@@ -1,0 +1,21 @@
+step=84
+exit=0 elapsed=0s at 2026-12-08 12:09:08
+result: T3CPANEL|RESULT PASS (checks=13 fails=0)
+--- tail ---
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+PASS  区段标题 5 个且顺序正确（实测 ["基础组合", "主组合", "辅助组合", "签名", "通用"]）
+PASS  渲染文本 11 条（5 标题 + 6 行，实测 11）
+PASS  matched 行含「已触发」与贡献文本（强化燃刃｜条件：条件-W07｜已触发｜🔥 强化燃刃：燃烧 +1 层）
+PASS  unlocked=false 行含「未解锁」（守护祷言｜条件：条件-T02｜未解锁）
+PASS  close() 后 visible == false
+PASS  只给 main 行时仅显示主组合标题（实测 ["主组合", "烈焰共鸣｜条件：条件-W01｜可用"]）
+PASS  B3 传入 rows 内容完全一致（只读快照）
+PASS  B3 open() 不消耗 RNG（randf 序列不变）
+PASS  同帧 open 两次只渲染第二批（实测 ["主组合", "强化燃刃｜条件：条件-W07｜已触发｜🔥 强化燃刃：燃烧 +1 层"]）
+PASS  未知 group 落到通用区（实测 ["通用", "未知组｜条件：条件-Z99｜可用（未分组）"]）
+PASS  未知 group 行尾标「（未分组）」（实测 ["通用", "未知组｜条件：条件-Z99｜可用（未分组）"]）
+PASS  ✕ 关闭按钮存在
+PASS  点 ✕ 后发出 closed 且 visible == false（closed=1）
+T3CPANEL|RESULT PASS (checks=13 fails=0)
+

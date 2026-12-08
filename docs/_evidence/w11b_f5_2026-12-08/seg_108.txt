@@ -1,0 +1,34 @@
+step=108
+exit=0 elapsed=6s at 2026-12-08 12:17:39
+result: W11F|RESULT PASS (checks=152 fails=0)
+--- tail ---
+▶ 进入房间 1/1：勇者的阴影（HP 1838，攻击 51）
+🌘 勇者的阴影：万象投影——每 2 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<66% 深渊镜像，HP<20% 终极和解：仅有效三连通关）
+🌕 终极和解：勇者放下武器——HP 锁 1；仅有效三连通关（单个治疗符号 / 恢复净化消耗品不再通关）
+回复 60 HP
+治疗三连溢出转护盾 +7（上限 20）
+🤝 勇者放下武器，与阴影握手言和——非暴力通关！
+PASS  K C3 通关路径无暂停
+PASS  K C3 通关路径无新增窗口节点
+PASS  K C3 飘字层不含窗口节点（0 个）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+▶ 回合 1 开始
+▶ 进入房间 1/1：勇者的阴影（HP 1838，攻击 51）
+🌘 勇者的阴影：万象投影——每 2 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<66% 深渊镜像，HP<20% 终极和解：仅有效三连通关）
+🌕 终极和解：勇者放下武器——HP 锁 1；仅有效三连通关（单个治疗符号 / 恢复净化消耗品不再通关）
+🌕 和解失败：本次 SPIN 收益全部无效——攻击/治疗/护盾/增益/金币/命中状态/组合/回路/充能/核爆；既有 DoT、护盾与护符保留
+PASS  K C4 无效提示出现（【终极和解：本拍未形成三连 — 仅有效三连通关】 · 投影 P3·已停 · 镜像：未生效（0层） · P3 血锁 · 三连未达成 1/3 · 本次 SPIN 无效）
+PASS  K C4 无效域无伤害/治疗飘字（26→26）
+PASS  K C4 无效域数值变动为 0
+PASS  K A3 状态行无截断（lines=9 visible=9）
+---
+W11F|RESULT PASS (checks=152 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 39 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

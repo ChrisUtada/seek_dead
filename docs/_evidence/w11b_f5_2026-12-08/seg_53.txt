@@ -1,0 +1,11 @@
+step=53
+exit=0 elapsed=0s at 2026-12-08 12:07:48
+result: T3NOSTATUS|RESULT PASS (checks=3 fails=0)
+--- tail ---
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+PASS  扫描到牌谱资源（44）
+PASS  依赖状态的牌谱集合 == 白名单（多出 [] / 缺 [] / 实测 ["SIG_W01_EMBER"]）
+PASS  PENDING_STATUS_PATTERNS 已清零（0 条）
+T3NOSTATUS|RESULT PASS (checks=3 fails=0)
+

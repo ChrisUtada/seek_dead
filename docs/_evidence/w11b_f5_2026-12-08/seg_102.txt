@@ -1,0 +1,34 @@
+step=102
+exit=0 elapsed=4s at 2026-12-08 12:10:34
+result: ACT1M|RESULT PASS (checks=241 fails=0)
+--- tail ---
+定向解锁 +1（来源：weapon:battle_axe，当前 30）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🔥 余烬傀儡：余烬——每回合首次受到火系伤害会回复 6 HP；非火伤害使其失衡 2 回合（承伤 +25%）
+▶ 回合 1 开始
+▶ 进入房间 1/1：余烬傀儡（HP 85，攻击 12）
+PASS  G 余烬傀儡 hp_floor == -1
+PASS  G 余烬傀儡 可被高爆发直接击杀
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+❄ 寒鳞蝠：寒鳞——每次受击获得 1 层霜（上限 5）；满 4 层本拍改为冰刺重击并清霜
+▶ 回合 1 开始
+▶ 进入房间 1/1：寒鳞蝠（HP 80，攻击 10）
+PASS  G 寒鳞蝠 hp_floor == -1
+PASS  G 寒鳞蝠 可被高爆发直接击杀
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🍄 毒孢菌：毒孢——HP 首次低于 50% / 25% 时各使你中毒 2 层（两档独立，清净可解）
+▶ 回合 1 开始
+▶ 进入房间 1/1：毒孢菌（HP 80，攻击 12）
+PASS  G 毒孢菌 hp_floor == -1
+PASS  G 毒孢菌 可被高爆发直接击杀
+---
+ACT1M|RESULT PASS (checks=241 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

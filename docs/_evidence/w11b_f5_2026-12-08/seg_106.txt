@@ -1,0 +1,34 @@
+step=106
+exit=0 elapsed=6s at 2026-12-08 12:11:01
+result: W10M|RESULT PASS (checks=348 fails=0)
+--- tail ---
+⚫ 护符封锁：本拍护符被动全部失效（下一拍自动恢复）
+⚫ 情感封锁：本拍封锁护符——敌人攻击 ×0.7（代价拍）
+PASS  G 无名虚空 第3拍意图非空（heavy）
+PASS  G 无名虚空 第4拍意图非空（attack）
+⚫ 封锁预警：下一拍封锁护符（提前 1 拍公开，攻击降至 ×0.7）
+PASS  G 无名虚空 第5拍意图非空（attack）
+⚫ 护符封锁：本拍护符被动全部失效（下一拍自动恢复）
+⚫ 情感封锁：本拍封锁护符——敌人攻击 ×0.7（代价拍）
+PASS  G 无名虚空 第6拍意图非空（heavy）
+PASS  G 无名虚空 第7拍意图非空（attack）
+⚫ 封锁预警：下一拍封锁护符（提前 1 拍公开，攻击降至 ×0.7）
+PASS  G 无名虚空 第8拍意图非空（attack）
+⚫ 护符封锁：本拍护符被动全部失效（下一拍自动恢复）
+⚫ 情感封锁：本拍封锁护符——敌人攻击 ×0.7（代价拍）
+PASS  G 无名虚空 第9拍意图非空（heavy）
+PASS  G 无名虚空 第10拍意图非空（attack）
+⚫ 封锁预警：下一拍封锁护符（提前 1 拍公开，攻击降至 ×0.7）
+PASS  G 无名虚空 第11拍意图非空（attack）
+⚫ 护符封锁：本拍护符被动全部失效（下一拍自动恢复）
+⚫ 情感封锁：本拍封锁护符——敌人攻击 ×0.7（代价拍）
+PASS  G 无名虚空 第12拍意图非空（heavy）
+---
+W10M|RESULT PASS (checks=348 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+

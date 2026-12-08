@@ -1,0 +1,34 @@
+step=44
+exit=0 elapsed=110s at 2026-12-08 12:07:47
+result: COUNTER|RESULT PASS (checks=166 fails=0)
+--- tail ---
+   ✨ 圣辉斩·光  基础18(=9+9) × 中性×1.0 = 18
+   ⚖ 圣裁·光  基础18 × 连线2 × 中性×1.0 = 36
+   合计 = 54
+🌕 终极和解：勇者放下武器——HP 锁 1；仅有效三连通关（单个治疗符号 / 恢复净化消耗品不再通关）
+连线造成 54 伤害（护甲剩 0）
+敌人攻击 102（盾挡 11，受 91）
+▶ 回合 43 开始
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+状态结算 10 伤害（灼烧/毒·含克制）
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+获得 4 护盾
+⚡ 三连触发
+🤝 勇者放下武器，与阴影握手言和——非暴力通关！
+🔍 伤害分解
+   ✨ 圣辉斩·光  基础18(=9+9) × 连线3 × 中性×1.0 = 108（⚡暴击 ×2）
+   合计 = 108
+连线造成 108 伤害（护甲剩 0）
+PASS  「勇者的阴影」无装备 43 回合 / 带对策装备 43 回合，两条路都能通关
+COUNTER|TIME dual_builds=11394ms
+---
+COUNTER|RESULT PASS (checks=166 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 65 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 13 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

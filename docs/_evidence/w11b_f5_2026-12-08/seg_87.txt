@@ -1,0 +1,34 @@
+step=87
+exit=0 elapsed=3s at 2026-12-08 12:09:19
+result: H4|RESULT PASS (checks=12 fails=0)
+--- tail ---
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+生涯定向解锁迁移：旧账本 0/0、老点 0 → 统一余额 0（取较大值，不求和）
+已为你预选默认配装（可自由调整后再开战）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+❄ 冰锋群蝠：寒意先至——首回合冻结 1 列；HP≤50% 后每 3 拍改为双段攻击
+▶ 回合 1 开始
+❄ 寒霜侵蚀：第 2 列被冰封，本轮无法转动（清净药剂可解）
+▶ 进入房间 1/25：冰锋群蝠（HP 55，攻击 10）
+💰 金币 +1
+🗂 技能术式 T_SYN 合成术式
+🗂 技能术式 T04 铁壁协同
+技能：🔥 炎息（剩余 2 回合）
+🗂 技能术式 T05 烈焰吐息
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+🗂 武器牌谱 W01 烈焰共鸣·烈焰共鸣·余烬处决
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+生涯定向解锁迁移：旧账本 0/0、老点 0 → 统一余额 0（取较大值，不求和）
+已为你预选默认配装（可自由调整后再开战）
+H4|RESULT PASS (checks=12 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 10 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 47 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

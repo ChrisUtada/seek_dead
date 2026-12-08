@@ -1,0 +1,34 @@
+step=63
+exit=0 elapsed=3s at 2026-12-08 12:08:01
+result: PH3WARD|RESULT PASS (checks=110 fails=0)
+--- tail ---
+PASS  D7 W04 不靠 symbol_category 判定攻击（实测 0 条）
+PASS  D7 W04 用精确伤害/特殊符号锁定攻击牌（实测 kinds=["damage", "damage"]）
+💰 金币 +3
+💰 金币 +2
+获得 1 护盾
+PASS  D8 ember_ward 单张只提供 1 点护盾（实测 1.00）
+PASS  D8 dmg 不变（0 → 0）
+PASS  D8 dmg_by_elem 不变（仍为空）
+PASS  D8 source_dmg 不变（仍为空）
+PASS  D9 铁剑 + 两张 ember_ward 命中 W07
+PASS  D9 铁剑 + ember_ward + fire_slash 命中 W07
+PASS  D9 铁剑 + 两张非 ember ward（frost/radiant）不命中 W07
+PASS  C W07 资源存在
+PASS  C W07 desc 为完整描述（实测 需装备铁剑：刀刃牌×1＋火焰牌×2，余烬壁垒也计入火焰牌；燃烧＋1，不增加直接伤害。）
+PASS  C W07 card_desc 为卡面短版（实测 刀刃×1＋火焰牌×2（含余烬壁垒））
+PASS  C W07 priority 仍为 20（实测 20）
+PASS  C W07 unlock_paths 未改（实测 ["res://resources/weapon_templates/iron_sword.tres"]）
+PASS  C W07 effect_id 未改
+PASS  C W07 effect_params 未改（实测 { "damage_mult": 1.0, "burn_extra": 1 }）
+PASS  C W07 match_rule 未改（实测 { "all": [{ "symbol_category": "blade" }, { "symbol_category": "flame" }, { "symbol_category": "flame" }] }）
+PH3WARD|RESULT PASS (checks=110 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 35 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

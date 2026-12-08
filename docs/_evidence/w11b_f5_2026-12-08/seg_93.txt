@@ -1,0 +1,34 @@
+step=93
+exit=0 elapsed=3s at 2026-12-08 12:09:51
+result: T4DQ|RESULT PASS (checks=40 fails=0)
+--- tail ---
+状态结算 117 伤害（灼烧/毒·含克制）
+PASS  用例6 同种子 amount 序列相同（[19, 72, 45] vs [19, 72, 45]）
+PASS  用例6 战利品 RNG seed_value() 前后不变（2142827947）
+状态结算 18 伤害（灼烧/毒·含克制）
+PASS  用例7 skip 后 bar 终值 == 真实 HP 比例（实测 1.000，期望 1.000）
+PASS  用例7 回放不改 enemy_hp（57）
+状态结算 90 伤害（灼烧/毒·含克制）
+PASS  A6-① dot/dot_burst 事件 tag 均非空（hit/17/300→283 dot/54/283→229 dot/36/229→193）
+PASS  A6-② 回放不改 enemy_hp（193）
+PASS  A6-② 回放不改 enemy_armor（0）
+PASS  A6-② 回放不改 game_state
+PASS  A6-② 回放不改战利品 RNG seed（2142827947）
+PASS  A3 构造单段事件（实测 1）
+PASS  A3 单段回放飘字次数 == 事件数（实测 1）
+PASS  A3 单段时不再弹总伤害大数字
+PASS  A3 0 段（纯破甲/空转）仍弹总伤害
+PASS  B2 2 段时不叠总伤害
+状态结算 18 伤害（灼烧/毒·含克制）
+PASS  B2 构造双段事件（实测 2）
+PASS  B2 双段回放飘字总数 == 事件数（实测 2）
+T4DQ|RESULT PASS (checks=40 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 53 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 13 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+

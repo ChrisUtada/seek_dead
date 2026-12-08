@@ -1,0 +1,34 @@
+step=82
+exit=0 elapsed=4s at 2026-12-08 12:09:04
+result: P0FINAL|RESULT PASS (checks=35 fails=0)
+--- tail ---
+🕳 深渊侵蚀：循环 A A H，每回合向转轮注入废铁，池越大/血越低注入越多；HP<66% 闪回暴走（每3拍预告，下拍强制重转），HP<33% 深渊吞噬（废铁×2+高攻×1.3）
+▶ 回合 1 开始
+🕳 深渊侵蚀 +1 废铁（注废列 2，池 5，HP 100%）
+▶ 进入房间 1/1：深渊监视者（HP 1409，攻击 46）
+🕳 闪回暴走：噩梦闪回——停轮将被强制重转，注废加速，护甲 40；本回合行动不变
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+🌘 勇者的阴影：万象投影——每 2 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<66% 深渊镜像，HP<20% 终极和解：仅有效三连通关）
+▶ 回合 1 开始
+🌘 投影预告（第 2 拍）：☣ 酸蚀挂毒 — 立即挂毒
+▶ 进入房间 1/1：勇者的阴影（HP 1838，攻击 51）
+🌗 深渊镜像：投影升级——追加 Act3 机制，你的符号将被回敬
+🌕 终极和解：勇者放下武器——HP 锁 1；仅有效三连通关（单个治疗符号 / 恢复净化消耗品不再通关）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+⚡ 三连触发
+🤝 勇者放下武器，与阴影握手言和——非暴力通关！
+🔍 伤害分解
+   🐍 毒牙·毒  基础7 × 连线3 × 中性×1.0 = 63（⚡暴击 ×2）
+   合计 = 63
+连线造成 63 伤害（护甲剩 60）
+P0FINAL|RESULT PASS (checks=35 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 53 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 11 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+
