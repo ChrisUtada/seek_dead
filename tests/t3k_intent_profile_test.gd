@@ -49,7 +49,10 @@ const LOCK := "res://resources/intents/lock.tres"
 #   旧 60b02a9c...17be → 新 746713a3...f184（rooms 61 / archetypes 21 不变）。
 #   同单修正 D1 非确定性：_boot 现设 forced_run_seed=s（原取墙钟，首房跨进程随机，
 #   会抽到首拍零伤害的普通怪导致 D1 随机红；HEAD 上同样可复现）。
-const EXPECTED_SNAPSHOT := "746713a375752fc361c60da19e7d36a27bf551542f9d0f6f279e86518e47f184"
+# 2026-12-09 W16：B2 数值离群落点 + A2 开场压力（5 只离群怪 HP 上调、11 只开场 ATK 下调），
+#   机制/意图/按幕/抗扰规则未改，但数值进入快照，故重钉一次（同一工作树两次运行一致）：
+#   旧 746713a3...f184 → 新 1a09d159...831c（rooms 61 / archetypes 21 不变）。
+const EXPECTED_SNAPSHOT := "1a09d159b182ffdb8c91d4a65f86cb737ebd808bd8fbb14524c751b0098d831c"
 
 var _checks := 0
 var _fails := 0

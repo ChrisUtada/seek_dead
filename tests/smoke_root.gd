@@ -10,7 +10,8 @@ extends Node
 #   Run A「生存局」（完全原生数值）——朴素策略的自然天花板基线；终局分支合法即可。
 #   Run B「通关局」（神装 HP + 伤害 ×40）——必须打穿 24+1 房至元进度三选一（流程正确性）。
 #   Run C「公平通关局」（仅神装 HP，伤害原生）——证明真实战斗链路能清空全部房型与常规 BOSS；
-#       真·最终 P3 血锁走和解通道（探针策略：末房低血线时主动用腰带消耗品触发非暴力和解）。
+#       真·最终 P3 血锁走和解通道（W16 注：F4 之后唯一出口是「有效三连」，随机尾可长达 ~200 拍，
+#       末房预算统一为常规值；见 _room_budget）。
 # L3 十三个 gimmick 定向探针——压血跨相位阈值调 on_damaged，断言 _phase* 置位/保持 + 全钩子无崩溃。
 #
 # 断言三类：① 状态不变式（仅在 PLAYING 回合严格判定；WON/LOST 过渡回合允许击杀溢出负血）
@@ -19,7 +20,7 @@ extends Node
 
 # 2026-12-08 W13（换机后重跑）：旧机 300s 可跑完 Run D 的 483 回合；本机同轨迹需更长墙钟，
 # 300s 会在末房 P3 中途触发 DEADLINE（24 房已胜、轨迹未漂移）。放宽到 1800s 只改墙钟容差，
-# 不改回合常量、不改断言；实测 Run D 仍为 25 房 / 483 回合 / WON_GAME。
+# 不改回合常量、不改断言。（W16 重定后 Run D 为 307 回合，见下方常量。）
 const DEADLINE_MS := 1800000
 const TURN_BUDGET_NORMAL := 400
 const TURN_BUDGET_ASSIST := 150
@@ -29,7 +30,7 @@ const GOD_HP := 1000000
 const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
-const RUN_D_EXPECT_TOTAL_TURNS := 483   # 实测钉死（seed=404；漂移即红；W12 阶段二重定）
+const RUN_D_EXPECT_TOTAL_TURNS := 307   # 实测钉死（seed=404；漂移即红；W16 重定，原 483）
 # BOSS HP 相位免检清单（唯一豁免来源；清单与设计说明见 tests/boss_phase_exempt.gd）。
 const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 特殊房（宝箱/事件）与 Draft 内容都由 DuelController.forced_run_seed 在每局重置时派生：
@@ -127,7 +128,15 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 把覆盖钉死到 ACT3 常规 BOSS。断言类别未删，checks 随轨迹实例数 + Run D 上升。
 # 重定证据：同一工作树两次独立进程均为 checks=5379（total_checks=5381 / fails=0 / skipped=13），
 # Run D 读数固定 rooms=25 / max_room=25 / total_turns=305。
-const EXPECTED_CHECKS := 6919  # W12 阶段二重定（2026-12-08，两次独立运行一致；详见文件头 W12 段）
+# W16 重定（2026-12-09）：B2 五只数值离群怪 HP 上调 + A2 开场压力 ATK 下调改变固定种子局的
+# 战斗轨迹与回合数（Run D 末房三连等待 191→70 回合等），断言类别未删、skipped 仍 13。
+# 同单一并修正 Run B 的末房预算：P3 唯一出口「有效三连」是随机尾（基线实测 Run C 58 /
+# Run D 191 回合），assist 的 150 回合预算在 W16 改道后假红（seed=202 末房 151 回合未成三连）；
+# 末房对所有驱动改走常规 400 回合预算（见 _room_budget），常规房防卡死阈值不变。
+# 重定证据：同一工作树两次独立进程（隔离 APPDATA）均为 checks=6401
+# （total_checks=6403 / fails=2 / skipped=13；两个 fails 就是 Run D 回合常量 + 本条常量自身，
+# 常量订正后为 fails=0）；Run D 读数固定 rooms=25 / max_room=25 / total_turns=307。
+const EXPECTED_CHECKS := 6401  # W16 重定（2026-12-09，两次独立运行一致；详见上方 W16 段）
 
 var _fails := 0
 var _checks := 0
@@ -331,9 +340,20 @@ func _before_next_room(_duel: DuelController) -> void:
 	pass
 
 
+func _room_budget(duel: DuelController, assist: bool) -> int:
+	# W16（2026-12-09）：真·最终 P3 的唯一出口是「有效三连」（F4 之后恢复/净化消耗品通道已移除，
+	# TripleRule grid 口径：前三列首格同符号且非废铁/金币），本 bot 的固定停列节奏每回合自然命中
+	# 概率约 1/60，尾部长——基线实测 Run C 58 回合、Run D 191 回合才摸到三连。assist 的 150
+	# 回合预算只用于常规房防卡死；末房对一切驱动统一用常规预算，否则 Run B 会随 RNG 流改道偶发假红
+	# （2026-11-28 已登记的同类偶发，W16 的 HP/ATK 改动改道后复现：seed=202 末房 151 回合未成三连）。
+	if duel._is_run_final(duel.room_index):
+		return TURN_BUDGET_NORMAL
+	return TURN_BUDGET_ASSIST if assist else TURN_BUDGET_NORMAL
+
+
 func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
 	var out := {"terminal": "NONE", "rooms_won": 0, "rooms_total": duel.ROOMS.size(), "max_act": 0, "max_room": 0, "total_turns": 0}
-	var budget := TURN_BUDGET_ASSIST if assist else TURN_BUDGET_NORMAL
+	var budget := _room_budget(duel, assist)
 	var room_turns := 0
 	var last_room := -999
 	var just_won := false
@@ -405,7 +425,7 @@ func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
 				out["max_room"] = maxi(int(out["max_room"]), duel.room_index + 1)
 				out["max_act"] = maxi(int(out["max_act"]), int(duel.ROOMS[duel.room_index].act))
 			room_turns = 0
-			budget = TURN_BUDGET_ASSIST if assist else TURN_BUDGET_NORMAL
+			budget = _room_budget(duel, assist)
 			phase_track.clear()
 			_track_init(duel, phase_track)
 			_log("ROOM|enter|%d/%s|%s|HP%d" % [duel.room_index + 1, duel.ROOMS[duel.room_index].kind, duel.enemy_name, duel.enemy_hp_max])
@@ -481,7 +501,10 @@ func _spam_consumables_for_peace(duel: DuelController) -> void:
 	# 真·最终 P3：HP 锁 1 后普通伤害无法击杀，需以恢复/净化类消耗品达成非暴力和解——
 	# 只刷「恢复/净化」两类（设计定义的和解触发物）；重转卷轴等会启动异步转轮的物品不在此列。
 	# 2026-11-28：P3 之前不得使用恢复品。治疗消耗品每房限一次，若在敌人 HP 尚未锁 1 时
-	# 提前用掉，血锁期就只剩「任意三连」一条路，Run B 会偶发卡到 150 回合预算。
+	# 提前用掉，血锁期就只剩「有效三连」一条路，Run B 会偶发卡到 150 回合预算。
+	# W16（2026-12-09）注：F4 之后恢复/净化消耗品已不再是和解出口（见 shadow_projection
+	# on_turn_resolved 的注释），本函数只作为腰带物品使用链路的覆盖探针；末房预算改由
+	# _room_budget() 统一放宽到常规值，不再依赖提前保留恢复品来压回合数。
 	# 以 gimmick 的 _phase3（P3 是否已进入）为准，而不是敌人 HP 比例。
 	# 2026-12-03：_phase3 同名不同义——只有「勇者的阴影」是和解，abyss_erosion 等是战斗阶段。
 	# 调用点已由 duel._is_run_final() 限定在末房，今天行为不变；此处按脚本身份收口，

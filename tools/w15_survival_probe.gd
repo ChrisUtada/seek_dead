@@ -52,6 +52,7 @@ var OUT := OUT_DEFAULT
 var SEEDS: Array = SEEDS_DEFAULT
 var ONLY_ACT := 0
 var TIME_SCALE := TIME_SCALE_DEFAULT
+var CARRY := false
 
 var duel: DuelController
 var rows: Array = []
@@ -78,6 +79,8 @@ func _ready() -> void:
 			TURN_CAP_LOCAL = int(arg.substr(10))
 		elif arg.begins_with("--speed="):
 			TIME_SCALE = float(arg.substr(8))
+		elif arg.begins_with("--carry="):
+			CARRY = int(arg.substr(8)) != 0
 	Engine.time_scale = TIME_SCALE
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	SaveSystem.reset_lobby_data()
@@ -97,6 +100,18 @@ func _ready() -> void:
 
 
 func _run_all() -> void:
+	if CARRY:
+		for seed_v in SEEDS:
+			var res: Dictionary = await _run_run(int(seed_v))
+			rows.append_array(res["rooms"])
+			acts.append_array(res["acts"])
+			for sm in res["acts"]:
+				print("W15SURV|CARRY|seed=%d|act=%d|reached=%s|end_hp=%d/%d|ratio=%.3f|dead=%s|heal=%d|rooms=%d|gold=%d" % [
+					int(seed_v), int(sm["act"]), str(bool(sm.get("reached", true))),
+					int(sm["end_hp"]), int(sm["hp_max"]), float(sm["end_ratio"]),
+					str(bool(sm["dead"])), int(sm["heal_total"]), int(sm["rooms"]),
+					int(sm["gold_end"])])
+		return
 	var act_list: Array[int] = [1, 2, 3]
 	if ONLY_ACT > 0:
 		act_list = [ONLY_ACT]
@@ -251,6 +266,182 @@ func _run_act(seed_v: int, act: int) -> Dictionary:
 		"consumable_uses": _consumable_uses, "reward_picks": _reward_picks.duplicate(),
 	}
 	return {"rooms": out_rooms, "summary": summary}
+
+
+# 连续 25 房 carry 对照（W16-A2）：整局从 100 HP 起，跨幕保留 HP/金币/成长/消耗品；
+# 幕间只走真实 grant_act_boon（+8 伤害，不回 HP），不重新起幕。
+func _run_run(seed_v: int) -> Dictionary:
+	var out_rooms: Array = []
+	var out_acts: Array = []
+	_apply_ruler(RULER_B["1"])
+	seed(seed_v)
+	duel.forced_run_seed = seed_v
+	duel._confirm_loadout()
+	await get_tree().process_frame
+	duel.player_hp_max = int(duel.BALANCE.player_hp_base)
+	duel.player_hp = duel.player_hp_max
+	duel.readability.apply_preset("readable")
+
+	_reward_picks = []
+	_shop_spend = 0
+	_shop_buys = 0
+	_consumable_uses = 0
+
+	var last_act := 0
+	var act_end := {}
+	var act_max := {}
+	var act_heal := {}
+	var act_room_count := {}
+	var act_spend := {}
+	var act_buys := {}
+	var run_heal := 0
+	var dead := false
+	var killed_at := -1
+	var killed_act := -1
+
+	for idx in duel.ROOMS.size():
+		var room: RoomData = duel.ROOMS[idx]
+		var act := int(room.act)
+		if last_act != 0 and act != last_act:
+			act_end[last_act] = int(duel.player_hp)
+			act_max[last_act] = int(duel.player_hp_max)
+			act_heal[last_act] = run_heal
+			act_spend[last_act] = _shop_spend
+			act_buys[last_act] = _shop_buys
+		if last_act == 0:
+			last_act = act
+		if int(duel.current_act) < act:
+			duel._maybe_grant_linear_act_boon(idx)   # 真实幕间锻魂：仅 +8 伤害，不回 HP
+		var kind := String(room.kind)
+		if kind == "chest":
+			out_rooms.append(await _run_chest(seed_v, act, idx, room))
+			act_room_count[act] = int(act_room_count.get(act, 0)) + 1
+			continue
+		if kind == "event":
+			out_rooms.append(await _run_event(seed_v, act, idx, room))
+			act_room_count[act] = int(act_room_count.get(act, 0)) + 1
+			continue
+		if kind == "camp":
+			var camp_row: Dictionary = await _run_camp(seed_v, act, idx, room)
+			run_heal += int(camp_row["heal_total"])
+			out_rooms.append(camp_row)
+			act_room_count[act] = int(act_room_count.get(act, 0)) + 1
+			continue
+		if kind != "normal" and kind != "elite" and kind != "boss":
+			continue
+
+		var hp0: int = int(duel.player_hp)
+		var max0: int = int(duel.player_hp_max)
+		var d0: int = int(duel._telemetry.damage_taken)
+		var h0: int = int(duel._telemetry.heal_total)
+		var gold0: int = int(duel.gold)
+		var uses0: int = _consumable_uses
+		seed(int((seed_v * 131 + idx * 977 + act * 7919) & 0x7fffffff))
+		duel.in_interroom = false
+		var ria := _ria_for(room)
+		duel.start_room_data(room, idx, ria, false)
+		duel.game_state = DuelController.FlowState.PLAYING
+		duel._busy = false
+		duel.readability.apply_preset("readable")
+		await get_tree().process_frame
+
+		var loop := 0
+		while loop < TURN_CAP_LOCAL:
+			loop += 1
+			if duel.game_state != DuelController.FlowState.PLAYING:
+				break
+			_auto_consume()
+			var err: String = await _play_turn()
+			if err != "OK":
+				break
+
+		var terminal := "CAP"
+		if duel.peaceful_win:
+			terminal = "WON_PEACE"
+		elif duel.game_state == DuelController.FlowState.WON or int(duel.enemy_hp) <= 0:
+			terminal = "WON"
+		elif duel.game_state == DuelController.FlowState.LOST:
+			terminal = "LOST"
+
+		var reward_txt := ""
+		if terminal == "WON" or terminal == "WON_PEACE":
+			if kind == "boss":
+				await _settle_boss_reward(seed_v, act, idx)
+				reward_txt = "BOSS_SKIP"
+			else:
+				reward_txt = await _settle_post_battle(seed_v, act, idx)
+			await _shop_strategy(seed_v, act, idx)
+		elif terminal == "CAP":
+			pass
+
+		var dmg: int = int(duel._telemetry.damage_taken) - d0
+		var heal: int = int(duel._telemetry.heal_total) - h0
+		run_heal += heal
+		var hp_end: int = maxi(0, int(duel.player_hp))
+		var row_dead := terminal == "LOST"
+		if row_dead:
+			hp_end = 0
+		out_rooms.append({
+			"name": String(room.name), "act": act, "kind": kind,
+			"duty": String(room.duty), "ria": ria, "idx": idx, "seed": seed_v,
+			"turns": int(duel.turn_count), "terminal": terminal,
+			"hp_start": hp0, "hp_end": hp_end, "hp_max": max0,
+			"damage_taken": dmg, "heal_total": heal, "dead": row_dead,
+			"reward": reward_txt,
+			"gold_start": gold0, "gold_end": int(duel.gold),
+			"consumable_uses": _consumable_uses - uses0,
+		})
+		act_room_count[act] = int(act_room_count.get(act, 0)) + 1
+		if row_dead:
+			dead = true
+			killed_at = idx
+			killed_act = act
+			for rest in range(idx + 1, duel.ROOMS.size()):
+				var rr: RoomData = duel.ROOMS[rest]
+				var rk := String(rr.kind)
+				if rk != "normal" and rk != "elite" and rk != "boss":
+					continue
+				out_rooms.append({
+					"name": String(rr.name), "act": int(rr.act), "kind": rk,
+					"duty": String(rr.duty), "ria": _ria_for(rr), "idx": rest, "seed": seed_v,
+					"turns": 0, "terminal": "SKIP_DEAD",
+					"hp_start": 0, "hp_end": 0, "hp_max": max0,
+					"damage_taken": 0, "heal_total": 0, "dead": true,
+					"reward": "", "gold_start": int(duel.gold), "gold_end": int(duel.gold),
+					"consumable_uses": 0,
+				})
+			break
+
+	if not dead:
+		act_end[last_act] = int(duel.player_hp)
+		act_max[last_act] = int(duel.player_hp_max)
+		act_heal[last_act] = run_heal
+		act_spend[last_act] = _shop_spend
+		act_buys[last_act] = _shop_buys
+	else:
+		act_end[killed_act] = 0
+		act_max[killed_act] = int(duel.player_hp_max)
+		act_heal[killed_act] = run_heal
+		act_spend[killed_act] = _shop_spend
+		act_buys[killed_act] = _shop_buys
+
+	for a in [1, 2, 3]:
+		var reached := act_end.has(a)
+		var end_hp := int(act_end.get(a, 0))
+		var hp_max := int(act_max.get(a, int(duel.BALANCE.player_hp_base)))
+		out_acts.append({
+			"act": a, "seed": seed_v, "carry": true, "reached": reached,
+			"dead": (dead and a >= killed_act),
+			"killed_at_idx": (killed_at if a == killed_act else -1),
+			"end_hp": end_hp, "hp_max": hp_max,
+			"end_ratio": (float(end_hp) / float(hp_max)) if hp_max > 0 else 0.0,
+			"heal_total": int(act_heal.get(a, run_heal)),
+			"rooms": int(act_room_count.get(a, 0)),
+			"gold_end": int(duel.gold), "shop_spend": int(act_spend.get(a, _shop_spend)),
+			"shop_buys": int(act_buys.get(a, _shop_buys)),
+			"consumable_uses": _consumable_uses, "reward_picks": _reward_picks.duplicate(),
+		})
+	return {"rooms": out_rooms, "acts": out_acts}
 
 
 func _run_chest(seed_v: int, act: int, idx: int, room: RoomData) -> Dictionary:
@@ -618,6 +809,7 @@ func _write_outputs() -> void:
 		"generated_by": "tools/w15_survival_probe.gd",
 		"seeds": SEEDS,
 		"only_act": ONLY_ACT,
+		"carry": CARRY,
 		"time_scale": TIME_SCALE,
 		"turn_cap": TURN_CAP_LOCAL,
 		"ruler_b": RULER_B,
