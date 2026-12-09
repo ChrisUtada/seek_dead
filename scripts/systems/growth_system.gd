@@ -162,13 +162,13 @@ func grant_act_boon(act: int) -> void:
 	if granted_acts.has(act):
 		return
 	granted_acts[act] = true
-	var power_before: int = int(_ctrl._reward_system.run_power_bonus)
 	# T1.7 收口：仅 +8 本局符号伤害；不再改最大 HP / 当前 HP。
 	_ctrl._reward_system.run_power_bonus += ACT_BOON_POWER
 	if _ctrl.hud != null:
-		_ctrl.hud._log("◆ 幕间锻魂：本局符号伤害 +%d（%d → %d）" % [
-			ACT_BOON_POWER, power_before, _ctrl._reward_system.run_power_bonus])
-		_ctrl.hud._popup("锻魂 +%d" % ACT_BOON_POWER, Palette.ACCENT_GOLD, _ctrl.hud.player_hp_label)
+		# 体验单（2026-12-09）：日志改人话；弹窗不挂血条（血条上的 +8 会被误读为回血）。
+		# 换幕提示由章节头承担（ChapterIntro），这里只留战斗内日志一行。
+		_ctrl.hud._log("◆ 幕间锻魂：本局所有符号伤害 +%d（累计 +%d）" % [
+			ACT_BOON_POWER, _ctrl._reward_system.run_power_bonus])
 	if _ctrl._journal != null:
 		_ctrl._journal.note_act_boon(act, ACT_BOON_POWER, 0)   # hp 记 0：C1 后不再发 HP
 	_ctrl.invalidate_state()
