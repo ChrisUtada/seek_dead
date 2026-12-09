@@ -1369,10 +1369,16 @@ func _update_enemy_element() -> void:
 # 用于 t4_damage_queue 断言「单段攻击只弹一次」，不参与任何结算。
 var damage_pop_count: int = 0
 
+# 测试可读：_popup 锚在玩家血条上的次数。
+# 用于「幕间锻魂不得以血条飘字呈现」契约（+8 挂血条会被误读为回血），不参与结算。
+var popup_on_hp_count: int = 0
+
 # 飘字：在 anchor 面板顶部中央弹出并上浮淡出（对象池实现见 scripts/ui/popup_pool.gd）
 # slow=true 走 DoT 慢速档（上浮更慢、驻留更久），与攻击红字快弹区分。
 func _popup(text: String, color: Color, anchor: Control, slow: bool = false) -> void:
 	damage_pop_count += 1
+	if player_hp_label != null and anchor == player_hp_label:
+		popup_on_hp_count += 1
 	if popup_layer == null:
 		return
 	popup_layer.popup(text, color, anchor, slow)
