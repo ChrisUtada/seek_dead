@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "裂界游魂"
-hp = 220
+hp = 478
 atk = 20
 element = "poison"
 kind = "normal"

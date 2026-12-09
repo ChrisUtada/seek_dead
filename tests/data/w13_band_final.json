@@ -712,7 +712,7 @@
       "act": 2,
       "duty": "base",
       "path": "res://resources/rooms/a2_swarm_fire.tres",
-      "hp_eff": 96.0,
+      "hp_eff": 217.0,
       "intent_cycle": [
         "attack",
         "attack",
@@ -723,15 +723,15 @@
         "defense"
       ],
       "mechanic_summary": "每3拍第3拍双段攻击（60%×2）",
-      "turn_med": 2.0,
+      "turn_med": 4.0,
       "turn_lo": 4,
       "turn_hi": 5,
-      "near_pct": 0.0,
+      "near_pct": 100.0,
       "near_cap_pct": 80.0,
-      "band_ok": false,
-      "class": "数值型离群",
+      "band_ok": true,
+      "class": "达标",
       "struct_ok": true,
-      "measure_source": "ACT2M B/C"
+      "measure_source": "W16 B2"
     },
     {
       "name": "石壳壁垒",
@@ -1121,7 +1121,7 @@
       "act": 3,
       "duty": "base",
       "path": "res://resources/rooms/a3_striker_light.tres",
-      "hp_eff": 306.0,
+      "hp_eff": 643.0,
       "intent_cycle": [
         "attack",
         "attack",
@@ -1132,15 +1132,15 @@
         "heal"
       ],
       "mechanic_summary": "每3拍第3拍重击，其中25%伤害穿透护盾。",
-      "turn_med": 4.0,
+      "turn_med": 7.0,
       "turn_lo": 6,
       "turn_hi": 7,
-      "near_pct": 0.0,
+      "near_pct": 100.0,
       "near_cap_pct": 80.0,
-      "band_ok": false,
-      "class": "数值型离群",
+      "band_ok": true,
+      "class": "达标",
       "struct_ok": true,
-      "measure_source": "ACT3M B/C"
+      "measure_source": "W16 B2"
     },
     {
       "name": "坍缩星核",
@@ -1228,7 +1228,7 @@
       "act": 3,
       "duty": "operation",
       "path": "res://resources/rooms/a3_trickster_dark.tres",
-      "hp_eff": 366.0,
+      "hp_eff": 795.0,
       "intent_cycle": [
         "attack",
         "attack",
@@ -1239,15 +1239,15 @@
         "defense"
       ],
       "mechanic_summary": "每3拍第1拍吸能-2（当拍仍是直接攻击）。",
-      "turn_med": 3.0,
+      "turn_med": 7.0,
       "turn_lo": 6,
       "turn_hi": 7,
-      "near_pct": 0.0,
+      "near_pct": 100.0,
       "near_cap_pct": 80.0,
-      "band_ok": false,
-      "class": "数值型离群",
+      "band_ok": true,
+      "class": "达标",
       "struct_ok": true,
-      "measure_source": "ACT3M B/C"
+      "measure_source": "W16 B2"
     },
     {
       "name": "湮灭使徒",
@@ -1338,7 +1338,7 @@
       "act": 3,
       "duty": "operation",
       "path": "res://resources/rooms/riftsoul_wanderer.tres",
-      "hp_eff": 849.0,
+      "hp_eff": 1844.0,
       "intent_cycle": [
         "attack",
         "attack",
@@ -1349,15 +1349,15 @@
         "shield"
       ],
       "mechanic_summary": "每3拍第3拍宣告同调（宣告拍同时造成直接伤害）；同调失败则本轮收益全无效。",
-      "turn_med": 3.0,
+      "turn_med": 4.0,
       "turn_lo": 6,
       "turn_hi": 7,
-      "near_pct": 0.0,
+      "near_pct": 100.0,
       "near_cap_pct": 80.0,
       "band_ok": false,
       "class": "数值型离群",
       "struct_ok": true,
-      "measure_source": "ACT3M B/C"
+      "measure_source": "W16 B2"
     },
     {
       "name": "辉铁蛮兵",
@@ -1392,7 +1392,7 @@
       "act": 3,
       "duty": "operation",
       "path": "res://resources/rooms/a3_caster_ice.tres",
-      "hp_eff": 386.0,
+      "hp_eff": 2122.0,
       "intent_cycle": [
         "attack",
         "attack",
@@ -1403,15 +1403,15 @@
         "two_cols"
       ],
       "mechanic_summary": "每3拍第3拍冻结2列；下一拍保证直接攻击。",
-      "turn_med": 2.0,
+      "turn_med": 6.0,
       "turn_lo": 6,
       "turn_hi": 7,
-      "near_pct": 0.0,
+      "near_pct": 100.0,
       "near_cap_pct": 80.0,
-      "band_ok": false,
-      "class": "数值型离群",
+      "band_ok": true,
+      "class": "达标",
       "struct_ok": true,
-      "measure_source": "ACT3M B/C"
+      "measure_source": "W16 B2"
     },
     {
       "name": "黑曜壁垒",
