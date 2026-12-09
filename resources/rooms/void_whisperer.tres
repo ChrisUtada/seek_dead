@@ -8,7 +8,7 @@
 script = ExtResource("1")
 name = "虚空低语者"
 hp = 130
-atk = 14
+atk = 8
 element = "dark"
 kind = "normal"
 act = 2

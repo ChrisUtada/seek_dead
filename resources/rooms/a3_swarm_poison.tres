@@ -9,7 +9,7 @@
 script = ExtResource("1")
 name = "毒针群蝠"
 hp = 900
-atk = 0
+atk = 3
 archetype = ExtResource("2")
 element = "poison"
 attack_element_by_type = {"double": "poison"}

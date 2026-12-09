@@ -8,7 +8,7 @@
 script = ExtResource("1")
 name = "邪颂祭司"
 hp = 255
-atk = 19
+atk = 6
 element = "poison"
 attack_element_by_type = {"heavy": "poison"}
 kind = "elite"

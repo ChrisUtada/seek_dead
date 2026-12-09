@@ -9,7 +9,7 @@
 script = ExtResource("1")
 name = "炎爆群王"
 hp = 244
-atk = 0
+atk = 6
 archetype = ExtResource("2")
 element = "fire"
 attack_element_by_type = {"heavy": "fire"}

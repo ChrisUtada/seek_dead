@@ -9,7 +9,7 @@
 script = ExtResource("1")
 name = "圣辉游侠"
 hp = 210
-atk = 0
+atk = 6
 archetype = ExtResource("2")
 element = "light"
 attack_element_by_type = {"heavy": "light"}

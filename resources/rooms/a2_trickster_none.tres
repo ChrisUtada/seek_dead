@@ -9,7 +9,7 @@
 script = ExtResource("1")
 name = "迷面诡匠"
 hp = 0
-atk = 0
+atk = 7
 archetype = ExtResource("2")
 element = "none"
 kind = "normal"

@@ -8,7 +8,7 @@
 script = ExtResource("1")
 name = "湮灭使徒"
 hp = 175
-atk = 19
+atk = 10
 element = "fire"
 attack_element_by_type = {"heavy": "fire"}
 kind = "normal"

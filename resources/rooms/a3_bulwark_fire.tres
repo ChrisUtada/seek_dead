@@ -9,7 +9,7 @@
 script = ExtResource("1")
 name = "熔壳壁垒"
 hp = 0
-atk = 0
+atk = 4
 archetype = ExtResource("2")
 element = "fire"
 attack_element_by_type = {"heavy": "fire"}
