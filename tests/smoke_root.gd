@@ -136,7 +136,11 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 重定证据：同一工作树两次独立进程（隔离 APPDATA）均为 checks=6401
 # （total_checks=6403 / fails=2 / skipped=13；两个 fails 就是 Run D 回合常量 + 本条常量自身，
 # 常量订正后为 fails=0）；Run D 读数固定 rooms=25 / max_room=25 / total_turns=307。
-const EXPECTED_CHECKS := 6401  # W16 重定（2026-12-09，两次独立运行一致；详见上方 W16 段）
+# W17 重定（2026-12-09）：真人复验主观「合适」并给出「稍作增强」→ player_hp_base 100→110（+10%）。
+# 玩家池变大改变固定种子局的生存回合轨迹与逐拍断言实例数；断言类别未删、skipped 仍 13，
+# Run D 回合数不变（307）。重定证据：同一工作树两次独立进程（隔离 APPDATA）均为 checks=6415
+# （total_checks=6417 / fails=0 / skipped=13）；Run D 读数固定 rooms=25 / max_room=25 / total_turns=307。
+const EXPECTED_CHECKS := 6415  # W17 重定（2026-12-09，两次独立运行一致；详见上方 W17 段）
 
 var _fails := 0
 var _checks := 0
