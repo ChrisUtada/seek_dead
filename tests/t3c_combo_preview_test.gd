@@ -6,14 +6,15 @@ extends Node
 #
 # 背景：用户 2026-12-03 裁定删除「第三格预览」。牌谱信息只走两个出口：
 #   ① 停轮后的组合横幅（自动，含 anomaly U01–U05）
-#   ② 整本组合面板（默认关闭，玩家点击才打开）
-# 本文件保留原文件名与 RESULT 前缀，但断言已重写为横幅/面板契约（工单选项①）：
+#   ② 整本组合图鉴（默认关闭，玩家按 ESC 打开菜单后进入）
+# 2026-12-09 体验单：独立组合按钮/面板移除，图鉴并入 ESC 单覆盖菜单。
+# 本文件保留原文件名与 RESULT 前缀，断言为横幅/ESC 菜单契约：
 #   B1 停轮前无预测：preview 接口与预览区段全部不存在。
 #   B2 横幅 == 实盘：U05 盘面与 W 盘面的横幅 id 集合与结算牌谱集合逐一相等；
 #      签名以名字出现在横幅里。
-#   B3 面板默认关闭与开合：进入战斗/起转/停轮后 false；点击入口 true；关闭 false；
-#      横幅不自动弹面板。
-#   B7 内容完整：战斗内打开面板 = 整本目录（资源牌谱行 + G 系 3 行）。
+#   B3 ESC 菜单默认关闭与开合：进入战斗/起转/停轮后 false；打开 true；关闭 false；
+#      关闭后无残留；横幅不自动弹菜单。
+#   B7 内容完整：菜单内组合图鉴 = 整本目录（资源牌谱行 + G 系 3 行）。
 # ============================================================================
 
 const CATALOG_SCRIPT := preload("res://scripts/battle/combo_catalog.gd")
@@ -28,8 +29,6 @@ const SY_FIRE := "res://resources/symbols/fire_slash.tres"
 const SY_RADIANT := "res://resources/symbols/radiant_lance.tres"
 
 const SKILL_HOLY_SEAR := "res://resources/skills/holy_sear.tres"
-
-const SECTION_TITLES := ["基础组合", "主组合", "辅助组合", "签名", "通用"]
 
 var _fails := 0
 var _checks := 0
@@ -155,15 +154,18 @@ func _test_no_preview_api() -> void:
 	_check(not names.has("preview_third_slot"),
 		"B1 ComboCatalog 不再有 preview_third_slot（整体删除，无空壳）")
 
-	var panel = _duel.hud.combo_panel
-	_check(panel != null, "B1 组合面板已实例化")
-	if panel == null:
+	# D2（体验单 2026-12-09）：入口从独立面板改为 ESC 菜单，预览接口仍不得存在。
+	var menu = _duel.hud.esc_menu
+	_check(menu != null, "B1 ESC 菜单已实例化")
+	if menu == null:
 		return
-	_check(not panel.has_method("open_preview"), "B1 面板不再有 open_preview")
-	_check(panel.get("rendered_preview_texts") == null,
-		"B1 面板不再有 rendered_preview_texts 快照")
-	_check(panel.get("last_rendered_preview") == null,
-		"B1 面板不再有 last_rendered_preview 快照")
+	_check(not menu.has_method("open_preview"), "B1 菜单不再有 open_preview")
+	_check(menu.get("rendered_preview_texts") == null,
+		"B1 菜单不再有 rendered_preview_texts 快照")
+	_check(menu.get("last_rendered_preview") == null,
+		"B1 菜单不再有 last_rendered_preview 快照")
+	_check(menu.get("combo_sources") == null,
+		"B1 菜单不持有本轮来源快照（无盘面预测）")
 
 
 # ---------------------------------------------------------------- B2
@@ -214,27 +216,20 @@ func _test_banner_w01() -> void:
 
 func _test_panel_default_and_toggle() -> void:
 	var hud = _duel.hud
-	var panel = hud.combo_panel
-	_check(panel != null and not panel.visible, "B3 进入战斗：面板默认关闭")
+	var menu = hud.esc_menu
+	_check(menu != null and not menu.visible, "B3 进入战斗：ESC 菜单默认关闭")
 
-	# 起转：面板仍关闭，入口未点亮。
+	# 起转：菜单仍关闭；独立组合入口已移除（删除本身由 D3 全仓 grep 守）。
 	_duel.reel_system.begin_spin()
 	_duel.reel_system._timer.stop()
-	_check(not panel.visible, "B3 起转后：面板仍关闭")
-	_check(not hud.battle_combo_btn.visible, "B3 起转后：战斗入口未点亮")
+	_check(not menu.visible, "B3 起转后：菜单仍关闭")
 
-	# 前两列已停、第三列未停（沿用原预览窗口的可用时机）。
-	_duel.reel_system.reel_stopped = [true, true, false]
-	hud.set_reel_enabled(1, false)
-	_check(hud.battle_combo_btn.visible and not hud.battle_combo_btn.disabled,
-		"B3 窗口期：战斗入口可见且可用")
-	_check(not panel.visible, "B3 窗口期：面板仍关闭（入口不等于自动打开）")
-
-	# 点击入口 → 打开。
-	hud.battle_combo_btn.pressed.emit()
-	await get_tree().process_frame
-	_check(panel.visible, "B3 点击入口：panel.visible == true")
-	_check(bool(panel.last_battle_layout), "B3 战斗内面板使用抽屉布局")
+	# 打开 ESC 菜单 → 组合图鉴页。
+	_check(hud.open_esc_menu(), "B3 打开 ESC 菜单")
+	_check(menu.visible and _duel.get_tree().paused, "B3 菜单可见且树暂停")
+	menu.show_page("combo")
+	_check(menu.current_page == "combo", "B3 切到组合图鉴页")
+	_check(menu.combo_tabs.visible, "B3 组合页显示 W/T/G/U 分页")
 
 	# B7：内容完整 = 整本目录。
 	var expected := 0
@@ -243,40 +238,58 @@ func _test_panel_default_and_toggle() -> void:
 			continue
 		expected += 1
 	expected += ComboCatalog.G_ROWS.size()
-	_check(panel.last_rendered_rows.size() == expected,
-		"B7 战斗内面板 = 整本目录（行数 %d/期望 %d）" % [panel.last_rendered_rows.size(), expected])
-	var has_group := false
-	for t in panel.rendered_texts:
-		if SECTION_TITLES.has(String(t)):
-			has_group = true
-	_check(has_group, "B7 面板渲染出组合区段")
+	_check(menu.combo_rows.size() == expected,
+		"B7 组合图鉴 = 整本目录（行数 %d/期望 %d）" % [menu.combo_rows.size(), expected])
+	# 四个分页都能取到各自行（不丢签名/异常轨）。
+	var groups: Dictionary = ComboCatalog.group_codex(menu.combo_rows)
+	for page in ["W", "T", "G", "U"]:
+		_check(not (groups.get(page, []) as Array).is_empty(),
+			"B7 分页 %s 非空（%d 条）" % [page, (groups.get(page, []) as Array).size()])
 
-	# 关闭 → 回到关闭态。
-	panel.close()
-	_check(not panel.visible, "B3 close() 后 panel.visible == false")
+	# 无盘面预测：即使上一 SPIN 有命中，图鉴也不注入 last_acc。
+	_duel.last_settlement_acc = {
+		"pattern_weapon": "W07",
+		"pattern_match": {"patterns": [{"id": "W07", "name": "强化燃刃"}]},
+		"lines": ["🔥 强化燃刃：燃烧 +1 层"],
+	}
+	menu.close()
+	_check(hud.open_esc_menu(), "B3 重新打开菜单")
+	menu.show_page("combo")
+	var matched := 0
+	for r in menu.combo_rows:
+		if bool(r.get("matched_now", false)):
+			matched += 1
+	_check(matched == 0, "B3 菜单无盘面预测（last_acc 有 W07 时 matched 行数 %d）" % matched)
+	_duel.last_settlement_acc = {}
 
-	# 停轮后（第三列落定）：入口收起、面板关闭。
+	# 关闭 → 回到关闭态、不残留。
+	menu.close()
+	_check(not menu.visible, "B3 close() 后菜单隐藏")
+	_check(not _duel.get_tree().paused, "B3 close() 后恢复非暂停")
+	_check(menu.combo_rows.is_empty() and menu.rendered_texts.is_empty(),
+		"B3 close() 后组合快照与文本清空（无残留）")
+
+	# 停轮后（第三列落定）：菜单仍关闭。
 	_duel.reel_system.reel_stopped = [true, true, true]
 	hud.set_reel_enabled(2, false)
-	_check(not hud.battle_combo_btn.visible, "B3 停轮后：战斗入口收起")
-	_check(not panel.visible, "B3 停轮后：面板仍关闭")
+	_check(not menu.visible, "B3 停轮后：菜单仍关闭")
 	_duel.reel_system._clear_absorbs()
 
 
 # ---------------------------------------------------------------- B3 补充
 
 func _test_banner_does_not_open_panel() -> void:
-	var panel = _duel.hud.combo_panel
-	panel.close()
+	var menu = _duel.hud.esc_menu
+	menu.close()
 	_equip([IRON_SWORD], [SKILL_HOLY_SEAR])
 	var acc: Dictionary = _settle(
 		[SY_MISS, SY_MISS, SY_RADIANT], ["none", "none", "light"],
 		["", "", "skill:holy_sear"])
 	_check(not (acc.get("pending_banners", []) as Array).is_empty(), "B3 横幅已入队")
-	_check(not panel.visible, "B3 横幅入队时不自动打开组合面板")
-	# 真正走过横幅展示路径（停轮后的自动播报），面板仍必须保持关闭。
+	_check(not menu.visible, "B3 横幅入队时不自动打开菜单")
+	# 真正走过横幅展示路径（停轮后的自动播报），菜单仍必须保持关闭。
 	_duel.hud._clear_pattern_banners()
 	await _duel.combat._present_banners(get_tree(), acc.get("pending_banners", []))
 	_check(not _duel.hud._pattern_banner_queue.is_empty(), "B3 横幅已实际展示")
-	_check(not panel.visible, "B3 横幅展示后：面板仍关闭（自动信息不弹面板）")
+	_check(not menu.visible, "B3 横幅展示后：菜单仍关闭（自动信息不弹菜单）")
 	_duel.hud._clear_pattern_banners()
