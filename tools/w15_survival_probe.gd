@@ -53,6 +53,7 @@ var SEEDS: Array = SEEDS_DEFAULT
 var ONLY_ACT := 0
 var TIME_SCALE := TIME_SCALE_DEFAULT
 var CARRY := false
+var HP_OVERRIDE := 0   # W17-D4：只读扫描用——覆盖玩家起幕 HP（0 = 用 BALANCE.player_hp_base）
 
 var duel: DuelController
 var rows: Array = []
@@ -64,6 +65,16 @@ var _reward_picks: Array = []
 var _shop_spend := 0
 var _shop_buys := 0
 var _consumable_uses := 0
+
+# —— W17-A1（2026-12-09）：策略质量只读账本（不改策略；供 A/B 判定与 ACT3 致死账本）——
+# 逐拍一行：意图/预测伤害/实际承伤/实际回复/目标类别/药水。策略函数只多做记录，不改选择。
+var _turn_log: Array = []
+var _heal_events: Array = []
+var _last_target_path := ""
+var _last_target_kind := ""
+var _cur_seed := 0
+var _cur_act := 0
+var _cur_idx := -1
 
 
 func _ready() -> void:
@@ -81,6 +92,8 @@ func _ready() -> void:
 			TIME_SCALE = float(arg.substr(8))
 		elif arg.begins_with("--carry="):
 			CARRY = int(arg.substr(8)) != 0
+		elif arg.begins_with("--hp="):
+			HP_OVERRIDE = int(arg.substr(5))
 	Engine.time_scale = TIME_SCALE
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	SaveSystem.reset_lobby_data()
@@ -135,7 +148,8 @@ func _run_act(seed_v: int, act: int) -> Dictionary:
 	# 与 W12/W13 同一初始化入口：full_reset 建 ROOMS / 重置局内状态 / 真实 HP=base。
 	duel._confirm_loadout()
 	await get_tree().process_frame
-	duel.player_hp_max = int(duel.BALANCE.player_hp_base)
+	var base_hp: int = HP_OVERRIDE if HP_OVERRIDE > 0 else int(duel.BALANCE.player_hp_base)
+	duel.player_hp_max = base_hp
 	duel.player_hp = duel.player_hp_max
 	duel.readability.apply_preset("readable")
 
@@ -193,8 +207,18 @@ func _run_act(seed_v: int, act: int) -> Dictionary:
 			loop += 1
 			if duel.game_state != DuelController.FlowState.PLAYING:
 				break
-			_auto_consume()
+			# W17-A1：逐拍只读摄影（意图在上一拍末已宣告；此刻就是玩家看到的下一拍）。
+			var intent_snap: Dictionary = _intent_snapshot()
+			var pred: int = _predicted_damage()
+			var hp_pre: int = int(duel.player_hp)
+			var t0d: int = int(duel._telemetry.damage_taken)
+			var t0h: int = int(duel._telemetry.heal_total)
+			var t0b: int = int(duel._telemetry.damage_blocked)
+			var e0: int = int(duel.enemy_hp)
+			var heal_used: bool = _auto_consume(seed_v, act, idx)
+			var hp_post: int = int(duel.player_hp)
 			var err: String = await _play_turn()
+			_record_turn(seed_v, act, idx, hp_pre, hp_post, pred, intent_snap, heal_used, t0d, t0h, t0b, e0)
 			if err != "OK":
 				break
 
@@ -278,7 +302,8 @@ func _run_run(seed_v: int) -> Dictionary:
 	duel.forced_run_seed = seed_v
 	duel._confirm_loadout()
 	await get_tree().process_frame
-	duel.player_hp_max = int(duel.BALANCE.player_hp_base)
+	var base_hp: int = HP_OVERRIDE if HP_OVERRIDE > 0 else int(duel.BALANCE.player_hp_base)
+	duel.player_hp_max = base_hp
 	duel.player_hp = duel.player_hp_max
 	duel.readability.apply_preset("readable")
 
@@ -350,8 +375,18 @@ func _run_run(seed_v: int) -> Dictionary:
 			loop += 1
 			if duel.game_state != DuelController.FlowState.PLAYING:
 				break
-			_auto_consume()
+			# W17-A1：逐拍只读摄影（与 _run_act 同口径）。
+			var intent_snap: Dictionary = _intent_snapshot()
+			var pred: int = _predicted_damage()
+			var hp_pre: int = int(duel.player_hp)
+			var t0d: int = int(duel._telemetry.damage_taken)
+			var t0h: int = int(duel._telemetry.heal_total)
+			var t0b: int = int(duel._telemetry.damage_blocked)
+			var e0: int = int(duel.enemy_hp)
+			var heal_used: bool = _auto_consume(seed_v, act, idx)
+			var hp_post: int = int(duel.player_hp)
 			var err: String = await _play_turn()
+			_record_turn(seed_v, act, idx, hp_pre, hp_post, pred, intent_snap, heal_used, t0d, t0h, t0b, e0)
 			if err != "OK":
 				break
 
@@ -716,11 +751,24 @@ func _find_charm(stem: String) -> String:
 	return ""
 
 
-func _auto_consume() -> void:
+func _auto_consume(seed_v: int, act: int, idx: int) -> bool:
+	# W17-A1：只记录「何时喝药」，不改触发条件（策略修正留到 B 组）。
+	var used := false
 	if duel.player_hp < int(duel.player_hp_max * HEAL_PCT):
-		_use_effect("heal")
+		var hp_before := int(duel.player_hp)
+		var mx := int(duel.player_hp_max)
+		var pred := _predicted_damage()
+		if _use_effect("heal"):
+			used = true
+			_heal_events.append({
+				"seed": seed_v, "act": act, "idx": idx, "turn": int(duel.turn_count),
+				"hp": hp_before, "max": mx,
+				"ratio": float(hp_before) / float(maxi(1, mx)),
+				"lethal_pred": pred > 0 and pred >= hp_before,
+			})
 	if duel.pending_jam_reel >= 0 or duel.pending_lock_reel >= 0 or duel.pending_chaos or duel.pending_auto_stop:
 		_use_effect("purify")
+	return used
 
 
 func _use_effect(effect: String) -> bool:
@@ -744,6 +792,8 @@ func _charges_of(uid: String) -> int:
 
 
 func _play_turn() -> String:
+	_last_target_path = ""
+	_last_target_kind = ""
 	duel._on_spin_pressed()
 	var frames := 0
 	var target := ""
@@ -752,6 +802,8 @@ func _play_turn() -> String:
 		if duel.reel_system.spinning:
 			if target == "":
 				target = _turn_target()
+				_last_target_path = target
+				_last_target_kind = _kind_of_path(target)
 			var r: int = -1
 			if duel.debuffs != null and duel.debuffs.entangle_active():
 				r = duel.debuffs.entangle_next(duel.reel_system)
@@ -772,6 +824,70 @@ func _play_turn() -> String:
 			return "OK"
 		await get_tree().process_frame
 	return "TIMEOUT"
+
+
+# —— W17-A1：策略质量只读账本（不改任何选择路径）——
+
+func _intent_snapshot() -> Dictionary:
+	var it: Dictionary = duel.enemy_intent
+	return {
+		"type": String(it.get("type", "")),
+		"value": int(it.get("value", 0)),
+		"element": String(it.get("attack_element", "none")),
+	}
+
+
+func _predicted_damage() -> int:
+	# 与 HUD 预告同源：enemy_attack_effective（含 boss/易伤/狂暴乘区），不含护盾与守护。
+	var it: Dictionary = duel.enemy_intent
+	if it.is_empty():
+		return 0
+	var t := String(it.get("type", ""))
+	var raw := int(it.get("value", duel.enemy_atk))
+	if t == "attack" or t == "heavy" or t == "rule":
+		return int(duel.combat.enemy_attack_effective(raw))
+	if t == "double":
+		if raw <= 0:
+			raw = maxi(1, int(round(float(duel.enemy_atk) * 0.6)))
+		return 2 * int(duel.combat.enemy_attack_effective(raw))
+	return 0
+
+
+func _kind_of_path(path: String) -> String:
+	if path == "":
+		return ""
+	for r in range(duel.reel_system.reel_strips.size()):
+		var strip: Array = duel.reel_system.reel_strips[r]
+		for cell in strip:
+			if cell.is_empty():
+				continue
+			var sym = cell[0]
+			if sym != null and String(sym.resource_path) == path:
+				return String(sym.kind)
+	return ""
+
+
+func _record_turn(seed_v: int, act: int, idx: int, hp_pre: int, hp_post: int, pred: int,
+		intent_snap: Dictionary, heal_used: bool, t0d: int, t0h: int, t0b: int, e0: int) -> void:
+	var dmg_taken: int = int(duel._telemetry.damage_taken) - t0d
+	var heal_gain: int = int(duel._telemetry.heal_total) - t0h
+	var blocked: int = int(duel._telemetry.damage_blocked) - t0b
+	var enemy_dmg: int = e0 - int(duel.enemy_hp)
+	var kind := _last_target_kind
+	var defended := kind == "shield" or kind == "heal"
+	var lethal := pred > 0 and pred >= hp_post
+	var empty_turn := enemy_dmg <= 0 and heal_gain <= 0 and blocked <= 0
+	_turn_log.append({
+		"seed": seed_v, "act": act, "idx": idx, "turn": int(duel.turn_count),
+		"hp_pre": hp_pre, "hp_post": hp_post, "hp_end": int(duel.player_hp),
+		"max": int(duel.player_hp_max),
+		"intent": String(intent_snap.get("type", "")),
+		"intent_value": int(intent_snap.get("value", 0)),
+		"pred": pred, "dmg_taken": dmg_taken, "heal": heal_gain, "blocked": blocked,
+		"enemy_dmg": enemy_dmg, "target_kind": kind, "defended": defended,
+		"lethal_pred": lethal, "heal_potion_used": heal_used, "empty": empty_turn,
+		"state": str(duel.game_state),
+	})
 
 
 func _turn_target() -> String:
@@ -810,12 +926,15 @@ func _write_outputs() -> void:
 		"seeds": SEEDS,
 		"only_act": ONLY_ACT,
 		"carry": CARRY,
+		"hp_override": HP_OVERRIDE,
 		"time_scale": TIME_SCALE,
 		"turn_cap": TURN_CAP_LOCAL,
 		"ruler_b": RULER_B,
 		"strategy": "docs/_evidence/w15_2026-12-08/w15_strategy.md",
 		"rows": rows,
 		"acts": acts,
+		"turn_log": _turn_log,
+		"heal_events": _heal_events,
 	}
 	var f := FileAccess.open(OUT + "/survival_results.json", FileAccess.WRITE)
 	if f != null:
@@ -843,6 +962,50 @@ func _print_summary() -> void:
 		var med := _median(ratios)
 		print("W15SURV|SUM|act=%d|n=%d|dead=%d|end_ge60=%d|end_ratio_med=%.3f" % [
 			a, ss.size(), dead, end_ok, med])
+	_print_strategy_summary()
+
+
+func _print_strategy_summary() -> void:
+	var n := _turn_log.size()
+	if n == 0:
+		return
+	var lethal := 0
+	var lethal_def := 0
+	var def_no_threat := 0
+	var empty := 0
+	var def_total := 0
+	var invalid := 0
+	for t in _turn_log:
+		var dp := bool(t.get("defended", false))
+		var l := bool(t.get("lethal_pred", false))
+		if l:
+			lethal += 1
+			if dp:
+				lethal_def += 1
+		if dp:
+			def_total += 1
+			if int(t.get("pred", 0)) <= 0:
+				def_no_threat += 1
+		if bool(t.get("empty", false)):
+			empty += 1
+		var full_heal: bool = bool(t.get("heal_potion_used", false)) \
+			and int(t.get("hp_post", 0)) >= int(t.get("max", 1))
+		if bool(t.get("empty", false)) or (dp and int(t.get("pred", 0)) <= 0) or full_heal:
+			invalid += 1
+	var hu := _heal_events.size()
+	var hu_le50 := 0
+	var hu_gt50 := 0
+	var hu_full := 0
+	for h in _heal_events:
+		var r := float(h.get("ratio", 0.0))
+		if r <= 0.5:
+			hu_le50 += 1
+		else:
+			hu_gt50 += 1
+		if int(h.get("hp", 0)) >= int(h.get("max", 1)):
+			hu_full += 1
+	print("W17STRAT|turns=%d|lethal=%d|lethal_def=%d|def=%d|def_no_threat=%d|empty=%d|invalid=%d|heal_uses=%d|heal_le50=%d|heal_gt50=%d|heal_full=%d" % [
+		n, lethal, lethal_def, def_total, def_no_threat, empty, invalid, hu, hu_le50, hu_gt50, hu_full])
 
 
 func _median(a: Array) -> float:

@@ -73,6 +73,9 @@ docs/baseline/w12_phase2_*/
 # W16 数值校准的单怪/存活探针原始读数（生成物，可用 tools 重跑）；汇总见 docs/_evidence/w16_*
 docs/baseline/w16_*
 
+# W17 A2 诊断/策略复测/致死账本 与 参数扫描原始读数（生成物，可用 tools 重跑）；汇总见 docs/_evidence/w17_*
+docs/baseline/w17_*
+
 # 本地生成的媒体与产物（可由 tools 重跑生成，不入库）
 outputs/
 generated-images/
