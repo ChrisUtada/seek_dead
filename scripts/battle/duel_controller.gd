@@ -1404,12 +1404,22 @@ func is_battle_combo_window() -> bool:
 const THIRD_REEL := 2   # 原 PREVIEW_REEL；预览删除后只用于「第三列是否已落定」判定
 
 
+# 体验单（2026-12-09）：章节头数据 = ChapterInfo + 本幕锻魂只读预览。
+# 预览由 growth 统一给出（power/total/granted），章节头只负责显示；ACT1 返回空 boon。
+func chapter_intro_data(act: int) -> Dictionary:
+	var data: Dictionary = ChapterInfo.for_run(ROOMS, act)
+	if data.is_empty() or growth == null:
+		return data
+	data["boon"] = growth.act_boon_preview(act)
+	return data
+
+
 # M-02b：ACT1 开幕信息公开。房间已经开起来（_start_room(0) 不自动 spin），
 # 因此这里不设 pending、不阻断流程；确认只关屏。
 func show_chapter_intro_at_run_start() -> bool:
 	if _chapter_intro == null or _chapter_shown_acts.has(1):
 		return false
-	var data: Dictionary = ChapterInfo.for_run(ROOMS, 1)
+	var data: Dictionary = chapter_intro_data(1)
 	if data.is_empty():
 		return false
 	if not _chapter_intro.show_for_run(data):
@@ -1437,7 +1447,7 @@ func maybe_show_chapter_intro(next_idx: int) -> bool:
 		return false
 	if _chapter_shown_acts.has(next_act):
 		return false
-	var data: Dictionary = ChapterInfo.for_run(ROOMS, next_act)
+	var data: Dictionary = chapter_intro_data(next_act)
 	if data.is_empty():
 		return false
 	_chapter_pending_next_idx = next_idx

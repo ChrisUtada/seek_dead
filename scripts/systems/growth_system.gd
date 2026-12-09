@@ -139,6 +139,19 @@ func apply_victory_perks(kind: String) -> void:
 		_ctrl.invalidate_state()
 
 
+# 体验单（2026-12-09）：章节头用的幕间锻魂只读预览。
+# total 含本次即将发放的一档（ACT2=+8、ACT3=+16），供章节头直接显示「当前累计」；
+# granted 供「已获得」分支使用。act < 2 返回空字典——ACT1 不发也不显示。
+func act_boon_preview(act: int) -> Dictionary:
+	if act < 2:
+		return {}
+	return {
+		"power": ACT_BOON_POWER,
+		"total": ACT_BOON_POWER * (act - 1),
+		"granted": granted_acts.has(act),
+	}
+
+
 # G7-A S5 后续（2026-11-09）：幕间锻魂。线性换幕由 DuelController._maybe_grant_linear_act_boon()
 # 在进入下一幕首个房间时调用一次；仅 act >= 2 生效，因此 ACT I 开局与单幕局行为不变。
 # 复用 reward_system.run_power_bonus（与「攻击研磨」同一本局加成层），不新增状态字段。

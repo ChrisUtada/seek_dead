@@ -54,7 +54,21 @@ func _fill(data: Dictionary) -> void:
 		ambience_label.text = String(data.get("ambience", ""))
 	if flow_label != null:
 		var flow: Array = data.get("flow", [])
-		flow_label.text = "本幕流程：" + " → ".join(PackedStringArray(flow)) if flow.size() > 0 else ""
+		var text := "本幕流程：" + " → ".join(PackedStringArray(flow)) if flow.size() > 0 else ""
+		# 体验单（2026-12-09）：换幕前就把「幕间锻魂」讲明白。
+		# 复用 FlowLabel（autowrap 已开），不新增节点/不改 .tscn。
+		# 已发放过则走「已获得」分支（重入章节头时不重复承诺）。
+		var boon: Dictionary = data.get("boon", {})
+		var power := int(boon.get("power", 0))
+		if power > 0:
+			var total := int(boon.get("total", 0))
+			if text != "":
+				text += "\n"
+			if bool(boon.get("granted", false)):
+				text += "已获得：符号伤害 +%d（累计 +%d）" % [power, total]
+			else:
+				text += "幕间锻魂：本局所有符号伤害 +%d（当前累计 +%d，本局有效）" % [power, total]
+		flow_label.text = text
 	if boss_art != null:
 		var tex = data.get("boss_art")
 		boss_art.texture = tex if tex is Texture2D else null   # expand/stretch 由 .tscn 固定
