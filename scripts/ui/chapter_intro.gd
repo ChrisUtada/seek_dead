@@ -111,6 +111,9 @@ func _on_continue() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
+	# 体验单（2026-12-09）：ESC 交给 HUD 打开单覆盖菜单；章节头不把它当快速跳过。
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		return
 	# 按键快速跳过：ui_accept/空格/回车，以及任意键（快速跳过）。
 	if event is InputEventKey and event.pressed:
 		if not event.is_echo():

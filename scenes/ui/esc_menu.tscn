@@ -1,0 +1,186 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/esc_menu.gd" id="1_script"]
+[ext_resource type="FontFile" path="res://assets/fonts/VonwaonBitmap-12px.tres" id="2_font"]
+
+[sub_resource type="StyleBoxFlat" id="sb_panel"]
+bg_color = Color(0.06, 0.05, 0.08, 1)
+border_color = Color(0.85, 0.72, 0.32, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 0
+corner_radius_top_right = 0
+corner_radius_bottom_left = 0
+corner_radius_bottom_right = 0
+
+[node name="EscMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+z_index = 95
+process_mode = 2
+visible = false
+script = ExtResource("1_script")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+color = Color(0, 0, 0, 0.72)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="Columns" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NavPanel" type="PanelContainer" parent="Margin/Columns"]
+custom_minimum_size = Vector2(118, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 28.0
+theme_override_styles/panel = SubResource("sb_panel")
+
+[node name="NavMargin" type="MarginContainer" parent="Margin/Columns/NavPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="NavVBox" type="VBoxContainer" parent="Margin/Columns/NavPanel/NavMargin"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="Margin/Columns/NavPanel/NavMargin/NavVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.886275, 0.843137, 0.741176, 1)
+text = "ESC 菜单"
+
+[node name="ContinueBtn" type="Button" parent="Margin/Columns/NavPanel/NavMargin/NavVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+text = "继续游戏"
+alignment = 0
+
+[node name="ComboBtn" type="Button" parent="Margin/Columns/NavPanel/NavMargin/NavVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+text = "组合图鉴"
+alignment = 0
+
+[node name="OverviewBtn" type="Button" parent="Margin/Columns/NavPanel/NavMargin/NavVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+text = "本局概览"
+alignment = 0
+
+[node name="HelpBtn" type="Button" parent="Margin/Columns/NavPanel/NavMargin/NavVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+text = "操作说明"
+alignment = 0
+
+[node name="AbandonBtn" type="Button" parent="Margin/Columns/NavPanel/NavMargin/NavVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+text = "放弃本局"
+alignment = 0
+
+[node name="ContentPanel" type="PanelContainer" parent="Margin/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 72.0
+theme_override_styles/panel = SubResource("sb_panel")
+
+[node name="ContentMargin" type="MarginContainer" parent="Margin/Columns/ContentPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="ContentVBox" type="VBoxContainer" parent="Margin/Columns/ContentPanel/ContentMargin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PageTitle" type="Label" parent="Margin/Columns/ContentPanel/ContentMargin/ContentVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.85, 0.72, 0.32, 1)
+text = "继续游戏"
+
+[node name="ComboTabs" type="HBoxContainer" parent="Margin/Columns/ContentPanel/ContentMargin/ContentVBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="WBtn" type="Button" parent="Margin/Columns/ContentPanel/ContentMargin/ContentVBox/ComboTabs"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 8
+text = "W 武器"
+
+[node name="TBtn" type="Button" parent="Margin/Columns/ContentPanel/ContentMargin/ContentVBox/ComboTabs"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 8
+text = "T 技能"
+
+[node name="GBtn" type="Button" parent="Margin/Columns/ContentPanel/ContentMargin/ContentVBox/ComboTabs"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 8
+text = "G 构筑"
+
+[node name="UBtn" type="Button" parent="Margin/Columns/ContentPanel/ContentMargin/ContentVBox/ComboTabs"]
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 8
+text = "U 异常"
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Columns/ContentPanel/ContentMargin/ContentVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="PageBody" type="VBoxContainer" parent="Margin/Columns/ContentPanel/ContentMargin/ContentVBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4

@@ -19,7 +19,7 @@ const META_SCENE = preload("res://scenes/ui/meta_screen.tscn")
 const REWARD_SCENE = preload("res://scenes/ui/reward_screen.tscn")
 const SHOP_SCENE = preload("res://scenes/ui/shop_screen.tscn")
 const LOADOUT_SCENE = preload("res://scenes/ui/loadout_scene.tscn")
-const COMBO_PANEL_SCENE = preload("res://scenes/ui/combo_panel.tscn")   # T3-3 C 轮：组合面板（只读）
+const ESC_MENU_SCENE = preload("res://scenes/ui/esc_menu.tscn")
 const CARD_FACTORY = preload("res://scripts/ui/card_factory.gd")   # G8 第二切片：卡片构造外迁
 # W4（2026-12-06）：有效三连判定（同调横幅「已失谐」预判用）
 const TripleRule = preload("res://scripts/battle/triple_rule.gd")
@@ -55,7 +55,6 @@ signal boss_reward_chosen(cand: Dictionary)  # BOSS 战利品三选一
 signal reward_skip_requested                 # 跳过房奖励
 signal shop_requested                          # 🛒 打开商店（房间歇态 opt-in）
 signal next_room_requested                     # ▶ 下一房（房间歇态）
-signal combo_requested                         # 🗂 打开组合面板（房间歇态 opt-in，只读）
 @warning_ignore("unused_signal")
 signal card_toggled(card: Dictionary)         # 整备卡片勾选
 @warning_ignore("unused_signal")
@@ -91,8 +90,6 @@ func build_all() -> void:
 func set_reel_enabled(reel: int, enabled: bool) -> void:
 	if cells.size() > reel and cells[reel].size() > 0:
 		cells[reel][0].disabled = not enabled
-	# 锁列落定/起转都会经过这里：战斗内组合入口的可见性在此同步。
-	_sync_battle_combo_entry()
 
 
 func set_interroom_enabled(on: bool) -> void:
@@ -103,13 +100,6 @@ func set_interroom_enabled(on: bool) -> void:
 	if interroom_next_btn != null:
 		interroom_next_btn.visible = on
 		interroom_next_btn.disabled = not on
-	if interroom_combo_btn != null:
-		interroom_combo_btn.visible = on
-		interroom_combo_btn.disabled = not on
-	# 间歇态不是战斗：战斗内组合入口一并收起（间歇期用 interroom_combo_btn）。
-	if on and battle_combo_btn != null:
-		battle_combo_btn.visible = false
-		battle_combo_btn.disabled = true
 	_interroom_on = on
 	_refresh_trim_entry()
 	# 间歇时战斗已结束，隐藏中央 BOSS 名称/意图
@@ -127,48 +117,73 @@ func shop_screen_is_open() -> bool:
 	if shop_screen == null:
 		return false
 	return shop_screen.is_shown()
-func show_combo_panel(rows: Array[Dictionary], sources: Array[Dictionary] = [],
-		battle := false) -> void:
-	if combo_panel == null:
+
+
+# ---------------------------------------------------------------------------
+# ESC 单覆盖菜单（体验单 2026-12-09）
+# 打开路由统一在本 HUD；菜单开着时由 esc_menu 自己处理 ESC（树已暂停，HUD 不处理输入）。
+# 转速中不打断：只记 pending，本拍结算完成后自动打开且只开一次。
+# ---------------------------------------------------------------------------
+var esc_menu = null
+var _pending_esc_open := false
+
+func open_esc_menu() -> bool:
+	if esc_menu == null or esc_menu.visible:
+		return false
+	if controller == null or controller.in_loadout:
+		return false
+	_pending_esc_open = false
+	return esc_menu.open()
+
+func request_esc_menu() -> void:
+	if esc_menu == null or esc_menu.visible:
 		return
-	combo_panel.open(rows, sources, battle)
-	# 面板上若有按钮持有焦点，空格会被当成「按停」以外的第二次按键（同一事件双触发），
-	# 打开面板即释放焦点，把键盘交回战斗输入。
-	get_viewport().gui_release_focus()
-
-
-# 战斗内组合面板入口（可用时机沿用原预览窗口：前两列已停、第三列未停）。
-# 2026-12-03：预览已删除，入口只打开「整本组合面板」，不再做任何停轮前预测。
-func set_battle_combo_available(on: bool) -> void:
-	if battle_combo_btn == null:
+	if controller == null or controller.in_loadout or _esc_blocked():
 		return
-	# 第三列一旦开始吸附（落点已定），窗口就结束了——夺轮/自动停也会走到这里。
-	if on and controller != null and controller.has_method("is_third_reel_settling") \
-			and bool(controller.is_third_reel_settling()):
-		on = false
-	battle_combo_btn.visible = on
-	battle_combo_btn.disabled = not on
-	if on:
-		battle_combo_btn.release_focus()
-
-
-# 战斗内入口的可见性只由控制器判定（窗口 = 前两列已停、第三列未停；时机与本轮改动前一致）。
-func _sync_battle_combo_entry() -> void:
-	if controller == null or not controller.has_method("is_battle_combo_window"):
+	if controller.reel_system.spinning or controller._busy:
+		_pending_esc_open = true
 		return
-	var can := bool(controller.is_battle_combo_window()) \
-		and not bool(controller.is_third_reel_settling())
-	set_battle_combo_available(can)
-	# 窗口一关就收面板：覆盖夺轮/自动停等不经过输入钩子的路径。
-	# 注意只做「关」，从不自动打开（面板永远等玩家点击）。
-	if not can and not controller.in_interroom and combo_panel != null and combo_panel.visible:
-		combo_panel.close()
+	open_esc_menu()
 
+func _esc_blocked() -> bool:
+	if reward_screen != null and reward_screen.visible:
+		return true
+	if meta_screen != null and meta_screen.visible:
+		return true
+	if overlay != null and overlay.visible:
+		return true
+	if _special_dialog != null and _special_dialog.visible:
+		return true
+	return false
 
-func _on_combo_panel_closed() -> void:
-	# 面板自身已 close()；这里只收口遮罩与交互（隐藏后鼠标事件回到 HUD）。
-	if combo_panel != null:
-		combo_panel.visible = false
+func _poll_pending_esc() -> void:
+	if not _pending_esc_open:
+		return
+	if controller == null or controller.in_loadout or _esc_blocked() \
+			or controller.game_state != controller.FlowState.PLAYING:
+		_pending_esc_open = false
+		return
+	if not controller.reel_system.spinning and not controller._busy:
+		open_esc_menu()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo
+			and event.keycode == KEY_ESCAPE):
+		return
+	if esc_menu == null or esc_menu.visible:
+		return
+	if controller == null or controller.in_loadout or _esc_blocked():
+		return
+	request_esc_menu()
+	get_viewport().set_input_as_handled()
+
+func _on_esc_menu_closed() -> void:
+	_pending_esc_open = false
+
+func _on_esc_abandon_confirmed() -> void:
+	if controller != null and controller.room_flow != null:
+		controller.room_flow.retreat_run()
+
 func set_shop_button_text(t: String) -> void:
 	if interroom_shop_btn != null:
 		interroom_shop_btn.text = t
@@ -213,11 +228,6 @@ var shop_screen                         # 商店覆盖层（shop_screen.tscn 实
 @onready var interroom_next_btn = $Margin/Content/TopBar/NextRoomBtn
 # G7-B B3：主动减带入口（线性间歇态）。代码内建在 TopBar 上，与棋盘屏按钮共用同一弹层。
 var interroom_trim_btn = null
-# T3-3 C 轮：组合面板入口（房间歇态 opt-in）。与精简同一套动态按钮写法。
-var interroom_combo_btn = null
-# 战斗内组合面板入口（可用时机沿用原预览窗口）。默认隐藏，窗口期由 controller 点亮。
-var battle_combo_btn = null
-var combo_panel: ComboPanel = null   # 只读组合面板（挂 duel 根节点，与武器藏库同级）
 var _interroom_on := false
 # 下一房预告为根节点浮层：不参与 Content 高度计算，避免间歇态把 HUD 顶出 480×270
 
@@ -501,36 +511,14 @@ func _build_ui() -> void:
 	info_bar.add_child(interroom_trim_btn)
 	info_bar.move_child(interroom_trim_btn, interroom_shop_btn.get_index())
 
-	# T3-3 C 轮：组合面板入口。插在「精简」左边（同属间歇态 opt-in，默认隐藏）。
-	interroom_combo_btn = UI_BUTTON.instantiate()
-	interroom_combo_btn.text = "🗂 组合"
-	interroom_combo_btn.custom_minimum_size = Vector2(58, 18)
-	interroom_combo_btn.add_theme_font_size_override("font_size", 9)
-	interroom_combo_btn.disabled = true
-	interroom_combo_btn.visible = false
-	interroom_combo_btn.pressed.connect(combo_requested.emit)
-	info_bar.add_child(interroom_combo_btn)
-	info_bar.move_child(interroom_combo_btn, interroom_trim_btn.get_index())
-
-	# 战斗内组合面板入口。插在「组合」左边；可用时机沿用原预览窗口（前两列已停、第三列未停）。
-	# 2026-12-03：不再叫「预览」，点开的是整本组合面板。
-	battle_combo_btn = UI_BUTTON.instantiate()
-	battle_combo_btn.text = "🗂 组合"
-	battle_combo_btn.custom_minimum_size = Vector2(52, 18)
-	battle_combo_btn.add_theme_font_size_override("font_size", 9)
-	battle_combo_btn.disabled = true
-	battle_combo_btn.visible = false
-	battle_combo_btn.pressed.connect(combo_requested.emit)
-	info_bar.add_child(battle_combo_btn)
-	info_bar.move_child(battle_combo_btn, interroom_combo_btn.get_index())
-
-	# 组合面板遮罩（与武器藏库同级，挂 duel 根节点；棋盘隐藏 HUD 时仍可显示）。默认关闭。
-	# 锚点不再在这里写死：ComboPanel.open(battle_layout) 按战斗/间歇自己定（战斗=右侧抽屉）。
-	combo_panel = COMBO_PANEL_SCENE.instantiate() as ComboPanel
-	combo_panel.z_index = 96
-	combo_panel.visible = false
-	combo_panel.closed.connect(_on_combo_panel_closed)
-	get_parent().add_child(combo_panel)
+	# 体验单（2026-12-09）：ESC 单覆盖菜单。挂在 HUD 下，默认隐藏；打开时暂停树。
+	esc_menu = ESC_MENU_SCENE.instantiate()
+	esc_menu.z_index = 95
+	esc_menu.visible = false
+	add_child(esc_menu)
+	esc_menu.configure(controller, self)
+	esc_menu.closed.connect(_on_esc_menu_closed)
+	esc_menu.abandon_confirmed.connect(_on_esc_abandon_confirmed)
 
 	# P4：战斗动画器挂在 hud 下，setup 时缓存 PlayerSprite/EnemySprite 节点
 	animator = BattleAnimator.new()
@@ -3896,6 +3884,7 @@ func _layout_slot_rows() -> void:
 
 
 func _process(_delta: float) -> void:
+	_poll_pending_esc()
 	if not cells.is_empty():
 		_sync_cell_occlusion()
 	_layout_slot_rows()
