@@ -221,9 +221,9 @@ func _render_overview() -> void:
 	_add_label("技能：%s" % _join_names(d.get("skills", [])), 8, Palette.PLAYER)
 	_add_label("护符：%s" % _join_names(d.get("charms", [])), 8, Palette.PLAYER)
 	_add_label("消耗品：%s" % _join_names(d.get("consumables", [])), 8, Palette.PLAYER)
-	_add_label("本局加成：锻魂 +%d / 研磨 +%d（符号伤害合计 +%d）" % [
-		int(d.get("boon_total", 0)), int(d.get("grind_total", 0)),
-		int(d.get("power_total", 0))], 8, Palette.ACCENT_GOLD)
+	_add_label(String(d.get("boon_text", "幕间锻魂：无")), 8, Palette.ACCENT_GOLD)
+	_add_label("本局加成：研磨 +%d（符号伤害合计 +%d）" % [
+		int(d.get("grind_total", 0)), int(d.get("power_total", 0))], 8, Palette.PLAYER)
 	_add_label("剩余免费重转：%d 次" % int(d.get("free_spins", 0)), 8, Palette.PLAYER)
 	var heal_text := "剩余治疗次数：%d" % int(d.get("heals", 0))
 	if bool(d.get("heal_used", false)):
@@ -238,7 +238,7 @@ func _render_help() -> void:
 	_add_label("元素克制：符号元素与敌人弱点 / 抗性相乘，克制增伤、抗性减伤。", 8, Palette.PLAYER)
 	_add_label("元素盾（守护）：三格护盾符号同元素时，本 SPIN 的护盾获得该元素守护；敌人该元素攻击在护盾面前减伤。", 8, Palette.PLAYER)
 	_add_label("组合术语：W 武器牌谱 / T 技能术式 / G 通用构筑 / U 异常组合。停轮后横幅自动播报，整本目录见「组合图鉴」。", 8, Palette.PLAYER)
-	_add_label("幕间锻魂：换幕时自动获得，本局所有符号伤害 +8；ACT2 累计 +8、ACT3 累计 +16，本局有效，不跨局保留。", 8, Palette.ACCENT_GOLD)
+	_add_label("幕间锻魂：ACT2 / ACT3 章节头二选一——⚔ 淬锋：本局所有符号伤害 +8；🛡 磐岩：最大生命 +15 并回复 15。必选其一，本局有效，不跨局保留。", 8, Palette.ACCENT_GOLD)
 
 
 func _render_abandon() -> void:

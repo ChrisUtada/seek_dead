@@ -3547,6 +3547,71 @@ func _log(msg: String) -> void:
 	Debug.log(msg)
 
 
+# ---- 幕间锻魂确认横幅（2026-12-09，增量：不动 gilded UI 改动）----
+# 非模态：mouse_filter=IGNORE、不暂停、不消耗 RNG、不需点击关闭；2 秒后淡出。
+const BOON_BANNER_HOLD := 2.0
+const BOON_BANNER_FADE := 0.35
+var boon_banner: PanelContainer = null
+var boon_banner_label: Label = null
+var boon_banner_shown_count: int = 0
+var _boon_banner_tween: Tween = null
+
+
+func show_boon_banner(text: String) -> void:
+	boon_banner_shown_count += 1
+	if boon_banner == null or not is_instance_valid(boon_banner):
+		_build_boon_banner()
+	boon_banner_label.text = text
+	boon_banner.visible = true
+	boon_banner.modulate.a = 1.0
+	if _boon_banner_tween != null and _boon_banner_tween.is_valid():
+		_boon_banner_tween.kill()
+	_boon_banner_tween = create_tween()
+	_boon_banner_tween.tween_interval(BOON_BANNER_HOLD)
+	_boon_banner_tween.tween_property(boon_banner, "modulate:a", 0.0, BOON_BANNER_FADE)
+	_boon_banner_tween.tween_callback(_hide_boon_banner)
+
+
+func _hide_boon_banner() -> void:
+	if boon_banner != null and is_instance_valid(boon_banner):
+		boon_banner.visible = false
+
+
+# 只读：横幅驻留秒数（契约测试用，避免依赖实例常量访问）。
+func boon_banner_hold_seconds() -> float:
+	return BOON_BANNER_HOLD
+
+
+func _build_boon_banner() -> void:
+	boon_banner = PanelContainer.new()
+	boon_banner.name = "BoonBanner"
+	boon_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boon_banner.z_index = 94
+	boon_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	boon_banner.offset_left = -160.0
+	boon_banner.offset_top = 4.0
+	boon_banner.offset_right = 160.0
+	boon_banner.offset_bottom = 28.0
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.04, 0.06, 0.92)
+	sb.border_color = Palette.ACCENT_GOLD
+	sb.set_border_width_all(1)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	boon_banner.add_theme_stylebox_override("panel", sb)
+	boon_banner_label = Label.new()
+	boon_banner_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boon_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boon_banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	boon_banner_label.add_theme_font_size_override("font_size", 8)
+	boon_banner_label.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
+	boon_banner.add_child(boon_banner_label)
+	boon_banner.visible = false
+	add_child(boon_banner)
+
+
 # 2026-08-14 玩家属性行已整体移除——变强可见性由战斗日志（伤害分解）与飘字承担。
 func _refresh_gear_icons() -> void:
 	panel_view.refresh_gear_icons()
