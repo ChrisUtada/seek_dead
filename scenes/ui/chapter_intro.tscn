@@ -78,6 +78,48 @@ theme_override_colors/font_color = Color(0.55, 0.52, 0.48, 1)
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="BoonBox" type="VBoxContainer" parent="Center/Dialog/Margin/Content"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="BoonTitle" type="Label" parent="Center/Dialog/Margin/Content/BoonBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.886275, 0.843137, 0.741176, 1)
+horizontal_alignment = 1
+text = "幕间锻魂 · 必选其一"
+
+[node name="BoonRow" type="HBoxContainer" parent="Center/Dialog/Margin/Content/BoonBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PowerBtn" type="Button" parent="Center/Dialog/Margin/Content/BoonBox/BoonRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 36)
+tooltip_text = "本局所有符号伤害 +8"
+text = "⚔ 淬锋
+本局所有符号伤害 +8"
+
+[node name="HpBtn" type="Button" parent="Center/Dialog/Margin/Content/BoonBox/BoonRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 36)
+tooltip_text = "最大生命 +15，并回复 15"
+text = "🛡 磐岩
+最大生命 +15，并回复 15"
+
+[node name="BoonHint" type="Label" parent="Center/Dialog/Margin/Content/BoonBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.55, 0.52, 0.48, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "必选其一（←/→ 或 1/2 选择，回车确认）"
+
 [node name="BossRow" type="HBoxContainer" parent="Center/Dialog/Margin/Content"]
 layout_mode = 2
 theme_override_constants/separation = 12

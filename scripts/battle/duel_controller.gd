@@ -1383,6 +1383,7 @@ func run_overview() -> Dictionary:
 		room_kind = String(r.kind)
 	var power_total := int(_reward_system.run_power_bonus)
 	var boon_total := int(growth.boon_total()) if growth != null else 0
+	var boon_text: String = growth.boon_summary_label() if growth != null else "幕间锻魂：无"
 	var heal_charges := 0
 	if not heal_consumable_used_this_room:
 		for slot in consumable_slots:
@@ -1408,6 +1409,7 @@ func run_overview() -> Dictionary:
 		"charms": _display_names(selected_charms),
 		"consumables": consumables,
 		"boon_total": boon_total,
+		"boon_text": boon_text,
 		"grind_total": maxi(0, power_total - boon_total),
 		"power_total": power_total,
 		"free_spins": int(free_spin_budget),
@@ -1493,14 +1495,19 @@ func maybe_show_chapter_intro(next_idx: int) -> bool:
 	return true
 
 
-# 章节头确认/快速跳过回调：只跳过展示，不跳过锻魂与房间初始化。
+# 章节头确认回调：先按玩家选择发放锻魂，再进入本幕首房。
 # 顺序与原来一致：先锻魂、后进房；用 pending 置 -1 防重入/双发。
-func _on_chapter_intro_continued(_act: int) -> void:
+# 2026-12-09：kind 由章节头二选一传入；无章节头的回退路径默认 power（旧行为）。
+func _on_chapter_intro_continued(_act: int, kind: String = "power") -> void:
 	var idx: int = _chapter_pending_next_idx
 	_chapter_pending_next_idx = -1
 	if idx < 0:
 		return
-	_maybe_grant_linear_act_boon(idx)   # 确认后照常走幕间锻魂（幂等，不双发）
+	var granted: bool = _maybe_grant_linear_act_boon(idx, kind)   # 幂等，不双发
+	# 确认后非模态横幅（每幕一次；成长侧已保证幂等）。
+	if granted and hud != null and hud.has_method("show_boon_banner"):
+		var next_act: int = int((ROOMS[idx] as RoomData).act)
+		hud.show_boon_banner(growth.boon_banner_text(next_act, kind))
 	_start_room(idx)                    # 再进入本幕第一房
 
 
@@ -1514,13 +1521,15 @@ func act_boss_info(act: int = -1) -> Dictionary:
 # T0-5：线性模式幕间锻魂——进入下一房前检测即将进入的真实 ACT 变化。
 # 触发依据是 RoomData.act 相对当前 current_act 变大（不是房间下标），沿用 granted_acts 幂等。
 # ACT1 开局 act 不变大不触发；最终 Boss 追加房 act 与 ACT3 相同，幂等守卫挡住不双发。
-func _maybe_grant_linear_act_boon(next_idx: int) -> void:
+# 2026-12-09：kind 透传玩家选择；默认 power 保持旧行为（无章节头的回退路径）。
+# 返回本次是否真的发放，供确认横幅判断。
+func _maybe_grant_linear_act_boon(next_idx: int, kind: String = "power") -> bool:
 	if next_idx <= 0 or next_idx >= ROOMS.size():
-		return
+		return false
 	var next_act: int = int((ROOMS[next_idx] as RoomData).act)
 	if next_act <= int(current_act):
-		return
-	growth.grant_act_boon(next_act)
+		return false
+	return growth.grant_act_boon(next_act, kind)
 
 
 func _on_anvil_back_pressed() -> void:
