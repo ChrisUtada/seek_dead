@@ -1,0 +1,80 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+生涯定向解锁迁移：旧账本 0/0、老点 0 → 统一余额 0（取较大值，不求和）
+已为你预选默认配装（可自由调整后再开战）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+▶ 回合 1 开始
+▶ 进入房间 1/25：重锤蛮兵（HP 140，攻击 16）
+PASS  E1 菜单打开
+PASS  E1 打开后树暂停
+PASS  E1 暂停 5 秒：player_hp 不变（110）
+PASS  E1 暂停 5 秒：player_hp_max 不变（110）
+PASS  E1 暂停 5 秒：player_shield 不变（0）
+PASS  E1 暂停 5 秒：enemy_hp 不变（140）
+PASS  E1 暂停 5 秒：enemy_armor 不变（0）
+PASS  E1 暂停 5 秒：enemy_status 不变（{  }）
+PASS  E1 暂停 5 秒：enemy_intent 不变（{ "data": (res://resources/intents/heavy.tres):<Resource#-9223371950485665754>, "type": "heavy", "value": 32, "attack_element": "none" }）
+PASS  E1 暂停 5 秒：turn_count 不变（1）
+PASS  E1 暂停 5 秒：charge_points 不变（0）
+PASS  E1 暂停 5 秒：gold 不变（25）
+PASS  E1 暂停 5 秒：free_spins 不变（2）
+PASS  E1 暂停 5 秒：loot_seed 不变（1148013144）
+PASS  E1 暂停 5 秒：grid 不变（res://resources/symbols/miss.tres|res://resources/symbols/miss.tres|res://resources/symbols/fire_slash.tres）
+PASS  E1 暂停中可暂停 Timer 不走时（0.500 → 0.500）
+PASS  E1 暂停中可暂停 Timer 未触发
+PASS  E1 暂停期间未消耗 RNG 流（641615738/494098138 vs 641615738/494098138）
+PASS  E1 关闭后菜单隐藏且恢复非暂停
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+▶ 回合 1 开始
+▶ 进入房间 1/25：重锤蛮兵（HP 140，攻击 16）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+获得 4 护盾
+🔍 伤害分解
+   🪓 斧斩  基础23(=14+9) × 连线2 = 46
+   合计 = 46
+连线造成 46 伤害（护甲剩 0）
+敌人攻击 32（盾挡 4，受 28）
+▶ 回合 2 开始
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+▶ 回合 1 开始
+▶ 进入房间 1/25：重锤蛮兵（HP 140，攻击 16）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+PASS  E2 起转中
+FAIL  E2 旋转中 ESC 记入待开（不立即打开）
+FAIL  E2-A 旋转中菜单未打开
+FAIL  E2-A 旋转中树未暂停（转轮不被打断）
+FAIL  E2-A 三列正常落定
+PASS  E2-B 结算后菜单自动打开
+PASS  E2-B 连按 3 次 ESC 只打开一次（open_count 1 → 2）
+PASS  E2-B 自动打开后树暂停
+PASS  E2-B 待开标记已消费
+FAIL  E2-C 该拍与基线一致：grid（res://resources/symbols/axe_slash.tres|res://resources/symbols/heal.tres|res://resources/symbols/axe_slash.tres vs res://resources/symbols/ember_ward.tres|res://resources/symbols/fire_slash.tres|res://resources/symbols/gold.tres）
+FAIL  E2-C 该拍与基线一致：enemy_hp（94 vs 140）
+FAIL  E2-C 该拍与基线一致：player_hp（82 vs 110）
+FAIL  E2-C 该拍与基线一致：turn（2 vs 1）
+PASS  E2-C 该拍与基线一致：charge（0 vs 0）
+PASS  E2-C 该拍与基线一致：loot_seed（706147463 vs 706147463）
+FAIL  E2-C 该拍与基线一致：intent（{ "data": (res://resources/intents/attack.tres):<Resource#-9223371950754101212>, "type": "attack", "value": 16, "attack_element": "none" } vs { "data": (res://resources/intents/heavy.tres):<Resource#-9223371950485665754>, "type": "heavy", "value": 32, "attack_element": "none" }）
+FAIL  E2-C 该拍与基线一致：acc（{ "dmg": 46.0, "shield": 4, "heal": 15.0, "status_stacks": {  }, "special": 0, "lines": ["   🪓 斧斩  基础23(=14+9) × 连线2 = 46"], "pierce": 0.0, "counter_triple": false, "triple": false, "heal_triple": false, "element_resonance": false, "shield_gain": 4, "heal_gain": 0, "heal_overflow_shield": 0, "dmg_by_elem": { "none": 46.0 }, "dmg_bucket_by_elem": { "none": 46.0 }, "source_dmg": { "battle_axe": 46.0 }, "dmg_by_sym": { "res://resources/symbols/axe_slash.tres": 46.0 }, "weapon_dmg_by_elem": { "none": 46.0 }, "source_heal": { "skill:recovery": 15.0 }, "source_shield": {  }, "gold_gain": 0, "total_damage": 46, "elem_tag": "", "charm_shield": 4, "charm_heal": 0, "pending_player_pops": [], "pending_enemy_pops": [], "pending_banners": [], "confuse_self_damage": 0, "pattern_match": { "ok": true, "reason": "not_enough_valid", "valid_count": 2, "triple_kind": "", "patterns": [] }, "patterns_universal": [] } vs {  }）
+PASS  E2 关闭后不被残留队列再次打开
+PASS  E2 关闭后恢复非暂停
+PASS  E3 打开菜单
+PASS  E3 当前在组合图鉴页
+PASS  E3 内容页第一次 ESC 回导航（菜单不关）
+PASS  E3 回导航后仍暂停
+PASS  E3 第二次 ESC 关闭菜单
+PASS  E3 关闭后恢复非暂停
+PASS  E6 打开菜单
+PASS  E6 图鉴含 W07（数据源为整本目录）
+PASS  E6 图鉴不显示本轮预测（last_acc 有 W07 时 matched 行数 0）
+PASS  E6 图鉴页无本轮预测文案（命中 0 行）
+ESCMENU|RESULT FAIL (checks=48 fails=10)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 51 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 12 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
