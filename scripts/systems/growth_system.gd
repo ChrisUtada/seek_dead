@@ -40,17 +40,23 @@ const SURGE_SHIELD := 5         # 蓄能：每房开局额外护盾
 const RECLAIM_GOLD := 2         # 回收：每房胜利额外金币
 const SPARE_GOLD := 3           # 余裕：满血时每房胜利额外金币
 const GUARD_SHIELD := 8
-# 幕间锻魂——进入 ACT II / ACT III 时自动发放一次。
-# T1.7 收口：仅保留本局符号伤害 +8（C1 方案）。原 +20 最大 HP 与同步回血已移除——
-# 36 种子 A/B 证明：+8 伤害通过缩短击杀时间提供更有效生存余量，额外 HP 属冗余支撑。
-# 只改本局运行时状态，不改敌人 / ante / 存档；ACT I 不发放。
+# 幕间锻魂——进入 ACT II / ACT III 时由章节头二选一发放（2026-12-09 改版）。
+# T1.7 收口：默认选项「淬锋」仍是本局符号伤害 +8，与旧行为一致（A2 输出路线可回带）。
+# 「磐岩」为生存路线：最大生命 +15 并回复 15；只改本局运行时状态，不改敌人 / ante / 存档。
+# ACT I 不发放。方案见 docs/幕间锻魂_改版设计方案_2026-12-09.md。
 const ACT_BOON_POWER := 8
+const BOON_HP := 15             # 磐岩：最大生命 +15 并回复 15
+const BOON_KIND_POWER := "power"
+const BOON_KIND_HP := "hp"
 
 var enabled: bool = true         # 探针开关（M2-04 对照组）：false 时房间胜利不发历练
 var perk_ids: Array[String] = []
 # S4-1：仅本局有效的幕间锻魂幂等账本。以 act 号为键，同幕重复调用直接返回；
 # 不入局外存档，新一局由 reset_run() 清空。Journal 不另建账本，以本集合为唯一守卫。
 var granted_acts: Dictionary = {}
+# 2026-12-09：每幕选择记录（act -> "power"/"hp"）。选择与发放同一次调用内完成；
+# boon_total()/概览必须按此计数，不能用 granted_acts.size()（磐岩不计入伤害累计）。
+var boon_choices: Dictionary = {}
 
 
 
@@ -62,6 +68,7 @@ func _init(ctrl) -> void:
 func reset_run() -> void:
 	perk_ids.clear()
 	granted_acts.clear()   # S4-1：新一局清空，按新生命周期可重新发放
+	boon_choices.clear()   # 2026-12-09：选择记录随本局清空
 
 
 func has_perk(id: String) -> bool:
@@ -139,49 +146,113 @@ func apply_victory_perks(kind: String) -> void:
 		_ctrl.invalidate_state()
 
 
-# 体验单（2026-12-09）：章节头用的幕间锻魂只读预览。
-# total 含本次即将发放的一档（ACT2=+8、ACT3=+16），供章节头直接显示「当前累计」；
-# granted 供「已获得」分支使用。act < 2 返回空字典——ACT1 不发也不显示。
+# 2026-12-09：章节头用的幕间锻魂只读预览（二选一）。
+# options 给两个选项的 kind/name/amount/desc；power_total 是「已选淬锋的次数 ×8」，
+# granted 供「已获得」分支；choice 为本幕已选 kind（未发放为空）。
+# act < 2 返回空字典——ACT1 不发也不显示。
 func act_boon_preview(act: int) -> Dictionary:
 	if act < 2:
 		return {}
 	return {
-		"power": ACT_BOON_POWER,
-		"total": ACT_BOON_POWER * (act - 1),
+		"options": [
+			{"kind": BOON_KIND_POWER, "name": "淬锋", "amount": ACT_BOON_POWER,
+				"desc": "本局所有符号伤害 +%d" % ACT_BOON_POWER},
+			{"kind": BOON_KIND_HP, "name": "磐岩", "amount": BOON_HP,
+				"desc": "最大生命 +%d，并回复 %d" % [BOON_HP, BOON_HP]},
+		],
+		"power": ACT_BOON_POWER,   # 单档伤害（旧字段，兼容）
+		"hp": BOON_HP,             # 单档生命
+		"power_total": boon_total(),
 		"granted": granted_acts.has(act),
+		"choice": _boon_kind(act) if granted_acts.has(act) else "",
 	}
 
 
-# 体验单（2026-12-09）：本局已发放的锻魂累计（只读）。ESC 概览页用它把
-# run_power_bonus 拆成「锻魂 / 研磨」两行，不新增统计字段。
+# 体验单（2026-12-09）：本局已发放的锻魂累计伤害（只读）。按 boon_choices 计次数，
+# 磐岩（hp）不计入伤害累计；旧账本缺 choice 时按默认 power 兼容。
 func boon_total() -> int:
-	return ACT_BOON_POWER * granted_acts.size()
+	var n := 0
+	for act in granted_acts.keys():
+		if _boon_kind(int(act)) == BOON_KIND_POWER:
+			n += 1
+	return ACT_BOON_POWER * n
 
 
-# G7-A S5 后续（2026-11-09）：幕间锻魂。线性换幕由 DuelController._maybe_grant_linear_act_boon()
-# 在进入下一幕首个房间时调用一次；仅 act >= 2 生效，因此 ACT I 开局与单幕局行为不变。
-# 复用 reward_system.run_power_bonus（与「攻击研磨」同一本局加成层），不新增状态字段。
-func grant_act_boon(act: int) -> void:
+# 本局锻魂选择的组合文案（ESC 概览 / 测试）：按获得顺序聚合两类选择。
+func boon_summary_label() -> String:
+	var power_n := 0
+	var hp_n := 0
+	var order: Array[String] = []
+	for act in granted_acts.keys():
+		var k := _boon_kind(int(act))
+		if not order.has(k):
+			order.append(k)
+		if k == BOON_KIND_HP:
+			hp_n += 1
+		else:
+			power_n += 1
+	if power_n == 0 and hp_n == 0:
+		return "幕间锻魂：无"
+	var parts: Array[String] = []
+	for k in order:
+		if k == BOON_KIND_HP:
+			parts.append("磐岩 ×%d（生命 +%d）" % [hp_n, BOON_HP * hp_n])
+		else:
+			parts.append("淬锋 ×%d（伤害 +%d）" % [power_n, ACT_BOON_POWER * power_n])
+	return "幕间锻魂：" + "· ".join(parts)
+
+
+# 确认后的非模态横幅文案（HUD 负责呈现）。数值取自本次已落账后的真实状态。
+func boon_banner_text(act: int, kind: String) -> String:
+	if _boon_kind(act) == BOON_KIND_HP:
+		return "🛡 磐岩：最大生命 +%d，并回复 %d（当前 %d/%d）" % [
+			BOON_HP, BOON_HP, int(_ctrl.player_hp), int(_ctrl.player_hp_max)]
+	return "⚔ 淬锋：本局所有符号伤害 +%d（累计 +%d）" % [
+		ACT_BOON_POWER, boon_total()]
+
+
+# G7-A S5 后续（2026-11-09）：幕间锻魂。线性换幕由 DuelController 在章节头确认回调里
+# 调用一次；仅 act >= 2 生效，因此 ACT I 开局与单幕局行为不变。
+# 2026-12-09 改版：kind 二选一（power=淬锋 +8 符号伤害；hp=磐岩 +15 最大生命并回复）。
+# 非法 kind 回落 power；同幕幂等；选择与发放同一次调用内完成。返回本次是否真的发放。
+func grant_act_boon(act: int, kind: String = BOON_KIND_POWER) -> bool:
 	if not enabled or act < 2:
-		return
+		return false
 	# S4-1：同幕幂等守卫——已发过直接返回，不重复加数值、不重复记 Journal。
 	if granted_acts.has(act):
-		return
+		return false
+	var k: String = BOON_KIND_HP if kind == BOON_KIND_HP else BOON_KIND_POWER
 	granted_acts[act] = true
-	# T1.7 收口：仅 +8 本局符号伤害；不再改最大 HP / 当前 HP。
-	_ctrl._reward_system.run_power_bonus += ACT_BOON_POWER
-	if _ctrl.hud != null:
-		# 体验单（2026-12-09）：日志改人话；弹窗不挂血条（血条上的 +8 会被误读为回血）。
-		# 换幕提示由章节头承担（ChapterIntro），这里只留战斗内日志一行。
-		_ctrl.hud._log("◆ 幕间锻魂：本局所有符号伤害 +%d（累计 +%d）" % [
-			ACT_BOON_POWER, _ctrl._reward_system.run_power_bonus])
+	boon_choices[act] = k
+	var power_amount := 0
+	var hp_amount := 0
+	if k == BOON_KIND_HP:
+		hp_amount = BOON_HP
+		_ctrl.player_hp_max += BOON_HP
+		# 磐岩：回复 15，必须 clamp 到新上限。
+		_ctrl.player_hp = mini(_ctrl.player_hp_max, _ctrl.player_hp + BOON_HP)
+		if _ctrl.hud != null:
+			_ctrl.hud._log("◆ 幕间锻魂：磐岩 —— 最大生命 +%d，并回复 %d（当前 %d/%d）" % [
+				BOON_HP, BOON_HP, _ctrl.player_hp, _ctrl.player_hp_max])
+	else:
+		power_amount = ACT_BOON_POWER
+		_ctrl._reward_system.run_power_bonus += ACT_BOON_POWER
+		if _ctrl.hud != null:
+			# 体验单（2026-12-09）：日志改人话；弹窗不挂血条（血条上的 +8 会被误读为回血）。
+			_ctrl.hud._log("◆ 幕间锻魂：淬锋 —— 本局所有符号伤害 +%d（累计 +%d）" % [
+				ACT_BOON_POWER, _ctrl._reward_system.run_power_bonus])
 	if _ctrl._journal != null:
-		_ctrl._journal.note_act_boon(act, ACT_BOON_POWER, 0)   # hp 记 0：C1 后不再发 HP
+		_ctrl._journal.note_act_boon(act, power_amount, hp_amount, k)
 	_ctrl.invalidate_state()
-	# HUD 刷新入口保留（T0-4）：虽不再改 HP，仍主动重绘标签/血条，
-	# 确保受击影子期不遮蔽真实 HP——「刷新不得因收口而失效」。
+	# HUD 刷新入口保留（T0-4）：磐岩改 HP 后主动重绘标签/血条。
 	if _ctrl.hud != null:
 		_ctrl.hud._refresh_meta()
+	return true
+
+
+# 本幕实际 kind（旧账本无 choice 时按默认 power 兼容）。
+func _boon_kind(act: int) -> String:
+	return BOON_KIND_HP if String(boon_choices.get(act, BOON_KIND_POWER)) == BOON_KIND_HP else BOON_KIND_POWER
 
 
 # 三选一候选：按家族打乱后各取一个未拥有技艺（候选覆盖不同家族，不出现同义卡）。
