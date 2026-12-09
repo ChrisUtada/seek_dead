@@ -152,6 +152,12 @@ func act_boon_preview(act: int) -> Dictionary:
 	}
 
 
+# 体验单（2026-12-09）：本局已发放的锻魂累计（只读）。ESC 概览页用它把
+# run_power_bonus 拆成「锻魂 / 研磨」两行，不新增统计字段。
+func boon_total() -> int:
+	return ACT_BOON_POWER * granted_acts.size()
+
+
 # G7-A S5 后续（2026-11-09）：幕间锻魂。线性换幕由 DuelController._maybe_grant_linear_act_boon()
 # 在进入下一幕首个房间时调用一次；仅 act >= 2 生效，因此 ACT I 开局与单幕局行为不变。
 # 复用 reward_system.run_power_bonus（与「攻击研磨」同一本局加成层），不新增状态字段。

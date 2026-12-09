@@ -202,6 +202,8 @@ static func build_rows(pattern_system, loadout_paths: Array, tag_of: Callable,
 		rows.append({
 			"id": id,
 			"name": String(p.name),
+			"desc": String(p.desc),
+			"track": String(p.track),
 			"group": _group_of(p),
 			"priority": int(p.priority),
 			"unlocked": unlocked,
@@ -224,6 +226,8 @@ static func build_rows(pattern_system, loadout_paths: Array, tag_of: Callable,
 		rows.append({
 			"id": gid,
 			"name": gname,
+			"desc": String(g["desc"]),
+			"track": "synthetic",
 			"group": "base",
 			"priority": 0,
 			"unlocked": true,
@@ -232,6 +236,34 @@ static func build_rows(pattern_system, loadout_paths: Array, tag_of: Callable,
 			"contribution_text": gline,
 		})
 	return rows
+
+
+# 体验单（2026-12-09）：ESC 菜单组合图鉴的分页口径（W/T/G/U）。
+# 数据仍来自 build_rows()；这里只做「轨 → 页」归类，不重写筛/排/文案。
+# 签名轨（SIG_W*）是武器签名，并入 W 页；G 系合成行单列 G 页。
+const CODEX_PAGES: Array = ["W", "T", "G", "U"]
+const CODEX_PAGE_TITLES := {
+	"W": "W 武器",
+	"T": "T 技能",
+	"G": "G 构筑",
+	"U": "U 异常",
+}
+
+
+static func codex_page_of(track: String) -> String:
+	match track:
+		"weapon_attack", "signature": return "W"
+		"skill", "skill_support": return "T"
+		"anomaly": return "U"
+		_: return "G"
+
+
+static func group_codex(rows: Array[Dictionary]) -> Dictionary:
+	var out := {"W": [], "T": [], "G": [], "U": []}
+	for r in rows:
+		var page := codex_page_of(String(r.get("track", "")))
+		(out[page] as Array).append(r)
+	return out
 
 
 # 2026-12-03 用户裁定：删除第三格预览。牌谱信息只走「停轮后横幅（自动）」与

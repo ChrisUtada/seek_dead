@@ -545,7 +545,6 @@ func _ready() -> void:
 	hud.reward_skip_requested.connect(_on_reward_skip_pressed)
 	hud.shop_requested.connect(_on_shop_requested)
 	hud.next_room_requested.connect(_on_next_room_pressed)
-	hud.combo_requested.connect(_on_combo_requested)
 	hud.card_toggled.connect(_loadout_system.on_card_toggled)
 	hud.meta_choice_chosen.connect(_on_meta_choice_chosen)
 	hud.career_unlock_chosen.connect(_on_career_unlock_chosen)
@@ -1366,42 +1365,77 @@ func _on_next_room_pressed() -> void:
 	room_flow.on_next_room_pressed()
 
 
-# 组合面板入口（2026-12-03 用户裁定）。
-# 牌谱信息只有两个出口：停轮后的自动横幅（combat_system）与本面板。
-# 面板默认关闭、玩家点击才打开；停轮前不做任何收益/组合预测。
-# 间歇期给整本组合 + 本轮来源（上一场复盘）；战斗内只给整本组合目录，不注入上一轮结算态，
-# 避免被读成「本轮预测」。只读 build_rows 输出，不消耗 RNG、不推进回合。
-func _on_combo_requested() -> void:
-	var battle := is_battle_combo_window()
-	if not in_interroom and not battle:
-		return
-	var tag_cb := Callable(self, "_pattern_tag_of")
-	var rows: Array[Dictionary] = []
-	var sources: Array[Dictionary] = []
-	if in_interroom:
-		rows.assign(ComboCatalog.build_rows(
-			_pattern_system, selected_loadout, tag_cb, last_settlement_acc))
-		sources.assign(ComboCatalog.build_sources(last_settlement_acc))
-	else:
-		# 战斗内查阅整本目录：last_acc 传空，行只显示「可用/未解锁」，不声称本轮命中。
-		rows.assign(ComboCatalog.build_rows(
-			_pattern_system, selected_loadout, tag_cb, {}))
-	hud.show_combo_panel(rows, sources, battle)
+# 体验单（2026-12-09）：ESC 菜单组合图鉴的只读取数入口。
+# 复用 ComboCatalog.build_rows()；last_acc 传空——图鉴是整本目录，不显示「本轮会触发什么」。
+func combo_codex_rows() -> Array[Dictionary]:
+	return ComboCatalog.build_rows(
+		_pattern_system, selected_loadout, Callable(self, "_pattern_tag_of"), {})
 
 
-# 战斗内组合面板的可用窗口（前两列已停、第三列仍在转）。
-# 2026-12-03：窗口本身沿用原「第三格预览」时机——用户要求面板可用时机不扩大、不收窄；
-# 现在它只决定入口何时点亮，与任何预测无关。
-func is_battle_combo_window() -> bool:
-	if in_interroom or reel_system == null or not reel_system.spinning:
-		return false
-	if reel_system.reel_stopped.size() <= THIRD_REEL:
-		return false
-	return bool(reel_system.reel_stopped[0]) and bool(reel_system.reel_stopped[1]) \
-		and not bool(reel_system.reel_stopped[THIRD_REEL])
+# 体验单（2026-12-09）：ESC 菜单「本局概览」的只读快照。
+# 全部取自现有字段；锻魂/研磨按 growth.boon_total() 从 run_power_bonus 拆分，不新增统计字段。
+func run_overview() -> Dictionary:
+	var room_name := ""
+	var room_kind := ""
+	if room_index >= 0 and room_index < ROOMS.size():
+		var r: RoomData = ROOMS[room_index]
+		room_name = String(r.name)
+		room_kind = String(r.kind)
+	var power_total := int(_reward_system.run_power_bonus)
+	var boon_total := int(growth.boon_total()) if growth != null else 0
+	var heal_charges := 0
+	if not heal_consumable_used_this_room:
+		for slot in consumable_slots:
+			var path := String(slot.get("path", ""))
+			if path == "" or not ResourceLoader.exists(path):
+				continue
+			var data = load(path)
+			if data != null and String(data.get("effect")) == "heal":
+				heal_charges += int(slot.get("charges", 0))
+	var consumables: Array[String] = []
+	for slot in consumable_slots:
+		consumables.append("%s×%d" % [
+			_display_name(String(slot.get("path", ""))), int(slot.get("charges", 0))])
+	return {
+		"act": int(current_act),
+		"room_no": int(room_index) + 1,
+		"room_total": ROOMS.size(),
+		"room_name": room_name,
+		"room_kind": room_kind,
+		"gold": int(gold),
+		"weapons": _display_names(selected_loadout),
+		"skills": _display_names(selected_skills),
+		"charms": _display_names(selected_charms),
+		"consumables": consumables,
+		"boon_total": boon_total,
+		"grind_total": maxi(0, power_total - boon_total),
+		"power_total": power_total,
+		"free_spins": int(free_spin_budget),
+		"heals": heal_charges,
+		"heal_used": bool(heal_consumable_used_this_room),
+	}
 
 
-const THIRD_REEL := 2   # 原 PREVIEW_REEL；预览删除后只用于「第三列是否已落定」判定
+func _display_names(paths: Array) -> Array[String]:
+	var out: Array[String] = []
+	for p in paths:
+		out.append(_display_name(String(p)))
+	return out
+
+
+# 构筑展示名：武器用 name，技能用 buff_name，护符/消耗品用 item_name；取不到回退文件名。
+func _display_name(path: String) -> String:
+	var fallback := path.get_file().get_basename()
+	if path == "" or not ResourceLoader.exists(path):
+		return fallback
+	var res = load(path)
+	if res == null:
+		return fallback
+	for key in ["name", "item_name", "buff_name"]:
+		var v = res.get(key)
+		if v != null and String(v) != "":
+			return String(v)
+	return fallback
 
 
 # 体验单（2026-12-09）：章节头数据 = ChapterInfo + 本幕锻魂只读预览。
@@ -2269,7 +2303,6 @@ func _is_pending_type(t: String) -> bool:
 
 
 func _on_spin_pressed() -> void:
-	hud.set_battle_combo_available(false)   # 起转后第三列未定，先收起战斗内预览入口
 	turn_flow.on_spin_pressed()   # 协程体在 TurnFlow（fire-and-forget，调用方不 await——语义同前）
 
 
@@ -2279,45 +2312,18 @@ func _on_spin_button_pressed() -> void:
 		_stop_next_column()
 	else:
 		_on_spin_pressed()
-	hud.set_battle_combo_available(is_battle_combo_window())
 
 
-# 停下一列（SPIN 按钮与空格共用）：窗口内若真停住第三列，预览面板随之收起。
+# 停下一列（SPIN 按钮与空格共用）。
 func _stop_next_column() -> void:
-	var third_was_open := is_battle_combo_window()
 	reel_system.stop_next_reel()
-	if third_was_open and is_third_reel_settling():
-		_close_combo_panel_if_open()
-	hud.set_battle_combo_available(is_battle_combo_window())
-
-
-# 第三列是否已进入落定（吸附中或已落定；被缠绕/缓冲拒绝的不算）。
-# 唯一实现：HUD 也读这一份，不再各自维护。
-func is_third_reel_settling() -> bool:
-	if reel_system.reel_stopped.size() <= THIRD_REEL:
-		return false
-	return bool(reel_system.reel_stopped[THIRD_REEL]) \
-		or reel_system.is_absorbing(THIRD_REEL)
-
-
-# 战斗内组合面板随窗口关闭（第三列开始吸附/落定即收）。
-# 2026-12-03：预览删除后仍保留——面板可用时机不扩大，窗口一关就不再常驻打开。
-func _close_combo_panel_if_open() -> void:
-	if hud == null or hud.combo_panel == null:
-		return
-	if hud.combo_panel.visible:
-		hud.combo_panel.close()
 
 
 # 点击某列直接锁定该列（旋转中有效）。
 func _on_reel_clicked(r: int) -> void:
 	if not reel_system.spinning or reel_system.reel_stopped[r]:
 		return
-	var was_battle_window := is_battle_combo_window()
 	reel_system.lock_reel(r)
-	if was_battle_window and r == THIRD_REEL and is_third_reel_settling():
-		_close_combo_panel_if_open()
-	hud.set_battle_combo_available(is_battle_combo_window())
 
 
 # 重转卷轴：免费重转一次（不触发敌人回合）
