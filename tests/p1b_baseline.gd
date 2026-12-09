@@ -184,8 +184,11 @@ func _drive_run(duel: DuelController) -> Dictionary:
 				just_won = false
 				duel._on_next_room_pressed()
 				await get_tree().process_frame
-				# M-02b：跨幕首房前章节头会拦截进房，bot 需确认继续
+				# M-02b：跨幕首房前章节头会拦截进房，bot 需先选选项再确认
+				# 2026-12-09：幕间锻魂二选一；bot 统一选「淬锋」保持旧基线可比。
 				if duel._chapter_intro != null and duel._chapter_intro.visible:
+					if duel._chapter_intro.has_pending_choice():
+						duel._chapter_intro.select_choice("power")
 					duel._chapter_intro.continue_btn.pressed.emit()
 					await get_tree().process_frame
 				room_turns = 0

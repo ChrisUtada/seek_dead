@@ -146,6 +146,9 @@ func _full_run(build: Dictionary, seed_v: int) -> Dictionary:
 				_duel._on_next_room_pressed()
 				await get_tree().process_frame
 				if _duel._chapter_intro != null and _duel._chapter_intro.visible:
+					# 2026-12-09：幕间锻魂二选一；bot 统一选「淬锋」保持旧基线可比。
+					if _duel._chapter_intro.has_pending_choice():
+						_duel._chapter_intro.select_choice("power")
 					_duel._chapter_intro.continue_btn.pressed.emit()
 					await get_tree().process_frame
 				_god_hp(_duel)

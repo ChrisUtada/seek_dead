@@ -407,8 +407,11 @@ func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
 				_before_next_room(duel)   # 测试钩子：默认空；子类可在此钉住进房随机流
 				duel._on_next_room_pressed()
 				await get_tree().process_frame
-				# M-02b：跨幕首房前章节头会拦截进房，bot 需确认继续（真人路径由玩家点击/按键）
+				# M-02b：跨幕首房前章节头会拦截进房，bot 需先选选项再确认（真人路径由玩家点击/按键）。
+				# 2026-12-09：幕间锻魂二选一；bot 统一选「淬锋」以保持 A2 输出路线与旧 checks 可比。
 				if duel._chapter_intro != null and duel._chapter_intro.visible:
+					if duel._chapter_intro.has_pending_choice():
+						duel._chapter_intro.select_choice("power")
 					duel._chapter_intro.continue_btn.pressed.emit()
 					await get_tree().process_frame
 				room_turns = 0

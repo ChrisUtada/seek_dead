@@ -54,6 +54,10 @@ var ONLY_ACT := 0
 var TIME_SCALE := TIME_SCALE_DEFAULT
 var CARRY := false
 var HP_OVERRIDE := 0   # W17-D4：只读扫描用——覆盖玩家起幕 HP（0 = 用 BALANCE.player_hp_base）
+# 2026-12-09 幕间锻魂二选一：只读路线开关。
+#   ""       = 旧口径（A2 每幕独立不注入锻魂；carry 走默认淬锋）
+#   "power" / "hp" = A2 起幕前按真实顺序注入 ACT2/ACT3 锻魂；carry 直接按此选择发放。
+var BOON_KIND := ""
 
 var duel: DuelController
 var rows: Array = []
@@ -94,6 +98,8 @@ func _ready() -> void:
 			CARRY = int(arg.substr(8)) != 0
 		elif arg.begins_with("--hp="):
 			HP_OVERRIDE = int(arg.substr(5))
+		elif arg.begins_with("--boon="):
+			BOON_KIND = arg.substr(7)
 	Engine.time_scale = TIME_SCALE
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	SaveSystem.reset_lobby_data()
@@ -151,6 +157,10 @@ func _run_act(seed_v: int, act: int) -> Dictionary:
 	var base_hp: int = HP_OVERRIDE if HP_OVERRIDE > 0 else int(duel.BALANCE.player_hp_base)
 	duel.player_hp_max = base_hp
 	duel.player_hp = duel.player_hp_max
+	# 2026-12-09：路线开关设置时，按真实顺序在幕前注入 ACT2/ACT3 锻魂（每幕一次）。
+	if BOON_KIND == "power" or BOON_KIND == "hp":
+		for prior_act in range(2, act + 1):
+			duel.growth.grant_act_boon(prior_act, BOON_KIND)
 	duel.readability.apply_preset("readable")
 
 	_reward_picks = []
@@ -336,7 +346,8 @@ func _run_run(seed_v: int) -> Dictionary:
 		if last_act == 0:
 			last_act = act
 		if int(duel.current_act) < act:
-			duel._maybe_grant_linear_act_boon(idx)   # 真实幕间锻魂：仅 +8 伤害，不回 HP
+			# 真实幕间锻魂：carry 若指定路线则按路线，否则保持旧默认淬锋 +8。
+			duel._maybe_grant_linear_act_boon(idx, BOON_KIND if BOON_KIND != "" else "power")
 		var kind := String(room.kind)
 		if kind == "chest":
 			out_rooms.append(await _run_chest(seed_v, act, idx, room))

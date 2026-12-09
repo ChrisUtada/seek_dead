@@ -1,0 +1,24 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+已为你预选默认配装（可自由调整后再开战）
+定向解锁 +1（来源：weapon:fire_sword，当前 1）
+定向解锁 +1（来源：weapon:battle_axe，当前 2）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🐚 毒壳壁垒：硬壳——入场即拥有 20 护甲（破甲后本拍+下拍不攻击，每 3 拍补甲）
+▶ 回合 1 开始
+▶ 进入房间 1/25：毒壳壁垒（HP 128，攻击 12）
+◆ 幕间锻魂：淬锋 —— 本局所有符号伤害 +8（累计 +8）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+▶ 回合 1 开始
+▶ 进入房间 9/25：暮色蛮兵（HP 245，攻击 18）
+◆ 幕间锻魂：淬锋 —— 本局所有符号伤害 +8（累计 +16）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🔨 深渊蛮兵：循环重击/攻击交替；破甲会让下一次重击延后 1 拍
+▶ 回合 1 开始
+▶ 进入房间 17/25：深渊蛮兵（HP 352，攻击 14）
+◆ 幕间锻魂：淬锋 —— 本局所有符号伤害 +8（累计 +24）
+BOONHINT|FAIL|B4 二次 grant_act_boon(3) 不重复加值
+BOONHINT|RESULT FAIL (checks=51 fails=1)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.

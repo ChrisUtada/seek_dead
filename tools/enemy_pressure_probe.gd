@@ -189,8 +189,11 @@ func _drive(duel: DuelController, max_rooms: int, seed_v: int) -> void:
 				var before_idx: int = int(duel.room_index)
 				duel._on_next_room_pressed()
 				await get_tree().process_frame
-				# M-02b：跨幕首房前的章节头会拦截进房，bot 需确认继续（真人由玩家点击）。
+				# M-02b：跨幕首房前的章节头会拦截进房，bot 需先选选项再确认（真人由玩家点击）。
+				# 2026-12-09：幕间锻魂二选一；探针统一选「淬锋」保持伤害口径可比。
 				if duel._chapter_intro != null and duel._chapter_intro.visible:
+					if duel._chapter_intro.has_pending_choice():
+						duel._chapter_intro.select_choice("power")
 					duel._chapter_intro.continue_btn.pressed.emit()
 					await get_tree().process_frame
 				# 特殊房（宝箱/事件/营地）与幕间商店需要交互，探针不驱动 UI；

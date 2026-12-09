@@ -85,7 +85,7 @@ func _run() -> void:
 
 	# 点击关闭 + 信号
 	var emitted: Array = []
-	_intro.continue_requested.connect(func(a): emitted.append(a))
+	_intro.continue_requested.connect(func(a, _kind): emitted.append(a))
 	_intro.continue_btn.pressed.emit()
 	_check(not _intro.visible, "点击继续后关闭")
 	_check(emitted.size() == 1 and int(emitted[0]) == 1, "关闭发一次 continue_requested(act=1)")
