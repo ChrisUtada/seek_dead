@@ -47,6 +47,9 @@ func _ready() -> void:
 	hide()   # 默认隐藏，由 show_for_run 显式展示
 	dimmer.color = Palette.BG_OVERLAY
 	if continue_btn != null:
+		# C2：继续按钮不接收键盘焦点，避免空格/回车经 GUI 焦点触发它而绕过「空格不关闭」。
+		# 鼠标点击照常；Esc / 回车由 _unhandled_input 统一处理。
+		continue_btn.focus_mode = Control.FOCUS_NONE
 		continue_btn.pressed.connect(_on_continue)
 	if power_btn != null:
 		power_btn.pressed.connect(_on_power_pressed)
