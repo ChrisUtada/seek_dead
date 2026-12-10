@@ -78,6 +78,123 @@ theme_override_colors/font_color = Color(0.55, 0.52, 0.48, 1)
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="BoonBlock" type="VBoxContainer" parent="Center/Dialog/Margin/Content"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BoonTitle" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.85, 0.72, 0.32, 1)
+horizontal_alignment = 1
+
+[node name="BoonOptions" type="HBoxContainer" parent="Center/Dialog/Margin/Content/BoonBlock"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PowerBtn" type="Button" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions"]
+custom_minimum_size = Vector2(140, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PowerVBox" type="VBoxContainer" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/PowerBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="PowerHead" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/PowerBtn/PowerVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.85, 0.72, 0.32, 1)
+text = "⚔ 淬锋"
+horizontal_alignment = 1
+
+[node name="PowerValue" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/PowerBtn/PowerVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.95, 0.91, 0.82, 1)
+text = "全符号伤害 +8"
+horizontal_alignment = 1
+
+[node name="PowerDesc" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/PowerBtn/PowerVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 7
+theme_override_colors/font_color = Color(0.55, 0.52, 0.48, 1)
+text = "本局有效"
+horizontal_alignment = 1
+
+[node name="HpBtn" type="Button" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions"]
+custom_minimum_size = Vector2(140, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HpVBox" type="VBoxContainer" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/HpBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="HpHead" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/HpBtn/HpVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.85, 0.72, 0.32, 1)
+text = "🛡 磐岩"
+horizontal_alignment = 1
+
+[node name="HpValue" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/HpBtn/HpVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+theme_override_colors/font_color = Color(0.95, 0.91, 0.82, 1)
+text = "最大生命 +15"
+horizontal_alignment = 1
+
+[node name="HpDesc" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/HpBtn/HpVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 7
+theme_override_colors/font_color = Color(0.55, 0.52, 0.48, 1)
+text = "并回复 15"
+horizontal_alignment = 1
+
+[node name="BoonHint" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 7
+theme_override_colors/font_color = Color(0.66, 0.61, 0.54, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BoonGranted" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock"]
+visible = false
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.85, 0.72, 0.32, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="BossRow" type="HBoxContainer" parent="Center/Dialog/Margin/Content"]
 layout_mode = 2
 theme_override_constants/separation = 12
