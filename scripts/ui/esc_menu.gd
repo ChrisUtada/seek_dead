@@ -253,8 +253,11 @@ func _render_save() -> void:
 	var reason: String = RUN_SAVE.save_block_reason(controller)
 	if reason != "":
 		_add_label(reason, 9, Palette.ENEMY)
-		_add_label("本局存档只在房间之间写入：打赢一房、进入下一房之前；战斗中不存档。", 8, Palette.MUTED)
-		_add_label("想保留下次继续，请在战斗结束后再来这里。", 8, Palette.MUTED_DIM)
+		if reason.contains("章节头"):
+			_add_label("先点「下一房」通过章节头、选定幕间锻魂，进入新一幕的歇期后再保存。", 8, Palette.MUTED)
+		else:
+			_add_label("本局存档只在房间之间写入：打赢一房、进入下一房之前；战斗中不存档。", 8, Palette.MUTED)
+			_add_label("想保留下次继续，请在战斗结束后再来这里。", 8, Palette.MUTED_DIM)
 	else:
 		_add_label("把本局当前进度写入存档，然后退出游戏。", 9, Palette.TITLE)
 		var d: Dictionary = controller.run_overview() if controller != null else {}

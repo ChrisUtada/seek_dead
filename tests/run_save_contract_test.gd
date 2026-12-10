@@ -10,6 +10,7 @@ extends Node
 # C4 战斗中禁存：can_save()==false，ESC 保存页给出「战斗中无法保存」且没有可点的保存按钮。
 # C5 版本过期：手改 save_version=999 → 提示过期、存档删除、不崩溃。
 # C6 局末清理：通关 / 战败 / 放弃后没有可继续的存档。
+# C1d 跨幕：跨幕首房前的手动保存被拒（否则读档会跳过章节头/幕间锻魂）。
 # C7/C8 为反例判据（去掉奖励 RNG 冻结 / 注释 clear_save 时本套件应变红，日志见回报）。
 #
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/run_save_contract_test.tscn
@@ -299,6 +300,36 @@ func _run() -> void:
 	_duel.room_flow._after_victory()
 	await _frames(2)
 	_check(not RUN_SAVE.has_save(), "C6 通关最终房后无存档")
+
+	# ---- C1d 跨幕手动保存不得绕过章节头 ----
+	# 档案只记「目标房之前」，不含章节头的待办；若允许在跨幕首房前手动存档，
+	# 读档会直接进房、跳过「未选锻魂不可进房」。
+	var act2 := -1
+	for i in _duel.ROOMS.size():
+		var rr: RoomData = _duel.ROOMS[i]
+		if int(rr.act) >= 2 and not bool(rr.final_boss):
+			act2 = i
+			break
+	_check(act2 > 0, "C1d 前置：存在第二幕房间")
+	var probe := -1
+	for i in _duel.ROOMS.size():
+		if String((_duel.ROOMS[i] as RoomData).kind) in ["normal", "elite"]:
+			probe = i
+			break
+	_check(probe >= 0, "C1d 前置：存在普通战斗房")
+	if act2 > 0 and probe >= 0:
+		_duel.in_loadout = false   # C6 末尾回过整备页；这里摆成「房间歇期」状态
+		_duel.current_act = 1
+		_duel.room_index = act2 - 1
+		_duel.current_room = _duel.ROOMS[probe]
+		_duel.in_interroom = true
+		_duel.room_flow.post_battle_active = false
+		_duel._chapter_shown_acts.clear()
+		var reason: String = RUN_SAVE.save_block_reason(_duel)
+		_check(reason.contains("章节头"), "C1d 跨幕首房前拒绝手动存档（%s）" % reason)
+		_check(not RUN_SAVE.can_save(_duel), "C1d 跨幕首房前 can_save 为 false")
+		_duel.current_act = 2   # 已在第二幕内：不再拦截
+		_check(RUN_SAVE.save_block_reason(_duel) == "", "C1d 同幕歇期仍可手动保存")
 
 
 func _run_c3(start: int) -> void:

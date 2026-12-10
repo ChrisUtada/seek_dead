@@ -6,6 +6,7 @@ extends RefCounted
 # 体验单（2026-12-10）B 组：
 # - 唯一槽位 user://run_save.json，与 lobby_data.json 分离（局内存档不得混入元进度）。
 # - 存档点：进入任意房间之前（固定/营地/Boss），以及 ESC「保存并退出」在房间歇期手动保存。
+#   手动保存的目标是下一房；跨幕首房前、章节头尚未出现时拒绝保存（否则读档会绕过幕间锻魂）。
 #   战斗中不存档；不存在手动多槽 / 云存档 / 战斗内存档。
 # - 读档恢复点 = 目标房之前：恢复玩家侧状态后直接 _start_room(room_index)，
 #   不重放任何瞬时战斗状态（盘面/意图/护盾等由开房流程重新生成）。
@@ -53,6 +54,16 @@ static func save_block_reason(ctrl) -> String:
 		return "房间内无法保存"
 	if ctrl.room_flow != null and ctrl.room_flow.post_battle_active:
 		return "结算中无法保存"
+	# 跨幕首房前：章节头（幕间锻魂）尚未出现时不允许手动存档。
+	# 档案只记「目标房之前」，不含章节头的待办；此时若把目标写成新一幕首房，
+	# 读档会直接从 _start_room 进房，绕过「未选锻魂不可进房」。
+	var next_idx: int = int(ctrl.room_index) + 1
+	if next_idx > 0 and next_idx < ctrl.ROOMS.size():
+		var nr: RoomData = ctrl.ROOMS[next_idx]
+		var nact: int = int(nr.act)
+		if nact >= 2 and nact > int(ctrl.current_act) and not bool(nr.final_boss) \
+				and not ctrl._chapter_shown_acts.has(nact):
+			return "进入新一幕前请先确认章节头（幕间锻魂），暂时无法保存"
 	return ""
 
 

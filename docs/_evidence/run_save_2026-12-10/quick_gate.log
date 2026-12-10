@@ -1,4 +1,4 @@
-﻿[smoke] TIER: QUICK (ALWAYS_STEPS only: 56 steps)
+[smoke] TIER: QUICK (ALWAYS_STEPS only: 56 steps)
 [smoke] full gate: run_smoke.bat --full
   skip (QUICK): step 1 not selected (reason: tier list above)
   skip (QUICK): step 2 not selected (reason: tier list above)
@@ -153,7 +153,7 @@ ACT2M|R2|ACT2=0|ACT3=0|elite=0|boss=1
 [104/116] W8 ACT3 12 normal enemies mechanic contract: cycle / first strike / second cycle / two counters / C1 armor / R2 counter / no double interference / echo direct-only / attune cycle-only ...
   ok
 ACT3M|RESULT PASS (checks=353 fails=0)
-ACT3M|R2|ACT2=0|ACT3=0|elite=0|boss=0
+ACT3M|R2|ACT2=0|ACT3=0|elite=0|boss=1
 [105/116] W9 12 elites mechanic contract: cycle / first trigger / second cycle / two counters / C1 armor / R2 counter / no double interference / caliber / direct-only ...
   ok
 W9M|RESULT PASS (checks=274 fails=0)
@@ -199,7 +199,7 @@ BOONCHOICE|RESULT PASS (checks=66 fails=0)
 ESCMENU|RESULT PASS (checks=48 fails=0)
 [116/116] 局内存档契约：往返逐字节 / 状态恢复 / 读档+3房对照 / 战斗中禁存 / 版本过期 / 局末清理 ...
   ok
-RUNSAVE|RESULT PASS (checks=96 fails=0)
+RUNSAVE|RESULT PASS (checks=101 fails=0)
 [summary] signature out-of-band count skipped: step 50 did not run in this tier
 [logcheck] whitelist scan: only this run's expected step logs, missing log = FAIL ...
 LOGCHECK: OK (56 suite logs + 0 assertion steps)
