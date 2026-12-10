@@ -154,6 +154,10 @@ func _esc_blocked() -> bool:
 		return true
 	if _special_dialog != null and _special_dialog.visible:
 		return true
+	# 体验单（2026-12-10）：章节头自己处理 Esc（关闭或提示「请先选择」），
+	# 不能隔着它打开 ESC 菜单。放在这里让 HUD 在未接管时把输入留给章节头。
+	if controller != null and controller._chapter_intro != null and controller._chapter_intro.visible:
+		return true
 	return false
 
 func _poll_pending_esc() -> void:
@@ -1512,6 +1516,68 @@ func _clear_pattern_banners() -> void:
 			b.queue_free()
 	_pattern_banner_queue.clear()
 	_pattern_banner = null
+
+
+# ---------------------------------------------------------------------------
+# 体验单（2026-12-10）：幕间锻魂关屏横幅。
+# 顶部滑入 → 停留 → 2 秒淡出；非模态（不暂停、不拦输入、不需要点击关闭），
+# 由 DuelController._maybe_show_act_boon_banner() 做同幕一次幂等。
+# headless 下 is_inside_tree() 可能为 false：仍记文本/计数供契约断言。
+# ---------------------------------------------------------------------------
+var act_boon_banner: Control = null
+var act_boon_banner_count: int = 0
+var act_boon_banner_text: String = ""
+
+func show_act_boon_banner(text: String) -> void:
+	if text == "":
+		return
+	act_boon_banner_count += 1
+	act_boon_banner_text = text
+	if not is_inside_tree():
+		return
+	if act_boon_banner != null and is_instance_valid(act_boon_banner):
+		act_boon_banner.queue_free()
+		act_boon_banner = null
+	var banner := PanelContainer.new()
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.05, 0.08, 0.92)
+	sb.border_color = Palette.ACCENT_GOLD
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	banner.add_theme_stylebox_override("panel", sb)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.add_child(lbl)
+	add_child(banner)
+	banner.reset_size()
+	var vw := get_viewport_rect().size.x
+	var end_y := 24.0
+	var start_y := -banner.size.y - 8.0
+	banner.position = Vector2((vw - banner.size.x) * 0.5, start_y)
+	banner.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(banner, "position:y", end_y, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(banner, "modulate:a", 1.0, 0.18)
+	tw.tween_interval(1.60)
+	tw.tween_property(banner, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(func():
+		if is_instance_valid(banner):
+			banner.queue_free()
+		if act_boon_banner == banner:
+			act_boon_banner = null)
+	act_boon_banner = banner
+
+func is_act_boon_banner_visible() -> bool:
+	return act_boon_banner != null and is_instance_valid(act_boon_banner) and act_boon_banner.visible
 
 
 # ---------------------------------------------------------------------------

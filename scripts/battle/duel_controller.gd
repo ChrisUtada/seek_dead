@@ -347,6 +347,9 @@ var turn_count = 1
 var _chapter_intro: ChapterIntro = null  # 章节头覆盖屏（挂 hud）
 var _chapter_shown_acts: Dictionary = {}  # act -> true，跨局由 _reset_run_state 清空
 var _chapter_pending_next_idx: int = -1  # 章节头确认后要进入的房间下标；-1 = 无待办
+# 体验单（2026-12-10）：锻魂选择的关屏横幅每幕只出现一次（act -> true）。
+# 只影响 HUD 表现，不参与结算；跨局由 _reset_run_state 清空。
+var _boon_banner_acts: Dictionary = {}
 
 # M4 本局（Run）加成层（run_symbol_bonus / run_power_bonus / run_shield_next）已抽至
 # RewardSystem（步骤4，见 _reward_system）；reward_choices / reward_is_boss 仍由本 controller 持有（HUD 直读写）
@@ -480,6 +483,7 @@ func _ready() -> void:
 	_chapter_intro = CHAPTER_INTRO_SCENE.instantiate()
 	hud.add_child(_chapter_intro)
 	_chapter_intro.continue_requested.connect(_on_chapter_intro_continued)
+	_chapter_intro.boon_chosen.connect(_on_chapter_intro_boon_chosen)
 	_meta_store = preload("res://scripts/systems/meta_store.gd").new(self, meta)
 	_shop_system = preload("res://scripts/systems/shop_system.gd").new(self)
 	_reward_system = preload("res://scripts/systems/reward_system.gd").new(self)
@@ -1383,6 +1387,8 @@ func run_overview() -> Dictionary:
 		room_kind = String(r.kind)
 	var power_total := int(_reward_system.run_power_bonus)
 	var boon_total := int(growth.boon_total()) if growth != null else 0
+	var boon_choices: Dictionary = (growth.boon_choices as Dictionary).duplicate() if growth != null else {}
+	var boon_hp_total := int(growth.boon_hp_total()) if growth != null else 0
 	var heal_charges := 0
 	if not heal_consumable_used_this_room:
 		for slot in consumable_slots:
@@ -1408,6 +1414,8 @@ func run_overview() -> Dictionary:
 		"charms": _display_names(selected_charms),
 		"consumables": consumables,
 		"boon_total": boon_total,
+		"boon_choices": boon_choices,
+		"boon_hp_total": boon_hp_total,
 		"grind_total": maxi(0, power_total - boon_total),
 		"power_total": power_total,
 		"free_spins": int(free_spin_budget),
@@ -1493,15 +1501,41 @@ func maybe_show_chapter_intro(next_idx: int) -> bool:
 	return true
 
 
-# 章节头确认/快速跳过回调：只跳过展示，不跳过锻魂与房间初始化。
-# 顺序与原来一致：先锻魂、后进房；用 pending 置 -1 防重入/双发。
-func _on_chapter_intro_continued(_act: int) -> void:
+# 章节头确认/关闭回调：只推进房间，不再自动发锻魂。
+# 体验单（2026-12-10）：锻魂必须由玩家在章节头里选择，选择时经 boon_chosen 立即发放。
+# 未选择就走到这里（仅测试直调可能）→ 不推进、保留 pending，等选完再关闭。
+func _on_chapter_intro_continued(act: int) -> void:
 	var idx: int = _chapter_pending_next_idx
-	_chapter_pending_next_idx = -1
 	if idx < 0:
 		return
-	_maybe_grant_linear_act_boon(idx)   # 确认后照常走幕间锻魂（幂等，不双发）
-	_start_room(idx)                    # 再进入本幕第一房
+	if idx < ROOMS.size():
+		var next_act: int = int((ROOMS[idx] as RoomData).act)
+		# growth.enabled=false 的探针/对照组不跑锻魂，也不允许因此卡住换幕。
+		if next_act >= 2 and growth != null and growth.enabled and not growth.granted_acts.has(next_act):
+			return   # B2：未选择不可进房
+	_chapter_pending_next_idx = -1
+	_maybe_show_act_boon_banner(act)   # 关屏横幅：同幕只一次，非模态
+	_start_room(idx)                   # 再进入本幕第一房
+
+
+# 体验单（2026-12-10）：章节头里的锻魂选择。发放与记录同一次调用内完成，
+# 章节头随后切「已选择」只读态；关屏横幅延到章节头关闭后。
+func _on_chapter_intro_boon_chosen(act: int, kind: String) -> void:
+	if growth == null:
+		return
+	growth.grant_act_boon(act, kind)
+
+
+# 体验单（2026-12-10）：关闭章节头后的非模态横幅（HUD 顶部滑入、2 秒淡出）。
+# 不拦输入、不暂停、不消耗 RNG；同幕只出现一次。
+func _maybe_show_act_boon_banner(act: int) -> void:
+	if act < 2 or growth == null or _boon_banner_acts.has(act):
+		return
+	if not growth.boon_choices.has(act):
+		return
+	_boon_banner_acts[act] = true
+	if hud != null:
+		hud.show_act_boon_banner(growth.act_boon_banner_text(act))
 
 
 # T3-L L6（2026-11-30）：本幕首领公开信息（只读 ChapterInfo）。
@@ -1512,8 +1546,8 @@ func act_boss_info(act: int = -1) -> Dictionary:
 
 
 # T0-5：线性模式幕间锻魂——进入下一房前检测即将进入的真实 ACT 变化。
-# 触发依据是 RoomData.act 相对当前 current_act 变大（不是房间下标），沿用 granted_acts 幂等。
-# ACT1 开局 act 不变大不触发；最终 Boss 追加房 act 与 ACT3 相同，幂等守卫挡住不双发。
+# 体验单（2026-12-10）：正式流程改为玩家在章节头二选一（_on_chapter_intro_boon_chosen）；
+# 本函数保留给不驱动 UI 的探针/旧自动流程，按默认「淬锋」发放，幂等由 granted_acts 守卫。
 func _maybe_grant_linear_act_boon(next_idx: int) -> void:
 	if next_idx <= 0 or next_idx >= ROOMS.size():
 		return
@@ -1542,6 +1576,7 @@ func _reset_run_state() -> void:
 	# M-02b：新局清空章节头显示记录与待办，防止跨局污染
 	_chapter_shown_acts.clear()
 	_chapter_pending_next_idx = -1
+	_boon_banner_acts.clear()
 	if _chapter_intro != null:
 		_chapter_intro.reset_shown()
 		_chapter_intro.hide()
