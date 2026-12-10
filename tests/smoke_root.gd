@@ -30,7 +30,7 @@ const GOD_HP := 1000000
 const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
-const RUN_D_EXPECT_TOTAL_TURNS := 307   # 实测钉死（seed=404；漂移即红；W16 重定，原 483）
+const RUN_D_EXPECT_TOTAL_TURNS := 277   # 实测钉死（seed=404；漂移即红；W18 按 C 组选卡规则重定，原 307）
 # BOSS HP 相位免检清单（唯一豁免来源；清单与设计说明见 tests/boss_phase_exempt.gd）。
 const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 特殊房（宝箱/事件）与 Draft 内容都由 DuelController.forced_run_seed 在每局重置时派生：
@@ -38,6 +38,11 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 #   Draft    _rng.seed        = DraftComposer.derive_run_seed(shop_run_seed)
 # 2026-12-04 起测试驱动只设 forced_run_seed，不再在夹具里重钉 shop_run_seed / Draft RNG
 # 或重建特殊房；派生规则只存在于产品代码。
+#
+# bot 选卡规则（体验单 2026-12-10 C 组）：按内容，不按下标。
+#   排序键 = 增长 id > 奖励 id > 路径 > 标题（room_flow.bot_option_key），取字典序最小的一张；
+#   成长位优先（prefer 含 growth）时只在该子集里比。C4 反证：同一组卡打乱顺序，选择不变。
+#   规则改动会改变固定种子局的构筑与回合轨迹，基线（EXPECTED_CHECKS / Run D 回合）需重新钉。
 # 覆盖收敛：固定 forced_run_seed 后，参与判定的 checks 与合法跳过数必须每次一致。
 # 修改任何会影响逐回合断言上限的逻辑时，必须同步更新这两个常量（这是闸门，不是报告值）。
 # 2026-12-03：稀有度互换（plague_reaper→rare / glacier_greatsword→common）改变 Draft 抽取与
@@ -140,7 +145,12 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 玩家池变大改变固定种子局的生存回合轨迹与逐拍断言实例数；断言类别未删、skipped 仍 13，
 # Run D 回合数不变（307）。重定证据：同一工作树两次独立进程（隔离 APPDATA）均为 checks=6415
 # （total_checks=6417 / fails=0 / skipped=13）；Run D 读数固定 rooms=25 / max_room=25 / total_turns=307。
-const EXPECTED_CHECKS := 6415  # W17 重定（2026-12-09，两次独立运行一致；详见上方 W17 段）
+# 2026-12-10（体验单第 4 单 C 组）：bot 选卡从「按下标取第一张」改为「按内容键取字典序最小」，
+# 这是工单明确允许的「换了个人玩」：固定种子局的构筑与轨迹改道，收益是选卡与候选顺序解耦。
+# 同时新增 2 条 C4 反证（内容规则选卡 / 打乱卡序不改选择），断言类别未删、skipped 仍 13。
+# 重定证据：同一工作树两次独立进程（隔离 APPDATA）均为 checks=5192（total_checks=5194 /
+# fails=0 / skipped=13）；Run D 读数固定 rooms=25 / max_room=25 / total_turns=277。
+const EXPECTED_CHECKS := 5192  # 2026-12-10 C 组重定（两次独立运行一致；详见上方 W18 段）
 
 var _fails := 0
 var _checks := 0
@@ -174,6 +184,22 @@ func _run() -> void:
 		print("SMOKE|RESULT FAIL (boot)")
 		get_tree().quit(2)
 		return
+
+	# C4 反证（体验单 2026-12-10）：bot 选卡只看内容，不看卡序。
+	var fake_cards := [
+		{"kind": "reward_definition", "id": "perk_zeta", "title": "Z"},
+		{"kind": "reward_definition", "id": "perk_alpha", "title": "A"},
+		{"kind": "reward_definition", "id": "perk_mid", "title": "M"},
+	]
+	var pick_a: int = duel.room_flow.bot_growth_index(fake_cards)
+	var picked_a := String(fake_cards[pick_a].get("id", "")) if pick_a >= 0 else ""
+	_check(pick_a >= 0 and picked_a == "perk_alpha",
+		"C4 bot 按内容规则选卡（实选 %s）" % picked_a)
+	var reordered := [fake_cards[2], fake_cards[0], fake_cards[1]]
+	var pick_b: int = duel.room_flow.bot_growth_index(reordered)
+	var picked_b := String(reordered[pick_b].get("id", "")) if pick_b >= 0 else ""
+	_check(pick_b >= 0 and picked_b == picked_a,
+		"C4 打乱卡序不改选择（%s vs %s）" % [picked_b, picked_a])
 
 	await _run_a_survival(duel)
 	await _run_b_completion(duel)

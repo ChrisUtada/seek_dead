@@ -300,39 +300,87 @@ func auto_pick_post_battle(prefer: Array = ["growth", "supply", "build"], want_g
 
 
 # bot 策略：优先处理 queued 成长，再取普通战利品；保留无替换与跳过兜底。
+# 体验单（2026-12-10）C 组：选卡按内容规则，不看下标——键 = 增长 id > 奖励 id > 路径 > 标题，
+# 取字典序最小。C4 反证：同一组卡临时打乱顺序，选择不变（规则同步写在 tests/smoke_root.gd 头部）。
 func _auto_settle_loot(prefer: Array = [], want_growth_id: String = "") -> void:
 	var opts: Array = _ctrl._reward_system.loot_offer_view().get("options", [])
 	if prefer.has("growth"):
-		for i in range(opts.size()):
-			var o: Dictionary = opts[i]
-			# 新 Draft 路径：技艺卡的 id 以 "perk_" 开头；旧路径：queued_growth
-			var is_perk := String(o.get("id", "")).begins_with("perk_")
-			var is_queued := String(o.get("kind", "")) == "queued_growth"
-			if not is_perk and not is_queued:
-				continue
-			if want_growth_id != "" and String(o.get("id", o.get("growth_entry", {}).get("growth_id", ""))) != want_growth_id:
-				continue
-			_ctrl._on_loot_offer_chosen(i)
+		var gi := bot_growth_index(opts, want_growth_id)
+		if gi >= 0:
+			_ctrl._on_loot_offer_chosen(gi)
 			return
-	var pick := -1
-	for i in range(opts.size()):
-		var o: Dictionary = opts[i]
-		if bool(o.get("needs_replace", false)):
-			continue
-		if String(o.get("kind", "")) == "item" and String(o.get("grant", "")) in ["item", "mastery"]:
-			pick = i
-			break
-	if pick < 0:
-		for i in range(opts.size()):
-			if not bool((opts[i] as Dictionary).get("needs_replace", false)):
-				pick = i
-				break
+	var pick := bot_fallback_index(opts)
 	var res: Dictionary = {}
 	if pick >= 0:
 		res = _ctrl._reward_system.settle_loot_offer(pick)
 	if not bool(res.get("ok", false)):
 		res = _ctrl._reward_system.settle_loot_skip()
 	after_loot_settled()
+
+
+# bot 内容键（与候选所在下标无关）。
+static func bot_option_key(o: Dictionary) -> String:
+	var k := String(o.get("id", ""))
+	if k != "":
+		return k
+	var ge = o.get("growth_entry", {})
+	if ge is Dictionary:
+		k = String((ge as Dictionary).get("growth_id", ""))
+	if k != "":
+		return k
+	k = String(o.get("growth_id", ""))
+	if k != "":
+		return k
+	k = String(o.get("path", ""))
+	if k != "":
+		return k
+	return String(o.get("title", ""))
+
+
+# 成长卡（技艺 perk_* / queued_growth）按内容键取最小。
+static func bot_growth_index(opts: Array, want_growth_id: String = "") -> int:
+	var best := -1
+	var best_key := ""
+	for i in opts.size():
+		var o = opts[i]
+		if not (o is Dictionary):
+			continue
+		var d: Dictionary = o
+		var is_perk := String(d.get("id", "")).begins_with("perk_")
+		var is_queued := String(d.get("kind", "")) == "queued_growth"
+		if not is_perk and not is_queued:
+			continue
+		if want_growth_id != "" and bot_option_key(d) != want_growth_id:
+			continue
+		var k := bot_option_key(d)
+		if best < 0 or k < best_key:
+			best = i
+			best_key = k
+	return best
+
+
+# 普通战利品：先按内容取可直发的物品/熟练，再按内容取不需要替换的一张。
+static func bot_fallback_index(opts: Array) -> int:
+	var best := -1
+	var best_key := ""
+	var any := -1
+	var any_key := ""
+	for i in opts.size():
+		var o = opts[i]
+		if not (o is Dictionary):
+			continue
+		var d: Dictionary = o
+		if bool(d.get("needs_replace", false)):
+			continue
+		var k := bot_option_key(d)
+		if any < 0 or k < any_key:
+			any = i
+			any_key = k
+		if String(d.get("kind", "")) == "item" and String(d.get("grant", "")) in ["item", "mastery"]:
+			if best < 0 or k < best_key:
+				best = i
+				best_key = k
+	return best if best >= 0 else any
 
 
 func _growth_candidate(want_growth_id: String = "") -> Dictionary:
