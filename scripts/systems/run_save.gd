@@ -19,6 +19,8 @@ extends RefCounted
 const SAVE_PATH := "user://run_save.json"
 const SAVE_TMP_PATH := "user://run_save.json.tmp"
 const SAVE_VERSION := 1
+# 体验单（2026-12-10）：节点状态机（run_node_mode 打开时随档保存/恢复）。
+const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
 
 # 读档失败原因（UI 直接展示；空串 = 成功）。
 static var last_error := ""
@@ -155,6 +157,18 @@ func _load_run(ctrl) -> bool:
 	ctrl.in_interroom = false
 	ctrl._chapter_pending_next_idx = -1
 
+	# E2（2026-12-10）：节点模式随档恢复——候选原样放回，不重新生成。
+	# 开关关闭时忽略 nodes（旧档/现役档照常读）；开关打开但没有 nodes → 视为不可兼容的旧档。
+	if bool(ctrl.BALANCE.run_node_mode):
+		var nd = d.get("nodes", null)
+		if not (nd is Dictionary):
+			clear_save()
+			last_error = "本局存档已过期，需重新开始"
+			return false
+		ctrl.run_nodes = RUN_NODES.new(ctrl)
+		var fc = d.get("pending_candidates", [])
+		ctrl.run_nodes.from_dict(nd, fc if fc is Array else [])
+
 	var loadout: Dictionary = d.get("loadout", {}) if d.get("loadout", {}) is Dictionary else {}
 	_restore_belt(ctrl, loadout.get("consumables", []))
 
@@ -238,6 +252,13 @@ static func _build(ctrl, target: int) -> Dictionary:
 	if rs != null and rs._loot != null:
 		rng["loot_seed"] = int(rs._loot.seed_value())
 		rng["loot_state"] = str(rs._loot._rng.state)
+	# 体验单（2026-12-10）E 组：节点状态与当前岔路冻结候选。
+	# 关闭 run_node_mode 时 run_nodes 为 null → nodes 落 null、候选为空（旧档语义不变）。
+	var nodes_state = null
+	var pending_candidates: Array = []
+	if ctrl.run_nodes != null:
+		nodes_state = ctrl.run_nodes.to_dict()
+		pending_candidates = ctrl.run_nodes.pending_candidates()
 	return {
 		"save_version": SAVE_VERSION,
 		"run_seed": int(ctrl.shop_run_seed),
@@ -258,7 +279,8 @@ static func _build(ctrl, target: int) -> Dictionary:
 		"journal": {},
 		"circuit": circuit,
 		"pending_reward": null,
-		"pending_candidates": [],
+		"pending_candidates": pending_candidates,
+		"nodes": nodes_state,
 		"rng": rng,
 		"extras": _extras(ctrl),
 	}
