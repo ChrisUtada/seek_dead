@@ -1916,12 +1916,13 @@ func _refresh_interroom_entry() -> void:
 		hud.apply_interroom_entry("button", "下一房")   # 旧线性模式保持原样
 		return
 	var n: Dictionary = run_nodes.current_node()
-	if not n.is_empty() and String(n.get("kind", "")) == "choice":
-		if int(n.get("chosen", -1)) < 0:
-			hud.apply_interroom_entry("cards", "", run_nodes.public_candidates())
-		else:
-			hud.apply_interroom_entry("none")
+	if not n.is_empty() and String(n.get("kind", "")) == "choice" \
+			and int(n.get("chosen", -1)) < 0:
+		hud.apply_interroom_entry("cards", "", run_nodes.public_candidates())
 		return
+	# 已选定的 choice 节点（宝箱/事件）不能在这里直接返回 none：宝箱/事件房本身
+	# 就是 choice 节点，chosen >= 0 后若直接收起入口，下面按 current_room.kind
+	# 给出的「继续」分支永远走不到 → 事件结算后卡死。
 	var ck := String(current_room.kind) if current_room != null else ""
 	match ck:
 		"camp":

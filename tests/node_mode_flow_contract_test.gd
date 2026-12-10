@@ -99,12 +99,18 @@ func _resolve_and_next() -> void:
 		# ④：战斗结算后歇页直接推进到下一节点（岔路出卡 / 固定节点进房），不再点「下一房」。
 	elif kind == "chest":
 		_duel._linear_chest_reveal()
+		var chest_node_before: int = int(_duel.run_nodes.index)
 		_duel._linear_chest_open()
 		await _frames(3)   # 宝箱自动推进到下一节点
+		_check(int(_duel.run_nodes.index) != chest_node_before or not _duel.in_interroom,
+			"P0 宝箱结算后自动推进，不卡在歇页")
 	elif kind == "event":
 		_duel._linear_event_skip()
 		await _frames(2)
-		_duel._on_next_room_pressed()
+		# P0：事件房是 choice 节点；chosen >= 0 后仍必须出现「继续」入口。
+		_check(_duel.hud.interroom_next_btn.visible and _duel.hud.interroom_next_btn.text == "继续",
+			"P0 事件结算后出现「继续」按钮")
+		_duel.hud.interroom_next_btn.pressed.emit()
 		await _frames(3)
 	elif kind == "camp":
 		_duel._linear_camp_continue()
