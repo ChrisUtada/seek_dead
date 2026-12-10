@@ -22,6 +22,7 @@ extends Node
 const DUEL_SCENE := "res://scenes/duel/duel.tscn"
 const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
 const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 const SEED := 20261210
 const CHILD_OUT := "user://nodes_child_candidates.json"
@@ -565,3 +566,27 @@ func _run() -> void:
 	_check(rn13e._supply_kind() == "camp", "F13 商店已用 → 补给退到营地候选")
 	rn13e.used["camp_candidate"] = 1
 	_check(rn13e._supply_kind() == "", "F13 营地名额也用完后不再新造补给类型")
+
+	# ---- F14 测试取房接口（2026-12-11 迁移台账 C 组）----
+	var r14: RoomData = TestRooms.by_path("res://resources/rooms/a1_brute_none.tres")
+	_check(r14 != null and String(r14.kind) == "normal" and int(r14.act) == 1,
+		"F14 by_path 按路径取房（%s）" % (String(r14.name) if r14 != null else "null"))
+	_check(TestRooms.by_path("res://resources/rooms/__missing__.tres") == null,
+		"F14 by_path 缺失路径返回 null")
+	var n14: RoomData = TestRooms.by_name(_duel, String(r14.name))
+	_check(n14 == r14, "F14 by_name 从 ALL_ROOMS 按显示名取到同一房")
+	var e14: RoomData = TestRooms.first_by(_duel, 2, "elite")
+	_check(e14 != null and int(e14.act) == 2 and String(e14.kind) == "elite",
+		"F14 first_by 按幕+类型取房")
+	var s1: RoomData = TestRooms.scenario(_duel, 1, 1)
+	var s2: RoomData = TestRooms.scenario(_duel, 1, 1)
+	_check(s1 != null and s2 != null and String(s1.resource_path) == String(s2.resource_path),
+		"F14 scenario 固定种子可复现（%s）" % (String(s1.resource_path) if s1 != null else "null"))
+	# 反例②：跳过标记必须可见（清空标记文案 → 本断言红）。
+	var notice: String = TestRooms.legacy_skip_notice("原因")
+	_check(notice.begins_with("LEGACYONLY|SKIP|") and notice.ends_with("原因"),
+		"F14 legacy-only 跳过必须带可见标记（%s）" % notice)
+	_check(TestRooms.legacy_skip_notice("  ").strip_edges() != "", "F14 跳过原因不可为空")
+	var is_legacy := OS.get_environment("SEEK_DEAD_LEGACY_NODES") == "1"
+	_check(TestRooms.legacy_only("F14 口径检查") == not is_legacy,
+		"F14 legacy_only 只在旧口径返回 false（env=%s）" % OS.get_environment("SEEK_DEAD_LEGACY_NODES"))
