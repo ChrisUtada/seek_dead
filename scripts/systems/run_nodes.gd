@@ -9,8 +9,8 @@ extends RefCounted
 #   10    Boss（boss，固定）
 #   三幕之后追加最终 Boss（沿用 run_include_final_boss 的现有流程）。
 #
-# 本文件只负责：节点骨架 / 候选生成与配额 / 候选冻结与序列化。
-# 精英延后与截止强制、准备岔路在下一提交补齐。不读写 HUD、不弹窗、不推进战斗；开关 run_node_mode 默认关闭。
+# 本文件只负责：节点骨架 / 候选生成与配额 / 精英延后与截止强制 / 准备岔路 /
+# 候选冻结与序列化。不读写 HUD、不弹窗、不推进战斗；开关 run_node_mode 默认关闭。
 #
 # 确定性：普通战与精英抽怪只读本局专用流（seed = shop_run_seed ^ 0x0D07），
 # 特殊房（宝箱/事件）只读 special 流（^ 0x5A17）。候选一旦生成即冻结，
@@ -239,9 +239,31 @@ func _generate_current() -> void:
 		return
 	if bool(n.get("frozen", false)):
 		return
+	var remaining: int = CHOICE_NODES - (index - 1)   # 含本节点
+	var pending_n: int = pending.size()
 	var picks: Array = []
-	# 本提交：合法类型过滤 + 加权补满 3（精英按权重出现）；
-	# D2 截止强制与 D3 准备岔路在下一提交补齐。
+
+	# D2 截止强制：剩余岔路 <= 未完成精英 → 只给精英（每屏 1 个，选中即用）。
+	if pending_n > 0 and remaining <= pending_n:
+		picks.append(_elite_candidate())
+		n["candidates"] = picks
+		n["frozen"] = true
+		return
+
+	var must_elite: bool = pending_n > 0 and remaining == pending_n + 1
+	var prepared: bool = _is_prepared_fork(remaining, pending_n)
+
+	# D3 准备岔路：强制精英前 1–2 个节点内，必含商店；商店已用 → 营地兜底。
+	if prepared:
+		if int(used.get("shop", 0)) == 0:
+			picks.append(_candidate("shop"))
+		elif int(used.get("camp_candidate", 0)) == 0:
+			picks.append(_candidate("camp"))
+
+	if must_elite:
+		picks.append(_elite_candidate())
+
+	# 其余按合法类型加权补满 3；每种同屏至多 1 个（普通战不限次数但仍只占一格）。
 	while picks.size() < CANDIDATE_MAX:
 		var t := _weighted_type(picks)
 		if t == "":
@@ -250,6 +272,15 @@ func _generate_current() -> void:
 
 	n["candidates"] = picks
 	n["frozen"] = true
+
+
+# D3：若接下来 1–2 个岔路内会触发 D2 强制（现在不打精英的情况下）。
+func _is_prepared_fork(remaining: int, pending_n: int) -> bool:
+	if pending_n <= 0:
+		return false
+	if remaining <= pending_n:
+		return false   # 本节点已经是强制，不再叠加准备规则
+	return (remaining - 1 <= pending_n) or (remaining - 2 <= pending_n)
 
 
 # 按权重从「合法且本屏未出现」的类型里抽一个。
