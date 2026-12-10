@@ -46,3 +46,4 @@ heal_overflow_shield_cap_pct = 0.2
 dot_burst_threshold = 8
 dot_burst_mult = 2.0
 dot_burst_consume = 4
+run_node_mode = true

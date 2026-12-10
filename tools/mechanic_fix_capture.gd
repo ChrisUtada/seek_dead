@@ -35,8 +35,7 @@ func _ready() -> void:
 	print("MECH_FIX|label_text_len=%d|text=%s" % [String(lbl.text).length(), lbl.text])
 	print("MECH_FIX|label_visible=%s" % str(lbl.visible))
 	print("MECH_FIX|tooltip_len=%d" % String(lbl.tooltip_text).length())
-	print("MECH_FIX|shop_btn_visible=%s|next_btn_visible=%s" % [
-		str(duel.hud.interroom_shop_btn.visible), str(duel.hud.interroom_next_btn.visible)])
+	print("MECH_FIX|next_btn_visible=%s" % str(duel.hud.interroom_next_btn.visible))
 	# 截图
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(ProjectSettings.globalize_path(OUT + "/mechanic_fix_boss.png"))
