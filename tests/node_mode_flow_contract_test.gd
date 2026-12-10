@@ -5,7 +5,9 @@ extends Node
 #
 # B1 结构：开关打开后 ROOMS 逐步生成；每幕 10 节点（1..8 岔路 / 9 营地 / 10 Boss）；
 #    三幕 + 最终 Boss；开局不再铺满（首个岔路前 ROOMS 为空、room_index = -1）。
-# B2 强度：节点 1..8 → ria 0..6（末个岔路封顶 6）；营地不参与；Boss 固定 7。
+# B2 强度：ria 与旧线性模式同口径（按战斗序号）。本幕第 1..5 场 → 0..4；
+#    Boss（第 6 场）→ 5；最终 Boss（act3 第 7 场）→ 6；营地/宝箱/事件/商店不占序号。
+#    验收逐场对照：节点模式的 hp_scale / atk_scale 与旧线性模式逐行完全相等。
 # B3 顺序：进入新一幕 → 章节头（含幕间锻魂）→ 确认 → 该幕第一个岔路；
 #    章节头挂起期间不进房、不叠加三选一。
 # B4 存档：岔路候选生成后、选择前自动存档；进入每间房前自动存档；读档回到同一岔路。
@@ -71,8 +73,14 @@ func _confirm_chapter() -> void:
 		await _frames(3)
 
 
-func _choose_non_shop() -> int:
+# 体验单 2026-12-11 ①：测试机器人优先选战斗房，验证「每幕 5 场非 Boss 战斗」。
+# 普通战优先，其次是精英；都不在时避开商店，最后才接受商店。
+func _choose_next() -> int:
 	var cands: Array = _duel.node_pending_candidates()
+	for want in ["normal", "elite"]:
+		for i in cands.size():
+			if String((cands[i] as Dictionary).get("kind", "")) == want:
+				return i
 	for i in cands.size():
 		if String((cands[i] as Dictionary).get("kind", "")) != "shop":
 			return i
@@ -103,6 +111,9 @@ func _resolve_and_next() -> void:
 		_duel._linear_camp_continue()
 		await _frames(2)
 		_duel._on_next_room_pressed()
+		await _frames(3)
+	elif kind == "shop":
+		_duel._linear_shop_leave()
 		await _frames(3)
 
 
@@ -143,8 +154,13 @@ func _run() -> void:
 
 	var total_nodes := 0
 	var expected_rooms := 0
+	var total_battles := 0
+	var node_scales := {}   # act -> [[hp, atk, ria], ...]（含 Boss）
 	for act in range(1, 4):
 		var act_kinds: Array = []
+		var act_battles := 0   # 本幕已打战斗数（含 Boss 前累计）
+		var act_scales: Array = []
+		node_scales[act] = act_scales
 		for node in range(1, NODES_PER_ACT + 1):
 			total_nodes += 1
 			var rn = _duel.run_nodes
@@ -166,7 +182,7 @@ func _run() -> void:
 					# 读档后候选仍在，继续走同一个岔路
 					_check(_duel.node_pending_candidates().size() >= 1, "B4 读档后仍可继续选择")
 				if not auto:
-					var pick := _choose_non_shop()
+					var pick := _choose_next()
 					_check(pick >= 0 and _duel.node_choose(pick), "B1 幕 %d 节点 %d 选择成功" % [act, node])
 				var kind := String(_duel.current_room.kind)
 				act_kinds.append(kind)
@@ -174,9 +190,14 @@ func _run() -> void:
 				_check(int(_duel.ROOMS.size()) == expected_rooms,
 					"B1 每节点只追加一间房（%d）" % int(_duel.ROOMS.size()))
 				if kind == "normal" or kind == "elite":
-					var want_ria: int = mini(node - 1, 6)
+					# ① ria = 本幕战斗序号（0 起），与旧线性模式逐场对齐。
+					var want_ria: int = act_battles
 					_check(int(_duel.current_room_ria) == want_ria,
 						"B2 幕 %d 节点 %d %s ria=%d（实为 %d）" % [act, node, kind, want_ria, int(_duel.current_room_ria)])
+					var s: Dictionary = _duel.run_setup.ante_scale(_duel.current_room, int(_duel.room_index))
+					act_scales.append([float(s["hp_scale"]), float(s["atk_scale"]), int(_duel.current_room_ria)])
+					act_battles += 1
+					total_battles += 1
 					if act == 1 and kind == "elite" and _act1_elite == null:
 						_act1_elite = _duel.current_room
 						_act1_elite_ria = int(_duel.current_room_ria)
@@ -192,8 +213,13 @@ func _run() -> void:
 					_check(nk == "camp", "B1 幕 %d 节点 9 恒为营地（%s）" % [act, nk])
 				else:
 					_check(nk == "boss", "B1 幕 %d 节点 10 恒为 Boss（%s）" % [act, nk])
-					_check(int(_duel.current_room_ria) == 7,
-						"B2 幕 %d Boss ria=7（实为 %d）" % [act, int(_duel.current_room_ria)])
+					# ① Boss = 本幕第 6 场战斗 → ria 5（与旧线性模式一致）。
+					_check(int(_duel.current_room_ria) == 5,
+						"B2 幕 %d Boss ria=5（实为 %d）" % [act, int(_duel.current_room_ria)])
+					var sb: Dictionary = _duel.run_setup.ante_scale(_duel.current_room, int(_duel.room_index))
+					act_scales.append([float(sb["hp_scale"]), float(sb["atk_scale"]), int(_duel.current_room_ria)])
+					act_battles += 1
+					total_battles += 1
 					if act == 1:
 						_act1_boss = _duel.current_room
 					_check(not _duel._is_run_final(int(_duel.room_index)),
@@ -214,45 +240,75 @@ func _run() -> void:
 		var chests := 0
 		var events := 0
 		var elites := 0
+		var normals := 0
 		for k in act_kinds:
 			match String(k):
 				"shop": shops += 1
 				"chest": chests += 1
 				"event": events += 1
 				"elite": elites += 1
+				"normal": normals += 1
 		_check(shops <= 1, "E2 幕 %d 商店 ≤1（%d）" % [act, shops])
 		_check(chests <= 1, "E2 幕 %d 宝箱 ≤1（%d）" % [act, chests])
 		_check(events <= 1, "E2 幕 %d 事件 ≤1（%d）" % [act, events])
 		_check(elites == 2, "E2 幕 %d 精英 2 只必打（%d）" % [act, elites])
+		_check(normals == 3, "V1 幕 %d 普通战 3 场（%d）" % [act, normals])
+		_check(act_battles == 6, "V1 幕 %d 战斗数含 Boss = 6（%d）" % [act, act_battles])
 
-	# ---- B2 对照表：同一 Boss / 同一精英在不同 ria 口径下的缩放（act1 步长取 BALANCE）----
-	var step_hp: float = float(_duel.BALANCE.ante_room_step_hp)
-	var step_atk: float = float(_duel.BALANCE.ante_room_step_atk)
-	if _act1_boss != null:
-		var bhp: int = _act1_boss.hp if _act1_boss.hp > 0 else int(_act1_boss.archetype.hp_base)
-		var batk: int = _act1_boss.atk if _act1_boss.atk > 0 else int(_act1_boss.archetype.atk_base)
-		print("NODEFLOW|METRIC boss=%s base=%d/%d legacy_ria=5 hp_scale=%.4f hp=%d | naive_ria=9 hp_scale=%.4f hp=%d | node_ria=7 hp_scale=%.4f hp=%d" % [
-			String(_act1_boss.name), bhp, batk,
-			pow(step_hp, 5), int(round(bhp * pow(step_hp, 5))),
-			pow(step_hp, 9), int(round(bhp * pow(step_hp, 9))),
-			pow(step_hp, 7), int(round(bhp * pow(step_hp, 7)))])
-	if _act1_elite != null:
-		var ehp: int = _act1_elite.hp if _act1_elite.hp > 0 else int(_act1_elite.archetype.hp_base)
-		var eatk: int = _act1_elite.atk if _act1_elite.atk > 0 else int(_act1_elite.archetype.atk_base)
-		var naive_ria: int = maxi(_act1_elite_node - 1, 0)
-		print("NODEFLOW|METRIC elite=%s node=%d base=%d/%d node_ria=%d hp_scale=%.4f hp=%d atk_scale=%.4f atk=%d | naive_ria=%d hp_scale=%.4f hp=%d" % [
-			String(_act1_elite.name), _act1_elite_node, ehp, eatk, _act1_elite_ria,
-			pow(step_hp, _act1_elite_ria), int(round(ehp * pow(step_hp, _act1_elite_ria))),
-			pow(step_atk, _act1_elite_ria), int(round(eatk * pow(step_atk, _act1_elite_ria))),
-			naive_ria, pow(step_hp, naive_ria), int(round(ehp * pow(step_hp, naive_ria)))])
+	# ---- V1：整局战斗数（含每幕 Boss 与最终 Boss）----
+	_check(total_battles == 18, "V1 三幕战斗数（含 Boss）= 18（%d）" % total_battles)
 
 	# ---- 最终 Boss ----
 	_check(total_nodes == 30, "E1 三幕共 30 节点（%d）" % total_nodes)
 	_check(int(_duel.ROOMS.size()) == 31, "E1 三幕 30 节点 + 最终 Boss = 31 间房（%d）" % int(_duel.ROOMS.size()))
 	_check(bool(_duel.current_room.final_boss), "E1 最终 Boss 已进入")
-	_check(int(_duel.current_room_ria) == 7, "B2 最终 Boss ria=7（实为 %d）" % int(_duel.current_room_ria))
+	_check(int(_duel.current_room_ria) == 6, "B2 最终 Boss ria=6（实为 %d）" % int(_duel.current_room_ria))
+	var sf: Dictionary = _duel.run_setup.ante_scale(_duel.current_room, int(_duel.room_index))
+	(node_scales[3] as Array).append([float(sf["hp_scale"]), float(sf["atk_scale"]), int(_duel.current_room_ria)])
 	_check(_duel._is_run_final(int(_duel.room_index)), "E1 最终 Boss 是整局末尾")
 	_check(int(_duel._run_room_total()) == 31, "E1 概览总房数 = 31（%d）" % int(_duel._run_room_total()))
+
+	# ---- V2：节点模式 vs 旧线性模式，逐场（含 Boss / 最终 Boss）对照 ----
+	# 旧线性序列用同一 controller 的 _build_run() 现场构建并逐场调用同一个 ante_scale；
+	# 临时替换 ROOMS 只为让扫描口径与旧模式一致，测完立即还原。
+	var saved_rooms: Array[RoomData] = _duel.ROOMS.duplicate()
+	var legacy_rooms: Array[RoomData] = _duel._build_run()
+	_duel.ROOMS = legacy_rooms
+	var legacy_scales := {}
+	for a in range(1, 4):
+		var arr: Array = []
+		var ord := 0
+		for i in legacy_rooms.size():
+			var lr: RoomData = legacy_rooms[i]
+			if int(lr.act) != a:
+				continue
+			if not (String(lr.kind) in ["normal", "elite", "boss"]):
+				continue
+			var ls: Dictionary = _duel.run_setup.ante_scale(lr, i)
+			arr.append([float(ls["hp_scale"]), float(ls["atk_scale"]), ord, String(lr.kind), bool(lr.final_boss)])
+			ord += 1
+		legacy_scales[a] = arr
+	_duel.ROOMS = saved_rooms
+	for a in range(1, 4):
+		var node_rows: Array = node_scales[a]
+		var legacy_rows: Array = legacy_scales[a]
+		_check(node_rows.size() == legacy_rows.size(),
+			"V2 幕 %d 战斗场数 节点=%d 旧线性=%d" % [a, node_rows.size(), legacy_rows.size()])
+		var n := mini(node_rows.size(), legacy_rows.size())
+		for i in n:
+			var nr: Array = node_rows[i]
+			var lr: Array = legacy_rows[i]
+			_check(float(nr[2]) == float(lr[2]),
+				"V2 幕 %d 第 %d 场 ria 节点=%d 旧线性=%d" % [a, i + 1, int(nr[2]), int(lr[2])])
+			_check(float(nr[0]) == float(lr[0]) and float(nr[1]) == float(lr[1]),
+				"V2 幕 %d 第 %d 场 hp/atk_scale 节点=%.8f/%.8f 旧线性=%.8f/%.8f" % [
+					a, i + 1, float(nr[0]), float(nr[1]), float(lr[0]), float(lr[1])])
+			print("NODEFLOW|RIATABLE act=%d battle=%d node_ria=%d legacy_ria=%d node_hp=%.8f legacy_hp=%.8f node_atk=%.8f legacy_atk=%.8f kind=%s final=%s" % [
+				a, i + 1, int(nr[2]), int(lr[2]), float(nr[0]), float(lr[0]), float(nr[1]), float(lr[1]),
+				String(lr[3]), str(bool(lr[4]))])
+	_check(total_battles + 1 == 19, "V1 整局战斗数（含最终 Boss）= 19（%d）" % (total_battles + 1))
+	_check((_duel.run_nodes.used as Dictionary).get("normal", 0) == 3,
+		"V1 末幕普通战配额已用满（%d）" % int((_duel.run_nodes.used as Dictionary).get("normal", 0)))
 	await _resolve_and_next()
 	_check(not RUN_SAVE.has_save(), "E1 通关最终 Boss 后无存档")
 

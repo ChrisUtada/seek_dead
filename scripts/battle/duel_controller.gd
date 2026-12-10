@@ -104,7 +104,7 @@ var ROOMS: Array[RoomData] = []             # 当前一局的房序列（每局 
 # 当前线性房间入口状态。RoomData 提供房型/幕次，ROOMS + room_index 提供正式进度。
 var current_room: RoomData = null
 var current_act: int = 1
-var current_room_ria: int = -1              # -1 = 按 ROOMS 扫描计算幕内难度位置
+var current_room_ria: int = -1              # 入场后的实际幕内战斗序号（ante_scale 扫描口径）
 
 # grid[reel][row] = SymbolData 引用
 var grid = []
@@ -1693,10 +1693,11 @@ func _start_room(idx: int) -> void:
 	# 体验单（2026-12-10）：存档点 = 进入任意房间之前（固定/营地/Boss）。
 	# 战斗房在「开局护盾已结算、首回合尚未开始」处写档（见 start_room_data），
 	# 营地/宝箱/事件在各自入口写档；读档恢复走的同一条路径由 _run_save_loading 跳过。
-	# 体验单（2026-12-11）B 组：节点模式按节点映射 ria（节点 1..8 → 0..6、营地不参与、Boss 7）。
+	# 体验单（2026-12-11）①：ria 回到「按战斗序号」，与旧线性模式同口径——
+	# 节点模式不再按节点号映射，统一传 -1 让 ante_scale 扫描 ROOMS（宝箱/事件/营地/商店不占序号）。
 	if run_nodes != null:
 		var rr: RoomData = ROOMS[idx]
-		start_room_data(rr, idx, _node_ria_for_index(idx), bool(rr.final_boss))
+		start_room_data(rr, idx, -1, bool(rr.final_boss))
 		return
 	start_room_data(ROOMS[idx], idx, -1, false)
 
@@ -1709,24 +1710,8 @@ func _start_room(idx: int) -> void:
 # 章节头顺序：进入新一幕 → 章节头（含幕间锻魂）→ 确认 → 该幕第一个岔路。
 # ---------------------------------------------------------------------------
 
-# 节点序号 → ria：岔路 1..8 → 0..6（末个岔路封顶 6）；营地不参与（-1）；Boss 固定 7。
-# 与非战斗房无关（宝箱/事件/商店不参与战斗缩放）。
-func node_ria(node_no: int, kind: String) -> int:
-	if kind == "boss":
-		return 7
-	if kind == "normal" or kind == "elite":
-		return mini(maxi(node_no - 1, 0), 6)
-	return -1
-
-
-# ROOMS 每节点恰追加一间，故房下标可直接还原节点序号：idx % 10 + 1。
-func _node_ria_for_index(idx: int) -> int:
-	if idx < 0 or idx >= ROOMS.size():
-		return -1
-	var r: RoomData = ROOMS[idx]
-	if bool(r.final_boss):
-		return 7
-	return node_ria((idx % RUN_NODES.NODES_PER_ACT) + 1, String(r.kind))
+# 体验单（2026-12-11）①：节点模式不再有「节点号 → ria」映射。
+# ria 一律由 ante_scale 扫描 ROOMS 得出，与旧线性模式同一口径。
 
 
 # 本局预计房间总数：节点模式 = 幕数 × 10 + 真·最终（若启用）；线性模式 = ROOMS.size()。
@@ -1854,7 +1839,7 @@ func _node_enter_current() -> void:
 	if hud != null:
 		hud.hide_node_fork()
 	hud.set_interroom_enabled(false)
-	start_room_data(r, idx, _node_ria_for_index(idx), bool(r.final_boss))
+	start_room_data(r, idx, -1, bool(r.final_boss))
 
 
 # 歇期「下一房」/ 宝箱自动推进：结算当前节点并展示/进入下一个节点。
@@ -1898,7 +1883,7 @@ func _node_begin_next_act() -> void:
 			var idx: int = ROOMS.size() - 1
 			room_index = idx
 			in_interroom = false
-			start_room_data(fb, idx, 7, true)
+			start_room_data(fb, idx, -1, true)
 			return
 	_reward_system.show_meta_choice()
 
@@ -1979,12 +1964,12 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	room_index = idx
 	current_room = r
 	current_act = int(r.act)
-	current_room_ria = ria_override
 	if _telemetry != null:
 		_telemetry.on_room_start(r.name, int(r.act), String(r.kind))   # M1-06：TTK 观测起点；W5：按房读数开行
 	enemy_name = r.name
 	# ante 难度曲线：RoomData.hp/atk 视为基础值（T5：为 0 时取行为族基准），按「幕间台阶 × 幕内爬升」缩放。
 	var s = _ante_scale(r, room_index, ria_override)
+	current_room_ria = int(s.get("ria", ria_override))
 	var base_hp: int = r.hp if r.hp > 0 else (r.archetype.hp_base if r.archetype != null else 0)
 	var base_atk: int = r.atk if r.atk > 0 else (r.archetype.atk_base if r.archetype != null else 0)
 	enemy_hp_max = int(round(float(base_hp) * s["hp_scale"]))
