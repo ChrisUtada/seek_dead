@@ -73,6 +73,21 @@ func _run() -> void:
 		"C1 卡片数与候选数一致（%d/%d）" % [_duel.hud._node_fork_cards.size(), cands.size()])
 	_check(_duel.hud.node_fork_row.get_child_count() == cands.size(), "C1 卡片已挂到歇页行内")
 
+	# ---- ④ 歇页单入口：岔路逐帧只出卡，绝不同帧出现「下一房」 ----
+	var both_frames := 0
+	var cards_only := true
+	for i in 8:
+		await get_tree().process_frame
+		var fv: bool = _duel.hud.node_fork_visible()
+		var bv: bool = _duel.hud.interroom_next_btn.visible
+		if fv and bv:
+			both_frames += 1
+		if not fv or bv:
+			cards_only = false
+	_check(both_frames == 0, "④ 逐帧无「卡片 + 下一房按钮」同帧（%d 帧）" % both_frames)
+	_check(cards_only, "④ 岔路帧只显示候选卡（无按钮）")
+	_check(not _duel.hud.interroom_next_btn.visible, "④ 岔路不暴露按钮")
+
 	# ---- C1 公开摘要：只有 index/kind/title/desc，无内部字段与泄露 ----
 	var views: Array = _duel.run_nodes.public_candidates()
 	_check(views.size() == cands.size(), "C1 公开卡面数量与候选一致")
@@ -170,3 +185,53 @@ func _run() -> void:
 	_check(String(_duel.current_room.kind) == "elite", "C2 单候选直接进入精英房")
 	_check(int(_duel.ROOMS.size()) == 7, "C2 单候选只生成一间房")
 	_check(int(_duel.current_room_ria) == 6, "B2 幕1节点7 精英 ria=6（%d）" % int(_duel.current_room_ria))
+
+	# ---- ④ 固定节点：只出按钮，文案按类型 ----
+	_duel.run_nodes.index = 9   # 营地固定节点
+	_duel.in_interroom = true
+	_duel.current_room = _duel.run_setup.make_camp_room(1)
+	_duel._chapter_pending_next_idx = -1
+	_duel.hud.hide_linear_camp()
+	_duel._refresh_interroom_entry()
+	await _frames(2)
+	_check(_duel.hud.interroom_next_btn.visible, "④ 固定节点（营地后）显示按钮")
+	_check(_duel.hud.interroom_next_btn.text == "挑战首领",
+		"④ Boss 前按钮文案 = 挑战首领（%s）" % _duel.hud.interroom_next_btn.text)
+	_check(not _duel.hud.node_fork_visible(), "④ 固定节点不显示岔路卡片")
+	var both_fixed := 0
+	for i in 5:
+		await get_tree().process_frame
+		if _duel.hud.node_fork_visible() and _duel.hud.interroom_next_btn.visible:
+			both_fixed += 1
+	_check(both_fixed == 0, "④ 固定节点逐帧无「卡片 + 按钮」同帧（%d 帧）" % both_fixed)
+	_check(_duel.hud.interroom_next_btn.text != "下一房", "④ 固定节点不出现通用「下一房」")
+
+	# 宝箱 / 事件：按钮文案「继续」。
+	var ev_room := RoomData.new()
+	ev_room.name = "事件"
+	ev_room.kind = "event"
+	ev_room.act = 1
+	_duel.current_room = ev_room
+	_duel._refresh_interroom_entry()
+	_check(_duel.hud.interroom_next_btn.visible and _duel.hud.interroom_next_btn.text == "继续",
+		"④ 事件按钮文案 = 继续（%s）" % _duel.hud.interroom_next_btn.text)
+	var chest_room := RoomData.new()
+	chest_room.name = "宝箱"
+	chest_room.kind = "chest"
+	chest_room.act = 1
+	_duel.current_room = chest_room
+	_duel._refresh_interroom_entry()
+	_check(_duel.hud.interroom_next_btn.visible and _duel.hud.interroom_next_btn.text == "继续",
+		"④ 宝箱按钮文案 = 继续（%s）" % _duel.hud.interroom_next_btn.text)
+
+	# 商店：货架自己的离开按钮文案统一为「离开商店」。
+	_check(_duel.hud.shop_screen != null and _duel.hud.shop_screen.leave_btn.text == "离开商店",
+		"④ 商店离开按钮文案 = 离开商店")
+
+	# 营地弹层：明确继续入口文案「休整完毕，继续」（不选也可直接继续）。
+	_duel.hud.request_linear_camp(false, 0, Callable(), Callable(), Callable())
+	var vb = _duel.hud._linear_camp_vbox
+	_check(vb != null and vb.get_child_count() > 0
+		and String(vb.get_child(vb.get_child_count() - 1).text) == "休整完毕，继续",
+		"④ 营地继续入口文案 = 休整完毕，继续")
+	_duel.hud.hide_linear_camp()
