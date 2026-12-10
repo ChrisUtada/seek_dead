@@ -154,7 +154,9 @@ func _test_act2_hp_route() -> void:
 	var max0 := int(_duel.player_hp_max)
 	var hp0 := int(_duel.player_hp)
 	var power0 := _bonus()
+	var hp_pop0 := int(_duel.hud.popup_on_hp_count)
 	ci.hp_btn.pressed.emit()
+	_check(int(_duel.hud.popup_on_hp_count) == hp_pop0, "B6 ACT2 锻魂发放不弹血条飘字")
 	_check(int(_duel.player_hp_max) == max0 + int(_duel.growth.ACT_BOON_HP),
 		"F2 磐岩最大生命 +%d（实测 %d）" % [_duel.growth.ACT_BOON_HP, int(_duel.player_hp_max) - max0])
 	_check(int(_duel.player_hp) == mini(int(_duel.player_hp_max), hp0 + int(_duel.growth.ACT_BOON_HP)),
@@ -247,7 +249,9 @@ func _test_act3_cumulative() -> void:
 	_check(ci.visible and ci.boon_block.visible, "F3 ACT3 章节头/块显示")
 	var power0 := _bonus()
 	var banners0 := int(_duel.hud.act_boon_banner_count)
+	var hp_pop0 := int(_duel.hud.popup_on_hp_count)
 	ci.power_btn.pressed.emit()
+	_check(int(_duel.hud.popup_on_hp_count) == hp_pop0, "B6 ACT3 锻魂发放不弹血条飘字")
 	_check(_bonus() == power0 + int(_duel.growth.ACT_BOON_POWER), "F3 ACT3 再 +%d" % int(_duel.growth.ACT_BOON_POWER))
 	_check(int(_duel.growth.boon_total()) == int(_duel.growth.ACT_BOON_POWER) * 2,
 		"F3 两次淬锋累计 +%d" % (int(_duel.growth.ACT_BOON_POWER) * 2))
