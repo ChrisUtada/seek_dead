@@ -36,7 +36,10 @@ static func scenario(ctrl, act: int, index: int) -> RoomData:
 	var stub = _StubCtrl.new()
 	stub.ALL_ROOMS = ctrl.ALL_ROOMS if ctrl != null else []
 	stub.shop_run_seed = int(ctrl.shop_run_seed) if ctrl != null else 20261210
-	stub.run_setup = _StubSetup.new()
+	# 复用控制器的真实 RunSetup：宝箱/事件/商店生成依赖奖励池与已拥有内容，
+	# 旧 _StubSetup 缺 make_chest_room/_event_pool 等方法，会在 begin_act 时报 SCRIPT ERROR
+	# （LOGCHECK 判 BAD）。这里只调用其只读构造方法，随机源由 RunNodes 传入，不消费全局 RNG。
+	stub.run_setup = ctrl.run_setup if ctrl != null else null
 	var rn = load("res://scripts/systems/run_nodes.gd").new(stub)
 	rn.begin_act(act)
 	for step in range(1, index):
@@ -144,20 +147,6 @@ static func legacy_skip_notice(reason: String) -> String:
 	if why == "":
 		why = "未写明原因"
 	return "LEGACYONLY|SKIP|" + why
-
-
-class _StubSetup:
-	func make_camp_room(a: int) -> RoomData:
-		var r := RoomData.new()
-		r.kind = "camp"
-		r.act = a
-		r.name = "测试营地"
-		return r
-
-	func pick_boss(pool: Array, rng: RandomNumberGenerator) -> RoomData:
-		if pool.is_empty():
-			return null
-		return pool[rng.randi_range(0, pool.size() - 1)]
 
 
 class _StubCtrl:
