@@ -147,7 +147,7 @@ func _run() -> void:
 	_check(absf(pop8 - pop12) < 0.005, "连击脉冲在 8 连封顶（%.3f ≈ %.3f）" % [pop8, pop12])
 
 	# 7. 新一轮清空颜色与缩放
-	hud._clear_badges()
+	hud._clear_turn_feedback()
 	hud._clear_stop_feedback()
 	_check(hud.feedback_label.text == "", "清空后反馈文本为空")
 	_check(hud.feedback_label.get_theme_color("font_color") == Palette.TITLE, "清空后颜色回到默认")
@@ -160,5 +160,5 @@ func _measure_peak(hud, counts: Dictionary) -> float:
 	hud._show_turn_feedback(counts, 10)
 	await get_tree().create_timer(0.06).timeout
 	var peak: float = hud.feedback_label.scale.x
-	hud._clear_badges()
+	hud._clear_turn_feedback()
 	return peak

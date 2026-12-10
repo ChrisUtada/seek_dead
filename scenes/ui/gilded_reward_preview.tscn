@@ -1,0 +1,188 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://tools/gilded_console_preview.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_reward/reward_title.png" id="2_title"]
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/console_flourish.png" id="3_flourish"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_reward_card.tscn" id="4_card"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_spin_button.tscn" id="5_confirm"]
+[ext_resource type="Texture2D" path="res://assets/icons/weapons/_source/icon_iron_sword_96.png" id="6_iron"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/_source/icon_venom_gland_relic_96.png" id="7_venom"]
+[ext_resource type="Texture2D" path="res://assets/icons/16/gold.png" id="8_gold"]
+[ext_resource type="Font" path="res://assets/fonts/VonwaonBitmap-12px.tres" id="9_font"]
+
+[sub_resource type="StyleBoxTexture" id="Style_title"]
+texture = ExtResource("2_title")
+texture_margin_left = 10.0
+texture_margin_top = 8.0
+texture_margin_right = 10.0
+texture_margin_bottom = 8.0
+
+[node name="GildedRewardPreview" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0705882, 0.0509804, 0.0901961, 1)
+
+[node name="LeftRule" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 38.0
+offset_right = 150.0
+offset_bottom = 39.0
+mouse_filter = 2
+color = Color(0.411765, 0.262745, 0.168627, 1)
+
+[node name="RightRule" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 38.0
+offset_right = 432.0
+offset_bottom = 39.0
+mouse_filter = 2
+color = Color(0.411765, 0.262745, 0.168627, 1)
+
+[node name="LeftFlourish" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 150.0
+offset_top = 31.0
+offset_right = 178.0
+offset_bottom = 45.0
+mouse_filter = 2
+texture = ExtResource("3_flourish")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RightFlourish" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 302.0
+offset_top = 31.0
+offset_right = 330.0
+offset_bottom = 45.0
+mouse_filter = 2
+texture = ExtResource("3_flourish")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleFrame" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 178.0
+offset_top = 26.0
+offset_right = 302.0
+offset_bottom = 50.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("Style_title")
+
+[node name="TitleLabel" type="Label" parent="TitleFrame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.94902, 0.788235, 0.360784, 1)
+theme_override_fonts/font = ExtResource("9_font")
+theme_override_font_sizes/font_size = 14
+text = "战斗奖励"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SubTitle" type="Label" parent="."]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 51.0
+offset_right = 290.0
+offset_bottom = 65.0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("9_font")
+theme_override_font_sizes/font_size = 9
+text = "选择一项奖励"
+horizontal_alignment = 1
+
+[node name="Card1" parent="." instance=ExtResource("4_card")]
+layout_mode = 0
+offset_left = 78.0
+offset_top = 66.0
+offset_right = 170.0
+offset_bottom = 202.0
+
+[node name="Icon" parent="Card1/IconFrame" index="0"]
+texture = ExtResource("6_iron")
+
+[node name="NameLabel" parent="Card1/NamePlate" index="0"]
+text = "铁剑"
+
+[node name="EffectLabel" parent="Card1" index="2"]
+text = "攻击 10 · 命中 85%"
+
+[node name="DescLabel" parent="Card1" index="4"]
+text = "攻击符号进入转轮。"
+
+[node name="Card2" parent="." instance=ExtResource("4_card")]
+layout_mode = 0
+offset_left = 194.0
+offset_top = 66.0
+offset_right = 286.0
+offset_bottom = 202.0
+button_pressed = true
+
+[node name="Icon" parent="Card2/IconFrame" index="0"]
+texture = ExtResource("7_venom")
+
+[node name="NameLabel" parent="Card2/NamePlate" index="0"]
+text = "毒腺囊"
+
+[node name="EffectLabel" parent="Card2" index="2"]
+text = "状态层数 +1"
+
+[node name="DescLabel" parent="Card2" index="4"]
+text = "持续状态 +1 层。"
+
+[node name="RarityNormal" parent="Card2" index="5"]
+visible = false
+
+[node name="RarityRelic" parent="Card2" index="6"]
+visible = true
+
+[node name="Card3" parent="." instance=ExtResource("4_card")]
+layout_mode = 0
+offset_left = 310.0
+offset_top = 66.0
+offset_right = 402.0
+offset_bottom = 202.0
+
+[node name="Icon" parent="Card3/IconFrame" index="0"]
+texture = ExtResource("8_gold")
+
+[node name="NameLabel" parent="Card3/NamePlate" index="0"]
+text = "金币袋"
+
+[node name="EffectLabel" parent="Card3" index="2"]
+text = "获得 60 金币"
+
+[node name="DescLabel" parent="Card3" index="4"]
+text = "用于商店与重抽。"
+
+[node name="ConfirmButton" parent="." instance=ExtResource("5_confirm")]
+layout_mode = 0
+offset_left = 196.0
+offset_top = 228.0
+offset_right = 284.0
+offset_bottom = 250.0
+text = "确认"

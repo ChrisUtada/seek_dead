@@ -97,14 +97,20 @@ func _run() -> void:
 	_check(alloc_a.get("a", 0) == 2 and alloc_a.get("b", 0) == 2, "同权重来源均分总格数")
 	_check(alloc_b.get("a", 0) == 3 and alloc_b.get("b", 0) == 1, "不同权重按最大余数分配且每源至少1格")
 
-	var fire_icon := WeaponIcons.cell_icon_for_id("fire_sword")
-	var forge_icon := WeaponIcons.cell_icon_for_id("forge_greatsword")
-	_check(fire_icon != null and forge_icon != null and fire_icon != forge_icon, "两把武器使用不同的完整32px图标")
+	var fire_icon := WeaponIcons.reel_icon_for_id("fire_sword")
+	var forge_icon := WeaponIcons.reel_icon_for_id("forge_greatsword")
+	_check(fire_icon != null and forge_icon != null and fire_icon != forge_icon, "两把武器使用不同的96px母版图标")
 	var view = duel.hud.cell_spin_views[0][0]
 	_check(view._reel_icon(load(FIRE_SLASH).icon_tex, load(FIRE_SLASH), "fire", "fire_sword") == fire_icon,
 		"滚动中的火焰剑格直接使用火焰剑图标")
 	_check(view._reel_icon(load(FIRE_SLASH).icon_tex, load(FIRE_SLASH), "fire", "forge_greatsword") == forge_icon,
 		"滚动中的锻炉巨剑格直接使用锻炉巨剑图标")
+	_check(fire_icon.get_width() == 96 and forge_icon.get_width() == 96,
+		"武器转轮直接读取96px母版")
+	_check(view.source_icon(load(FIRE_SLASH).icon_tex).resource_path == "res://assets/icons/symbols/fire_slash.png",
+		"通用符号保留已着色32px成品，不读取灰阶母版")
+	_check(view.source_icon(load("res://resources/symbols/miss.tres").icon_tex).resource_path == "res://assets/icons/symbols/miss.png",
+		"MISS保留红色32px成品")
 
 	# A+A+B：两个来源分别按18/23攻结算，同族混合三连统一为1.5倍。
 	duel.mastery.reset_room()

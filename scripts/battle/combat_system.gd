@@ -505,7 +505,7 @@ func _reset_turn_state() -> void:
 
 # —— 阶段 1：符号计数与贡献（含增益/金币符号）——
 func _phase_symbols(acc: Dictionary) -> Dictionary:
-	_ctrl.hud._clear_badges()
+	_ctrl.hud._clear_turn_feedback()
 
 	# 符号族统计连线总数，第四项按来源记录格数；来源不拆散同族三连。
 	# T30：冻结列（失效格）不参与计数——不匹配、不结算、无攻击
@@ -581,8 +581,6 @@ func _phase_symbols(acc: Dictionary) -> Dictionary:
 			contribute(s, source_count, acc, elem, String(src), c, first_source)
 			first_source = false
 
-	# 匹配角标（×N，N>=2）
-	_ctrl.hud._update_match_badges(counts)
 	# —— W3（2026-12-06）：锁轮基础通道 ——
 	# 锁轮列不进 counts（组合无效），但单格基础收益照常：攻击/特殊/护盾/治疗/状态走
 	# contribute(sym,1,acc,elem,src,1,false)（raw=1 / family_raw=1 / family_charge=false → 不涨充能、

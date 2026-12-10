@@ -1,0 +1,125 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://tools/gilded_console_preview.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_reel_strip_clean.tscn" id="2_strip"]
+[ext_resource type="Texture2D" path="res://assets/icons/weapons/_source/icon_fire_sword_96.png" id="3_fire_96"]
+[ext_resource type="Texture2D" path="res://assets/icons/weapons/_source/icon_battle_axe_96.png" id="4_axe_96"]
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/trials/icon_fire_sword_crisp.png" id="5_fire_32"]
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/trials/icon_battle_axe_crisp.png" id="6_axe_32"]
+[ext_resource type="Font" path="res://assets/fonts/VonwaonBitmap-12px.tres" id="7_font"]
+
+[node name="ScaleMethodPreview" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0705882, 0.0509804, 0.0901961, 1)
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 100.0
+offset_top = 30.0
+offset_right = 400.0
+offset_bottom = 50.0
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 12
+text = "96px 母版 · 两种 32px 显示方式"
+
+[node name="FireCaption" type="Label" parent="."]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 62.0
+offset_right = 234.0
+offset_bottom = 76.0
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 9
+text = "火剑"
+horizontal_alignment = 1
+
+[node name="AxeCaption" type="Label" parent="."]
+layout_mode = 0
+offset_left = 280.0
+offset_top = 62.0
+offset_right = 324.0
+offset_bottom = 76.0
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 9
+text = "战斧"
+horizontal_alignment = 1
+
+[node name="RuntimeLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 94.0
+offset_right = 180.0
+offset_bottom = 126.0
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 10
+text = "Godot 运行时缩放\n96px → 32px · NEAREST"
+
+[node name="ExportLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 182.0
+offset_right = 180.0
+offset_bottom = 224.0
+theme_override_fonts/font = ExtResource("7_font")
+theme_override_font_sizes/font_size = 9
+text = "离线重新导出\n32px NEAREST\nAlpha 实色边缘"
+
+[node name="RuntimeFire" parent="." instance=ExtResource("2_strip")]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 82.0
+offset_right = 234.0
+offset_bottom = 130.0
+
+[node name="Icon" parent="RuntimeFire" index="0"]
+texture_filter = 1
+texture = ExtResource("3_fire_96")
+
+[node name="RuntimeAxe" parent="." instance=ExtResource("2_strip")]
+layout_mode = 0
+offset_left = 280.0
+offset_top = 82.0
+offset_right = 324.0
+offset_bottom = 130.0
+
+[node name="Icon" parent="RuntimeAxe" index="0"]
+texture_filter = 1
+texture = ExtResource("4_axe_96")
+
+[node name="ExportFire" parent="." instance=ExtResource("2_strip")]
+layout_mode = 0
+offset_left = 190.0
+offset_top = 170.0
+offset_right = 234.0
+offset_bottom = 218.0
+
+[node name="Icon" parent="ExportFire" index="0"]
+texture_filter = 1
+texture = ExtResource("5_fire_32")
+
+[node name="ExportAxe" parent="." instance=ExtResource("2_strip")]
+layout_mode = 0
+offset_left = 280.0
+offset_top = 170.0
+offset_right = 324.0
+offset_bottom = 218.0
+
+[node name="Icon" parent="ExportAxe" index="0"]
+texture_filter = 1
+texture = ExtResource("6_axe_32")

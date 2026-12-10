@@ -1,17 +1,15 @@
 extends Control
 
 # ReelSpinView — 转轮纵向滚动视觉（2026-10-30 UI 反馈）
-# 仅旋转中覆盖在单个转轮格子上：把带子符号按节拍纵向滚动，停止后隐藏，由格子自身显示最终结果。
+# 仅旋转中覆盖在连续转轮带的交互窗口上：符号按节拍纵向滚动，停止后由静态图标显示结果。
 # 纯展示层：不推进 cursor、不改 grid、不参与结算；带子与节拍均从 ReelSystem 读取。
 # 由 battle_hud._build_ui 作为每个 symbol_cell 的子节点创建（不注册 class_name）。
-#
-# 观感要点：SPACING=30 与 32px 图标基本等宽（仅重叠 2px 透明角），38px 窗口内
-# 主要看到 1 个完整符号，上下相邻槽各露出约 4px 边缘；靠连续位移呈现滚动，
-# 而不是靠堆叠多个大槽（旧 19px 槽距时代「同时看到 2 个符号」的结论已不适用）。
-# 槽位覆盖方向按符号流动方向排列：索引大的槽在下（先滚出视野）。
+# 44×48 窗口使用 32px 槽距与 32px 图标，连续位移中可同时读到当前符号与相邻符号。
 
-const SLOTS := 5          # 滚动槽数量（覆盖 38px 窗口 + 上下各一格余量）
-const SPACING := 30.0     # 相邻符号的中心距（符号图标 32px，30 只重叠 2px，都在透明角上）
+const SLOTS := 5
+const SPACING := 32.0
+
+static var _source_cache := {}
 
 var controller   # DuelController
 var reel: int = 0
@@ -49,7 +47,13 @@ func configure(ctrl, r: int) -> void:
 		var tex := TextureRect.new()
 		tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		tex.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		tex.offset_left = 6.0
+		tex.offset_top = 0.0
+		tex.offset_right = -6.0
+		tex.offset_bottom = 0.0
+		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		tex.visible = false
 		e.add_child(tex)
 		_entries.append(e)
@@ -201,6 +205,34 @@ func _fill(rs) -> void:
 			lbl.add_theme_color_override("font_color", sym.color)
 
 
+static func source_icon(base: Texture2D) -> Texture2D:
+	if base == null:
+		return null
+	var path := base.resource_path
+	if path.is_empty():
+		return base
+	if _source_cache.has(path):
+		return _source_cache[path]
+	var result: Texture2D = null
+	var id := path.get_file().get_basename()
+	var candidates: Array[String] = []
+	# 通用符号的 96px 母版是灰阶稿，颜色在 32/16px 成品中；直接读母版会丢失红叉、金币等配色。
+	if path.contains("/icons/items/"):
+		candidates.append("res://assets/icons/items/_source/%s_96.png" % id)
+	for candidate in candidates:
+		if ResourceLoader.exists(candidate):
+			result = load(candidate) as Texture2D
+			break
+	if result == null and path.contains("/symbols/16/"):
+		var big := path.replace("/symbols/16/", "/symbols/")
+		if ResourceLoader.exists(big):
+			result = load(big) as Texture2D
+	if result == null:
+		result = base
+	_source_cache[path] = result
+	return result
+
+
 ## 滚动流与静止格使用同一份来源，旋转中和停下后都显示该格的完整武器图标。
 func _reel_icon(base: Texture2D, s: SymbolData = null, elem: String = "none", source_id: String = "") -> Texture2D:
 	# 与静止格同一套判定（斩击永远跟随；其余伤害符号看是否该武器唯一伤害），
@@ -210,16 +242,10 @@ func _reel_icon(base: Texture2D, s: SymbolData = null, elem: String = "none", so
 		if wid == "":
 			wid = String(controller._sym_src_map.get(s.resource_path + "|" + elem, ""))
 		if wid != "" and controller._symbol_follows_weapon(s, wid):
-			var wtex := WeaponIcons.cell_icon_for_id(wid)
+			var wtex := WeaponIcons.reel_icon_for_id(wid)
 			if wtex != null:
 				return wtex
-	if base == null:
-		return null
-	var p := base.resource_path
-	if p == "" or not p.contains("/symbols/16/"):
-		return base
-	var big := p.replace("/symbols/16/", "/symbols/")
-	return load(big) as Texture2D if ResourceLoader.exists(big) else base
+	return source_icon(base)
 
 
 func _layout_entries() -> void:

@@ -189,34 +189,10 @@ func _run() -> void:
 	for i in 3:
 		_duel.reel_system.stop_next_reel()
 		await _wait(0.45)
-	# Step 4 取证：结算后的静止状态（图标 + 匹配角标同时在场）
+	# 结算后的静止状态。
 	await _wait(1.2)
 	await _shot("15_after_spin_960")
-
-	# 角标取证：真实旋转直到出现匹配角标（最多 6 次；无角标则重置房间重试）。
-	for attempt in 6:
-		if _duel.game_state == _duel.FlowState.WON:
-			_duel.hud.hide_reward_screen()
-			await _wait(0.15)
-		if _any_badge() != "":
-			break
-		if attempt > 0 and _boss_idx >= 0:
-			_duel.player_hp = _duel.player_hp_max
-			_duel._start_room(_boss_idx)
-			await _wait(0.8)
-		_duel._on_spin_button_pressed()
-		await _wait(0.5)
-		for i in 3:
-			_duel.reel_system.stop_next_reel()
-			await _wait(0.4)
-		await _wait(1.0)
-	var badge_text := _any_badge()
-	_lines.append("匹配角标：%s" % ("无" if badge_text == "" else badge_text))
-	if badge_text != "":
-		await _shot("16_badges_960")
-	else:
-		# 未取到角标：删除旧截图，避免目录里留下与本次运行不一致的陈旧证据
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("%s/16_badges_960.png" % OUT_DIR))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("%s/16_badges_960.png" % OUT_DIR))
 
 	# ---- Step 5 取证：底部短反馈（最近一次真实结算，非摆拍）----
 	# 继续真实旋转直到结算产生反馈（最多 3 次）。若击杀，仅隐藏奖励覆盖层取画面，不选奖励、不结算。
@@ -367,16 +343,6 @@ func _boss_index() -> int:
 		if _duel.ROOMS[i].kind == "boss":
 			return i
 	return -1
-
-
-# 当前位置上第一个非空匹配角标（"×N"），没有则返回空串
-func _any_badge() -> String:
-	for reel in range(_duel.hud.cell_badges.size()):
-		for row in range(_duel.hud.cell_badges[reel].size()):
-			var t := str(_duel.hud.cell_badges[reel][row].text)
-			if t != "":
-				return t
-	return ""
 
 
 # ---------------------------------------------------------------------------

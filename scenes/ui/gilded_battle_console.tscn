@@ -1,0 +1,113 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/bottom_console_frame.png" id="1_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/console_flourish.png" id="2_flourish"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_reel_window_clean.tscn" id="3_reel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_spin_button.tscn" id="4_spin"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_console"]
+texture = ExtResource("1_frame")
+texture_margin_left = 14.0
+texture_margin_top = 14.0
+texture_margin_right = 14.0
+texture_margin_bottom = 14.0
+
+[node name="GildedBattleConsole" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BottomConsole" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -63.0
+offset_right = -6.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_console")
+
+[node name="LeftFlourish" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -74.0
+offset_top = -65.0
+offset_right = -46.0
+offset_bottom = -51.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("2_flourish")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RightFlourish" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 46.0
+offset_top = -65.0
+offset_right = 74.0
+offset_bottom = -51.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("2_flourish")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ReelWindow" parent="." instance=ExtResource("3_reel")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -70.0
+offset_top = -80.0
+offset_right = 70.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Icon" parent="ReelWindow/Strips/Strip1" index="0"]
+visible = false
+
+[node name="Icon" parent="ReelWindow/Strips/Strip2" index="0"]
+visible = false
+
+[node name="Icon" parent="ReelWindow/Strips/Strip3" index="0"]
+visible = false
+
+[node name="SpinButton" parent="." instance=ExtResource("4_spin")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -44.0
+offset_top = -32.0
+offset_right = 44.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0

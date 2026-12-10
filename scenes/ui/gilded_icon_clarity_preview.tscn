@@ -1,0 +1,154 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://tools/gilded_console_preview.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_reel_strip_clean.tscn" id="2_strip"]
+[ext_resource type="Texture2D" path="res://assets/icons/weapons/cell/icon_fire_sword_32.png" id="3_fire"]
+[ext_resource type="Texture2D" path="res://assets/icons/weapons/cell/icon_battle_axe_32.png" id="4_axe"]
+[ext_resource type="Texture2D" path="res://assets/icons/16/gold.png" id="5_gold"]
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/trials/icon_fire_sword_crisp.png" id="6_fire_crisp"]
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/trials/icon_battle_axe_crisp.png" id="7_axe_crisp"]
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/trials/icon_gold_crisp.png" id="8_gold_crisp"]
+[ext_resource type="Font" path="res://assets/fonts/VonwaonBitmap-12px.tres" id="9_font"]
+
+[node name="IconClarityPreview" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0705882, 0.0509804, 0.0901961, 1)
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 105.0
+offset_top = 32.0
+offset_right = 390.0
+offset_bottom = 52.0
+theme_override_fonts/font = ExtResource("9_font")
+theme_override_font_sizes/font_size = 12
+text = "图标清晰度对比 · 同一纸带 / 同一显示尺寸"
+
+[node name="CurrentLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 72.0
+offset_top = 88.0
+offset_right = 166.0
+offset_bottom = 120.0
+theme_override_fonts/font = ExtResource("9_font")
+theme_override_font_sizes/font_size = 10
+text = "当前\nBOX 降采样"
+
+[node name="CrispLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 62.0
+offset_top = 172.0
+offset_right = 166.0
+offset_bottom = 204.0
+theme_override_fonts/font = ExtResource("9_font")
+theme_override_font_sizes/font_size = 10
+text = "重新导出\nNEAREST + 实色边缘"
+
+[node name="FireCaption" type="Label" parent="."]
+layout_mode = 0
+offset_left = 180.0
+offset_top = 62.0
+offset_right = 224.0
+offset_bottom = 76.0
+theme_override_fonts/font = ExtResource("9_font")
+theme_override_font_sizes/font_size = 9
+text = "火剑"
+horizontal_alignment = 1
+
+[node name="AxeCaption" type="Label" parent="."]
+layout_mode = 0
+offset_left = 240.0
+offset_top = 62.0
+offset_right = 284.0
+offset_bottom = 76.0
+theme_override_fonts/font = ExtResource("9_font")
+theme_override_font_sizes/font_size = 9
+text = "战斧"
+horizontal_alignment = 1
+
+[node name="GoldCaption" type="Label" parent="."]
+layout_mode = 0
+offset_left = 300.0
+offset_top = 62.0
+offset_right = 344.0
+offset_bottom = 76.0
+theme_override_fonts/font = ExtResource("9_font")
+theme_override_font_sizes/font_size = 9
+text = "金币"
+horizontal_alignment = 1
+
+[node name="CurrentFire" parent="." instance=ExtResource("2_strip")]
+layout_mode = 0
+offset_left = 180.0
+offset_top = 80.0
+offset_right = 224.0
+offset_bottom = 128.0
+
+[node name="Icon" parent="CurrentFire" index="0"]
+texture = ExtResource("3_fire")
+
+[node name="CurrentAxe" parent="." instance=ExtResource("2_strip")]
+layout_mode = 0
+offset_left = 240.0
+offset_top = 80.0
+offset_right = 284.0
+offset_bottom = 128.0
+
+[node name="Icon" parent="CurrentAxe" index="0"]
+texture = ExtResource("4_axe")
+
+[node name="CurrentGold" parent="." instance=ExtResource("2_strip")]
+layout_mode = 0
+offset_left = 300.0
+offset_top = 80.0
+offset_right = 344.0
+offset_bottom = 128.0
+
+[node name="Icon" parent="CurrentGold" index="0"]
+texture = ExtResource("5_gold")
+
+[node name="CrispFire" parent="." instance=ExtResource("2_strip")]
+layout_mode = 0
+offset_left = 180.0
+offset_top = 164.0
+offset_right = 224.0
+offset_bottom = 212.0
+
+[node name="Icon" parent="CrispFire" index="0"]
+texture = ExtResource("6_fire_crisp")
+
+[node name="CrispAxe" parent="." instance=ExtResource("2_strip")]
+layout_mode = 0
+offset_left = 240.0
+offset_top = 164.0
+offset_right = 284.0
+offset_bottom = 212.0
+
+[node name="Icon" parent="CrispAxe" index="0"]
+texture = ExtResource("7_axe_crisp")
+
+[node name="CrispGold" parent="." instance=ExtResource("2_strip")]
+layout_mode = 0
+offset_left = 300.0
+offset_top = 164.0
+offset_right = 344.0
+offset_bottom = 212.0
+
+[node name="Icon" parent="CrispGold" index="0"]
+texture = ExtResource("8_gold_crisp")

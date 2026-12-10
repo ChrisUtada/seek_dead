@@ -45,16 +45,17 @@ const CARD_NAME_W := 36.0
 # 单张大图标卡片：PanelContainer（1px 细框）+ [24/16 图标 或 emoji] + 单行短名。
 # 文案一律 clip，不撑宽；完整信息由调用方放进 tooltip。
 func _make_gear_card(art: Texture2D, art_size: Vector2, emoji: String, short_name: String, tip: String, compact: bool = false) -> PanelContainer:
+	if compact:
+		art_size = Vector2(16, 16)
 	if _card_style == null:
-		# 2026-11-17：卡片底改用美术槽位图（九宫格），不再用代码画边框
 		var st := StyleBoxTexture.new()
-		st.texture = preload("res://assets/ui/dark_ages/frames/slot_blue.png")
+		st.texture = preload("res://assets/ui/gilded_console/equipment_slot.png")
 		st.set_texture_margin_all(8)
 		st.set_content_margin_all(2)
 		_card_style = st
 	var card := PanelContainer.new()
-	# compact：多护符并排时用（左栏只有 88px，3 张 38px 卡放不下），只保留图标、名字交给 tooltip
-	card.custom_minimum_size = Vector2(30, 30) if compact else CARD_MIN
+	# 紧凑装备格只保留居中图标，名称与完整信息交给 tooltip。
+	card.custom_minimum_size = Vector2(28, 28) if compact else CARD_MIN
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.tooltip_text = tip
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -312,20 +313,20 @@ func refresh_consumable_panel() -> void:
 	var can_use = (controller().state.game_state == DuelController.FlowState.PLAYING) and (not controller().state.in_loadout)
 	for i in range(consumable_cells.size()):
 		var cell = consumable_cells[i]
+		var count_label := cell.get_node_or_null("CountLabel") as Label
 		if i < controller().state.consumable_slots.size():
 			var slot = controller().state.consumable_slots[i]
 			var cd: Resource = load(slot["path"])
 			var charges: int = int(slot["charges"])
 			if cd != null:
-				# 有 icon_tex 用图标 + ×N；无图回落 emoji + ×N（两者总宽都 ≤ 32px 内容区）
-				# 🔴 腰带格是 34×30（tscn custom_minimum_size），物品图标是 48px —— 不限制宽度
-				# 会顶满整格并盖住 ×N 计数。这里按注释原本的 16px 口径限制。
 				cell.icon = cd.get("icon_tex")
-				# 🔴 icon_max_width 是 theme constant（不是属性），须用 add_theme_constant_override
 				if cell.icon != null:
 					cell.expand_icon = true
 					cell.add_theme_constant_override("icon_max_width", 16)
-				if cell.icon == null:
+				cell.text = "" if cell.icon != null else String(cd.icon)
+				if count_label != null:
+					count_label.text = str(charges)
+				elif cell.icon == null:
 					cell.text = "%s×%d" % [cd.icon, charges]
 				else:
 					cell.text = "×%d" % charges
@@ -333,17 +334,23 @@ func refresh_consumable_panel() -> void:
 			else:
 				cell.icon = null
 				cell.text = "?"
+				if count_label != null:
+					count_label.text = ""
 				cell.tooltip_text = "资源缺失"
-			var locked: bool = controller().state.locked_consumable_slot == i   # 天平审判官：律法封印该格
+			var locked: bool = controller().state.locked_consumable_slot == i
 			cell.disabled = not can_use or charges <= 0 or locked
 			if locked:
-				# 律法锁：图标保留、次数换成天秤符（完整剩余次数在 tooltip）
-				cell.text = "⚖%d" % charges
+				if count_label != null:
+					count_label.text = "⚖%d" % charges
+				else:
+					cell.text = "⚖%d" % charges
 		else:
 			cell.icon = null
 			cell.text = "—"
+			if count_label != null:
+				count_label.text = ""
 			cell.tooltip_text = "消耗品空位"
-			cell.disabled = true   # 空位不响应点击
+			cell.disabled = true
 
 
 # 4 格子点击：发 consumable_used(uid) 让 controller 走统一扣减+结算路径。

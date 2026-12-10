@@ -10,8 +10,6 @@ const ENEMY_SPRITE_SIZE := Vector2(48, 48)    # 敌人立绘基准尺寸（1× =
 const UI_BUTTON = preload("res://scenes/ui/ui_button.tscn")
 const GROWTH_PICKER = preload("res://scripts/ui/growth_picker.gd")
 const SYMBOL_CELL = preload("res://scenes/ui/symbol_cell.tscn")
-# 转轮格底框素材（与左栏槽位同一套；32px 九宫格 8px）
-const SLOT_FRAME_TEX = preload("res://assets/ui/dark_ages/frames/slot_blue.png")
 const REEL_SPIN_VIEW = preload("res://scripts/ui/reel_spin_view.gd")
 const POPUP_POOL = preload("res://scripts/ui/popup_pool.gd")
 const SYMBOL_TOOLTIP = preload("res://scripts/ui/symbol_tooltip.gd")
@@ -20,11 +18,20 @@ const REWARD_SCENE = preload("res://scenes/ui/reward_screen.tscn")
 const SHOP_SCENE = preload("res://scenes/ui/shop_screen.tscn")
 const LOADOUT_SCENE = preload("res://scenes/ui/loadout_scene.tscn")
 const ESC_MENU_SCENE = preload("res://scenes/ui/esc_menu.tscn")
+const GILDED_CONSOLE_SCENE = preload("res://scenes/ui/gilded_battle_console.tscn")
+const GILDED_SLOT_TEXTURE = preload("res://assets/ui/gilded_console/equipment_slot.png")
+const GILDED_CONSUMABLE_HOVER = preload("res://assets/ui/gilded_console/consumable_hover.png")
+const GILDED_CONSUMABLE_PRESSED = preload("res://assets/ui/gilded_console/consumable_pressed.png")
+const GILDED_CONSUMABLE_DISABLED = preload("res://assets/ui/gilded_console/consumable_disabled.png")
+const GILDED_CONSUMABLE_FOCUS = preload("res://assets/ui/gilded_console/consumable_focus.png")
 const CARD_FACTORY = preload("res://scripts/ui/card_factory.gd")   # G8 第二切片：卡片构造外迁
 # W4（2026-12-06）：有效三连判定（同调横幅「已失谐」预判用）
 const TripleRule = preload("res://scripts/battle/triple_rule.gd")
 
 var controller   # DuelController 引用（运行时由 _ready 设置）
+var gilded_console: Control = null
+var _gilded_reel_strips: Array[Control] = []
+var _gilded_spin_button: Button = null
 var _cards       # CardFactory（build_all 内实例化；只造控件，不持有状态）
 
 # ---- 意图信号（HUD → controller，单向数据流；P2 解耦）----
@@ -315,7 +322,6 @@ func _on_esc_abandon_confirmed() -> void:
 # ---- UI 节点引用 ----
 var cells = []   # 展示用 Button 引用 [reel][row]
 var cell_spin_views = []   # P1：每格 ReelSpinView 引用 [reel][row]（视觉中心/预览查询）
-var cell_badges = []   # 每格右上角匹配角标 Label 引用 [reel][row]
 var cell_icon_layers = []   # 每格图标覆盖层（TextureRect）：符号图标独立于 Button.icon，便于叠粒子
 var cell_icon_fx = []       # 每格图标粒子（1px 火花，元素色）
 var _cell_want_icon = []    # [reel][row] -> Texture2D / null（滚轮遮挡时暂不显示）
@@ -470,7 +476,76 @@ func _source_tag(kind: String) -> String:
 	return _cards.source_tag(kind)
 
 
+func _gilded_style(texture: Texture2D) -> StyleBoxTexture:
+	var style := StyleBoxTexture.new()
+	style.texture = texture
+	style.set_texture_margin_all(7.0)
+	return style
+
+
+func _style_gilded_consumable(cell: Button) -> void:
+	cell.add_theme_stylebox_override("normal", _gilded_style(GILDED_SLOT_TEXTURE))
+	cell.add_theme_stylebox_override("hover", _gilded_style(GILDED_CONSUMABLE_HOVER))
+	cell.add_theme_stylebox_override("pressed", _gilded_style(GILDED_CONSUMABLE_PRESSED))
+	cell.add_theme_stylebox_override("disabled", _gilded_style(GILDED_CONSUMABLE_DISABLED))
+	cell.add_theme_stylebox_override("focus", _gilded_style(GILDED_CONSUMABLE_FOCUS))
+	cell.expand_icon = true
+	cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cell.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	cell.add_theme_constant_override("icon_max_width", 16)
+	if cell.get_node_or_null("CountLabel") != null:
+		return
+	var count := Label.new()
+	count.name = "CountLabel"
+	count.z_index = 3
+	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	count.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	count.offset_left = -13.0
+	count.offset_top = -12.0
+	count.offset_right = -3.0
+	count.offset_bottom = -3.0
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	count.add_theme_font_size_override("font_size", 7)
+	count.add_theme_color_override("font_color", Color(0.956863, 0.917647, 0.815686, 1))
+	count.add_theme_color_override("font_shadow_color", Color(0.04, 0.025, 0.05, 1))
+	count.add_theme_constant_override("shadow_offset_x", 1)
+	count.add_theme_constant_override("shadow_offset_y", 1)
+	cell.add_child(count)
+
+
+func _setup_gilded_console() -> void:
+	gilded_console = GILDED_CONSOLE_SCENE.instantiate()
+	add_child(gilded_console)
+	move_child(gilded_console, $GearBox.get_index())
+	$BarBackground.visible = false
+	$ReelDock/SpinBar.visible = false
+	_gilded_spin_button = gilded_console.get_node("SpinButton") as Button
+	for reel in controller.state.REELS:
+		var strip := gilded_console.get_node("ReelWindow/Strips/Strip%d" % (reel + 1)) as Control
+		_gilded_reel_strips.append(strip)
+	for cell in consumable_cells:
+		_style_gilded_consumable(cell as Button)
+	$GoldFrame.add_theme_stylebox_override("panel", _gilded_style(GILDED_SLOT_TEXTURE))
+	$GoldFrame.tooltip_text = "金币"
+	gold_label.add_theme_font_size_override("font_size", 7)
+	gold_label.add_theme_color_override("font_color", Color(0.94902, 0.788235, 0.360784, 1))
+	gold_label.add_theme_color_override("font_shadow_color", Color(0.04, 0.025, 0.05, 1))
+	gold_label.add_theme_constant_override("shadow_offset_x", 1)
+	gold_label.add_theme_constant_override("shadow_offset_y", 1)
+	gold_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	gold_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	gold_label.z_index = 3
+
+
+func _reel_cell_parent(reel: int) -> Control:
+	if reel >= 0 and reel < _gilded_reel_strips.size():
+		return _gilded_reel_strips[reel]
+	return grid_container
+
+
 func _build_ui() -> void:
+	_setup_gilded_console()
 	# 主 HUD 静态骨架（背景/标题/信息栏/三栏/底部栏）已由 battle_hud.tscn 编辑器提供，
 	# 这里仅做动态内容：转轮格子创建 + 底部按钮信号连接 + 飘字/tooltip 浮层。
 
@@ -480,7 +555,6 @@ func _build_ui() -> void:
 		cells.append([])
 		controller.grid.append([])
 		cell_spin_views.append([])
-		cell_badges.append([])
 		cell_icon_layers.append([])
 		cell_icon_fx.append([])
 		_cell_want_icon.append([])
@@ -489,9 +563,9 @@ func _build_ui() -> void:
 		cell_stop_tweens.append([])
 		for row in controller.state.ROWS:
 			var cell = SYMBOL_CELL.instantiate()
-			# 转轮格：42 格 / 32 图标，四周各留 5px 让外框完整露出
-			# （32 格时图标正好铺满，会把边框整条吃掉 —— 「图标超出框」就是这么来的）
-			cell.custom_minimum_size = Vector2(42, 42)
+			# 连续带子内的可点击窗口；带底由父节点绘制，不再逐格铺框。
+			cell.custom_minimum_size = Vector2(44, 48)
+			cell.size = Vector2(44, 48)
 			cell.clip_text = true
 			cell.add_theme_font_size_override("font_size", TypeScale.SYMBOL)
 			cell.disabled = true   # 无锁定，格子仅作展示
@@ -500,36 +574,34 @@ func _build_ui() -> void:
 			cell.connect("mouse_entered", _on_cell_hover.bind(reel, row))
 			cell.connect("mouse_exited", _on_cell_unhover)
 			cell.pressed.connect(reel_clicked.emit.bind(reel))
-			grid_container.add_child(cell)
+			_reel_cell_parent(reel).add_child(cell)
+			cell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			cells[reel].append(cell)
 			controller.grid[reel].append(TRASH_SYMBOL)
-			# 匹配角标（右上角锚定，封装在 symbol_cell.tscn 的 Badge 子节点）
-			# 图标覆盖层：静态格用它显示 32px 符号图，便于做动效（Button.icon 无法单独位移）
+			# 图标覆盖层：静态结果以 32px 居中显示，便于独立做动效。
 			var icon_layer := TextureRect.new()
 			icon_layer.name = "IconLayer"
 			icon_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			icon_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-			# 内缩 7px：42px 格留出 28px 居中区，32px 图标等比缩到 28px，
-			# 四周露出 7px 边框（原来内缩 5px 时图标正好铺满 32px 内腔、盖住边框）。
-			icon_layer.offset_left = 7.0
-			icon_layer.offset_top = 7.0
-			icon_layer.offset_right = -7.0
-			icon_layer.offset_bottom = -7.0
-			# 32px 符号图塞进 26px 格子：不缩放会溢出盖住边框，这里等比缩进格内
+			# 44×48 带子窗口内使用 32px 图标，优先读取项目现有 32px 版本。
+			icon_layer.offset_left = 6.0
+			icon_layer.offset_top = 8.0
+			icon_layer.offset_right = -6.0
+			icon_layer.offset_bottom = -8.0
+			# 高分辨率符号图等比显示，保持最近邻采样。
 			icon_layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icon_layer.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			icon_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			icon_layer.material = _icon_outline_material()
 			icon_layer.visible = false
 			cell.add_child(icon_layer)
-			cell.move_child(icon_layer, 0)      # 放到 Badge 之下，避免盖住匹配角标
+			cell.move_child(icon_layer, 0)
 			cell_icon_layers[reel].append(icon_layer)
 			# 图标粒子：1px 火花贴着图标往上飘（元素色），比"呼吸上下动"更符合像素画的动感
 			@warning_ignore("shadowed_variable")
 			var fx := CPUParticles2D.new()
 			fx.name = "IconFx"
 			fx.texture = PX1_TEX
-			fx.position = Vector2(19, 20)
+			fx.position = Vector2(22, 24)
 			fx.amount = 12
 			fx.lifetime = 0.55
 			fx.one_shot = true
@@ -559,8 +631,6 @@ func _build_ui() -> void:
 			cell_icon_fx[reel].append(fx)
 			_cell_want_icon[reel].append(null)
 			_cell_want_text[reel].append("")
-			var badge = cell.get_node("Badge")
-			cell_badges[reel].append(badge)
 			# 2026-11-17：格底元素色条已去掉（用户嫌它盖住底框），元素色改由图标粒子+文字染色表达。
 			# 2026-10-30：旋转时覆盖纵向滚动视觉（纯展示层，停止后隐藏）
 			var spin_view = REEL_SPIN_VIEW.new()
@@ -602,7 +672,7 @@ func _build_ui() -> void:
 	# 底部操作栏按钮（SpinBar 在转轮下方居中）：由 .tscn 提供，这里连信号与快捷键。
 	# 注：原"重置"按钮（Ctrl+R → _full_reset 放弃整局重开）已删除——其为无确认的一键自毁本局陷阱，
 	# 失败/通关均有正统出口：失败弹层→返回整备（重选装备开新 run）/ 通关弹层→开新 run，无需常驻按钮。
-	var spin_btn = $ReelDock/SpinBar/SpinButton
+	var spin_btn: Button = _gilded_spin_button if _gilded_spin_button != null else $ReelDock/SpinBar/SpinButton
 	spin_btn.pressed.connect(spin_requested.emit)
 	# 消耗品 4 格子：连信号（点击格子=使用该格消耗品）
 	for i in range(consumable_cells.size()):
@@ -669,7 +739,7 @@ func _build_ui() -> void:
 func _build_p1_ui() -> void:
 	var dock = $ReelDock
 	# 下一格预览：放在转轮右侧，复用 TopRow 的高度，避免 480×270 下把底部顶出画面。
-	# 每列一行「列号 + 最多 3 个符号」，3 行合计 33px，仍小于 38px 的转轮高度。
+	# 每列一行「列号 + 最多 3 个符号」，3 行合计 33px，小于 48px 的转轮高度。
 	p1_preview_row = VBoxContainer.new()
 	p1_preview_row.name = "P1PreviewRow"
 	p1_preview_row.add_theme_constant_override("separation", 0)
@@ -1308,13 +1378,7 @@ func settle_cell_sweep(is_triple: bool) -> void:
 # ---------------------------------------------------------------------------
 # 房间 / 流程
 # ---------------------------------------------------------------------------
-func _clear_badges() -> void:
-	for reel in controller.state.REELS:
-		for row in controller.state.ROWS:
-			if cell_badges.size() > reel and cell_badges[reel].size() > row:
-				cell_badges[reel][row].text = ""
-	# Step 5：回合结算开始时一并清掉上一回合的底部短反馈（与角标同一生命周期）。
-	# 只清文本不隐藏——该行常驻占位，避免反馈出现/消失时转轮区上下跳动。
+func _clear_turn_feedback() -> void:
 	if feedback_label != null:
 		feedback_label.text = ""
 		feedback_label.add_theme_color_override("font_color", Palette.TITLE)
@@ -1322,20 +1386,6 @@ func _clear_badges() -> void:
 		if _feedback_tween != null and is_instance_valid(_feedback_tween):
 			_feedback_tween.kill()
 			_feedback_tween = null
-
-
-func _update_match_badges(counts: Dictionary) -> void:
-	_clear_badges()
-	for key in counts:
-		var entry = counts[key]
-		var s: SymbolData = entry[0]
-		var c = entry[2]
-		if s == TRASH_SYMBOL or s.kind == "trash" or c < 2:   # trash/MISS 不显示匹配角标
-			continue
-		for reel in controller.state.REELS:
-			for row in controller.state.ROWS:
-				if controller.state.grid[reel][row] == s:
-					cell_badges[reel][row].text = "×%d" % c
 
 
 # Step 5：底部单行短反馈（最高连击符号 / 克制或抵抗倍率 / 本回合总伤害）。
@@ -2315,14 +2365,10 @@ var _cell_style_cache := {}
 
 
 func _cell_style(elem: String) -> StyleBox:
-	# 2026-11-17：转轮格统一用 slot_blue.png 金框（与普通武器/技能/消耗品格相同的样式，
-	# 含四角 L 角装饰）。此前透明化露出底图框，导致转轮格缺四角装饰、与其他槽位不一致。
-	# 冻结/干扰/锁轮警告框在 _refresh_cell 里用独立 StyleBoxFlat 覆盖，不受此处影响。
+	# 连续带子由父节点提供完整纸底，交互窗口本身保持透明。
 	if _cell_style_cache.has(elem):
 		return _cell_style_cache[elem]
-	var sb := StyleBoxTexture.new()
-	sb.texture = SLOT_FRAME_TEX
-	sb.set_texture_margin_all(8.0)
+	var sb := StyleBoxEmpty.new()
 	_cell_style_cache[elem] = sb
 	return sb
 
@@ -2385,8 +2431,8 @@ func _refresh_cell(reel: int, row: int) -> void:
 	if warn.a > 0.0:
 		var wsb := StyleBoxFlat.new()
 		wsb.set_corner_radius_all(Palette.PANEL_RADIUS)
-		wsb.bg_color = Palette.CELL_BG
-		wsb.set_border_width_all(3)
+		wsb.bg_color = Color(0, 0, 0, 0)
+		wsb.set_border_width_all(2)
 		wsb.border_color = warn
 		sb = wsb
 	b.add_theme_stylebox_override("normal", sb)
@@ -3991,22 +4037,13 @@ func _sync_cell_occlusion() -> void:
 			cells[reel][row].text = "" if busy else String(_cell_want_text[reel][row])
 
 
-# 2026-11-17：底栏改为「整张美术图 + 图标绝对定位」。
-# 框线全部烘焙进 assets/ui/bar_full.png，代码只负责把格子摆到图里对应的空位上。
-# 下列坐标是从底栏图上逐格量出的内腔中心。
-const BAR_TOP := 197.0   # 底图 bar_full.png 的屏幕 y（480×74，覆盖 y197..271）
-const SLOT_CELL := 30.0
-
-# 2026-11-17 中轴校正：以画面真正中心 x=240 为基准（原用 237，整体偏左 3px）。
-# 左侧（武器/技能）保持不动；中央转轮右移 3px、右侧消耗品右移 2px、金币右移 5px。
-# 注意：bar_full.png 里的槽位框线必须同步移动，否则图标与框线错位。
-const WEAPON_SLOT_X := [20.0, 52.0]
-const SKILL_SLOT_X := [84.0, 116.0, 148.0]
-const REEL_SLOT_X := [194.0, 240.0, 286.0]
-const BELT_SLOT_X := [332.0, 364.0, 396.0, 428.0]
-const GOLD_SLOT_X := 460.0
-const SLOT_CENTER_Y := 221.0
-const REEL_CENTER_Y := 219.0
+# 描金底栏：左右各五格，转轮与饰件以 x=240 为镜像轴。
+const SLOT_CELL := 28.0
+const WEAPON_SLOT_X := [32.0, 62.0]
+const SKILL_SLOT_X := [92.0, 122.0, 152.0]
+const REEL_SLOT_X := [200.0, 240.0, 280.0]
+const BELT_SLOT_X := [328.0, 358.0, 388.0, 418.0]
+const SLOT_CENTER_Y := 228.0
 
 
 # 按给定的中心点横向摆放 container 的子节点
@@ -4027,15 +4064,16 @@ func _place_row(container: Node, xs: Array, cell: float, cy: float = SLOT_CENTER
 			c.custom_minimum_size = Vector2(cell, cell)
 		if c.size != Vector2(cell, cell):
 			c.size = Vector2(cell, cell)
-		# 图标上限 24px：48px 物品图正好减半、像素干净；30px 格子两侧各留 3px 露框。
-		# 不设上限时 48px 图会整块盖住槽位框，看起来就是「图标超出框」。
+		# 图标内缩由 _make_gear_card 统一处理，外层布局只负责 28px 槽位。
 		if c is Button:
-			c.add_theme_constant_override("icon_max_width", 24)
+			c.add_theme_constant_override("icon_max_width", 16)
 		i += 1
 
 
-# SPIN 按下反馈：红色横幅来自背景图，按钮本身透明，靠 1px 下沉 + 半透明黑覆盖给出触感。
+# 新按钮由 StyleBoxTexture 处理按下态；此函数仅保留旧按钮的兼容回退。
 func _wire_spin_feedback() -> void:
+	if _gilded_spin_button != null:
+		return
 	var btn := get_node_or_null("ReelDock/SpinBar/SpinButton")
 	if btn == null:
 		return
@@ -4053,26 +4091,19 @@ func _layout_bottom_zones() -> void:
 		var n := get_node_or_null(path)
 		if n is Control:
 			(n as Control).position = Vector2.ZERO
-	# SPIN 槽：压在底栏红色横幅的空位上
-	var spin_bar := get_node_or_null("ReelDock/SpinBar")
-	if spin_bar != null:
-		spin_bar.position = Vector2(190, 246)
-		spin_bar.size = Vector2(100, 18)
-	# 金币：外框 + 图标 + 数字作为整体右移 5px（中轴校正），与底图金币框中心 460 对齐。
-	# 注意 GoldFrame(Panel) 场景原始 offset 是 440..470（中心455），必须在这里重定位，
-	# 否则 Panel 框(455)与底图框(460)错位 5px，出现双线/暗边。
+	# 金币与其余九格共用 28px 槽位，图标居中、数字叠在右下角。
 	var gf := get_node_or_null("GoldFrame")
 	if gf != null:
-		gf.position = Vector2(445, 206)
-		gf.size = Vector2(30, 30)
+		gf.position = Vector2(434, 214)
+		gf.size = Vector2(28, 28)
 	var gi := get_node_or_null("GoldIcon")
 	if gi != null:
-		gi.position = Vector2(449, 211)
-		gi.size = Vector2(12, 12)
+		gi.position = Vector2(440, 220)
+		gi.size = Vector2(16, 16)
 	var gl := get_node_or_null("GoldLabel")
 	if gl != null:
-		gl.position = Vector2(461, 211)
-		gl.size = Vector2(12, 14)
+		gl.position = Vector2(441, 230)
+		gl.size = Vector2(18, 9)
 
 func _layout_slot_rows() -> void:
 	var grid := get_node_or_null("ReelDock/TopRow/ReelCenter/GridContainer")
@@ -4119,18 +4150,12 @@ func _place_one_shadow(shadow: Control, sprite: Control, base_w: float, h: float
 	shadow.size = Vector2(w, h)
 
 
-## 格子约 38px：符号图标 16px 太小，优先换用 /16/ → /32/ 的同名版本（1:1 不缩放）
+## 与滚动层共用 96px 母版解析；缺失时回退到现有符号图。
 func _cell_icon(base: Texture2D) -> Texture2D:
-	if base == null:
-		return null
-	var p := base.resource_path
-	if p == "" or not p.contains("/16/"):
-		return base
-	var big := p.replace("/symbols/16/", "/symbols/")   # 32px 版直接放在 symbols/ 下
-	return load(big) as Texture2D if ResourceLoader.exists(big) else base
+	return REEL_SPIN_VIEW.source_icon(base)
 
 
-## 斩击格显示实际来源武器的完整 32px 图标。多把武器共享符号族时逐格读取 grid_src，
+## 斩击格显示实际来源武器的 96px 母版。多把武器共享符号族时逐格读取 grid_src，
 ## 不再合并成最高攻武器，也不使用副图标角标。技能、状态和精华仍用自己的符号图标。
 func _cell_symbol_tex(reel: int, row: int, s: SymbolData) -> Texture2D:
 	if s == null:
@@ -4153,7 +4178,7 @@ func _cell_symbol_tex(reel: int, row: int, s: SymbolData) -> Texture2D:
 		wid = String(controller._sym_src_map.get(s.resource_path + "|" + elem, ""))
 	# 2026-11-16 规则：斩击永远跟随；其余伤害符号只在该武器只有它一个 damage 时才跟随
 	if wid != "" and controller._symbol_follows_weapon(s, wid):
-		var wtex := WeaponIcons.cell_icon_for_id(wid)
+		var wtex := WeaponIcons.reel_icon_for_id(wid)
 		if wtex != null:
 			return wtex
 	return _cell_icon(s.icon_tex)# 转轮图标描边：在图标四周外扩一圈暗色，让它"压"在奶油色底面上而不是浮着。

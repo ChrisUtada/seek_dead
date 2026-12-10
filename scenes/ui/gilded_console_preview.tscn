@@ -1,0 +1,251 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://tools/gilded_console_preview.gd" id="1_preview"]
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/bottom_console_frame.png" id="2_frame"]
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/console_flourish.png" id="3_flourish"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_equipment_slot.tscn" id="4_slot"]
+[ext_resource type="Texture2D" path="res://assets/icons/weapons/cell/icon_iron_sword_32.png" id="5_iron_sword"]
+[ext_resource type="Texture2D" path="res://assets/icons/weapons/icon_ice_staff.png" id="6_ice_staff"]
+[ext_resource type="Texture2D" path="res://assets/icons/symbols/arcane_bolt.png" id="7_magic_bolt"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_ui_shield_48.png" id="8_shield"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_war_banner.png" id="9_war_banner"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_reel_window_clean.tscn" id="10_reel"]
+[ext_resource type="Texture2D" path="res://assets/icons/symbols/heal.png" id="11_heal"]
+[ext_resource type="Texture2D" path="res://assets/icons/16/gold.png" id="12_gold"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_spin_button.tscn" id="13_spin"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_consumable_slot.tscn" id="14_consumable"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_cleanse_potion.png" id="15_cleanse"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_assault_potion.png" id="16_assault"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_poison_essence.png" id="17_poison"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_gold_slot.tscn" id="18_gold_slot"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_console"]
+texture = ExtResource("2_frame")
+texture_margin_left = 14.0
+texture_margin_top = 14.0
+texture_margin_right = 14.0
+texture_margin_bottom = 14.0
+
+[node name="GildedConsolePreview" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_preview")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0705882, 0.0509804, 0.0901961, 1)
+
+[node name="BottomConsole" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -63.0
+offset_right = -6.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_console")
+
+[node name="LeftFlourish" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -74.0
+offset_top = -65.0
+offset_right = -46.0
+offset_bottom = -51.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("3_flourish")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RightFlourish" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 46.0
+offset_top = -65.0
+offset_right = 74.0
+offset_bottom = -51.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+texture = ExtResource("3_flourish")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EquipmentSlots" type="HBoxContainer" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = -56.0
+offset_right = 166.0
+offset_bottom = -28.0
+grow_vertical = 0
+theme_override_constants/separation = 2
+
+[node name="Weapon1" parent="EquipmentSlots" instance=ExtResource("4_slot")]
+layout_mode = 2
+tooltip_text = "铁剑"
+
+[node name="Icon" parent="EquipmentSlots/Weapon1" index="0"]
+texture = ExtResource("5_iron_sword")
+
+[node name="Weapon2" parent="EquipmentSlots" instance=ExtResource("4_slot")]
+layout_mode = 2
+tooltip_text = "冰晶法杖"
+
+[node name="Icon" parent="EquipmentSlots/Weapon2" index="0"]
+texture = ExtResource("6_ice_staff")
+
+[node name="Skill1" parent="EquipmentSlots" instance=ExtResource("4_slot")]
+layout_mode = 2
+tooltip_text = "魔法弹"
+
+[node name="Icon" parent="EquipmentSlots/Skill1" index="0"]
+texture = ExtResource("7_magic_bolt")
+
+[node name="Skill2" parent="EquipmentSlots" instance=ExtResource("4_slot")]
+layout_mode = 2
+tooltip_text = "防御"
+
+[node name="Icon" parent="EquipmentSlots/Skill2" index="0"]
+texture = ExtResource("8_shield")
+
+[node name="Skill3" parent="EquipmentSlots" instance=ExtResource("4_slot")]
+layout_mode = 2
+tooltip_text = "不屈战旗"
+
+[node name="Icon" parent="EquipmentSlots/Skill3" index="0"]
+texture = ExtResource("9_war_banner")
+
+[node name="CentralReel" parent="." instance=ExtResource("10_reel")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -70.0
+offset_top = -80.0
+offset_right = 70.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Icon" parent="CentralReel/Strips/Strip1" index="0"]
+texture = ExtResource("5_iron_sword")
+
+[node name="Icon" parent="CentralReel/Strips/Strip2" index="0"]
+texture = ExtResource("11_heal")
+
+[node name="Icon" parent="CentralReel/Strips/Strip3" index="0"]
+texture = ExtResource("7_magic_bolt")
+
+[node name="SpinButton" parent="." instance=ExtResource("13_spin")]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -44.0
+offset_top = -32.0
+offset_right = 44.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="ConsumableSlots" type="HBoxContainer" parent="."]
+z_index = 2
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -166.0
+offset_top = -56.0
+offset_right = -48.0
+offset_bottom = -28.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 2
+
+[node name="Consumable1" parent="ConsumableSlots" instance=ExtResource("14_consumable")]
+layout_mode = 2
+tooltip_text = "治疗药剂"
+
+[node name="Icon" parent="ConsumableSlots/Consumable1" index="0"]
+texture = ExtResource("11_heal")
+
+[node name="CountLabel" parent="ConsumableSlots/Consumable1" index="1"]
+text = "3"
+
+[node name="Consumable2" parent="ConsumableSlots" instance=ExtResource("14_consumable")]
+layout_mode = 2
+tooltip_text = "清净药剂"
+
+[node name="Icon" parent="ConsumableSlots/Consumable2" index="0"]
+texture = ExtResource("15_cleanse")
+
+[node name="Consumable3" parent="ConsumableSlots" instance=ExtResource("14_consumable")]
+layout_mode = 2
+tooltip_text = "强袭药剂"
+
+[node name="Icon" parent="ConsumableSlots/Consumable3" index="0"]
+texture = ExtResource("16_assault")
+
+[node name="CountLabel" parent="ConsumableSlots/Consumable3" index="1"]
+text = "2"
+
+[node name="Consumable4" parent="ConsumableSlots" instance=ExtResource("14_consumable")]
+layout_mode = 2
+tooltip_text = "毒素精华"
+
+[node name="Icon" parent="ConsumableSlots/Consumable4" index="0"]
+texture = ExtResource("17_poison")
+
+[node name="GoldSlot" parent="." instance=ExtResource("18_gold_slot")]
+z_index = 2
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -46.0
+offset_top = -56.0
+offset_right = -18.0
+offset_bottom = -28.0
+grow_horizontal = 0
+grow_vertical = 0

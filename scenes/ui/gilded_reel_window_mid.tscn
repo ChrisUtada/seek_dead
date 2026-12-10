@@ -1,0 +1,42 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/gilded_console/reel_housing_mid.png" id="1_housing"]
+[ext_resource type="PackedScene" path="res://scenes/ui/gilded_reel_strip_mid.tscn" id="2_strip"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_housing"]
+texture = ExtResource("1_housing")
+texture_margin_left = 14.0
+texture_margin_top = 14.0
+texture_margin_right = 14.0
+texture_margin_bottom = 14.0
+
+[node name="GildedReelWindowMid" type="Panel"]
+texture_filter = 1
+custom_minimum_size = Vector2(134, 64)
+layout_mode = 2
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBoxTexture_housing")
+
+[node name="Strips" type="HBoxContainer" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Strip1" parent="Strips" instance=ExtResource("2_strip")]
+layout_mode = 2
+
+[node name="Strip2" parent="Strips" instance=ExtResource("2_strip")]
+layout_mode = 2
+
+[node name="Strip3" parent="Strips" instance=ExtResource("2_strip")]
+layout_mode = 2

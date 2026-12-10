@@ -1128,7 +1128,7 @@ func play_heal_sfx() -> void:
 # 房间开局 / 精华注入后重建落子：清空角标，逐格从新带子随机落子（先于旋转的初始画面）。
 func reset_grid() -> void:
 	_clear_absorbs()   # 新房间/精华注入：丢弃未完成的吸附记录
-	_ctrl.hud._clear_badges()
+	_ctrl.hud._clear_turn_feedback()
 	_ctrl.hud._clear_stop_feedback()   # 新房间/精华注入：上一回合的停轮结果不再适用
 	_ctrl.grid_elem = []
 	_ctrl.grid_src = []

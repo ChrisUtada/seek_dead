@@ -19,6 +19,7 @@ const ELEMENT_COLORS := {
 static var _cache := {}
 static var _elem_cache := {}
 static var _cell_cache := {}
+static var _reel_cache := {}
 
 
 ## 资源路径 → 图标贴图（不存在则 null）
@@ -49,6 +50,22 @@ static func cell_icon_for_id(weapon_id: String) -> Texture2D:
 	if ResourceLoader.exists(p):
 		tex = load(p) as Texture2D
 	_cell_cache[weapon_id] = tex
+	return tex
+
+
+## 转轮优先直接读取 96px 母版，由 TextureRect 缩到显示尺寸；无母版时回退 32px 图标。
+static func reel_icon_for_id(weapon_id: String) -> Texture2D:
+	if weapon_id == "":
+		return null
+	if _reel_cache.has(weapon_id):
+		return _reel_cache[weapon_id]
+	var tex: Texture2D = null
+	var source := DIR + "_source/icon_" + weapon_id + "_96.png"
+	if ResourceLoader.exists(source):
+		tex = load(source) as Texture2D
+	if tex == null:
+		tex = cell_icon_for_id(weapon_id)
+	_reel_cache[weapon_id] = tex
 	return tex
 
 
