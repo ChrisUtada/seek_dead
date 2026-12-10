@@ -323,14 +323,16 @@ func _generate_current() -> void:
 		return
 
 	var must_elite: bool = pending_n > 0 and remaining == pending_n + 1
+	# D3 准备岔路（3-2）：强制精英前 1–2 个节点内必含补给。
+	# ③ Boss 前补给（3-3）：本幕最后一个「非强制精英」岔路（remaining == pending+1；
+	# pending 为 0 时即节点 8）也必含补给。若节点 7/8 被强制精英占用，这个条件
+	# 自然把补给点提前到最近的、还能放补给的岔路。
 	var prepared: bool = _is_prepared_fork(remaining, pending_n)
-
-	# D3 准备岔路：强制精英前 1–2 个节点内，必含商店；商店已用 → 营地兜底。
-	if prepared:
-		if int(used.get("shop", 0)) == 0:
-			picks.append(_candidate("shop"))
-		elif int(used.get("camp_candidate", 0)) == 0:
-			picks.append(_candidate("camp"))
+	var boss_prep: bool = _is_boss_prep_fork(remaining, pending_n)
+	if prepared or boss_prep:
+		var sk := _supply_kind()
+		if sk != "" and not _has_kind(picks, sk):
+			picks.append(_candidate(sk))
 
 	if must_elite:
 		picks.append(_elite_candidate())
@@ -361,6 +363,20 @@ func _is_prepared_fork(remaining: int, pending_n: int) -> bool:
 	if remaining <= pending_n:
 		return false   # 本节点已经是强制，不再叠加准备规则
 	return (remaining - 1 <= pending_n) or (remaining - 2 <= pending_n)
+
+
+# ③ 本幕最后一个非强制精英岔路：再往后一格就必须打精英了（pending=0 时是节点 8）。
+func _is_boss_prep_fork(remaining: int, pending_n: int) -> bool:
+	return remaining == pending_n + 1
+
+
+# 补给类型：商店未用优先，商店已用 → 营地候选。营地候选每幕 ≤1，且只服务 3-2 / 3-3。
+func _supply_kind() -> String:
+	if int(used.get("shop", 0)) == 0:
+		return "shop"
+	if int(used.get("camp_candidate", 0)) == 0:
+		return "camp"
+	return ""
 
 
 # 按权重从「合法且本屏未出现」的类型里抽一个。

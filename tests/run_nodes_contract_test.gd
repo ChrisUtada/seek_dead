@@ -496,3 +496,72 @@ func _run() -> void:
 	var rn12c = RUN_NODES.new(_duel)
 	rn12c.from_dict(nd12, rn12.restored_candidates())
 	_check(rn12c.used_normals == rn12.used_normals, "F12 used_normals 读档后逐项一致")
+
+	# ---- F13 补给节奏（③：3-1 / 3-2 / 3-3 + 营地只服务补给）----
+	# 3-1 主动选择的精英：第 1 个岔路不触发任何补给强制（不替玩家保底）。
+	var rn13 = RUN_NODES.new(_duel)
+	rn13.begin_act(1)
+	_check(not rn13._is_prepared_fork(8, 2), "F13 3-1 主动精英前的岔路不是准备岔路")
+	_check(not rn13._is_boss_prep_fork(8, 2), "F13 3-1 主动精英前的岔路不是 Boss 前补给点")
+	var c13_1: Array = rn13.candidates()
+	_check(not _kinds(c13_1).has("camp"), "F13 营地候选不出现在普通岔路（只服务 3-2/3-3）")
+
+	# 3-2 截止强制：强行拖到最后，强制精英前一屏必含商店。
+	var rn13b = RUN_NODES.new(_duel)
+	rn13b.begin_act(1)
+	for step in 4:
+		var cb: Array = rn13b.candidates()
+		var pb := _pick_non_elite(cb)
+		if pb < 0:
+			break
+		rn13b.choose(pb)
+		rn13b.advance()
+	_check(int(rn13b.index) == 5, "F13 3-2 到达强制精英前的准备岔路（节点 %d）" % int(rn13b.index))
+	var c13b: Array = rn13b.candidates()
+	_check(_kinds(c13b).has("shop") or _kinds(c13b).has("camp"), "F13 3-2 强制精英前必含补给")
+
+	# 3-3 Boss 前补给：pending=2 时补给点在节点 6；节点 7/8 被强制精英占满。
+	var rn13c = RUN_NODES.new(_duel)
+	rn13c.begin_act(1)
+	for step in 5:
+		var cc: Array = rn13c.candidates()
+		# 前 5 步刻意不拿补给，验证补给点确实被推到节点 6（而不是被提前消耗）。
+		var pc := _pick_non_elite(cc, ["shop", "camp"])
+		if pc < 0:
+			break
+		rn13c.choose(pc)
+		rn13c.advance()
+	_check(int(rn13c.index) == 6, "F13 3-3 到达最后一个非强制精英岔路（节点 %d）" % int(rn13c.index))
+	_check(rn13c._is_boss_prep_fork(3, 2), "F13 3-3 节点 6 被判定为 Boss 前补给点")
+	var c13c: Array = rn13c.candidates()
+	_check(_kinds(c13c).has("elite"), "F13 3-3 节点 6 同时含强制精英")
+	_check(_kinds(c13c).has("shop") or _kinds(c13c).has("camp"), "F13 3-3 节点 6 必含补给（节点 7/8 将被精英占满）")
+	# 确认 7/8 确实被强制精英占满（补给只能提前到这里）。
+	rn13c.choose(_pick_non_elite(c13c, ["elite"]) if _pick_non_elite(c13c, ["elite"]) >= 0 else 0)
+	rn13c.advance()
+	_check(int(rn13c.index) == 7 and rn13c.candidates().size() == 1
+		and String(rn13c.candidates()[0]["kind"]) == "elite", "F13 3-3 节点 7 只剩精英")
+	rn13c.choose(0)
+	rn13c.advance()
+	_check(int(rn13c.index) == 8 and rn13c.candidates().size() == 1
+		and String(rn13c.candidates()[0]["kind"]) == "elite", "F13 3-3 节点 8 只剩精英")
+
+	# 3-3 无待办精英（pending=0）时，补给点落在节点 8。
+	var rn13d = RUN_NODES.new(_duel)
+	rn13d.begin_act(1)
+	rn13d.index = 8
+	rn13d.pending = []
+	rn13d.used["shop"] = 1   # 商店已用：只剩营地兜底，排除加权随机商店的干扰
+	rn13d.nodes[7]["frozen"] = false
+	rn13d.nodes[7]["candidates"] = []
+	_check(int(rn13d.index) == 8, "F13 3-3 无精英时构造到节点 8（%d）" % int(rn13d.index))
+	_check(rn13d._is_boss_prep_fork(1, 0), "F13 3-3 无精英时节点 8 是 Boss 前补给点")
+	var c13d: Array = rn13d.candidates()
+	_check(_kinds(c13d).has("camp"), "F13 3-3 节点 8 必含 Boss 前补给（商店已用 → 营地）")
+	# 补给类型：商店已用 → 营地；营地名额也已用 → 无补给（不新造补给站）。
+	var rn13e = RUN_NODES.new(_duel)
+	rn13e.begin_act(1)
+	rn13e.used["shop"] = 1
+	_check(rn13e._supply_kind() == "camp", "F13 商店已用 → 补给退到营地候选")
+	rn13e.used["camp_candidate"] = 1
+	_check(rn13e._supply_kind() == "", "F13 营地名额也用完后不再新造补给类型")
