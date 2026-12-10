@@ -1,0 +1,6 @@
+﻿
+BOONCHOICE|FAIL|F7 ACT1 空格不关闭章节头
+BOONCHOICE|FAIL|F7 已选择后空格不关闭
+BOONCHOICE|RESULT FAIL (checks=64 fails=2)
+
+

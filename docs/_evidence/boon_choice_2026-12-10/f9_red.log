@@ -1,0 +1,7 @@
+﻿
+BOONCHOICE|FAIL|F2 磐岩最大生命 +15（实测 0）
+BOONCHOICE|FAIL|F2 磐岩不加符号伤害
+BOONCHOICE|FAIL|B3 Journal 记 kind=hp / amount=15
+BOONCHOICE|RESULT FAIL (checks=64 fails=3)
+
+
