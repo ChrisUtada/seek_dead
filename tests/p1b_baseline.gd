@@ -185,8 +185,9 @@ func _drive_run(duel: DuelController) -> Dictionary:
 				duel._on_next_room_pressed()
 				await get_tree().process_frame
 				# M-02b：跨幕首房前章节头会拦截进房，bot 需确认继续
+				# 体验单（2026-12-10）：ACT2/3 必须先选锻魂；bot 固定走淬锋（A2 基线 +16）。
 				if duel._chapter_intro != null and duel._chapter_intro.visible:
-					duel._chapter_intro.continue_btn.pressed.emit()
+					duel._chapter_intro.auto_continue("power")
 					await get_tree().process_frame
 				room_turns = 0
 				dmg_taken_room = 0

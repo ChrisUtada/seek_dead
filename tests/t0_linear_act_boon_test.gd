@@ -65,8 +65,9 @@ func _advance_linear_from(idx: int) -> void:
 	_duel.in_interroom = false
 	_duel.room_flow.on_next_room_pressed()
 	# M-02b：跨幕首房前会显示章节头，模拟玩家确认继续（锻魂/进房在回调里完成）
+	# 体验单（2026-12-10）：ACT2/3 必须先选锻魂；本测试走淬锋。
 	if _duel._chapter_intro != null and _duel._chapter_intro.visible:
-		_duel._chapter_intro.continue_btn.pressed.emit()
+		_duel._chapter_intro.auto_continue("power")
 	await get_tree().process_frame
 
 

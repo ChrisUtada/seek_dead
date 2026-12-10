@@ -54,6 +54,9 @@ var ONLY_ACT := 0
 var TIME_SCALE := TIME_SCALE_DEFAULT
 var CARRY := false
 var HP_OVERRIDE := 0   # W17-D4：只读扫描用——覆盖玩家起幕 HP（0 = 用 BALANCE.player_hp_base）
+# 体验单（2026-12-10）：幕间锻魂路线。power=两次全选淬锋（A2 正式口径）；
+# hp=两次全选磐岩（E2 生存参考，只记录不设红绿）。
+var BOON_KIND := "power"
 
 var duel: DuelController
 var rows: Array = []
@@ -94,6 +97,8 @@ func _ready() -> void:
 			CARRY = int(arg.substr(8)) != 0
 		elif arg.begins_with("--hp="):
 			HP_OVERRIDE = int(arg.substr(5))
+		elif arg.begins_with("--boon="):
+			BOON_KIND = String(arg.substr(7))
 	Engine.time_scale = TIME_SCALE
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	SaveSystem.reset_lobby_data()
@@ -336,7 +341,7 @@ func _run_run(seed_v: int) -> Dictionary:
 		if last_act == 0:
 			last_act = act
 		if int(duel.current_act) < act:
-			duel._maybe_grant_linear_act_boon(idx)   # 真实幕间锻魂：仅 +8 伤害，不回 HP
+			duel.growth.grant_act_boon(act, BOON_KIND)   # 真实幕间锻魂：power=+8 伤害 / hp=+15 最大生命
 		var kind := String(room.kind)
 		if kind == "chest":
 			out_rooms.append(await _run_chest(seed_v, act, idx, room))
@@ -927,6 +932,7 @@ func _write_outputs() -> void:
 		"only_act": ONLY_ACT,
 		"carry": CARRY,
 		"hp_override": HP_OVERRIDE,
+		"boon_kind": BOON_KIND,
 		"time_scale": TIME_SCALE,
 		"turn_cap": TURN_CAP_LOCAL,
 		"ruler_b": RULER_B,

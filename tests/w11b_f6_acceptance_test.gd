@@ -146,7 +146,7 @@ func _full_run(build: Dictionary, seed_v: int) -> Dictionary:
 				_duel._on_next_room_pressed()
 				await get_tree().process_frame
 				if _duel._chapter_intro != null and _duel._chapter_intro.visible:
-					_duel._chapter_intro.continue_btn.pressed.emit()
+					_duel._chapter_intro.auto_continue("power")
 					await get_tree().process_frame
 				_god_hp(_duel)
 			continue

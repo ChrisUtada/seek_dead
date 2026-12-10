@@ -48,7 +48,7 @@ REM         Step 110 is W14 E2 element ward damage settlement (0.80/1.00/1.25 / 
 REM         Step 111 is W14 E3 element ward HUD (badge / intent element / tooltip / breakdown; 24 checks; ~5s).
 REM         Step 112 is W14 E4 element content roster (11 normals + 7 elites / bosses / projection none; 98 checks; ~6s).
 REM         Step 113 is W14 E5 acceptance matrix + fixed-seed survival + multiplier recheck (~40 checks; ~6s).
-REM         Step 114 is 幕间锻魂 readability contract (chapter head text / no HP popup / idempotent; ~38 checks; ~3s).
+REM         Step 114 is 幕间锻魂二选一 contract (chapter head block / unselected lock / 淬锋-磐岩 effects / banner / keys; ~60 checks; ~13s).
 REM         Step 115 is ESC 单覆盖菜单 contract (pause invariant / queued open once / hierarchy / no prediction; 48 checks; ~8s).
 REM         --quick runs exactly ALWAYS_STEPS; it never changes step numbers or /115 denominators.
 REM   - SAME-TIER RULE: an assertion step must share the tier of the step whose
@@ -2143,15 +2143,15 @@ echo   skip (%TIER%): step 113 not selected (reason: tier list above)
 call :want_step 114
 if errorlevel 1 goto skip_114
 call :mark START 114
-echo [114/115] 幕间锻魂呈现契约：章节头文案 / 不挂血条 / 幂等「已获得」 ...
-"%GODOT%" --headless --fixed-fps 60 --path . res://tests/boon_hint_contract_test.tscn > "%TEMP%\smoke_boonhint.log" 2>&1
+echo [114/115] 幕间锻魂二选一契约：章节头独立块 / 未选不可关闭 / 淬锋·磐岩 / 横幅 / 跳过键收窄 ...
+"%GODOT%" --headless --fixed-fps 60 --path . res://tests/boon_choice_contract_test.tscn > "%TEMP%\smoke_boonchoice.log" 2>&1
 if errorlevel 1 (
   set FAIL=1
-  echo   FAIL -- see %TEMP%\smoke_boonhint.log
+  echo   FAIL -- see %TEMP%\smoke_boonchoice.log
 ) else (
   echo   ok
 )
-findstr /C:"BOONHINT|RESULT" "%TEMP%\smoke_boonhint.log"
+findstr /C:"BOONCHOICE|RESULT" "%TEMP%\smoke_boonchoice.log"
 
 call :mark END 114
 goto after_114

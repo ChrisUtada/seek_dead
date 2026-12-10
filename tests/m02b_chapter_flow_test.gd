@@ -118,8 +118,13 @@ func _run() -> void:
 		_check(int((_duel.growth.granted_acts as Dictionary).size()) == granted_before_dup, "挂起期间二次触发不发锻魂")
 		# 确认
 		var granted0: int = int((_duel.growth.granted_acts as Dictionary).size())
+		# 体验单（2026-12-10）：ACT2 必须先选锻魂；未选时继续被锁。
+		_check(_duel._chapter_intro.continue_btn.disabled, "未选锻魂时「继续」禁用")
 		_duel._chapter_intro.continue_btn.pressed.emit()
-		_check(not _duel._chapter_intro.visible, "确认后章节头关闭")
+		_check(_duel._chapter_intro.visible, "未选锻魂时继续不可关闭")
+		_check(_duel.room_index == a2first - 1, "未选锻魂时未进房")
+		_duel._chapter_intro.auto_continue("power")
+		_check(not _duel._chapter_intro.visible, "选锻魂后章节头关闭")
 		_check(_duel.room_index == a2first, "确认后进入 ACT2 首房")
 		_check(int(_duel.current_act) == 2, "current_act 更新为 2")
 		_check(int((_duel.growth.granted_acts as Dictionary).size()) == granted0 + 1, "确认后幕间锻魂发放一次")
@@ -130,7 +135,7 @@ func _run() -> void:
 		_duel._on_next_room_pressed()
 		_check(not _duel._chapter_intro.visible, "同幕重复跨幕入口不重复弹章节头（幂等）")
 
-	# --- ② ACT2 -> ACT3：快速跳过只跳过展示，锻魂+进房照常 ---
+	# --- ② ACT2 -> ACT3：空格不再关闭；选锻魂后才进房 ---
 	_reset_chapter()
 	var a3first := _first_idx_of_act(3)
 	_check(a3first > 0, "存在 ACT3 首房下标（%d）" % a3first)
@@ -141,29 +146,39 @@ func _run() -> void:
 		var granted1: int = int((_duel.growth.granted_acts as Dictionary).size())
 		_duel._on_next_room_pressed()
 		_check(_duel._chapter_intro.visible, "ACT2→3：章节头显示")
-		# 快速跳过（按键）→ 只关闭展示
+		# C2：空格不再关闭章节头
 		var ev := InputEventKey.new()
 		ev.pressed = true
 		ev.keycode = KEY_SPACE
 		_duel._chapter_intro._unhandled_input(ev)
-		_check(not _duel._chapter_intro.visible, "快速跳过关闭展示")
-		_check(_duel.room_index == a3first, "快速跳过仍进入 ACT3 首房")
-		_check(int(_duel.current_act) == 3, "快速跳过后 current_act=3")
-		_check(int((_duel.growth.granted_acts as Dictionary).size()) == granted1 + 1, "快速跳过仍发放幕间锻魂")
+		_check(_duel._chapter_intro.visible, "空格不关闭章节头")
+		_check(_duel.room_index == a3first - 1, "空格不关闭时不进房")
+		# 选锻魂后正常关闭/进房
+		_duel._chapter_intro.auto_continue("power")
+		_check(not _duel._chapter_intro.visible, "选锻魂后关闭展示")
+		_check(_duel.room_index == a3first, "关闭后进入 ACT3 首房")
+		_check(int(_duel.current_act) == 3, "关闭后 current_act=3")
+		_check(int((_duel.growth.granted_acts as Dictionary).size()) == granted1 + 1, "关闭后发放幕间锻魂")
 
-	# --- ③ 重复确认不双发 ---
+	# --- ③ 未选择时重复确认不推进；选择后重复确认不双发 ---
 	_reset_chapter()
 	var a3f := _first_idx_of_act(3)
 	if a3f > 1:
+		_duel.growth.reset_run()   # 清空本幕选择，回到「未选」态
 		_duel.room_index = a3f - 1
 		_duel.current_act = 2
 		_duel.in_interroom = true
 		_duel._on_next_room_pressed()
 		var rng_before := int(_duel._reward_system._loot.seed_value())
-		# 连续多次确认
+		# 未选锻魂：直调确认回调 / 点继续都不得推进
 		_duel._on_chapter_intro_continued(3)
 		_duel._on_chapter_intro_continued(3)
 		_duel._chapter_intro.continue_btn.pressed.emit()
+		_check(_duel.room_index == a3f - 1, "未选择时重复确认不进房")
+		_check(_duel._chapter_intro.visible, "未选择时重复确认不关屏")
+		# 选择后：重复确认只进房一次
+		_duel._chapter_intro.auto_continue("power")
+		_duel._on_chapter_intro_continued(3)
 		_check(_duel.room_index == a3f, "重复确认只进房一次（下标正确）")
 		_check(int(_duel._reward_system._loot.seed_value()) == rng_before, "重复确认不额外耗 RNG")
 

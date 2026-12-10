@@ -111,15 +111,21 @@ func _run() -> void:
 	_check(not empty_boss_text.contains("核心机制"), "空机制时不显示核心机制标题")
 	_intro.hide()
 
-	# 按键快速跳过：任意键关闭
+	# 体验单（2026-12-10）：空格不再关闭；回车关闭。
 	_intro.reset_shown()
 	_intro.show_for_run(d1)
 	_check(_intro.visible, "reset 后可再次显示（测试用）")
-	var ev := InputEventKey.new()
-	ev.pressed = true
-	ev.keycode = KEY_SPACE
-	_intro._unhandled_input(ev)
-	_check(not _intro.visible, "按键快速跳过关闭")
+	_check(not _intro.boon_block.visible, "ACT1 不显示锻魂块")
+	var ev_space := InputEventKey.new()
+	ev_space.pressed = true
+	ev_space.keycode = KEY_SPACE
+	_intro._unhandled_input(ev_space)
+	_check(_intro.visible, "空格不关闭章节头")
+	var ev_enter := InputEventKey.new()
+	ev_enter.pressed = true
+	ev_enter.keycode = KEY_ENTER
+	_intro._unhandled_input(ev_enter)
+	_check(not _intro.visible, "回车关闭章节头")
 
 	# 不发奖/不改状态/不耗 RNG
 	_check(int(_duel.gold) == gold0, "章节头不改金币")

@@ -190,8 +190,9 @@ func _drive(duel: DuelController, max_rooms: int, seed_v: int) -> void:
 				duel._on_next_room_pressed()
 				await get_tree().process_frame
 				# M-02b：跨幕首房前的章节头会拦截进房，bot 需确认继续（真人由玩家点击）。
+				# 体验单（2026-12-10）：ACT2/3 必须先选锻魂；探针固定走淬锋。
 				if duel._chapter_intro != null and duel._chapter_intro.visible:
-					duel._chapter_intro.continue_btn.pressed.emit()
+					duel._chapter_intro.auto_continue("power")
 					await get_tree().process_frame
 				# 特殊房（宝箱/事件/营地）与幕间商店需要交互，探针不驱动 UI；
 				# 若还没推进到下一战斗房就干净收尾，避免在商店/弹层上空转（已落行保留）。
