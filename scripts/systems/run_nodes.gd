@@ -29,15 +29,17 @@ const SPECIAL_RNG_XOR := 0x5A17
 const NORMAL_DUTY_SEQ: Array[String] = ["base", "build", "operation"]
 const ELITE_DUTY_SEQ: Array[String] = ["output", "operation"]
 
-# 类型权重：普通战是兜底（不限次数），精英/特殊按幕配额；同屏每种至多 1 个。
+# 类型权重：精英/特殊按幕配额；普通战按「每幕 3 场」封顶（体验单 2026-12-11 ①）。
+# 同屏每种至多 1 个。
 const TYPE_WEIGHTS := {"normal": 10, "elite": 4, "shop": 3, "chest": 3, "event": 3}
+const NORMALS_PER_ACT := 3
 
 var _ctrl
 
 var act := 1
 var index := 1                       # 当前节点 1..10；11 = 本幕已走完
 var nodes: Array = []                # 本幕 10 个节点（营地/Boss 固定）
-var used: Dictionary = {"shop": 0, "chest": 0, "event": 0, "camp_candidate": 0}
+var used: Dictionary = {"normal": 0, "shop": 0, "chest": 0, "event": 0, "camp_candidate": 0}
 var act_elites: Array = []           # 本幕 2 只精英（room_path，顺序 = output → operation）
 var pending: Array = []              # 尚未打完的精英（保留同一只，不重掷）
 var used_elites: Array = []          # 整局已用精英（同一只整局只出现一次）
@@ -66,7 +68,7 @@ func reset_run() -> void:
 	act = 1
 	index = 1
 	nodes = []
-	used = {"shop": 0, "chest": 0, "event": 0, "camp_candidate": 0}
+	used = {"normal": 0, "shop": 0, "chest": 0, "event": 0, "camp_candidate": 0}
 	act_elites = []
 	pending = []
 	used_elites = []
@@ -84,7 +86,7 @@ func begin_act(a: int) -> bool:
 	act = maxi(1, a)
 	index = 1
 	nodes = _make_nodes(act)
-	used = {"shop": 0, "chest": 0, "event": 0, "camp_candidate": 0}
+	used = {"normal": 0, "shop": 0, "chest": 0, "event": 0, "camp_candidate": 0}
 	_normal_slot = 0
 	act_elites = _pick_act_elites()
 	pending = act_elites.duplicate()
@@ -193,6 +195,8 @@ func choose(i: int) -> Dictionary:
 
 func _consume_quota(kind: String) -> void:
 	match kind:
+		"normal":
+			used["normal"] = int(used.get("normal", 0)) + 1
 		"shop":
 			used["shop"] = int(used.get("shop", 0)) + 1
 		"chest":
@@ -324,7 +328,15 @@ func _generate_current() -> void:
 	if must_elite:
 		picks.append(_elite_candidate())
 
-	# 其余按合法类型加权补满 3；每种同屏至多 1 个（普通战不限次数但仍只占一格）。
+	# ① 最低战斗数：每幕非 Boss 战斗固定 5 场（普通 3 + 精英 2）。
+	# 与精英截止同写法——remaining 含本节点；只剩 need_normal+1 个岔路时，
+	# 本屏候选必须含普通战，否则玩家可以把整幕的战斗数拖到 5 以下。
+	# 精英截止（remaining <= pending）优先：那几格必须留给未完成的精英。
+	var need_normal: int = maxi(0, NORMALS_PER_ACT - int(used.get("normal", 0)))
+	if need_normal > 0 and remaining <= need_normal + 1 and not _has_kind(picks, "normal"):
+		picks.append(_candidate("normal"))
+
+	# 其余按合法类型加权补满 3；每种同屏至多 1 个（普通战按幕配额封顶）。
 	while picks.size() < CANDIDATE_MAX:
 		var t := _weighted_type(picks)
 		if t == "":
@@ -369,10 +381,17 @@ func _weighted_type(picks: Array) -> String:
 	return String((legal[legal.size() - 1] as Array)[0])
 
 
+func _has_kind(picks: Array, kind: String) -> bool:
+	for c in picks:
+		if String((c as Dictionary).get("kind", "")) == kind:
+			return true
+	return false
+
+
 func _type_legal(t: String) -> bool:
 	match t:
 		"normal":
-			return not _act_rooms("normal").is_empty()
+			return int(used.get("normal", 0)) < NORMALS_PER_ACT and not _act_rooms("normal").is_empty()
 		"elite":
 			return not pending.is_empty()
 		"shop":
@@ -564,7 +583,9 @@ func from_dict(state: Dictionary, frozen_candidates: Array) -> bool:
 	act = maxi(1, int(state.get("act", 1)))
 	index = clampi(int(state.get("index", 1)), 1, NODES_PER_ACT + 1)
 	var u = state.get("used", {})
-	used = (u as Dictionary).duplicate(true) if u is Dictionary else {"shop": 0, "chest": 0, "event": 0, "camp_candidate": 0}
+	used = (u as Dictionary).duplicate(true) if u is Dictionary else {"normal": 0, "shop": 0, "chest": 0, "event": 0, "camp_candidate": 0}
+	if not used.has("normal"):
+		used["normal"] = 0
 	act_elites = _str_array(state.get("elites", []))
 	pending = _str_array(state.get("pending", []))
 	used_elites = _str_array(state.get("used_elites", []))
