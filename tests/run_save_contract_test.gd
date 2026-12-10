@@ -84,10 +84,15 @@ func _frames(n: int) -> void:
 # 启动 / 房间选择
 # ---------------------------------------------------------------------------
 
-func _boot() -> void:
+func _boot(force_linear: bool = false) -> void:
 	RUN_SAVE.clear_save()
 	seed(SEED)
 	_duel = (load(DUEL_SCENE) as PackedScene).instantiate()
+	# C3 对照组是线性存档语义：子进程在 release 口径下也必须走线性 ROOMS，
+	# 否则 _c3_start() 在空 ROOMS 上返回 -1，对照结果文件不会生成。
+	# 只覆盖测试实例，不改生产判定（node_mode_override 是测试/探针专用开关）。
+	if force_linear:
+		_duel.node_mode_override = false
 	add_child(_duel)
 	await _frames(3)
 	_duel.demo_config.enabled = false
@@ -185,7 +190,7 @@ func _advance_to_start(start: int) -> void:
 
 func _run_control() -> void:
 	RUN_SAVE.clear_save()
-	await _boot()
+	await _boot(true)
 	var start := _c3_start()
 	_check(start >= 0, "C3 前置：存在连续 3 个可读档战斗房")
 	if start < 0:
