@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # G5 工具回归：局内自动记录（run_journal）——只在 --runlog 下写文件。
 # 运行：Godot_v4.7-stable_win64_console.exe --headless --fixed-fps 60 --path . res://tests/g5_journal_test.tscn -- --runlog
@@ -11,6 +12,9 @@ var _fail := 0
 
 
 func _ready() -> void:
+	if TestRooms.legacy_only("g5_journal：断言线性模式 mode=linear / 确认配装自动开首房；节点模式记录由后续套件覆盖"):
+		get_tree().quit(0)
+		return
 	await _run()
 
 

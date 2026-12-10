@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # 体验单（2026-12-10）B 组：局内存档契约（C1–C8）
@@ -237,7 +238,8 @@ func _run() -> void:
 
 	# ---- D1 A 组：随机流位置（读档后 3 节点 vs 不间断 3 节点）----
 	await _run_nodes_rng_acceptance()
-	_duel.node_mode_override = null
+	# 夹具迁移：D1 之后全部是线性存档语义；固定走线性分支，保证 save/load 判定一致。
+	_duel.node_mode_override = false
 	_duel.run_nodes = null
 
 	# ---- D2 B 组：技艺三张冻结入档 ----
@@ -468,7 +470,17 @@ func _run_perk_freeze_acceptance() -> void:
 	var pick_id := String(picked.get("id", ""))
 	_check(pick_id != "", "A1 最终展示的那一张已选出（%s）" % pick_id)
 	_check(String(_duel.growth.pick_frozen_perk().get("id", "")) == pick_id, "A1 重复调用返回同一张")
-	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "D2 三张冻结 + 最终选择写入存档")
+	# 夹具迁移：节点模式 ROOMS 逐步生成；D2 只需要一个可存档的歇期房（追加，不清空已有序列）。
+	var probe_room: RoomData = TestRooms.first_by(_duel, 1, "normal")
+	if probe_room != null:
+		_duel.ROOMS.append(probe_room)
+		_duel.room_index = _duel.ROOMS.size() - 1
+		_duel.current_room = probe_room
+		_duel.current_act = 1
+	_duel.in_interroom = true
+	_duel._chapter_pending_next_idx = -1
+	_duel.room_flow.post_battle_active = false
+	_check(probe_room != null and RUN_SAVE.save_run(_duel, int(_duel.room_index)), "D2 三张冻结 + 最终选择写入存档")
 	_check(_cmp(ids) == _cmp(_saved_top("pending_perk_choices")), "D2 存档里的 id 与顺序和生成时一致")
 	_check(str(_saved_top("pending_perk_pick")) == pick_id, "A4① 存档里的最终选择与展示一致（%s）" % pick_id)
 	# 清掉内存再读档：必须从存档按 id 放回，而不是沿用内存或重抽。

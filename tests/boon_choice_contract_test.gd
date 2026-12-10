@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # 体验单（2026-12-10）：幕间锻魂二选一契约（F1–F10）。
 # 覆盖：
@@ -104,6 +105,8 @@ func _overview_text() -> String:
 
 
 func _run() -> void:
+	if TestRooms.legacy_only("boon_choice：断言线性 _on_next_room_pressed 跨幕章节头；节点模式章节头由 node_mode_flow B3 覆盖"):
+		return
 	await _boot()
 	await _test_act1_no_block()
 	await _test_act2_hp_route()

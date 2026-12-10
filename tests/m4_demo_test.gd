@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # M4-01 ACT1 Demo 配置/白名单 · headless 回归
@@ -173,9 +174,10 @@ func _test_full_mode(duel: DuelController) -> void:
 	_check(duel.WEAPON_POOL.size() >= EXPECT_FULL_WEAPONS, "关闭开关：武器池全量（%d ≥ %d）" % [duel.WEAPON_POOL.size(), EXPECT_FULL_WEAPONS])
 	_check(duel.SKILL_POOL.size() > EXPECT_DEMO_SKILLS, "关闭开关：技能池全量（%d > demo %d）" % [duel.SKILL_POOL.size(), EXPECT_DEMO_SKILLS])
 	_check(duel.ITEM_POOL.size() > 0, "关闭开关：装备池非空（%d）" % duel.ITEM_POOL.size())
-	_check(duel.ROOMS.size() == 25, "关闭开关：ROOMS = 3 幕 × 8 + 真·最终（25）")
+	if not TestRooms.legacy_only("m4_demo：ROOMS=25 是线性 8 房/幕结构，节点模式按节点逐步生成"):
+		_check(duel.ROOMS.size() == 25, "关闭开关：ROOMS = 3 幕 × 8 + 真·最终（25）")
 	var final_count := 0
-	for r in duel.ROOMS:
+	for r in duel.ALL_ROOMS:
 		if r.final_boss:
 			final_count += 1
 	_check(final_count == 1, "关闭开关：含真·最终战")
@@ -205,10 +207,11 @@ func _test_demo_pools(duel: DuelController) -> void:
 
 # ④ ACT1 房间范围
 func _test_demo_rooms(duel: DuelController) -> void:
-	_check(duel.ROOMS.size() == 8, "demo：ROOMS = ACT1 8 房")
+	if not TestRooms.legacy_only("m4_demo：ROOMS=8 是线性 ACT1 房数，节点模式按节点逐步生成"):
+		_check(duel.ROOMS.size() == 8, "demo：ROOMS = ACT1 8 房")
 	var all_act1 := true
 	var has_final := false
-	for r in duel.ROOMS:
+	for r in duel.ALL_ROOMS:
 		if int(r.act) != 1:
 			all_act1 = false
 		if r.final_boss:
@@ -250,11 +253,8 @@ func _test_shop_anvil_filtered(duel: DuelController) -> void:
 
 # ⑤b BOSS 主题武器过滤
 func _test_boss_reward_filtered(duel: DuelController) -> void:
-	var boss_room: RoomData = null
-	for r in duel.ROOMS:
-		if r.kind == "boss":
-			boss_room = r
-			break
+	# 夹具迁移：节点模式 ROOMS 逐步生成；BOSS 主题池直接取全量池（demo 已收窄到 ACT1）。
+	var boss_room: RoomData = TestRooms.first_by(duel, 1, "boss")
 	_check(boss_room != null, "demo：能找到 ACT1 BOSS 房")
 	if boss_room == null:
 		return

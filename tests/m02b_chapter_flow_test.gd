@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # M-02b 第3步：真实跨幕流程接入验收（线性模式 ACT1→2→3）。
 # 验证：
@@ -58,6 +59,8 @@ func _reset_chapter() -> void:
 		_duel._chapter_intro.hide()
 
 func _run() -> void:
+	if TestRooms.legacy_only("m02b_chapter_flow：断言线性 ACT1→2→3 的 _on_next_room_pressed 房序列；节点模式章节头由 node_mode_flow B3 覆盖"):
+		return
 	await _boot()
 	var rooms = _duel.ROOMS
 	print("M02BFLOW|INFO rooms=%d acts=%s" % [rooms.size(), str(_act_seq())])

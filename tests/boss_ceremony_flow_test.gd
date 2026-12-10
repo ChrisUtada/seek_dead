@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T4.2 BOSS 仪式开启的端到端覆盖（2026-12-02）
@@ -41,6 +42,8 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _run() -> void:
+	if TestRooms.legacy_only("boss_ceremony_flow：断言线性 BOSS 房序列与清房推进；节点模式 BOSS 节点由 node_mode_flow/run_nodes 覆盖"):
+		return
 	await _boot()
 	var idx := _find_boss_slot()
 	_check(idx >= 0, "前置：当前房序列有非最终 BOSS 房")

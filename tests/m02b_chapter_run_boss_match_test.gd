@@ -9,6 +9,7 @@ extends Node
 
 const DUEL_SCENE := "res://scenes/duel/duel.tscn"
 const ChapterInfo = preload("res://scripts/systems/chapter_info.gd")
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 var _checks := 0
 var _fails := 0
@@ -39,7 +40,17 @@ func _run() -> void:
 		duel._confirm_loadout()
 		for f in 2:
 			await get_tree().process_frame
-		var rooms: Array = duel.ROOMS
+		# 夹具迁移：不读全局 ROOMS，按幕从全量池合成「7 间 + 本幕 Boss」的 run_rooms。
+		var rooms: Array = []
+		for act in [1, 2, 3]:
+			var picked := 0
+			for r in duel.ALL_ROOMS:
+				if int(r.act) == act and not bool(r.final_boss) and String(r.kind) != "boss":
+					rooms.append(r)
+					picked += 1
+					if picked >= 7:
+						break
+			rooms.append(TestRooms.first_by(duel, act, "boss"))
 		_check(not rooms.is_empty(), "第%d局 ROOMS 已构建（%d 房）" % [i + 1, rooms.size()])
 		for act in [1, 2, 3]:
 			var run_boss: RoomData = null

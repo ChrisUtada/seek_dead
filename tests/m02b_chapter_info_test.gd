@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # M-02b 第1步：章节头数据契约测试（只读 helper，不改战斗状态）。
 # 验证：
@@ -35,10 +36,24 @@ func _run() -> void:
 		await get_tree().process_frame
 	duel.demo_config.enabled = false
 	duel.demo_config.act_only = false
-	duel._confirm_loadout()   # 构建本局 ROOMS（F6：数据源必须是本局 ROOMS）
+	duel._confirm_loadout()
 	for i in 2:
 		await get_tree().process_frame
-	var rooms: Array = duel.ROOMS
+	# 2026-12-11 夹具迁移：节点模式 ROOMS 逐步生成；章节头契约用「本局房序列」语义，
+	# 这里按幕从全量池取 7 间 + 本幕 Boss 合成同一形状的 run_rooms（不读全局 ROOMS）。
+	var rooms: Array = []
+	for act in [1, 2, 3]:
+		var picked := 0
+		for r in duel.ALL_ROOMS:
+			if int(r.act) == act and not bool(r.final_boss) and String(r.kind) != "boss":
+				rooms.append(r)
+				picked += 1
+				if picked >= 7:
+					break
+		rooms.append(TestRooms.first_by(duel, act, "boss"))
+	var final_room: RoomData = TestRooms.by_name(duel, "勇者的阴影")
+	if final_room != null:
+		rooms.append(final_room)
 	_check(not rooms.is_empty(), "本局 ROOMS 已构建（%d 房）" % rooms.size())
 
 	# ① ACT1/2/3 都有常规 Boss，数据正确
@@ -94,11 +109,6 @@ func _run() -> void:
 	_check(int(duel._reward_system._loot.seed_value()) == rng_seed0, "调用 helper 不消耗战利品 RNG")
 
 	# ⑤ 真·最终 Boss 不复用普通幕章节头
-	var final_room: RoomData = null
-	for r in rooms:
-		if r is RoomData and bool(r.final_boss):
-			final_room = r
-			break
 	if final_room != null:
 		# 构造一个只含真最终 Boss 的 rooms 数组；任何幕都不应因它返回章节数据
 		var only_final: Array = [final_room]
