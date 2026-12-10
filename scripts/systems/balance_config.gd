@@ -70,6 +70,10 @@ extends Resource
 @export var run_act_layout: Array = ["normal", "normal", "special", "elite", "normal", "elite", "camp", "boss"]   # 每幕 8 房：3 普通 + 2 精英 + 1 宝箱/事件(非战斗) + 1 营地 + 1 BOSS（新版 M-02a §2）
 @export var run_boss_weights: Dictionary = {"fixed": 6, "rotating": 3, "hidden": 2}   # 常规 BOSS「4 候选选 1」角色权重（固定首领默认高权重；隐秘=幕内全清后开启，恒可入选）
 @export var run_include_final_boss: bool = true                    # 真·最终（RoomData.final_boss 房）通关 Act3 后追加为整局最后一间（当前无内容，槽位预留）
+# 体验单（2026-12-10）B 组：房间节点状态机开关。默认关闭——关闭时走上面的 run_act_layout 25 房，
+# 任何行为不变；打开后由 scripts/systems/run_nodes.gd 的 10 节点/幕状态机接管（本单只落数据层，
+# 流程接线与三选一 UI 在下一单；本单不在任何流程里打开它）。
+@export var run_node_mode: bool = false
 
 # —— T8 掉落渠道（2026-08-24，docs/装备收集规划_200.md §11/§12.1）——
 @export var drop_consumable_chance_normal: float = 0.12   # 普通房清房掉 1 消耗品概率（设计区间 10~15% 取中值；不吃稀有竞争，active 池均匀）

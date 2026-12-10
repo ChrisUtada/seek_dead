@@ -354,6 +354,10 @@ var _chapter_pending_next_idx: int = -1  # 章节头确认后要进入的房间�
 var _boon_banner_acts: Dictionary = {}
 # 体验单（2026-12-10）：本局已结算的战斗数（存档 battle_fought 字段；胜利结算时 +1）。
 var battles_fought: int = 0
+# 体验单（2026-12-10）B 组：房间节点状态机（run_node_mode=true 时随新局创建；关闭时为 null）。
+# 本单只落数据层，不参与 ROOMS / 流程推进；存档经 run_save 的 nodes / pending_candidates 字段。
+var run_nodes = null
+const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
 # 读档恢复期间为 true：_start_room 进房前的自动存档被跳过，避免刚读出的档被覆盖成同一时刻的副本。
 var _run_save_loading: bool = false
 
@@ -1585,6 +1589,7 @@ func _reset_run_state() -> void:
 	_boon_banner_acts.clear()
 	battles_fought = 0   # 体验单（2026-12-10）：本局已结算战斗数随新局清零
 	_run_save_loading = false
+	run_nodes = null     # 体验单（2026-12-10）：节点状态机随新局重建（run_node_mode 关闭时恒为 null）
 	if _chapter_intro != null:
 		_chapter_intro.reset_shown()
 		_chapter_intro.hide()
