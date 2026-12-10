@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T3-L · L4/L5/L6 + L8（2026-11-30）
@@ -364,6 +365,8 @@ func _test_opportunity_cost_and_mastery() -> void:
 # ---------------------------------------------------------------------------
 func _test_l6_boss_info() -> void:
 	_d.current_act = 1
+	# 夹具迁移：act_boss_info 读本局 ROOMS；节点模式按节点生成，这里直接放本幕 Boss。
+	TestRooms.focus_room(_d, 1, "boss")
 	var bi: Dictionary = _d.act_boss_info(1)
 	_check(not bi.is_empty(), "C1 本幕首领信息公开：ChapterInfo 返回数据")
 	if bi.is_empty():

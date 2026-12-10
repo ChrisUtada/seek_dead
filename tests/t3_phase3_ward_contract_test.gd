@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T3 阶段 3（修正版 A）· 元素护盾符号契约（2026-11-28）
@@ -333,6 +334,8 @@ func _boot() -> void:
 	_duel.selected_skills.clear()
 	_duel.growth.perk_ids.clear()
 	_duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(_duel)
 
 
 func _boot_ok() -> bool:

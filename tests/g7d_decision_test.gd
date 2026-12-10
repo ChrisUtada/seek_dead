@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # G7-D · 战斗决策深度 Step 1–3 headless 回归
@@ -90,6 +91,8 @@ func _setup(duel: DuelController) -> void:
 	duel.selected_charms.clear()
 	duel.selected_skills.clear()
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(duel)
 	duel.reel_system._timer.stop()
 	duel.readability.apply_preset("control")
 

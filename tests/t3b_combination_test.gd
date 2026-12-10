@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T3-3B C1：首个主组合「强化燃刃」W07 单变量验收（T1–T8）
@@ -27,6 +28,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_duel.demo_config.enabled = false
 	_duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(_duel)
 	_duel.reel_system._timer.stop()
 	# 房间机制在开局按进程随机生成，且带一次性状态（如 normal_trait「辉光护体」首击 +10 甲）。
 	# 该状态不在 setup() 的重置范围内：控制组会消费掉唯一一次补甲，实验组不再触发，

@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # 全怪物个性机制 · Step 6 · 对策有效性与无装备可通关 · headless 回归
@@ -128,6 +129,8 @@ func _equipped_build(duel: DuelController) -> void:
 # ---------------------------------------------------------------------------
 
 func _test_debuff_counterplay() -> void:
+	# 夹具迁移：A 组的「无装备通道」会真实驱动一次转轮/回合，先进入一个战斗房。
+	_start_room(TestRooms.first_by(_duel, 0, "normal"))
 	for id in _duel.debuffs.DEFS.keys():
 		var def: Dictionary = _duel.debuffs.DEFS[id]
 		var kind := String(def.get("kind", "status"))
@@ -411,6 +414,12 @@ func _start_room(r: RoomData) -> void:
 	if r == null:
 		return
 	_p3_turns = 0
+	# 夹具迁移：节点模式下确认配装会挂章节头并停在歇态，直接开房前先收起。
+	var ci = _duel._chapter_intro
+	if ci != null and ci.visible:
+		ci.auto_continue("power")
+	_duel._chapter_pending_next_idx = -1
+	_duel.in_interroom = false
 	_duel.ROOMS.clear()
 	_duel.ROOMS.append(r)
 	_duel.start_room_data(r, 0, 0, false)

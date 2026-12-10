@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # 转轮手感优化 · Step 3 定向测试（2026-11-12）
@@ -70,6 +71,8 @@ func _setup(duel: DuelController) -> void:
 	duel.selected_charms.clear()
 	duel.selected_skills.clear()
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(duel)
 	duel.growth.perk_ids.clear()          # 排除技艺对基础间隔的潜在影响
 	duel.readability.apply_preset("control")
 	duel.reel_system._timer.stop()

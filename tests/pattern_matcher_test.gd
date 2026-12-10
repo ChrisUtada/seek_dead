@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # 牌型匹配器 · Step 0 现状对照（2026-11-15）
@@ -126,6 +127,8 @@ func _boot():
 	duel.growth.perk_ids.clear()
 	duel._reward_system.run_power_bonus = 0
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(duel)
 	duel.reel_system._timer.stop()
 	return duel
 

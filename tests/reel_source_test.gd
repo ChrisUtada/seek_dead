@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # 双武器共享符号：同族总格数、分源图标、来源伤害、同族三连、来源破甲与充能去重。
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
@@ -37,6 +38,8 @@ func _boot() -> DuelController:
 	duel.selected_charms.clear()
 	duel.selected_skills.clear()
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(duel)
 	duel.growth.perk_ids.clear()
 	duel._reward_system.run_power_bonus = 0
 	duel.reel_system._timer.stop()

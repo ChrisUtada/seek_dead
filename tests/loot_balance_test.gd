@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # 四级品质战利品 · Step 8 · 大奖池统计、平衡与完整回归 · headless 回归
@@ -98,6 +99,7 @@ func _boot() -> DuelController:
 	add_child(_duel)
 	await _frames(3)
 	_duel._confirm_loadout()
+	TestRooms.start_battle(_duel)
 	await _frames(3)
 	return _duel
 
@@ -503,6 +505,7 @@ func _test_family_paths() -> void:
 		_duel.selected_skills.assign(_to_strings(skills.slice(0, 2)))
 		_duel.selected_consumables.assign(_to_strings(actives.slice(0, 2)))
 		_duel._confirm_loadout()
+		TestRooms.start_battle(_duel)
 		var won := await _clear_room_one()
 		_check(won, "家族「%s」基础配装清掉第 1 房" % family)
 		results.append("%s:%s" % [family, "win" if won else "stuck"])
@@ -520,6 +523,7 @@ func _test_family_paths() -> void:
 		"res://resources/skills/recovery.tres"])
 	_duel.selected_consumables.clear()
 	_duel._confirm_loadout()
+	TestRooms.start_battle(_duel)
 	var mixed_ok := await _clear_room_one()
 	_check(mixed_ok, "混合 Build（火+冰+护盾+恢复）清掉第 1 房")
 	print("LOOTBAL|FAMILY %s" % ",".join(results))

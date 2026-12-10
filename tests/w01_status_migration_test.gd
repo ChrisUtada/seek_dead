@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T3-1：poison_dagger 试点迁移验收（2026-11-26；对应基线 §5 T3-1，DoT 代表武器试点）
@@ -40,6 +41,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_duel.demo_config.enabled = false
 	_duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(_duel)
 	_duel.reel_system._timer.stop()
 
 	_equip([POISON_DAGGER])

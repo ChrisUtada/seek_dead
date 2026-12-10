@@ -149,6 +149,25 @@ func _setup_loadout(duel: DuelController, build: String) -> void:
 					break
 		duel.selected_loadout.assign(out)
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下确认配装只出章节头/岔路，探针需自己选一个战斗房。
+	var ci = duel._chapter_intro
+	if ci != null and ci.visible:
+		ci.auto_continue("power")
+	if duel.run_nodes != null:
+		_probe_node_pick(duel)
+
+
+# 节点模式：选一个战斗候选（普通优先，其次精英），没有则选第一张。
+func _probe_node_pick(duel: DuelController) -> bool:
+	var cands: Array = duel.node_pending_candidates()
+	if cands.is_empty():
+		return false
+	var pick := 0
+	for i in cands.size():
+		if String((cands[i] as Dictionary).get("kind", "")) in ["normal", "elite"]:
+			pick = i
+			break
+	return duel.node_choose(pick)
 
 
 # 驱动一整局（bot 行为与 m2_balance_probe 一致：低血喝药、优先成长位、攻击/状态/回复/特殊即停）。
@@ -187,7 +206,10 @@ func _drive(duel: DuelController, max_rooms: int, seed_v: int) -> void:
 				# 进下一房前重钉随机流（见 _room_seed 注释），并记录是否真的推进了。
 				seed(_room_seed(seed_v, int(duel.room_index) + 1))
 				var before_idx: int = int(duel.room_index)
-				duel._on_next_room_pressed()
+				if duel.run_nodes != null and not duel.node_pending_candidates().is_empty():
+					_probe_node_pick(duel)
+				else:
+					duel._on_next_room_pressed()
 				await get_tree().process_frame
 				# M-02b：跨幕首房前的章节头会拦截进房，bot 需确认继续（真人由玩家点击）。
 				# 体验单（2026-12-10）：ACT2/3 必须先选锻魂；探针固定走淬锋。

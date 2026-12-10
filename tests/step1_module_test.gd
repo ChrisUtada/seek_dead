@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # Step 1 共用触发与 debuff 模块 · headless 回归（2026-11-12）
@@ -71,6 +72,8 @@ func _boot() -> DuelController:
 	duel.selected_charms.clear()
 	duel.selected_skills.clear()
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(duel)
 	# 2026-11-17 底部反馈行已从场景移除（feedback_label 恒 null）；本套仍验证净化/清净
 	# 反馈文案，注入测试夹具 Label，不改任何断言。
 	if duel.hud.feedback_label == null:

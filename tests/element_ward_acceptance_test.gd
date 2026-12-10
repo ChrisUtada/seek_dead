@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # W14-E5（2026-12-09）：元素防御盾验收矩阵 + 固定种子实战 + 倍率复核。
@@ -299,6 +300,8 @@ func _spawn_duel() -> DuelController:
 	duel.selected_skills.clear()
 	duel.selected_charms.clear()
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(duel)
 	await get_tree().process_frame
 	return duel
 

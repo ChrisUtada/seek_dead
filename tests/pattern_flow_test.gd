@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # 牌型流程 · Step 0 现状对照（2026-11-15）
@@ -68,6 +69,7 @@ func _boot():
 	duel.selected_loadout.append(DAGGER)
 	duel.selected_loadout.append(FIRE_SWORD)
 	duel._build_pool(duel.selected_loadout)
+	TestRooms.start_battle(duel)
 	duel.enemy_hp = 99999          # 不让它在测试里被打死，避免进奖励界面
 	duel.enemy_armor = 0
 	duel.player_hp = 99999

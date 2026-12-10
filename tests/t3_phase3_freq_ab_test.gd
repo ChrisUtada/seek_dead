@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T3 阶段 3（修正版 A）· 频率门禁 + 迁移前/后 A-B 战斗对照（2026-11-28）
@@ -218,6 +219,8 @@ func _equip(weapons: Array) -> void:
 		_duel.selected_loadout.append(String(w))
 	_duel.selected_charms.clear()
 	_duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(_duel)
 	_duel._build_pool(_duel.selected_loadout)
 	_duel.frozen_cols.clear()
 	_duel.pending_jam_reel = -1

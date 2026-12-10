@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T3 冻结列契约（2026-12-01）
@@ -161,3 +162,5 @@ func _boot() -> void:
 	_duel.selected_skills.clear()
 	_duel.growth.perk_ids.clear()
 	_duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(_duel)

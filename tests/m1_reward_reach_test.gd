@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # M1 奖励可达性 / 结果前置 / 新档收藏 / 预览 / 遥测 · headless 回归
@@ -121,7 +122,7 @@ func _test_pool_gating(duel: DuelController) -> void:
 # ② roll_rewards 产出的武器卡带已确定 payload；幕一不会出现
 func _test_roll_prepick(duel: DuelController) -> void:
 	_fill_two_weapons(duel)
-	duel.room_index = _room_index_of(duel, 1, "normal")
+	TestRooms.focus_room(duel, 1, "normal")
 	var act1_weapon := false
 	for i in range(10):
 		for rw in duel._reward_system.roll_rewards():
@@ -129,7 +130,7 @@ func _test_roll_prepick(duel: DuelController) -> void:
 				act1_weapon = true
 	_check(not act1_weapon, "幕一 10 次 roll 不出武器卡")
 
-	duel.room_index = _room_index_of(duel, 2, "normal")
+	TestRooms.focus_room(duel, 2, "normal")
 	var saw := false
 	var payload_ok := true
 	for i in range(TRIALS):
@@ -220,7 +221,7 @@ func _test_boss_weapons_when_full(duel: DuelController) -> void:
 # ⑥ 精英动态位：满双武器仍可出武器
 func _test_elite_weapon_when_full(duel: DuelController) -> void:
 	_fill_two_weapons(duel)
-	duel.room_index = _room_index_of(duel, 2, "elite")
+	TestRooms.focus_room(duel, 2, "elite")
 	var saw := false
 	for i in range(TRIALS):
 		for rw in duel._reward_system.roll_elite_rewards():

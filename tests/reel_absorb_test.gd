@@ -14,6 +14,7 @@ extends Node
 # ============================================================================
 
 const TARGET_PATH := "res://resources/symbols/fire_slash.tres"
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 var _checks := 0
 var _fails := 0
@@ -67,6 +68,8 @@ func _setup(duel: DuelController) -> void:
 	duel.selected_charms.clear()
 	duel.selected_skills.clear()
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(duel)
 	duel.reel_system._timer.stop()
 	duel.readability.apply_preset("visual")   # 落点对齐视觉中心，便于核对吸附目标
 	# 清掉普通怪早期特性可能注入的干扰，让用例只验证吸附本身。

@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # G6-01 生涯成就 · headless 回归
@@ -83,16 +84,11 @@ func _reset_career(duel: DuelController) -> void:
 
 
 func _boss_index(duel: DuelController) -> int:
-	for i in range(duel.ROOMS.size()):
-		if duel.ROOMS[i].kind == "boss":
-			return i
-	return -1
+	return 0 if TestRooms.focus_room(duel, 0, "boss") != null else -1
 
 
 func _enter_boss(duel: DuelController) -> void:
-	var idx := _boss_index(duel)
-	duel.room_index = idx
-	duel.current_room = duel.ROOMS[idx] if idx >= 0 else null
+	TestRooms.focus_room(duel, 0, "boss")
 
 
 func _weapon(duel: DuelController, element: String, skip: Array = []) -> String:
@@ -181,10 +177,7 @@ func _test_combat_marks(duel: DuelController) -> void:
 
 	# 非 BOSS 房不累计破甲/状态；BOSS 通关时不应误判。
 	_reset_career(duel)
-	for i in range(duel.ROOMS.size()):
-		if duel.ROOMS[i].kind == "normal":
-			duel.room_index = i
-			break
+	TestRooms.focus_room(duel, 0, "normal")
 	duel._career.note_armor_break()
 	duel._career.note_status_damage(30)
 	_enter_boss(duel)
@@ -305,6 +298,11 @@ func _test_run_summary(duel: DuelController) -> void:
 	_check(gl.contains("匕首") and gl.contains("R2"), "局末总结显示熟练与 R 等级")
 
 	# 线性路线：ROOMS 房型计数 + 终局 BOSS，不再生成棋盘结构。
+	# 夹具迁移：节点模式 ROOMS 逐步生成；补入三种房型让线性路线计数有输入。
+	for kind in ["normal", "elite", "boss"]:
+		var rr: RoomData = TestRooms.first_by(duel, 0, kind)
+		if rr != null:
+			duel.ROOMS.append(rr)
 	var ll: String = rs.route_line()
 	_check(ll.contains("路线：线性"), "局末总结标识线性路线")
 	_check(ll.contains("战斗") and ll.contains("精英") and ll.contains("BOSS"), "局末总结按线性房型计数")

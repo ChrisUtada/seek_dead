@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # T3-J 挑战性与补救收敛契约（J2 / J3 / J4，2026-11-28）
 # 覆盖：
@@ -63,6 +64,8 @@ func _boot() -> DuelController:
 	duel.selected_charms.clear()
 	duel.selected_skills.clear()
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(duel)
 	await get_tree().process_frame
 	duel.reel_system._timer.stop()
 	duel.pending_jam_reel = -1

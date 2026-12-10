@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # 阶段5（2026-11-30）：熟练边界 / D5 16 把审计 / D7 稀有度门槛（装备位口径）/ 无倒挂表
@@ -213,6 +214,8 @@ func _equip(weapons: Array, skills: Array = []) -> void:
 		_duel.selected_loadout.append(String(w))
 	_duel.selected_charms.clear()
 	_duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(_duel)
 	_duel._build_pool(_duel.selected_loadout)
 	_duel.frozen_cols.clear()
 	_duel.pending_jam_reel = -1

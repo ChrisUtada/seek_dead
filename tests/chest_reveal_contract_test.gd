@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T4.1 宝箱三格冻结揭晓契约（2026-12-02）
@@ -98,10 +99,8 @@ func _run() -> void:
 func _enter_chest(category: String, item_path: String) -> void:
 	_duel.room_index = CHEST_SLOT
 	_duel._linear_special_done = false
-	var r: RoomData = _duel.ROOMS[CHEST_SLOT]
-	r.kind = "chest"
-	r.gimmick_params = {"special_kind": "chest", "category": category,
-		"item_path": item_path, "fallback_gold": 15}
+	var r: RoomData = TestRooms.special_room(_duel, "chest", {"special_kind": "chest", "category": category,
+		"item_path": item_path, "fallback_gold": 15}, CHEST_SLOT)
 	_duel.start_room_data(r, CHEST_SLOT)
 
 

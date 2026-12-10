@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # 武器原型与三连分类：同源专精、同族标准收益、同元素共鸣、轻/重/远程/法术差异。
 const DAGGER := "res://resources/weapon_templates/dagger.tres"
@@ -45,6 +46,8 @@ func _boot() -> DuelController:
 	duel.growth.perk_ids.clear()
 	duel._reward_system.run_power_bonus = 0
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(duel)
 	duel.reel_system._timer.stop()
 	return duel
 

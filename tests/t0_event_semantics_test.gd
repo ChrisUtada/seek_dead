@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T0-3 专项：事件取消、放弃与支付能力（docs/Seek_Dead_T0_当前缺陷返工与执行指令_2026-11-22.md §4）
@@ -57,9 +58,7 @@ func _check(cond: bool, msg: String) -> void:
 func _enter_event(params: Dictionary) -> void:
 	_duel.room_index = 2
 	_duel._linear_special_done = false
-	var r: RoomData = _duel.ROOMS[2]
-	r.kind = "event"
-	r.gimmick_params = params
+	var r: RoomData = TestRooms.special_room(_duel, "event", params, 2)
 	_duel.start_room_data(r, 2)
 
 

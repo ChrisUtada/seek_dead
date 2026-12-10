@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # 首发战斗样板 · Step 4（2026-11-15）
@@ -172,6 +173,8 @@ func _equip(weapons: Array, charms: Array, skills: Array = []) -> void:
 	for c in charms:
 		_duel.selected_charms.append(String(c))
 	_duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(_duel)
 	_duel._build_pool(_duel.selected_loadout)
 	_duel.frozen_cols.clear()
 	_duel.pending_jam_reel = -1

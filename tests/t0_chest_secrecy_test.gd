@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T0-2 专项：宝箱保密、揭示与随机隔离（docs/Seek_Dead_T0_当前缺陷返工与执行指令_2026-11-22.md §3）
@@ -55,10 +56,8 @@ func _check(cond: bool, msg: String) -> void:
 func _enter_chest(category: String, item_path: String, fallback_gold: int = 15) -> void:
 	_duel.room_index = 2
 	_duel._linear_special_done = false
-	var r: RoomData = _duel.ROOMS[2]
-	r.kind = "chest"
-	r.gimmick_params = {"special_kind": "chest", "category": category,
-		"item_path": item_path, "fallback_gold": fallback_gold}
+	var r: RoomData = TestRooms.special_room(_duel, "chest", {"special_kind": "chest", "category": category,
+		"item_path": item_path, "fallback_gold": fallback_gold}, 2)
 	_duel.start_room_data(r, 2)
 
 

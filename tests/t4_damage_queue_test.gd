@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # T4 前置（2026-11-24）：统一伤害事件队列结构验收
@@ -51,6 +52,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_duel.demo_config.enabled = false
 	_duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(_duel)
 	await get_tree().process_frame
 	_probe = KillProbeAnimator.new()
 	_probe.real = _duel.hud.animator

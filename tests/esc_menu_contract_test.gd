@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # 体验单（2026-12-09）：ESC 单覆盖菜单契约
@@ -27,6 +28,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_duel.demo_config.enabled = false
 	_duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(_duel)
 	_duel.reel_system._timer.stop()
 	_duel.forced_run_seed = 20261209   # E2 两拍共用固定 run seed
 	_esc_key.keycode = KEY_ESCAPE

@@ -1,4 +1,5 @@
 extends Node
+const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 
 # ============================================================================
 # W3 轻量干扰契约测试（2026-12-06）
@@ -394,6 +395,8 @@ func _boot() -> DuelController:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	duel._confirm_loadout()
+	# 2026-12-11 夹具迁移：节点模式下不再自动开首房，按资源路径直接进战斗房。
+	TestRooms.start_battle(duel)
 	await get_tree().process_frame
 	return duel
 
