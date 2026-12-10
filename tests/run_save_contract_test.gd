@@ -475,13 +475,25 @@ func _run_perk_freeze_acceptance() -> void:
 	var pick_id := String(picked.get("id", ""))
 	_check(pick_id != "", "A1 最终展示的那一张已选出（%s）" % pick_id)
 	_check(String(_duel.growth.pick_frozen_perk().get("id", "")) == pick_id, "A1 重复调用返回同一张")
-	# 夹具迁移：节点模式 ROOMS 逐步生成；D2 只需要一个可存档的歇期房（追加，不清空已有序列）。
-	var probe_room: RoomData = TestRooms.first_by(_duel, 1, "normal")
+	# 夹具迁移：D2 只需要一个可存档的歇期房。
+	# 线性口径读档会用 _build_run() 重建 ROOMS，所以优先复用已有序列里的房；
+	# 只有节点口径可能还没有房（首个岔路未选）时才追加。追加后若让 room_index 超过
+	# 重建后的房数，load_run 会按「目标房失效」删档，后续断言全部级联失败。
+	var probe_room: RoomData = null
+	for i in _duel.ROOMS.size():
+		var r: RoomData = _duel.ROOMS[i]
+		if r != null and String(r.kind) in ["normal", "elite"]:
+			probe_room = r
+			_duel.room_index = i
+			break
+	if probe_room == null:
+		probe_room = TestRooms.first_by(_duel, 1, "normal")
+		if probe_room != null:
+			_duel.ROOMS.append(probe_room)
+			_duel.room_index = _duel.ROOMS.size() - 1
 	if probe_room != null:
-		_duel.ROOMS.append(probe_room)
-		_duel.room_index = _duel.ROOMS.size() - 1
 		_duel.current_room = probe_room
-		_duel.current_act = 1
+		_duel.current_act = int(probe_room.act)
 	_duel.in_interroom = true
 	_duel._chapter_pending_next_idx = -1
 	_duel.room_flow.post_battle_active = false
