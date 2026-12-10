@@ -43,6 +43,7 @@ var used: Dictionary = {"normal": 0, "shop": 0, "chest": 0, "event": 0, "camp_ca
 var act_elites: Array = []           # 本幕 2 只精英（room_path，顺序 = output → operation）
 var pending: Array = []              # 尚未打完的精英（保留同一只，不重掷）
 var used_elites: Array = []          # 整局已用精英（同一只整局只出现一次）
+var used_normals: Array = []         # 整局已打过的普通怪 room_path（② 不重复；只在真正打过时登记）
 var _events_used: Array = []         # 整局已用事件 id（同一事件不重复）
 var _normal_slot := 0                # 普通战职责槽序号（base→build→operation）
 
@@ -72,6 +73,7 @@ func reset_run() -> void:
 	act_elites = []
 	pending = []
 	used_elites = []
+	used_normals = []
 	_events_used = []
 	_normal_slot = 0
 
@@ -239,6 +241,11 @@ func advance() -> bool:
 		if String(c.get("kind", "")) == "elite":
 			var path := String(c.get("room_path", ""))
 			pending.erase(path)
+		elif String(c.get("kind", "")) == "normal":
+			# ② 只在本节点真正结算时登记；未选中的候选不占坑。
+			var np := String(c.get("room_path", ""))
+			if np != "" and not used_normals.has(np):
+				used_normals.append(np)
 	if index >= NODES_PER_ACT:
 		index = NODES_PER_ACT + 1
 		return true
@@ -442,14 +449,24 @@ func _normal_candidate() -> Dictionary:
 	var pool := _act_rooms("normal")
 	if pool.is_empty():
 		return {}
+	# ② 过滤已打过的普通怪；候选生成阶段不登记（未选中可以再出现）。
+	var unused: Array = []
+	for r in pool:
+		if not used_normals.has(String(r.resource_path)):
+			unused.append(r)
+	var source: Array = unused if not unused.is_empty() else pool
 	var duty := NORMAL_DUTY_SEQ[_normal_slot % NORMAL_DUTY_SEQ.size()]
 	_normal_slot += 1
 	var bucket: Array = []
-	for r in pool:
+	for r in source:
 		if String(r.duty) == duty:
 			bucket.append(r)
 	if bucket.is_empty():
-		bucket = pool
+		# ② 职责桶已无未用怪 → 退到其他职责的未用怪。
+		bucket = source
+	if unused.is_empty():
+		# ② 本幕普通怪全部打过：允许重复（避免候选为空卡死），并留日志。
+		Debug.warn("本幕普通怪已全部打过，允许重复（act=%d）" % act)
 	var pick: RoomData = bucket[_rng_duty.randi_range(0, bucket.size() - 1)]
 	return {"kind": "normal", "room_path": String(pick.resource_path), "frozen": {}}
 
@@ -567,6 +584,7 @@ func to_dict() -> Dictionary:
 		"elites": act_elites.duplicate(),
 		"pending": pending.duplicate(),
 		"used_elites": used_elites.duplicate(),
+		"used_normals": used_normals.duplicate(),
 		"events_used": _events_used.duplicate(),
 		"normal_slot": _normal_slot,
 		# A 组：候选生成流的 {seed, state}。state 存十进制字符串（JSON double 会丢 64 位精度）。
@@ -589,6 +607,7 @@ func from_dict(state: Dictionary, frozen_candidates: Array) -> bool:
 	act_elites = _str_array(state.get("elites", []))
 	pending = _str_array(state.get("pending", []))
 	used_elites = _str_array(state.get("used_elites", []))
+	used_normals = _str_array(state.get("used_normals", []))
 	_events_used = _str_array(state.get("events_used", []))
 	_normal_slot = int(state.get("normal_slot", 0))
 	# A 组：随机流位置。先设 seed 再设 state；旧档无 rng → 按种子重建并提示。

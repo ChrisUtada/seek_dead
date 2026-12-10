@@ -156,6 +156,8 @@ func _run() -> void:
 	var expected_rooms := 0
 	var total_battles := 0
 	var node_scales := {}   # act -> [[hp, atk, ria], ...]（含 Boss）
+	var normal_seq: Array = []
+	var seen_normals := {}
 	for act in range(1, 4):
 		var act_kinds: Array = []
 		var act_battles := 0   # 本幕已打战斗数（含 Boss 前累计）
@@ -190,6 +192,12 @@ func _run() -> void:
 				_check(int(_duel.ROOMS.size()) == expected_rooms,
 					"B1 每节点只追加一间房（%d）" % int(_duel.ROOMS.size()))
 				if kind == "normal" or kind == "elite":
+					if kind == "normal":
+						# ② 固定种子整局：普通怪互不重复（按 room_path）。
+						var np := String(_duel.current_room.resource_path)
+						_check(not seen_normals.has(np), "V3 普通怪不重复（幕 %d 节点 %d：%s）" % [act, node, np])
+						seen_normals[np] = true
+						normal_seq.append("a%d:%s" % [act, np.get_file()])
 					# ① ria = 本幕战斗序号（0 起），与旧线性模式逐场对齐。
 					var want_ria: int = act_battles
 					_check(int(_duel.current_room_ria) == want_ria,
@@ -254,6 +262,10 @@ func _run() -> void:
 		_check(elites == 2, "E2 幕 %d 精英 2 只必打（%d）" % [act, elites])
 		_check(normals == 3, "V1 幕 %d 普通战 3 场（%d）" % [act, normals])
 		_check(act_battles == 6, "V1 幕 %d 战斗数含 Boss = 6（%d）" % [act, act_battles])
+
+	# ---- ② 整局普通怪序列（固定种子实测；供回报 §2）----
+	print("NODEFLOW|NORMALSEQ " + JSON.stringify(normal_seq))
+	_check(seen_normals.size() == 9, "V3 整局普通怪 9 只互不重复（%d）" % seen_normals.size())
 
 	# ---- V1：整局战斗数（含每幕 Boss 与最终 Boss）----
 	_check(total_battles == 18, "V1 三幕战斗数（含 Boss）= 18（%d）" % total_battles)

@@ -392,7 +392,7 @@ func _run() -> void:
 		_check(d.get("nodes", null) is Dictionary, "F7 存档含 nodes")
 		_check(d.get("pending_candidates", []) is Array and not (d["pending_candidates"] as Array).is_empty(), "F7 存档含当前岔路候选")
 		var nd: Dictionary = d.get("nodes", {})
-		for k in ["act", "index", "used", "elites", "pending"]:
+		for k in ["act", "index", "used", "elites", "pending", "used_normals"]:
 			_check(nd.has(k), "F7 nodes 含字段 %s" % k)
 		_check(_canon(JSON.stringify(d.get("pending_candidates", []))) == _canon(c60), "F7 存档候选与冻结候选一致")
 		var rn7 = RUN_NODES.new(null)
@@ -427,3 +427,72 @@ func _run() -> void:
 		_check(paths == ROOM_SNAPSHOT, "F8 关闭时 25 房序列与快照一致（实为 %d 房）" % paths.size())
 		if paths != ROOM_SNAPSHOT:
 			print("NODES|SNAPSHOT-ACTUAL " + JSON.stringify(paths))
+
+	# ---- F12 普通怪不重复（②）----
+	var rn12 = RUN_NODES.new(_duel)
+	rn12.begin_act(1)
+	var fought: Array = []
+	var unselected_registered := false
+	var saw_offer := false
+	for step in RUN_NODES.CHOICE_NODES:
+		var cands12: Array = rn12.candidates()
+		var pick12 := _pick_kind(cands12, "normal")
+		# 第一次遇到「普通 + 其他」同屏时，故意选其他，验证未选中的普通候选不登记。
+		if not saw_offer and pick12 >= 0 and cands12.size() > 1:
+			var other := _pick_non_elite(cands12, ["normal"])
+			if other >= 0:
+				saw_offer = true
+				var offered_path := String((cands12[pick12] as Dictionary).get("room_path", ""))
+				rn12.choose(other)
+				rn12.advance()
+				unselected_registered = rn12.used_normals.has(offered_path)
+				continue
+		if pick12 < 0:
+			pick12 = _pick_non_elite(cands12, ["normal"])
+		if pick12 < 0:
+			pick12 = 0
+		if String((cands12[pick12] as Dictionary).get("kind", "")) == "normal":
+			var p12 := String((cands12[pick12] as Dictionary).get("room_path", ""))
+			_check(not fought.has(p12), "F12 本幕普通怪不重复（%s）" % p12)
+			fought.append(p12)
+		rn12.choose(pick12)
+		rn12.advance()
+	_check(saw_offer, "F12 构造到「普通 + 其他」同屏")
+	_check(not unselected_registered, "F12 未选中的普通候选不登记")
+	_check(fought.size() == 3, "F12 本幕普通战打满 3 只且互不重复（%d）" % fought.size())
+
+	# 兜底：整幕普通怪全用过时仍给普通候选（允许重复，不卡死）。
+	var rn12b = RUN_NODES.new(_duel)
+	rn12b.begin_act(1)
+	var all_normals: Array = []
+	for r in rn12b._act_rooms("normal"):
+		all_normals.append(String(r.resource_path))
+	rn12b.used_normals = all_normals.duplicate()
+	rn12b.nodes[0]["frozen"] = false
+	rn12b.nodes[0]["candidates"] = []
+	_check(_kinds(rn12b.candidates()).has("normal"), "F12 普通怪全用过时仍给普通候选（允许重复）")
+
+	# 过滤的确定性判据：只留 1 只未用普通怪时，连续三次候选都必须是它。
+	# 去掉过滤后这里会抽到已用过的怪 → 变红。
+	var rn12d = RUN_NODES.new(_duel)
+	rn12d.begin_act(1)
+	var pool_d: Array = rn12d._act_rooms("normal")
+	var keep := String((pool_d[pool_d.size() - 1] as RoomData).resource_path)
+	var used_all: Array = []
+	for r in pool_d:
+		var pp := String((r as RoomData).resource_path)
+		if pp != keep:
+			used_all.append(pp)
+	rn12d.used_normals = used_all
+	rn12d._normal_slot = 0
+	for k in 3:
+		var cd: Dictionary = rn12d._normal_candidate()
+		_check(String(cd.get("room_path", "")) == keep,
+			"F12 仅剩 1 只未用普通怪时候选必是它（第 %d 次，实为 %s）" % [k + 1, String(cd.get("room_path", ""))])
+
+	# 存档往返：used_normals 随节点状态落档并还原。
+	var nd12: Dictionary = rn12.to_dict()
+	_check(nd12.has("used_normals") and not (nd12["used_normals"] as Array).is_empty(), "F12 used_normals 入档")
+	var rn12c = RUN_NODES.new(_duel)
+	rn12c.from_dict(nd12, rn12.restored_candidates())
+	_check(rn12c.used_normals == rn12.used_normals, "F12 used_normals 读档后逐项一致")
