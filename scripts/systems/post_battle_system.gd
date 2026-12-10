@@ -18,6 +18,12 @@ var _ctrl: DuelController
 #   {"kind":"imprint", "path":String, "id":String, "sym":String, "view":Dictionary}
 var queue: Array = []
 
+# 体验单（2026-12-11）A 组：铭印候选集与最终展示的那一张一并冻结（path -> id 列表 / path -> id）。
+# 读档按 id 还原，不再用全局 randi() 重挑；重抽 = 新一次生成（A2），上一批 id 记在排除表。
+var pending_imprint_choices: Dictionary = {}
+var pending_imprint_pick: Dictionary = {}
+var _imprint_reroll_exclude: Dictionary = {}
+
 
 func _init(ctrl: DuelController) -> void:
 	_ctrl = ctrl
@@ -25,17 +31,37 @@ func _init(ctrl: DuelController) -> void:
 
 func reset_run() -> void:
 	queue.clear()
+	pending_imprint_choices.clear()
+	pending_imprint_pick.clear()
+	_imprint_reroll_exclude.clear()
 
 
-# 重抽只清展示快照，保留本次触发；重新生成候选，不再承诺冻结保留。
+# A2：重抽 = 新一次生成。铭印把上一批候选记为排除项、清掉冻结状态，随后由 build_growth 重建；
+# 技艺候选同步换一批（GrowthSystem.reroll_perk_choices），保证「换一批」而不是只换最终展示的那张。
 func reroll_choices() -> void:
+	# 铭印屏一次只展示一张：把「这一张」记为排除项，重抽后必然换一张（候选集本身不重复展示）。
+	for path in pending_imprint_pick.keys():
+		var pid := String(pending_imprint_pick[path])
+		if pid == "":
+			continue
+		var ex: Array = _imprint_reroll_exclude.get(path, [])
+		if not ex.has(pid):
+			ex.append(pid)
+		_imprint_reroll_exclude[path] = ex
+	pending_imprint_choices.clear()
+	pending_imprint_pick.clear()
 	queue.clear()
+	if _ctrl.growth != null:
+		_ctrl.growth.reroll_perk_choices()
 
 
 # 任意战利品结算或跳过后，本次未选成长全部放弃，不留到下一战。
 # 体验单（2026-12-10）B 组：离开这一屏同时清掉技艺三张冻结（重进不重抽）。
 func clear_pending_choices() -> void:
 	queue.clear()
+	pending_imprint_choices.clear()
+	pending_imprint_pick.clear()
+	_imprint_reroll_exclude.clear()
 	_ctrl.mastery.owed.clear()
 	if _ctrl.growth != null:
 		_ctrl.growth.clear_pending_perk_choices()
@@ -163,10 +189,10 @@ func _sync_queue() -> void:
 
 
 func _freeze_perk() -> Dictionary:
-	var choices: Array = _ctrl.growth.roll_choices()
-	if choices.is_empty():
+	# A1：最终展示的那一张由 GrowthSystem 冻结（pending_perk_pick），读档后按 id 还原。
+	var v: Dictionary = _ctrl.growth.pick_frozen_perk()
+	if v.is_empty():
 		return {}
-	var v: Dictionary = choices[randi() % choices.size()]
 	var hint := String(v.get("hint", ""))
 	var fam := String(v.get("family", ""))
 	var tag := fam if hint == "" else "%s·%s" % [fam, hint]
@@ -178,12 +204,62 @@ func _freeze_perk() -> Dictionary:
 	}}
 
 
-func _freeze_imprint(path: String) -> Dictionary:
+# A1：铭印最终展示的那一张——首次冻结后按 id 还原（含读档），不再重挑。
+# 冻结集失效（已选/武器卸下/候选变化）时重新生成一批，并整批冻结。
+func _pick_frozen_imprint(path: String) -> Dictionary:
 	var choices: Array = _ctrl.mastery.imprint_choices(path)
 	if choices.is_empty():
 		return {}
-	# M1 成长位只给一张具体铭印卡：在锋铸 / 调律中随机取一项并冻结（不总是偏向某一类）。
-	var v: Dictionary = choices[randi() % choices.size()]
+	var frozen_ids: Array = pending_imprint_choices.get(path, [])
+	var frozen_pick := String(pending_imprint_pick.get(path, ""))
+	if frozen_pick != "" and frozen_ids.has(frozen_pick):
+		for c in choices:
+			if String(c["id"]) == frozen_pick:
+				return c
+	# 还没冻结（或冻结项已失效）：按重抽排除项生成本批，冻结候选 id 与最终选择。
+	var exclude: Array[String] = []
+	exclude.assign(_imprint_reroll_exclude.get(path, []))
+	if _imprint_reroll_exclude.has(path):
+		_imprint_reroll_exclude.erase(path)
+	var pool: Array = []
+	for c in choices:
+		if not exclude.has(String(c["id"])):
+			pool.append(c)
+	if pool.is_empty() and not exclude.is_empty():
+		Debug.warn("PostBattleSystem: 重抽后已无可换的新铭印，退回完整候选（%s）" % path)
+		pool = choices
+	var ids: Array = []
+	for c in pool:
+		ids.append(String(c["id"]))
+	pending_imprint_choices[path] = ids
+	var picked: Dictionary = pool[randi() % pool.size()]
+	pending_imprint_pick[path] = String(picked["id"])
+	return picked
+
+
+# A1：读档还原铭印冻结（候选 id 与最终选择），只保留合法项；不调用 randi。
+func restore_imprint_freeze(raw_choices, raw_pick) -> void:
+	pending_imprint_choices.clear()
+	pending_imprint_pick.clear()
+	var ch: Dictionary = raw_choices if raw_choices is Dictionary else {}
+	for path in ch:
+		var ids: Array = []
+		for pid in (ch[path] if ch[path] is Array else []):
+			ids.append(String(pid))
+		pending_imprint_choices[String(path)] = ids
+	var pk: Dictionary = raw_pick if raw_pick is Dictionary else {}
+	for path in pk:
+		var pid := String(pk[path])
+		var ids: Array = pending_imprint_choices.get(String(path), [])
+		if pid != "" and (ids.is_empty() or ids.has(pid)):
+			pending_imprint_pick[String(path)] = pid
+
+
+func _freeze_imprint(path: String) -> Dictionary:
+	# A1：候选集与最终展示的那一张都已冻结；这里只构建展示视图。
+	var v: Dictionary = _pick_frozen_imprint(path)
+	if v.is_empty():
+		return {}
 	var e := {
 		"kind": "imprint", "path": path, "id": String(v["id"]),
 		"view": {

@@ -59,6 +59,10 @@ var boon_choices: Dictionary = {}
 # 体验单（2026-12-10）B 组：技艺三张候选在「生成时」冻结（id 与展示顺序），随局内存档入档。
 # 读档只按 id 放回，不再调用 roll_choices；选中 / 离开该屏 / 新局时清空，重入同一屏不重抽。
 var pending_perk_choices: Array[String] = []
+# 体验单（2026-12-11）A 组：最终展示的那一张也冻结（id），读档直接还原，不再用全局 randi 重挑。
+var pending_perk_pick: String = ""
+# A2：重抽 = 新一次生成。记下上一批 id，下一次 roll 时排除，保证「换一批」而不是只换 pick。
+var _perk_reroll_exclude: Array[String] = []
 
 
 
@@ -72,6 +76,8 @@ func reset_run() -> void:
 	granted_acts.clear()   # S4-1：新一局清空，按新生命周期可重新发放
 	boon_choices.clear()   # 体验单（2026-12-10）：锻魂选择随本局重置
 	pending_perk_choices.clear()   # B 组：冻结的候选不跨局
+	pending_perk_pick = ""         # A 组：冻结的最终选择不跨局
+	_perk_reroll_exclude.clear()
 
 
 func has_perk(id: String) -> bool:
@@ -240,35 +246,97 @@ func grant_act_boon(act: int, kind: String = "power") -> bool:
 # 三选一候选：按家族打乱后各取一个未拥有技艺（候选覆盖不同家族，不出现同义卡）。
 # 展示即定完整效果——效果为常量，选择后不再随机。
 # B 组：一次 roll 的结果即冻结（id 与顺序）；重复调用返回同一组，不重抽。
-# 只有选中 / 离开该屏 / 新局（clear_pending_perk_choices）后才会重新生成。
+# 只有选中 / 离开该屏 / 新局（clear_pending_perk_choices）或显式重抽（reroll_perk_choices）后才重新生成。
+# A2：重抽 = 新一次生成——上一批 id 记在 _perk_reroll_exclude，本函数一次性消费，
+#     尽量换掉整批（而不是只换最终展示的那张）。
 func roll_choices() -> Array:
 	var frozen := _frozen_choice_views()
 	if not frozen.is_empty():
 		return frozen
+	var exclude: Array[String] = _perk_reroll_exclude.duplicate()
+	_perk_reroll_exclude.clear()
 	var families: Array = FAMILIES.keys()
 	families.shuffle()
 	var picks: Array = []
 	for fam in families:
 		if picks.size() >= 3:
 			break
-		var cands := _unowned_in(fam)
+		var cands := _pickable(_unowned_in(fam), exclude)
 		if cands.is_empty():
 			continue
 		cands.shuffle()
 		picks.append(cands[0])
 	if picks.size() < 3:   # 家族不足时从剩余未拥有技艺补齐
-		var rest := _unowned_in("")
+		var rest := _pickable(_unowned_in(""), exclude)
 		rest.shuffle()
 		for p in rest:
 			if picks.size() >= 3:
 				break
 			if not picks.has(p):
 				picks.append(p)
+	# 重抽后池中已无未展示过的技艺：退回完整未拥有池，并给出明确提示（不静默返回同一组）。
+	if picks.is_empty() and not exclude.is_empty():
+		Debug.warn("GrowthSystem: 重抽后已无可换的新技艺，退回完整未拥有池")
+		var all := _unowned_in("")
+		all.shuffle()
+		for p in all:
+			if picks.size() >= 3:
+				break
+			picks.append(p)
 	var views: Array = picks.map(func(p): return _choice_view(p))
 	pending_perk_choices.clear()
 	for v in views:
 		pending_perk_choices.append(String(v["id"]))
+	pending_perk_pick = ""   # A1：新一批候选，最终选择待重新冻结
 	return views
+
+
+# A2：重抽入口——把当前这批 id 记为排除项，清掉冻结的候选与最终选择，再重新生成。
+# 多次重抽时排除项累积（每次 roll 一次性消费，之后再重抽会记下新一批）。
+func reroll_perk_choices() -> Array:
+	for pid in pending_perk_choices:
+		if not _perk_reroll_exclude.has(pid):
+			_perk_reroll_exclude.append(pid)
+	pending_perk_choices.clear()
+	pending_perk_pick = ""
+	return roll_choices()
+
+
+# A1：最终展示的那一张——首次调用时冻结到 pending_perk_pick，之后（含读档）按 id 还原，
+# 不再用全局 randi() 重挑。返回展示视图（与 _choice_view 同构），无候选时返回 {}。
+func pick_frozen_perk(choices: Array = []) -> Dictionary:
+	var views: Array = choices if not choices.is_empty() else roll_choices()
+	if views.is_empty():
+		return {}
+	if pending_perk_pick != "":
+		for v in views:
+			if String(v.get("id", "")) == pending_perk_pick:
+				return v
+	var picked: Dictionary = views[randi() % views.size()]
+	pending_perk_pick = String(picked.get("id", ""))
+	return picked
+
+
+# A1：读档恢复最终选择——只接受仍在冻结候选内、且未拥有的 id。
+func restore_pending_perk_pick(raw) -> void:
+	var pid := String(raw) if raw != null else ""
+	if pid == "":
+		return
+	if perk_ids.has(pid) or _perk_by_id(pid).is_empty():
+		return
+	if not pending_perk_choices.is_empty() and not pending_perk_choices.has(pid):
+		return
+	pending_perk_pick = pid
+
+
+func _pickable(cands: Array, exclude: Array[String]) -> Array:
+	if exclude.is_empty():
+		return cands
+	var out: Array = []
+	for p in cands:
+		if not exclude.has(String(p["id"])):
+			out.append(p)
+	return out
 
 
 # B 组：按冻结 id（原顺序）还原展示视图；已拥有/未知 id 跳过。
@@ -287,14 +355,16 @@ func _frozen_choice_views() -> Array:
 	return out
 
 
-# B 组：清空冻结候选（选中 / 离开界面 / 新局）。
+# B 组：清空冻结候选（选中 / 离开界面 / 新局）。A1：最终选择一并清空。
 func clear_pending_perk_choices() -> void:
 	pending_perk_choices.clear()
+	pending_perk_pick = ""
 
 
 # B 组：读档恢复——按 id 原顺序放回，只保留合法且未拥有的项（不调用 roll_choices）。
 func restore_pending_perk_choices(raw) -> void:
 	pending_perk_choices.clear()
+	pending_perk_pick = ""
 	if not (raw is Array):
 		return
 	var seen := {}

@@ -198,8 +198,13 @@ func _load_run(ctrl) -> bool:
 	_restore_boons(ctrl, d)
 
 	# 6b) B 组：技艺三张冻结按 id 原序放回，不调用 roll_choices（读档不重抽）。
+	# A 组（2026-12-11）：最终展示的那一张也按 id 放回；铭印候选集与最终选择一并放回。
 	if ctrl.growth != null:
 		ctrl.growth.restore_pending_perk_choices(d.get("pending_perk_choices", []))
+		ctrl.growth.restore_pending_perk_pick(d.get("pending_perk_pick", ""))
+	if ctrl._post_battle != null:
+		ctrl._post_battle.restore_imprint_freeze(
+			d.get("pending_imprint_choices", {}), d.get("pending_imprint_pick", {}))
 
 	# 7) 回路（本局仓库/已装备；跨局持久化由 lobby 另行负责，这里只恢复本局运行态）。
 	var circuit: Dictionary = d.get("circuit", {}) if d.get("circuit", {}) is Dictionary else {}
@@ -285,6 +290,14 @@ static func _build(ctrl, target: int) -> Dictionary:
 	if ctrl.run_nodes != null:
 		nodes_state = ctrl.run_nodes.to_dict()
 		pending_candidates = ctrl.run_nodes.pending_candidates()
+	# A 组（2026-12-11）：成长位最终展示的那一张 / 铭印候选集与最终选择，随档冻结。
+	var pending_imprint_choices := {}
+	var pending_imprint_pick := {}
+	if ctrl._post_battle != null:
+		for k in ctrl._post_battle.pending_imprint_choices:
+			pending_imprint_choices[String(k)] = _str_array(ctrl._post_battle.pending_imprint_choices[k])
+		for k in ctrl._post_battle.pending_imprint_pick:
+			pending_imprint_pick[String(k)] = String(ctrl._post_battle.pending_imprint_pick[k])
 	return {
 		"save_version": SAVE_VERSION,
 		"run_seed": int(ctrl.shop_run_seed),
@@ -308,6 +321,10 @@ static func _build(ctrl, target: int) -> Dictionary:
 		"pending_candidates": pending_candidates,
 		# B 组：技艺三张候选（id，按展示顺序）。生成时冻结，随档保存。
 		"pending_perk_choices": _str_array(ctrl.growth.pending_perk_choices) if ctrl.growth != null else [],
+		# A 组：成长位最终展示的那一张 / 铭印候选集与最终选择。
+		"pending_perk_pick": String(ctrl.growth.pending_perk_pick) if ctrl.growth != null else "",
+		"pending_imprint_choices": pending_imprint_choices,
+		"pending_imprint_pick": pending_imprint_pick,
 		"nodes": nodes_state,
 		"rng": rng,
 		"extras": _extras(ctrl),
