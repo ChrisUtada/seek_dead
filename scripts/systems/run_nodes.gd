@@ -46,6 +46,9 @@ var _normal_slot := 0                # 普通战职责槽序号（base→build�
 
 var _rng_duty := RandomNumberGenerator.new()
 var _rng_special := RandomNumberGenerator.new()
+# 体验单（2026-12-10）A 组：两条候选生成流的种子随状态入档（state 用于「读档后继续同一条流」）。
+var _rng_duty_seed := 1
+var _rng_special_seed := 1
 
 
 func _init(ctrl) -> void:
@@ -53,8 +56,10 @@ func _init(ctrl) -> void:
 	var seed_v: int = 1
 	if _ctrl != null:
 		seed_v = maxi(1, int(_ctrl.shop_run_seed))
-	_rng_duty.seed = maxi(1, seed_v ^ DUTY_RNG_XOR)
-	_rng_special.seed = maxi(1, seed_v ^ SPECIAL_RNG_XOR)
+	_rng_duty_seed = maxi(1, seed_v ^ DUTY_RNG_XOR)
+	_rng_special_seed = maxi(1, seed_v ^ SPECIAL_RNG_XOR)
+	_rng_duty.seed = _rng_duty_seed
+	_rng_special.seed = _rng_special_seed
 
 
 func reset_run() -> void:
@@ -489,6 +494,11 @@ func to_dict() -> Dictionary:
 		"used_elites": used_elites.duplicate(),
 		"events_used": _events_used.duplicate(),
 		"normal_slot": _normal_slot,
+		# A 组：候选生成流的 {seed, state}。state 存十进制字符串（JSON double 会丢 64 位精度）。
+		"rng": {
+			"duty": {"seed": _rng_duty_seed, "state": str(_rng_duty.state)},
+			"special": {"seed": _rng_special_seed, "state": str(_rng_special.state)},
+		},
 	}
 
 
@@ -504,6 +514,18 @@ func from_dict(state: Dictionary, frozen_candidates: Array) -> bool:
 	used_elites = _str_array(state.get("used_elites", []))
 	_events_used = _str_array(state.get("events_used", []))
 	_normal_slot = int(state.get("normal_slot", 0))
+	# A 组：随机流位置。先设 seed 再设 state；旧档无 rng → 按种子重建并提示。
+	var rngd = state.get("rng", null)
+	var sd := -1
+	var ss := -1
+	if rngd is Dictionary:
+		sd = _restore_stream(_rng_duty, rngd.get("duty", null), _rng_duty_seed)
+		ss = _restore_stream(_rng_special, rngd.get("special", null), _rng_special_seed)
+	if sd <= 0 or ss <= 0:
+		Debug.warn("本档不含随机流位置，未来路径可能与未中断局不同")
+	else:
+		_rng_duty_seed = sd
+		_rng_special_seed = ss
 	nodes = _make_nodes(act)
 	var n := current_node()
 	if not n.is_empty() and String(n.get("kind", "")) == "choice":
@@ -518,6 +540,21 @@ func restored_candidates() -> Array:
 	if n.is_empty():
 		return []
 	return (n.get("candidates", []) as Array).duplicate(true)
+
+
+# A 组：先设 seed 再设 state；返回实际使用的 seed（state 缺失/非法返回 -1 = 旧档回退）。
+func _restore_stream(rng: RandomNumberGenerator, d, fallback_seed: int) -> int:
+	var seed_v := fallback_seed
+	if d is Dictionary and int((d as Dictionary).get("seed", 0)) > 0:
+		seed_v = int((d as Dictionary).get("seed", fallback_seed))
+	rng.seed = maxi(1, seed_v)
+	var st := ""
+	if d is Dictionary:
+		st = String((d as Dictionary).get("state", ""))
+	if not st.is_valid_int():
+		return -1
+	rng.state = int(st)
+	return seed_v
 
 
 static func _str_array(v) -> Array:

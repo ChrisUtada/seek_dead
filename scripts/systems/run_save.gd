@@ -10,8 +10,9 @@ extends RefCounted
 #   战斗中不存档；不存在手动多槽 / 云存档 / 战斗内存档。
 # - 读档恢复点 = 目标房之前：恢复玩家侧状态后直接 _start_room(room_index)，
 #   不重放任何瞬时战斗状态（盘面/意图/护盾等由开房流程重新生成）。
-# - 防重掷：奖励候选的专用 RNG 状态随存档保存（draft/loot 的 state），
-#   读档重打该房时奖励候选与首次进入逐项一致，不因读档刷新。
+# - 防重掷：参与房间/候选生成的随机流全部随存档保存 {seed, state}（run_setup 的 duty/special、
+#   Draft、loot、节点状态机两条流），读档先设 seed 再设 state；另冻结技艺三张候选的 id 与顺序。
+#   读档重打该房时奖励候选与首次进入逐项一致，不因读档刷新。旧档没有流位置时按种子重建并提示。
 # - 版本不匹配：不崩溃，删除存档并返回过期提示；缺字段按默认值，多余字段忽略。
 # - 本文件不做玩法换算、不读写 lobby_data、不消耗任何 RNG。
 # ============================================================================
@@ -21,9 +22,12 @@ const SAVE_TMP_PATH := "user://run_save.json.tmp"
 const SAVE_VERSION := 1
 # 体验单（2026-12-10）：节点状态机（run_node_mode 打开时随档保存/恢复）。
 const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
+const DRAFT_COMPOSER = preload("res://scripts/reward/draft_composer.gd")
 
 # 读档失败原因（UI 直接展示；空串 = 成功）。
 static var last_error := ""
+# 体验单（2026-12-10）A 组：旧档回退提示（无随机流位置时置位并 Debug.warn，测试据此核对）。
+static var last_warning := ""
 
 
 # 是否存在可读存档文件（不校验内容；版本问题在读档时给出提示）。
@@ -104,6 +108,7 @@ static func load_run(ctrl) -> bool:
 
 func _load_run(ctrl) -> bool:
 	last_error = ""
+	last_warning = ""
 	if ctrl == null:
 		last_error = "无法读取本局存档"
 		return false
@@ -148,6 +153,13 @@ func _load_run(ctrl) -> bool:
 		last_error = "本局存档已过期，需重新开始"
 		return false
 
+	# 3b) A 组：随机流位置必须在房序列重建之后恢复（build_run 会从种子重新播种）。
+	#     旧档没有 streams/state → 按种子重建，只提示一次，不阻断读档。
+	var reward: Dictionary = d.get("rng", {}) if d.get("rng", {}) is Dictionary else {}
+	if not _restore_rng_streams(ctrl, reward):
+		last_warning = "本档不含随机流位置，未来路径可能与未中断局不同"
+		Debug.warn(last_warning)
+
 	# 4) 玩家侧状态。
 	ctrl.player_hp_max = maxi(1, int(d.get("hp_max", ctrl.player_hp_max)))
 	ctrl.player_hp = clampi(int(d.get("hp", ctrl.player_hp_max)), 0, ctrl.player_hp_max)
@@ -172,13 +184,11 @@ func _load_run(ctrl) -> bool:
 	var loadout: Dictionary = d.get("loadout", {}) if d.get("loadout", {}) is Dictionary else {}
 	_restore_belt(ctrl, loadout.get("consumables", []))
 
-	# 5) 本局加成层。
-	var reward: Dictionary = d.get("rng", {}) if d.get("rng", {}) is Dictionary else {}
+	# 5) 本局加成层（随机流已在 3b 恢复）。
 	if ctrl._reward_system != null:
 		var rs = ctrl._reward_system
 		rs.run_power_bonus = int(d.get("run_power_bonus", 0))
 		rs.run_shield_next = int(d.get("run_shield_next", 0))
-		_restore_reward_rng(rs, reward)
 		if rs._draft_composer != null:
 			rs._draft_composer.paid_rerolls_used = 0
 			rs._draft_composer.reset_reroll_state()
@@ -246,12 +256,24 @@ static func _build(ctrl, target: int) -> Dictionary:
 		"draft_state": "",
 		"loot_seed": 0,
 		"loot_state": "",
+		# A 组：每个房间/候选用随机流的 {seed, state}。state 存十进制字符串：
+		# Godot JSON 解析为 double，64 位 state 直接存数字会丢精度（沿用 draft_state/loot_state 的既有做法）。
+		"streams": {},
 	}
+	var streams := {}
+	var rsu = ctrl.run_setup
+	if rsu != null:
+		streams["duty"] = _stream(rsu.duty_rng, int(ctrl.shop_run_seed) ^ 0x0D07)
+		streams["special"] = _stream(rsu.special_rng, int(ctrl.shop_run_seed) ^ 0x5A17)
 	if rs != null and rs._draft_composer != null:
 		rng["draft_state"] = str(rs._draft_composer._rng.state)
+		streams["draft"] = _stream(rs._draft_composer._rng,
+			DRAFT_COMPOSER.derive_run_seed(int(ctrl.shop_run_seed)))
 	if rs != null and rs._loot != null:
 		rng["loot_seed"] = int(rs._loot.seed_value())
 		rng["loot_state"] = str(rs._loot._rng.state)
+		streams["loot"] = _stream(rs._loot._rng, int(rs._loot.seed_value()))
+	rng["streams"] = streams
 	# 体验单（2026-12-10）E 组：节点状态与当前岔路冻结候选。
 	# 关闭 run_node_mode 时 run_nodes 为 null → nodes 落 null、候选为空（旧档语义不变）。
 	var nodes_state = null
@@ -461,19 +483,73 @@ func _restore_belt(ctrl, belt) -> void:
 	ctrl._consumable_uid = max_uid
 
 
-func _restore_reward_rng(rs, rng: Dictionary) -> void:
-	if rs._draft_composer != null:
-		var state := String(rng.get("draft_state", ""))
-		if state.is_valid_int():
-			rs._draft_composer._rng.state = int(state)
-	if rs._loot != null:
-		var loot_seed := int(rng.get("loot_seed", 0))
-		if loot_seed > 0:
-			rs._loot._seed = loot_seed
-			rs._loot._rng.seed = loot_seed
-		var loot_state := String(rng.get("loot_state", ""))
-		if loot_state.is_valid_int():
-			rs._loot._rng.state = int(loot_state)
+# 体验单（2026-12-10）A 组：随机流序列化辅助。
+# state 存十进制字符串（JSON double 丢 64 位精度）；seed 存 int。
+static func _stream(rng, seed_v: int) -> Dictionary:
+	var st := ""
+	if rng is RandomNumberGenerator:
+		st = str((rng as RandomNumberGenerator).state)
+	return {"seed": int(seed_v), "state": st}
+
+
+# 先设 seed 再设 state。返回实际种子；state 缺失/非法返回 -1（= 旧档回退，调用方据此提示）。
+static func _restore_stream(rng, d, fallback_seed: int) -> int:
+	if not (rng is RandomNumberGenerator):
+		return -1
+	var r: RandomNumberGenerator = rng
+	var seed_v := maxi(1, fallback_seed)
+	if d is Dictionary and int((d as Dictionary).get("seed", 0)) > 0:
+		seed_v = int((d as Dictionary).get("seed", fallback_seed))
+	r.seed = seed_v
+	var st := ""
+	if d is Dictionary:
+		st = String((d as Dictionary).get("state", ""))
+	if not st.is_valid_int():
+		return -1
+	r.state = int(st)
+	return seed_v
+
+
+# 恢复所有房生成/候选生成流；全部有 state 才返回 true。
+# 旧档（无 streams）走各流的既有 legacy 字段（draft_state / loot_seed+loot_state）或按种子重建。
+func _restore_rng_streams(ctrl, rng: Dictionary) -> bool:
+	var streams = rng.get("streams", {})
+	var has_streams: bool = streams is Dictionary and not (streams as Dictionary).is_empty()
+	var all_ok := has_streams
+	var run_seed := int(ctrl.shop_run_seed)
+	if ctrl.run_setup != null:
+		var d_duty = (streams as Dictionary).get("duty", null) if has_streams else null
+		if _restore_stream(ctrl.run_setup.duty_rng, d_duty, run_seed ^ 0x0D07) <= 0:
+			all_ok = false
+		var d_sp = (streams as Dictionary).get("special", null) if has_streams else null
+		if _restore_stream(ctrl.run_setup.special_rng, d_sp, run_seed ^ 0x5A17) <= 0:
+			all_ok = false
+	var rs = ctrl._reward_system
+	if rs != null and rs._draft_composer != null:
+		var draft_seed: int = DRAFT_COMPOSER.derive_run_seed(run_seed)
+		var d_draft = (streams as Dictionary).get("draft", null) if has_streams else null
+		if _restore_stream(rs._draft_composer._rng, d_draft, draft_seed) <= 0:
+			var st := String(rng.get("draft_state", ""))
+			if st.is_valid_int():
+				rs._draft_composer._rng.seed = draft_seed
+				rs._draft_composer._rng.state = int(st)
+			else:
+				all_ok = false
+	if rs != null and rs._loot != null:
+		var loot_seed := maxi(1, int(rng.get("loot_seed", 0)))
+		var d_loot = (streams as Dictionary).get("loot", null) if has_streams else null
+		var used := _restore_stream(rs._loot._rng, d_loot, loot_seed)
+		if used > 0:
+			rs._loot._seed = used
+		else:
+			var st2 := String(rng.get("loot_state", ""))
+			if int(rng.get("loot_seed", 0)) > 0 and st2.is_valid_int():
+				rs._loot._seed = int(rng.get("loot_seed", 0))
+				rs._loot._rng.seed = rs._loot._seed
+				rs._loot._rng.state = int(st2)
+			else:
+				all_ok = false
+	return all_ok
 
 
 func _restore_mastery(ctrl, d: Dictionary) -> void:

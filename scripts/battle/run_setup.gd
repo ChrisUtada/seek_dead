@@ -11,6 +11,12 @@ extends RefCounted
 
 var _ctrl  # DuelController
 
+# 体验单（2026-12-10）A 组：房间生成专用流提升为实例字段（原为 build_run 内局部变量）。
+# 目的只有一个——让它们的 state 能随局内存档保存/恢复；播种规则不变：
+# 每次整局重建（build_run）都从种子起点重新播种，同 forced_run_seed 的房序列逐字节一致。
+var special_rng := RandomNumberGenerator.new()
+var duty_rng := RandomNumberGenerator.new()
+
 # W12（2026-12-08）：房位职责固定抽怪（W0 §9 冻结口径）。
 # 每幕 3 个普通位固定 base → build → operation；2 个精英位固定 output → operation。
 # BOSS 保留 boss_role 权重（fixed 6 / rotating 3 / hidden 2），不走职责槽。
@@ -42,10 +48,9 @@ func build_run() -> Array[RoomData]:
 	var run: Array[RoomData] = []
 	# 新版 M-02a：特殊房的受控 RNG——独立 RandomNumberGenerator，不消耗全局 RNG；
 	# 用每局固定一次的 shop_run_seed 播种，保证同种子同输入下类型/内容可复现。
-	var special_rng := RandomNumberGenerator.new()
+	# 体验单（2026-12-10）：改用实例字段并为「整局重建」重播种（读档重建房序列 = 同一起点）。
 	special_rng.seed = maxi(1, int(_ctrl.shop_run_seed) ^ 0x5A17)
 	# W12：房位职责抽怪专用流（与特殊房流互不消耗）。同一 forced_run_seed 下房序列逐字节一致。
-	var duty_rng := RandomNumberGenerator.new()
 	duty_rng.seed = maxi(1, int(_ctrl.shop_run_seed) ^ DUTY_RNG_XOR)
 	var used_events: Array = []   # §5：同一事件一局内不重复
 	# M4-01：demo.act_only 时只跑 ACT1（ALL_ROOMS 已在 controller 侧收窄，这里再显式兜底）
