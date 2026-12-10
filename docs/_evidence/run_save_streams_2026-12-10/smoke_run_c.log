@@ -1,0 +1,6 @@
+PASS  C4 bot 按内容规则选卡（实选 perk_alpha）
+PASS  C4 打乱卡序不改选择（perk_alpha vs perk_alpha）
+PASS  Run D 回合常量 = 277（实测 277；漂移即红）
+PASS  覆盖收敛：checks 恒为 5192（本次 5192）
+SMOKE|LOOT|offers=50|common=0|uncommon=0|rare=0|epic=0|growth=5
+SMOKE|RESULT PASS (checks=5192 total_checks=5194 fails=0 skipped=13)

@@ -1,0 +1,123 @@
+[
+	[
+		{
+			"frozen": {},
+			"kind": "elite",
+			"room_path": "res://resources/rooms/a1_elite_brute_ice.tres"
+		},
+		{
+			"frozen": {},
+			"kind": "normal",
+			"room_path": "res://resources/rooms/ember_golem.tres"
+		},
+		{
+			"frozen": {
+				"category": "passive",
+				"fallback_gold": 0,
+				"item_path": "res://resources/charms/resist_charm.tres",
+				"special_kind": "chest"
+			},
+			"kind": "chest",
+			"room_path": ""
+		}
+	],
+	[
+		{
+			"frozen": {
+				"category": "passive",
+				"fallback_gold": 0,
+				"item_path": "res://resources/charms/blood_pact.tres",
+				"special_kind": "chest"
+			},
+			"kind": "chest",
+			"room_path": ""
+		},
+		{
+			"frozen": {},
+			"kind": "elite",
+			"room_path": "res://resources/rooms/humus_worm.tres"
+		},
+		{
+			"frozen": {
+				"empty": false,
+				"id": "coin_pact",
+				"options": [
+					{
+						"get": "maxhp",
+						"get_amount": 8,
+						"give": "gold",
+						"give_amount": 25,
+						"label": "付金币换最大生命"
+					},
+					{
+						"get": "",
+						"get_amount": 0,
+						"give": "",
+						"give_amount": 0,
+						"label": "拒绝交易"
+					}
+				],
+				"special_kind": "event"
+			},
+			"kind": "event",
+			"room_path": ""
+		}
+	],
+	[
+		{
+			"frozen": {
+				"offers": [
+					{
+						"path": "res://resources/weapon_templates/cinder_saber.tres",
+						"quality": "common"
+					},
+					{
+						"path": "res://resources/consumables/heal_potion.tres",
+						"quality": "common"
+					},
+					{
+						"path": "res://resources/skills/sanctuary.tres",
+						"quality": "uncommon"
+					},
+					{
+						"path": "res://resources/charms/venom_lattice.tres",
+						"quality": "rare"
+					}
+				],
+				"special_kind": "shop"
+			},
+			"kind": "shop",
+			"room_path": ""
+		},
+		{
+			"frozen": {},
+			"kind": "normal",
+			"room_path": "res://resources/rooms/rust_blind_bat.tres"
+		},
+		{
+			"frozen": {
+				"empty": false,
+				"id": "blood_pact",
+				"options": [
+					{
+						"get": "gold",
+						"get_amount": 30,
+						"give": "hp",
+						"give_amount": 15,
+						"label": "献祭生命换金币"
+					},
+					{
+						"get": "",
+						"get_amount": 0,
+						"give": "",
+						"give_amount": 0,
+						"label": "拒绝交易"
+					}
+				],
+				"special_kind": "event"
+			},
+			"kind": "event",
+			"room_path": ""
+		}
+	]
+]

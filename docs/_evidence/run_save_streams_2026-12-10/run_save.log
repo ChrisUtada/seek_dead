@@ -1,0 +1,117 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+生涯定向解锁迁移：旧账本 0/0、老点 0 → 统一余额 0（取较大值，不求和）
+已为你预选默认配装（可自由调整后再开战）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+❄ 冰锋群蝠：寒意先至——首回合冻结 1 列；HP≤50% 后每 3 拍改为双段攻击
+▶ 回合 1 开始
+❄ 寒霜侵蚀：第 2 列被冰封，本轮无法转动（清净药剂可解）
+▶ 进入房间 1/25：冰锋群蝠（HP 55，攻击 10）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+❄ 冰锋群蝠：寒意先至——首回合冻结 1 列；HP≤50% 后每 3 拍改为双段攻击
+▶ 回合 1 开始
+❄ 寒霜侵蚀：第 3 列被冰封，本轮无法转动（清净药剂可解）
+▶ 进入房间 1/25：冰锋群蝠（HP 55，攻击 10）
+SHOP_FALLBACK act=1 品质=rare 类别=passive → 实际=同类别换品质(rare→uncommon) 候选数=13
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+❄ 冰锋群蝠：寒意先至——首回合冻结 1 列；HP≤50% 后每 3 拍改为双段攻击
+▶ 回合 1 开始
+❄ 寒霜侵蚀：第 1 列被冰封，本轮无法转动（清净药剂可解）
+▶ 进入房间 1/25：冰锋群蝠（HP 55，攻击 10）
+✦ 习得技艺「积蓄」：每次房间胜利获得 2 金（BOSS 房 5 金）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+❄ 冰锋群蝠：寒意先至——首回合冻结 1 列；HP≤50% 后每 3 拍改为双段攻击
+▶ 回合 1 开始
+❄ 寒霜侵蚀：第 3 列被冰封，本轮无法转动（清净药剂可解）
+▶ 进入房间 1/25：冰锋群蝠（HP 55，攻击 10）
+WARNING: 本档不含随机流位置，未来路径可能与未中断局不同
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] warn (res://scripts/utils/debug.gd:29)
+       [1] _load_run (res://scripts/systems/run_save.gd:161)
+       [2] load_run (res://scripts/systems/run_save.gd:106)
+       [3] _run_legacy_stream_acceptance (res://tests/run_save_contract_test.gd:471)
+       [4] _run (res://tests/run_save_contract_test.gd:242)
+       [5] _run_perk_freeze_acceptance (res://tests/run_save_contract_test.gd:454)
+       [6] _frames (res://tests/run_save_contract_test.gd:74)
+定向解锁 +1（来源：weapon:fire_sword，当前 1）
+定向解锁 +1（来源：weapon:battle_axe，当前 2）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+❄ 冰锋群蝠：寒意先至——首回合冻结 1 列；HP≤50% 后每 3 拍改为双段攻击
+▶ 回合 1 开始
+❄ 寒霜侵蚀：第 1 列被冰封，本轮无法转动（清净药剂可解）
+▶ 进入房间 1/25：冰锋群蝠（HP 55，攻击 10）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+❄ 冰锋群蝠：寒意先至——首回合冻结 1 列；HP≤50% 后每 3 拍改为双段攻击
+▶ 回合 1 开始
+❄ 寒霜侵蚀：第 2 列被冰封，本轮无法转动（清净药剂可解）
+▶ 进入房间 1/25：冰锋群蝠（HP 55，攻击 10）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+❄ 冰锋群蝠：寒意先至——首回合冻结 1 列；HP≤50% 后每 3 拍改为双段攻击
+▶ 回合 1 开始
+❄ 寒霜侵蚀：第 3 列被冰封，本轮无法转动（清净药剂可解）
+▶ 进入房间 1/25：冰锋群蝠（HP 55，攻击 10）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+❄ 冰锋群蝠：寒意先至——首回合冻结 1 列；HP≤50% 后每 3 拍改为双段攻击
+▶ 回合 1 开始
+❄ 寒霜侵蚀：第 3 列被冰封，本轮无法转动（清净药剂可解）
+▶ 进入房间 1/25：冰锋群蝠（HP 55，攻击 10）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+❄ 冰锋群蝠：寒意先至——首回合冻结 1 列；HP≤50% 后每 3 拍改为双段攻击
+▶ 回合 1 开始
+❄ 寒霜侵蚀：第 1 列被冰封，本轮无法转动（清净药剂可解）
+▶ 进入房间 1/25：冰锋群蝠（HP 55，攻击 10）
+RUNSAVE 测试强制击杀
+金币 +6（清房 5 + 利息 1，共 31）
+SHOP_FALLBACK act=1 品质=rare 类别=passive → 实际=同类别换品质(rare→uncommon) 候选数=13
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🍄 毒孢菌：毒孢——HP 首次低于 50% / 25% 时各使你中毒 2 层（两档独立，清净可解）
+▶ 回合 1 开始
+▶ 进入房间 2/25：毒孢菌（HP 86，攻击 12）
+RUNSAVE 测试强制击杀
+金币 +7（清房 5 + 利息 2，共 38）
+SHOP_FALLBACK act=1 品质=rare 类别=passive → 实际=同类别换品质(rare→uncommon) 候选数=13
+宝箱：获得 强效治疗药剂（入腰带）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+⚔ 锈铁傀儡：锈铁节律：攻击拍补甲 → 锁轮拍冻结+腐蚀 → 重击；破甲解除腐蚀并把重击延后 1 拍
+▶ 回合 1 开始
+🛡 锈铁补甲 +4（1/2 层）
+▶ 进入房间 4/25：锈铁傀儡（HP 181，攻击 13）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+⚔ 锈铁傀儡：锈铁节律：攻击拍补甲 → 锁轮拍冻结+腐蚀 → 重击；破甲解除腐蚀并把重击延后 1 拍
+▶ 回合 1 开始
+🛡 锈铁补甲 +4（1/2 层）
+▶ 进入房间 4/25：锈铁傀儡（HP 181，攻击 13）
+RUNSAVE 测试强制击杀
+金币 +7（清房 5 + 利息 2，共 45）
+SHOP_FALLBACK act=1 品质=rare 类别=passive → 实际=同类别换品质(rare→uncommon) 候选数=13
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+🪨 裂石像：裂壳——首次破甲后下一次行动失效（集中输出窗口）
+▶ 回合 1 开始
+▶ 进入房间 5/25：裂石像（HP 120，攻击 13）
+RUNSAVE 测试强制击杀
+金币 +8（清房 5 + 利息 3，共 53）
+掉落：获得消耗品 毒刃药剂（入腰带）
+SHOP_FALLBACK act=1 品质=rare 类别=passive → 实际=同类别换品质(rare→uncommon) 候选数=13
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+4 / 每回合回血+0 / 抗扰+0
+⚔ 毒疫术士：毒疫双路：攻击挂毒 +1、毒雾每回合 +1；8 层爆炸 -24；爆炸前 1 拍公开层数，爆炸后停毒 1 拍
+▶ 回合 1 开始
+☣ 毒疫：玩家中毒 +2 层（2 层）
+▶ 进入房间 6/25：毒疫术士（HP 218，攻击 20）
+RUNSAVE 测试强制击杀
+金币 +8（清房 5 + 利息 3，共 61）
+SHOP_FALLBACK act=1 品质=rare 类别=passive → 实际=同类别换品质(rare→uncommon) 候选数=13
+已为你预选默认配装（可自由调整后再开战）
+已为你预选默认配装（可自由调整后再开战）
+TELEMETRY|回合0 · 三连0(0%) · 旋转0次均0.00s · 敌攻0 承伤0 格挡0 · 清房3 均TTK0.0s · 换武器0 · 奖励卡0 选择率0% · 目标停中0/0(0%) 缓冲0 []
+📊 本局遥测：回合0 · 三连0(0%) · 旋转0次均0.00s · 敌攻0 承伤0 格挡0 · 清房3 均TTK0.0s · 换武器0 · 奖励卡0 选择率0% · 目标停中0/0(0%) 缓冲0 []
+RUNSAVE|RESULT PASS (checks=122 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 5 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 39 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 6 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

@@ -1,0 +1,209 @@
+[smoke] TIER: QUICK (ALWAYS_STEPS only: 57 steps)
+[smoke] full gate: run_smoke.bat --full
+  skip (QUICK): step 1 not selected (reason: tier list above)
+  skip (QUICK): step 2 not selected (reason: tier list above)
+  skip (QUICK): step 3 not selected (reason: tier list above)
+[4/117] L2+L3 full-run smoke and boss phase probes, about 40s ...
+  ok
+SMOKE|RESULT PASS (checks=5192 total_checks=5194 fails=0 skipped=13)
+  skip (QUICK): step 5 not selected (reason: tier list above)
+  skip (QUICK): step 6 not selected (reason: tier list above)
+  skip (QUICK): step 7 not selected (reason: tier list above)
+  skip (QUICK): step 8 not selected (reason: tier list above)
+  skip (QUICK): step 9 not selected (reason: tier list above)
+  skip (QUICK): step 10 not selected (reason: tier list above)
+  skip (QUICK): step 11 not selected (reason: tier list above)
+  skip (QUICK): step 12 not selected (reason: tier list above)
+  skip (QUICK): step 13 not selected (reason: tier list above)
+  skip (QUICK): step 14 not selected (reason: tier list above)
+  skip (QUICK): step 15 not selected (reason: tier list above)
+  skip (QUICK): step 16 not selected (reason: tier list above)
+  skip (QUICK): step 17 not selected (reason: tier list above)
+  skip (QUICK): step 18 not selected (reason: tier list above)
+  skip (QUICK): step 19 not selected (reason: tier list above)
+  skip (QUICK): step 20 not selected (reason: tier list above)
+  skip (QUICK): step 21 not selected (reason: tier list above)
+  skip (QUICK): step 22 not selected (reason: tier list above)
+  skip (QUICK): step 23 not selected (reason: tier list above)
+  skip (QUICK): step 24 not selected (reason: tier list above)
+  skip (QUICK): step 25 not selected (reason: tier list above)
+  skip (QUICK): step 26 not selected (reason: tier list above)
+  skip (QUICK): step 27 not selected (reason: tier list above)
+  skip (QUICK): step 28 not selected (reason: tier list above)
+  skip (QUICK): step 29 not selected (reason: tier list above)
+  skip (QUICK): step 30 not selected (reason: tier list above)
+  skip (QUICK): step 31 not selected (reason: tier list above)
+  skip (QUICK): step 32 not selected (reason: tier list above)
+  skip (QUICK): step 33 not selected (reason: tier list above)
+  skip (QUICK): step 34 not selected (reason: tier list above)
+  skip (QUICK): step 35 not selected (reason: tier list above)
+  skip (QUICK): step 36 not selected (reason: tier list above)
+  skip (QUICK): step 37 not selected (reason: tier list above)
+  skip (QUICK): step 38 not selected (reason: tier list above)
+  skip (QUICK): step 39 not selected (reason: tier list above)
+  skip (QUICK): step 40 not selected (reason: tier list above)
+  skip (QUICK): step 41 not selected (reason: tier list above)
+  skip (QUICK): step 42 not selected (reason: tier list above)
+  skip (QUICK): step 43 not selected (reason: tier list above)
+  skip (QUICK): step 44 not selected (reason: tier list above)
+  skip (QUICK): step 45 not selected (reason: tier list above)
+  skip (QUICK): step 46 not selected (reason: tier list above)
+  skip (QUICK): step 47 not selected (reason: tier list above)
+  skip (QUICK): step 48 not selected (reason: tier list above)
+  skip (QUICK): step 49 not selected (reason: tier list above)
+  skip (QUICK): step 50 not selected (reason: tier list above)
+  skip (QUICK): step 51 not selected (reason: tier list above)
+  skip (QUICK): step 52 not selected (reason: tier list above)
+[53/117] T3 no-status pattern contract: no rule depends on status symbols (fire batch) ...
+  ok
+  skip (QUICK): step 54 not selected (reason: tier list above)
+  skip (QUICK): step 55 not selected (reason: tier list above)
+  skip (QUICK): step 56 not selected (reason: tier list above)
+  skip (QUICK): step 57 not selected (reason: tier list above)
+  skip (QUICK): step 58 not selected (reason: tier list above)
+[59/117] T3 no-status weapon contract: formal + archived weapons status symbols == 0 ...
+  ok
+[60/117] T3-J challenge contract: MISS never reroll / active enemy-trash choice / shared free-spin budget 2 / heal once per room ...
+  ok
+[61/117] T3-H skill status contract: six status skills as attack cards / on-hit status once per SPIN / source-precise matching ...
+  ok
+[62/117] T3-H skill strength source key: converted skills keep own base_power / weapons keep weapon strength ...
+  ok
+[63/117] T3 phase-3 ward contract: four ward symbols / zero status / shield tiers / no damage-side output ...
+  ok
+  skip (QUICK): step 64 not selected (reason: tier list above)
+[65/117] Pattern 3-slot contract: 1x3 payline / 4-cond unreachable / [A,B,B] assignment / key whitelist / any ...
+  ok
+  skip (QUICK): step 66 not selected (reason: tier list above)
+  skip (QUICK): step 67 not selected (reason: tier list above)
+[68/117] T3 frozen column contract: frozen column skipped in counts / no triple / frozen card invalid ...
+  ok
+[69/117] Lethal clamp: pierce and hit branches clamp enemy_hp to 0 / blood lock still floors to 1 ...
+  ok
+[70/117] W01 status migration: pool filter / chance gate / once per spin / status off pool / W03 / P3 reconcile ...
+  ok
+[71/117] BOSS theme pool contract: no archived weapon / counter-element weapon per boss ...
+  ok
+[72/117] Shop card tooltip contract: four fields / keyboard focus / read-only ...
+  ok
+[73/117] BOSS relic ceremony contract: confirm gates grant / skip equals wear / no double grant ...
+  ok
+[74/117] Chest reveal contract: three identical frozen cells / no reroll / no RNG / single grant ...
+  ok
+[75/117] BOSS ceremony flow (wear): real boss kill / ceremony / wear / reward screen / room flow ...
+  ok
+[76/117] BOSS ceremony flow (skip): cancel path equals wear, same reward screen and flow ...
+  ok
+[77/117] D5 remaining signature contract: four signatures / unlock / match rules ...
+  ok
+[78/117] Stage 5 mastery and rarity: boundaries / D5 14 weapons / D7 gates / no inversion ...
+  ok
+[79/117] Stage 6 flow C/D/E: U01-U05 real hands / final boss dual path / old save ...
+  ok
+[80/117] T3 Step 0 contract: archive and status migration preconditions ...
+  ok
+[81/117] Chest secrecy: reveal isolation / no reroll / no RNG leak ...
+  ok
+[82/117] P0-FINAL lethal intercept: real final boss hit cannot bypass lethal guard ...
+  ok
+[83/117] Combo panel this-round source breakdown ...
+  ok
+[84/117] Combo panel component structure ...
+  ok
+[85/117] T3-K enemy intent readability ...
+  ok
+[86/117] T3-L element supply L4/L5/L6/L8 ...
+  ok
+[87/117] H4 structure contract plus old save six skills ...
+  ok
+[88/117] Mastery channel consistency ...
+  ok
+[89/117] Circuit save roundtrip ...
+  ok
+[90/117] Charm 14 content completion ...
+  ok
+[91/117] T0 event cancel / abandon / payment ability ...
+  ok
+[92/117] T3-3B W07 combination single-variable acceptance (same-seed full settle A/B) ...
+  ok
+[93/117] T4 damage event queue: ledger order / lethal bar order / fixed seed ...
+  ok
+  skip (QUICK): step 94 not selected (reason: tier list above)
+[95/117] T3-M0 turn timing: planned waits per turn / shield segment / heal SFX hold ...
+  ok
+[96/117] W1 enemy bugfix contract: self-damage clamp / double-mult / purify pending+pollution / no phase reroll / on_hp_changed / forced attack mult / scramble / HUD real damage / declared reel ...
+  ok
+[97/117] I7 full-flow contract: canonical freeze regen / 3-seed state decoupling / doc byte parity ...
+  ok
+[98/117] W2 intent director contract: cycle modulo / fallback parity / forced attack streak / exemptions / whitelist / C3 fold-in / ACT1 cycles / tooltip k/n ...
+  ok
+[99/117] W3 light interference contract: jam/lock/scramble/steal lifecycle / lock base vs combo / steal single column / stack validation / alias parity ...
+  ok
+[100/117] W4 triple/attune/confuse contract: TripleRule equivalence / attune detune / confuse self-damage / stack rules / 61 rooms empty ...
+  ok
+[101/117] W5 self-damage audit / soft enrage / telemetry + pressure probe / persistent HUD ...
+  ok
+[102/117] W6 ACT1 12 normal enemies mechanic contract: trait set / first trigger / second cycle / two counters / double / no stacking / no hp lock ...
+  ok
+ACT1M|RESULT PASS (checks=241 fails=0)
+[103/117] W7 ACT2 12 normal enemies mechanic contract: cycle / first trigger / second cycle / two counters / C1 armor / R2 counter / no double interference / echo direct-only ...
+  ok
+ACT2M|RESULT PASS (checks=340 fails=0)
+ACT2M|R2|ACT2=0|ACT3=0|elite=0|boss=0
+[104/117] W8 ACT3 12 normal enemies mechanic contract: cycle / first strike / second cycle / two counters / C1 armor / R2 counter / no double interference / echo direct-only / attune cycle-only ...
+  ok
+ACT3M|RESULT PASS (checks=353 fails=0)
+ACT3M|R2|ACT2=0|ACT3=0|elite=0|boss=0
+[105/117] W9 12 elites mechanic contract: cycle / first trigger / second cycle / two counters / C1 armor / R2 counter / no double interference / caliber / direct-only ...
+  ok
+W9M|RESULT PASS (checks=274 fails=0)
+W9M|R2|elite=0|boss=0|normal=0|fallback_total=0
+[106/117] W10 9 ACT1+ACT2 bosses mechanic contract: cycle / first trigger / phase switch / two counters / interference wiring / R2 counter / zero RNG ...
+  ok
+W10M|RESULT PASS (checks=348 fails=0)
+W10M|R2|boss=0|fallback_total=0
+[107/117] W11a ACT3 3 bosses mechanic contract: cycle / first trigger / second cycle / two counters / phase switch attacks / abyss specifics / R7+R8+R4 / P2-P3 probes ...
+  ok
+W11M|RESULT PASS (checks=137 fails=0)
+W11M|R8|cycle_rooms=60|violations=0
+[108/117] W11b F1 final boss projection bag + preview: same-seed sequence / no consecutive / refill / deferral / no global RNG ...
+  ok
+W11F|RESULT PASS (checks=152 fails=0)
+W11F|BAG|seed=20261210|applied=["熔铸护甲", "酸蚀挂毒", "石屑反弹", "茧居节律", "呓语锁轮", "躁抑交替", "律法强迫", "情感剥离", "酸蚀挂毒", "石屑反弹"]|refills=1|defers=0
+[109/117] W14 E1 element ward landing-order contract: auto/manual/steal completion / free spin / detune / projection none / lifecycle ...
+  ok
+E1|RESULT PASS (checks=49 fails=0)
+[110/117] W14 E2 element ward damage settlement: 0.80/1.00/1.25 / single+multi segment / pierce bypass / dot-reflect excluded / ledger ...
+  ok
+E2|RESULT PASS (checks=35 fails=0)
+[111/117] W14 E3 element ward HUD: shield badge / intent attack element / tooltip / per-segment hit breakdown ...
+  ok
+E3|RESULT PASS (checks=24 fails=0)
+[112/117] W14 E4 element content roster: 11 normals + 7 elites heavy element beat / bosses / defense symbols / no auto-map ...
+  ok
+E4|RESULT PASS (checks=98 fails=0)
+[113/117] W14 E5 acceptance: real-room wiring / 5x5 multiplier matrix / correct-neutral-wrong survival / multi-hit / boundaries ...
+  ok
+E5|RESULT PASS (checks=34 fails=0)
+E5|METRIC multipliers resist=8 neutral=10 advantage=7
+E5|METRIC settlement ward=ice mult=0.80 adjusted=32 blocked=20 dealt=12
+E5|METRIC settlement ward=light mult=1.00 adjusted=40 blocked=20 dealt=20
+E5|METRIC settlement ward=fire mult=1.25 adjusted=50 blocked=20 dealt=30
+E5|METRIC survival correct_ice=25 neutral_light=12 wrong_fire=7 cap=30 shield=15
+E5|METRIC multi_hit correct_dealt=6 neutral_none=0 wrong_dealt=9
+[114/117] 幕间锻魂二选一契约：章节头独立块 / 未选不可关闭 / 淬锋·磐岩 / 横幅 / 跳过键收窄 ...
+  ok
+BOONCHOICE|RESULT PASS (checks=66 fails=0)
+[115/117] ESC 单覆盖菜单契约：暂停不变量 / 旋转中排队只开一次 / 层级 / 无盘面预测 ...
+  ok
+ESCMENU|RESULT PASS (checks=48 fails=0)
+[116/117] 局内存档契约：往返逐字节 / 状态恢复 / 读档+3房对照 / 战斗中禁存 / 版本过期 / 局末清理 ...
+  ok
+RUNSAVE|RESULT PASS (checks=122 fails=0)
+[117/117] 房间节点状态机契约：10 节点/幕 / 配额 / 自适应 / 精英强制 / 准备岔路 / 冻结 / 存档 / 开关快照 ...
+  ok
+NODES|RESULT PASS (checks=107 fails=0)
+[summary] signature out-of-band count skipped: step 50 did not run in this tier
+[logcheck] whitelist scan: only this run's expected step logs, missing log = FAIL ...
+LOGCHECK: OK (57 suite logs + 0 assertion steps)
+[smoke] RESULT: ALL GREEN
