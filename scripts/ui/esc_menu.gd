@@ -12,13 +12,15 @@ signal abandon_confirmed
 
 const Palette = preload("res://scripts/ui/palette.gd")
 const ComboCatalog = preload("res://scripts/battle/combo_catalog.gd")
+const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
 
-const PAGES := ["resume", "combo", "overview", "help", "abandon"]
+const PAGES := ["resume", "combo", "overview", "help", "save", "abandon"]
 
 @onready var nav_continue: Button = $Margin/Columns/NavPanel/NavMargin/NavVBox/ContinueBtn
 @onready var nav_combo: Button = $Margin/Columns/NavPanel/NavMargin/NavVBox/ComboBtn
 @onready var nav_overview: Button = $Margin/Columns/NavPanel/NavMargin/NavVBox/OverviewBtn
 @onready var nav_help: Button = $Margin/Columns/NavPanel/NavMargin/NavVBox/HelpBtn
+@onready var nav_save: Button = $Margin/Columns/NavPanel/NavMargin/NavVBox/SaveBtn
 @onready var nav_abandon: Button = $Margin/Columns/NavPanel/NavMargin/NavVBox/AbandonBtn
 @onready var page_title: Label = $Margin/Columns/ContentPanel/ContentMargin/ContentVBox/PageTitle
 @onready var combo_tabs: HBoxContainer = $Margin/Columns/ContentPanel/ContentMargin/ContentVBox/ComboTabs
@@ -47,6 +49,7 @@ func _ready() -> void:
 	nav_combo.pressed.connect(show_page.bind("combo"))
 	nav_overview.pressed.connect(show_page.bind("overview"))
 	nav_help.pressed.connect(show_page.bind("help"))
+	nav_save.pressed.connect(show_page.bind("save"))
 	nav_abandon.pressed.connect(show_page.bind("abandon"))
 	w_btn.pressed.connect(show_combo_page.bind("W"))
 	t_btn.pressed.connect(show_combo_page.bind("T"))
@@ -135,6 +138,8 @@ func _show_page(page: String) -> void:
 			_render_overview()
 		"help":
 			_render_help()
+		"save":
+			_render_save()
 		"abandon":
 			_render_abandon()
 	_update_nav_state()
@@ -143,7 +148,7 @@ func _show_page(page: String) -> void:
 func _update_nav_state() -> void:
 	var active := {
 		"resume": nav_continue, "combo": nav_combo, "overview": nav_overview,
-		"help": nav_help, "abandon": nav_abandon,
+		"help": nav_help, "save": nav_save, "abandon": nav_abandon,
 	}
 	for page in active:
 		var b: Button = active[page]
@@ -240,6 +245,41 @@ func _render_help() -> void:
 	_add_label("元素盾（守护）：三格护盾符号同元素时，本 SPIN 的护盾获得该元素守护；敌人该元素攻击在护盾面前减伤。", 8, Palette.PLAYER)
 	_add_label("组合术语：W 武器牌谱 / T 技能术式 / G 通用构筑 / U 异常组合。停轮后横幅自动播报，整本目录见「组合图鉴」。", 8, Palette.PLAYER)
 	_add_label("幕间锻魂：ACT2/ACT3 章节头各选一次——⚔ 淬锋（本局全符号伤害 +8）或 🛡 磐岩（最大生命 +15 并回复 15）；必选，不可跳过。", 8, Palette.ACCENT_GOLD)
+
+
+# 体验单（2026-12-10）：保存并退出。只在房间之间可用；战斗中禁用并给出原因。
+func _render_save() -> void:
+	page_title.text = "保存并退出"
+	var reason: String = RUN_SAVE.save_block_reason(controller)
+	if reason != "":
+		_add_label(reason, 9, Palette.ENEMY)
+		_add_label("本局存档只在房间之间写入：打赢一房、进入下一房之前；战斗中不存档。", 8, Palette.MUTED)
+		_add_label("想保留下次继续，请在战斗结束后再来这里。", 8, Palette.MUTED_DIM)
+	else:
+		_add_label("把本局当前进度写入存档，然后退出游戏。", 9, Palette.TITLE)
+		var d: Dictionary = controller.run_overview() if controller != null else {}
+		_add_label("下次启动可在整备页选择「继续本局」。", 8, Palette.MUTED)
+		_add_label("当前进度：ACT %d · 房间 %d/%d（下一房开始前）" % [
+			int(d.get("act", 1)), int(d.get("room_no", 1)) + 1, int(d.get("room_total", 0))],
+			8, Palette.PLAYER)
+		var btn := Button.new()
+		btn.text = "保存并退出 ▶"
+		btn.custom_minimum_size = Vector2(140, 24)
+		btn.pressed.connect(_on_save_and_exit)
+		page_body.add_child(btn)
+
+
+func _on_save_and_exit() -> void:
+	if controller == null:
+		return
+	if RUN_SAVE.save_block_reason(controller) != "":
+		_show_page("save")   # 状态已变化：重绘为禁用说明
+		return
+	if not RUN_SAVE.save_run(controller, int(controller.room_index) + 1):
+		_add_label("保存失败：无法写入存档文件。", 9, Palette.ENEMY)
+		return
+	close()
+	get_tree().quit()
 
 
 func _render_abandon() -> void:

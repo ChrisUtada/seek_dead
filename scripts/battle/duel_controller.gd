@@ -18,6 +18,8 @@ const GOLD_SYMBOL = preload("res://resources/symbols/gold.tres")
 # M-02b：章节头 UI 与章节数据（只读）
 const CHAPTER_INTRO_SCENE = preload("res://scenes/ui/chapter_intro.tscn")
 const ChapterInfo = preload("res://scripts/systems/chapter_info.gd")
+# 体验单（2026-12-10）：局内存档（单槽，只在房间之间；与 lobby_data 分离）。
+const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
 # 元素精华（消耗品）：使用后向当前房间转轮池注入对应元素的攻击符号（多一种攻击方式，新房间失效）
 const ESSENCE_SYMBOLS: Dictionary = {
 	"fire":   preload("res://resources/symbols/essence_fire.tres"),
@@ -1652,6 +1654,9 @@ func _start_room(idx: int) -> void:
 	if idx >= ROOMS.size():                 # 兜底：越界视为通关整局，走元进度三选一而非崩溃
 		_reward_system.show_meta_choice()
 		return
+	# 体验单（2026-12-10）：存档点 = 进入任意房间之前（固定/营地/Boss）。
+	# 战斗房在「开局护盾已结算、首回合尚未开始」处写档（见 start_room_data），
+	# 营地/宝箱/事件在各自入口写档；读档恢复走的同一条路径由 _run_save_loading 跳过。
 	start_room_data(ROOMS[idx], idx, -1, false)
 
 
@@ -1737,6 +1742,10 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	ward_element = "none"                 # W14-E1：守护不跨房残留
 	mastery.reset_room()                  # M2-02：本房结算记录清零（熟练按房结算）
 	_reward_system.run_shield_next = 0
+	# 体验单（2026-12-10）：进房前存档。此处开局护盾已并入 player_shield、首回合未开始，
+	# 读档可原样恢复「该房入口」状态；不消耗任何 RNG。
+	if not _run_save_loading:
+		RUN_SAVE.save_run(self, idx)
 	pending_jam_reel = -1
 	pending_lock_reel = -1
 	pending_chaos = false
@@ -1804,6 +1813,9 @@ func _start_linear_special(idx: int) -> void:
 	room_index = idx
 	current_room = r
 	current_act = int(r.act)
+	# 体验单（2026-12-10）：宝箱/事件房入口存档点（内容已由房序列冻结，不重掷）。
+	if not _run_save_loading:
+		RUN_SAVE.save_run(self, idx)
 	in_interroom = true
 	invalidate_state()
 	hud.set_interroom_enabled(false)   # 特殊房结算期间不暴露下一房按钮
@@ -2003,6 +2015,9 @@ func _start_linear_camp(idx: int) -> void:
 	room_index = idx
 	current_room = ROOMS[idx]
 	current_act = int(ROOMS[idx].act)
+	# 体验单（2026-12-10）：营地入口存档点（营地是非战斗节点，休整选择在恢复后重新呈现）。
+	if not _run_save_loading:
+		RUN_SAVE.save_run(self, idx)
 	# 营地是歇态：启用商店/下一房按钮，不重置本局成长。
 	in_interroom = true
 	_shop_system.reroll_used = 0

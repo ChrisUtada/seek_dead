@@ -11,6 +11,8 @@ class_name LoadoutScene
 var controller
 var hud: BattleHud
 
+const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
+
 const CHAR_CATS := ["weapon", "skill", "active", "passive"]
 const TITLES := {"weapon": "武器", "skill": "技能", "active": "消耗品", "passive": "护符"}
 const SHOW_CHIBI := false      # 临时开关：旧的 16×16 小人是否显示
@@ -28,6 +30,11 @@ var _tween: Tween
 var _preview_btn: Button = null
 var _preview_panel: PanelContainer = null
 var _preview_box: VBoxContainer = null
+
+# ---- 体验单（2026-12-10）：局内存档入口（继续本局 / 新的一局）----
+var _new_run_btn: Button = null
+var _save_label: Label = null
+var _new_run_armed := false
 
 # ---- G6-01 生涯成就面板（只读 meta，不改配装/存档）----
 var _career_btn: Button = null
@@ -115,11 +122,86 @@ func configure(ctrl, h: BattleHud) -> void:
 	hud = h
 	title_label.text = "⚙ 整备 · 选择携带物品"
 	confirm_btn.text = "确认开战 ▶"
-	confirm_btn.pressed.connect(controller._confirm_loadout)
+	confirm_btn.pressed.connect(_on_confirm_pressed)
+	_build_save_entry()
 	_build_preview_ui()
 	_build_career_ui()
 	_build_forge_ui()
 	_update_loadout_anvil()
+
+
+# 体验单（2026-12-10）：整备入口的存档分流。
+# 有局内存档时：确认键 =「继续本局」，另给「新的一局」二级确认（覆盖存档）。
+func _build_save_entry() -> void:
+	if _new_run_btn != null:
+		return
+	var bar: Node = confirm_btn.get_parent()
+	_save_label = Label.new()
+	_save_label.add_theme_font_size_override("font_size", 8)
+	_save_label.add_theme_color_override("font_color", Palette.MUTED)
+	_save_label.text = ""
+	bar.add_child(_save_label)
+	bar.move_child(_save_label, confirm_btn.get_index())
+	_new_run_btn = Button.new()
+	_new_run_btn.add_theme_font_size_override("font_size", 9)
+	_new_run_btn.text = "新的一局"
+	_new_run_btn.pressed.connect(_on_new_run_pressed)
+	_new_run_btn.visible = false
+	bar.add_child(_new_run_btn)
+	bar.move_child(_new_run_btn, confirm_btn.get_index())
+
+
+func _on_confirm_pressed() -> void:
+	_new_run_armed = false
+	if RUN_SAVE.has_save():
+		if RUN_SAVE.load_run(controller):
+			_refresh_save_entry()
+			return
+		# 读档失败（过期/损坏）：给出提示，留在整备页，按新局处理。
+		var err: String = RUN_SAVE.last_error
+		_refresh_save_entry()
+		if _save_label != null and err != "":
+			_save_label.text = err
+			_save_label.add_theme_color_override("font_color", Palette.ENEMY)
+		return
+	controller._confirm_loadout()
+
+
+func _on_new_run_pressed() -> void:
+	if not RUN_SAVE.has_save():
+		controller._confirm_loadout()
+		return
+	if not _new_run_armed:
+		_new_run_armed = true
+		_new_run_btn.text = "确认覆盖存档？▶"
+		if _save_label != null:
+			_save_label.text = "再点一次：删除本局存档并从整备重新开局"
+			_save_label.add_theme_color_override("font_color", Palette.ENEMY)
+		return
+	_new_run_armed = false
+	RUN_SAVE.clear_save()
+	controller._confirm_loadout()
+
+
+# 存档入口的显示状态（整备页每次刷新都会重算；玩家动过任何一类也会走到这里）。
+func _refresh_save_entry() -> void:
+	if _new_run_btn == null:
+		return
+	var has := RUN_SAVE.has_save()
+	_new_run_btn.visible = has
+	if not has:
+		_new_run_armed = false
+		_new_run_btn.text = "新的一局"
+		if _save_label != null:
+			_save_label.text = ""
+			_save_label.add_theme_color_override("font_color", Palette.MUTED)
+	confirm_btn.text = ("继续本局 ▶" if has else
+		("确认开战 ▶" if controller.selected_loadout.size() >= controller.state.LOADOUT_MIN
+			else "至少选 %d 把武器 ▶" % controller.state.LOADOUT_MIN))
+	confirm_btn.disabled = false if has else controller.selected_loadout.size() < controller.state.LOADOUT_MIN
+	if has and not _new_run_armed and _save_label != null:
+		_save_label.text = "有未完成的本局存档"
+		_save_label.add_theme_color_override("font_color", Palette.MUTED)
 
 
 func show_screen() -> void:
@@ -298,9 +380,7 @@ func _update_loadout_count() -> void:
 		_cat_count_text("active", "消耗品"), _cat_count_text("passive", "护符")]
 	sub_head.text = _cat_count_text(selected_char, TITLES[selected_char])
 	_refresh_slot_strip()
-	var ok = controller.state.selected_loadout.size() >= controller.state.LOADOUT_MIN
-	confirm_btn.disabled = not ok
-	confirm_btn.text = ("确认开战 ▶" if ok else "至少选 %d 把武器 ▶" % controller.state.LOADOUT_MIN)
+	_refresh_save_entry()
 	if _preview_panel != null and _preview_panel.visible:
 		_refresh_preview()
 

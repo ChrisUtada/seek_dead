@@ -6,6 +6,9 @@
 
 var _ctrl  # DuelController
 
+# 体验单（2026-12-10）：局内存档清理（局末/战败/放弃）。
+const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
+
 
 func _init(ctrl) -> void:
 	_ctrl = ctrl
@@ -245,6 +248,7 @@ func _finish_battle_summary(is_boss: bool) -> void:
 
 func _after_victory() -> void:
 	if _ctrl._is_run_final(_ctrl.room_index):
+		RUN_SAVE.clear_save()                         # 通关整局：不再保留可继续的局内存档
 		log_telemetry()                               # M1-06：整局结束打印遥测
 		_ctrl._reward_system.show_meta_choice()        # 通关整局（最终 BOSS）→元进度结算（持久生效）→回整备
 	else:
@@ -449,6 +453,7 @@ func on_overlay_button_pressed() -> void:
 
 # 战败回整备：落盘保进度 → 清上局勾选/腰带/成长 → 解除终态 → 重开整备页。
 func return_to_loadout() -> void:
+	RUN_SAVE.clear_save()   # 战败 / 放弃 / 通关结算回整备：本局存档立即失效
 	_ctrl._meta_store.save_meta()
 	# S4-2：仅清整备页可见的本局残留，不调用完整 reset_run_state（避免快照双调漏算新收藏）
 	_ctrl._loadout_system.reset_loadout_visible_state()
