@@ -107,10 +107,10 @@ func _force_win() -> Array:
 
 
 func _option_ids(view: Dictionary) -> Array:
-	# 卡面顺序已按 id 排序（A2），但技艺卡的「选中哪三张」仍走引擎全局 RNG
-	# （growth.roll_choices 的 families.shuffle / cands.shuffle，无状态读取 API）：
-	# 读档重打时可能换一张 perk（实测 perk_reclaim vs perk_tough）。
-	# 因此这里比较非技艺候选；奖励主 RNG 已冻结，去掉冻结时它们会整体错位，反例仍然变红。
+	# 技艺卡的「选中哪三张」与卡面顺序都走引擎全局 RNG（growth.roll_choices 的 shuffle，无状态读取 API）。
+	# A2 尝试按 id 排序后展示：排序会把 Run D 的回合常量 307→277（bot 按下标选卡），且 perk 集合仍会变，
+	# 按工单「先回报，不硬改」已回退；因此这里仍比较非技艺候选。
+	# 奖励主 RNG 已冻结，去掉冻结时它们会整体错位，反例仍然变红。
 	var out: Array = []
 	for o in view.get("options", []):
 		if o is Dictionary:

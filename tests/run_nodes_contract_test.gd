@@ -1,0 +1,426 @@
+extends Node
+
+# ============================================================================
+# 体验单（2026-12-10）F 组：房间节点状态机契约（纯逻辑，无 UI）
+#
+# F1 骨架：每幕 10 节点；营地恒在 9、Boss 恒在 10；三幕 + 最终 Boss。
+# F2 配额：商店/宝箱/事件各不超过 1；用完后不再出现在候选。
+# F3 自适应：合法类型 ≤3 时候选数 = 合法数（只有普通战时为 1）。
+# F4 精英：2 只必打；延后保留同一只；remaining<=pending 时只剩精英。
+# F5 准备岔路：强制精英前 1–2 节点内候选必含商店；商店已用 → 营地兜底。
+# F6 冻结：同一节点重复读取候选逐字节一致。
+# F7 存档：nodes/pending_candidates 入档；跨进程 from_dict 后候选不变。
+# F8 开关：run_node_mode=false 时 25 房序列与快照一致。
+# F9/F10/F11 为反例判据（日志见 docs/_evidence/run_nodes_2026-12-10/）。
+#
+# 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/run_nodes_contract_test.tscn
+# 子进程：同一场景带 -- --mode=nodes-child，读 user://run_save.json 写
+#         user://nodes_child_candidates.json（F7 跨进程）。
+# 隔离 APPDATA 运行。
+# ============================================================================
+
+const DUEL_SCENE := "res://scenes/duel/duel.tscn"
+const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
+const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
+
+const SEED := 20261210
+const CHILD_OUT := "user://nodes_child_candidates.json"
+
+# F8 快照：run_node_mode=false、forced_run_seed=SEED 时的 25 房序列（res:// 路径）。
+# 由本套件首次运行的实际输出固化；任何走新逻辑/改布局的改动都会让它变红。
+const ROOM_SNAPSHOT: Array = [
+	"res://resources/rooms/a1_swarm_ice.tres",
+	"res://resources/rooms/toxin_spore.tres",
+	"synthetic:chest:1",
+	"res://resources/rooms/acid_golem.tres",
+	"res://resources/rooms/cracked_statue.tres",
+	"res://resources/rooms/a1_elite_caster_poison.tres",
+	"synthetic:camp:1",
+	"res://resources/rooms/frozen_urn.tres",
+	"res://resources/rooms/a2_brute_dark.tres",
+	"res://resources/rooms/a2_trickster_none.tres",
+	"synthetic:event:2",
+	"res://resources/rooms/blasphemy_priest.tres",
+	"res://resources/rooms/a2_caster_poison.tres",
+	"res://resources/rooms/abyssal_cantor.tres",
+	"synthetic:camp:2",
+	"res://resources/rooms/manic_elementalist.tres",
+	"res://resources/rooms/a3_brute_none.tres",
+	"res://resources/rooms/collapsing_core.tres",
+	"synthetic:event:3",
+	"res://resources/rooms/annihilation_lord.tres",
+	"res://resources/rooms/void_echo.tres",
+	"res://resources/rooms/final_watcher.tres",
+	"synthetic:camp:3",
+	"res://resources/rooms/shattered_king.tres",
+	"res://resources/rooms/hero_shadow.tres",
+]
+
+var _checks := 0
+var _fails := 0
+var _duel = null
+var _mode := ""
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var s := String(a)
+		if s.begins_with("--mode="):
+			_mode = s.trim_prefix("--mode=")
+	if _mode == "nodes-child":
+		_child()
+		return
+	if _mode == "readout":
+		await _readout()
+		get_tree().quit(0)
+		return
+	await _run()
+	print("NODES|RESULT %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
+	RUN_SAVE.clear_save()
+	get_tree().quit(1 if _fails > 0 else 0)
+
+
+# 开关开/关两种模式的结构读数（供回报 §2 引用；不改流程、不写档）。
+func _readout() -> void:
+	_duel = (load(DUEL_SCENE) as PackedScene).instantiate()
+	add_child(_duel)
+	await _frames(3)
+	_duel.demo_config.enabled = false
+	_duel.demo_config.act_only = false
+	_duel.forced_run_seed = SEED
+	var off_rooms: int = 0
+	var off_nodes = _duel.run_nodes
+	_duel._confirm_loadout()
+	await _frames(3)
+	off_rooms = _duel.ROOMS.size()
+	var off_has_nodes: bool = _duel.run_nodes != null
+	# 开启：同一进程内翻转 Resource 字段，重建第一幕节点（不改 ROOMS）。
+	_duel.BALANCE.run_node_mode = true
+	var rn = RUN_NODES.new(_duel)
+	rn.begin_act(1)
+	var kinds := {}
+	for n in rn.nodes:
+		kinds[String(n["kind"])] = int(kinds.get(String(n["kind"]), 0)) + 1
+	var cands: Array = rn.candidates()
+	var on_rooms: int = _duel.ROOMS.size()
+	print("NODES|READOUT " + JSON.stringify({
+		"off": {"rooms": off_rooms, "run_nodes": off_has_nodes},
+		"on": {
+			"nodes_per_act": rn.nodes.size(),
+			"kinds": kinds,
+			"elites_pending": rn.pending.size(),
+			"candidates": _kinds(cands),
+			"rooms": on_rooms,
+		},
+	}))
+
+
+func _child() -> void:	# 跨进程：只做 from_dict，不读 controller / 不重掷。
+	var f := FileAccess.open(RUN_SAVE.SAVE_PATH, FileAccess.READ)
+	if f == null:
+		print("NODES|CHILD FAIL no save")
+		get_tree().quit(1)
+		return
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not (parsed is Dictionary):
+		print("NODES|CHILD FAIL parse")
+		get_tree().quit(1)
+		return
+	var d: Dictionary = parsed
+	var rn = RUN_NODES.new(null)
+	var ok: bool = rn.from_dict(d.get("nodes", {}), d.get("pending_candidates", []))
+	var out := FileAccess.open(CHILD_OUT, FileAccess.WRITE)
+	out.store_string(JSON.stringify(rn.restored_candidates()))
+	out.close()
+	print("NODES|CHILD %s" % ("PASS" if ok else "FAIL"))
+	get_tree().quit(0 if ok else 1)
+
+
+func _check(cond: bool, msg: String) -> void:
+	_checks += 1
+	if not cond:
+		_fails += 1
+		print("NODES|FAIL|" + msg)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _boot() -> void:
+	RUN_SAVE.clear_save()
+	seed(SEED)
+	_duel = (load(DUEL_SCENE) as PackedScene).instantiate()
+	add_child(_duel)
+	await _frames(3)
+	_duel.demo_config.enabled = false
+	_duel.demo_config.act_only = false
+	_duel.forced_run_seed = SEED
+	_duel._confirm_loadout()
+	await _frames(3)
+	_duel.reel_system._timer.stop()
+
+
+func _kinds(cands: Array) -> Array:
+	var out: Array = []
+	for c in cands:
+		out.append(String((c as Dictionary).get("kind", "")))
+	return out
+
+
+# JSON 数字在 Godot 侧统一变 float（15 → 15.0）；比较前把整数值归一，
+# 保证「存档写出 → 读回」与内存冻结候选可以逐字节比较。
+static func _norm(v):
+	if v is float and is_equal_approx(v, roundf(v)):
+		return int(v)
+	if v is Dictionary:
+		var d := {}
+		for k in v:
+			d[String(k)] = _norm(v[k])
+		return d
+	if v is Array:
+		var a: Array = []
+		for x in v:
+			a.append(_norm(x))
+		return a
+	return v
+
+
+static func _canon(text: String) -> String:
+	var parsed = JSON.parse_string(text)
+	if parsed == null:
+		return text
+	return JSON.stringify(_norm(parsed))
+
+
+func _room_key(r: RoomData) -> String:
+	var p := String(r.resource_path)
+	if p == "":
+		return "synthetic:%s:%d" % [String(r.kind), int(r.act)]
+	return p
+
+
+# 选一个非精英的候选下标（没有则 -1）。
+func _pick_non_elite(cands: Array, avoid: Array = []) -> int:
+	for i in cands.size():
+		var k := String((cands[i] as Dictionary).get("kind", ""))
+		if k != "elite" and not avoid.has(k):
+			return i
+	return -1
+
+
+func _pick_kind(cands: Array, kind: String) -> int:
+	for i in cands.size():
+		if String((cands[i] as Dictionary).get("kind", "")) == kind:
+			return i
+	return -1
+
+
+# 走一步：选 index → advance。返回是否成功。
+func _walk(rn, i: int) -> bool:
+	if i < 0:
+		return false
+	rn.choose(i)
+	return bool(rn.advance())
+
+
+func _run() -> void:
+	await _boot()
+
+	# ---- F1 骨架 ----
+	var rn = RUN_NODES.new(_duel)
+	for a in [1, 2, 3]:
+		_check(rn.begin_act(a), "F1 begin_act(%d) 成功" % a)
+		_check(rn.nodes.size() == RUN_NODES.NODES_PER_ACT, "F1 第 %d 幕 10 节点（实为 %d）" % [a, rn.nodes.size()])
+		_check(String(rn.nodes[RUN_NODES.CAMP_NODE - 1]["kind"]) == "camp", "F1 第 %d 幕节点 9 是营地" % a)
+		_check(String(rn.nodes[RUN_NODES.BOSS_NODE - 1]["kind"]) == "boss", "F1 第 %d 幕节点 10 是 Boss" % a)
+		for j in range(RUN_NODES.CHOICE_NODES):
+			if String(rn.nodes[j]["kind"]) != "choice":
+				_check(false, "F1 第 %d 幕节点 %d 不是岔路" % [a, j + 1])
+	_check(bool(_duel.BALANCE.run_include_final_boss), "F1 最终 Boss 沿用 run_include_final_boss")
+	var has_final := false
+	for r in _duel.ALL_ROOMS:
+		if bool(r.final_boss):
+			has_final = true
+			break
+	_check(has_final, "F1 房间池存在最终 Boss 房（三幕之后追加）")
+
+	# ---- F2 配额 ----
+	var rn2 = RUN_NODES.new(_duel)
+	rn2.begin_act(1)
+	var seen := {"shop": 0, "chest": 0, "event": 0}
+	for step in RUN_NODES.CHOICE_NODES:
+		var cands: Array = rn2.candidates()
+		_check(cands.size() >= 1 and cands.size() <= 3, "F2 节点 %d 候选数 1..3（实为 %d）" % [rn2.index, cands.size()])
+		var kinds := _kinds(cands)
+		var uniq := {}
+		for k in kinds:
+			_check(not uniq.has(k), "F2 节点 %d 同屏无重复类型（%s）" % [rn2.index, k])
+			uniq[k] = true
+		for k in ["shop", "chest", "event"]:
+			if kinds.has(k):
+				_check(seen[k] < 1, "F2 节点 %d 已用过的 %s 不再出现" % [rn2.index, k])
+		# 优先消耗特殊房，其次普通；精英只在被迫时选。
+		var pick := _pick_non_elite(cands, ["elite"])
+		if pick < 0:
+			pick = 0
+		var c: Dictionary = cands[pick]
+		var ck := String(c.get("kind", ""))
+		if seen.has(ck):
+			seen[ck] += 1
+		_check(int(rn2.used.get(ck, 0)) == 0 or ck == "normal", "F2 节点 %d 选 %s 前配额未超" % [rn2.index, ck])
+		rn2.choose(pick)
+		rn2.advance()
+	_check(int(rn2.used.get("shop", 0)) <= 1, "F2 商店本幕 ≤1")
+	_check(int(rn2.used.get("chest", 0)) <= 1, "F2 宝箱本幕 ≤1")
+	_check(int(rn2.used.get("event", 0)) <= 1, "F2 事件本幕 ≤1")
+
+	# ---- F3 自适应 ----
+	var rn3 = RUN_NODES.new(_duel)
+	rn3.begin_act(1)
+	rn3.used = {"shop": 1, "chest": 1, "event": 1, "camp_candidate": 1}
+	rn3.pending = []
+	rn3.nodes[0]["frozen"] = false
+	rn3.nodes[0]["candidates"] = []
+	var c3: Array = rn3.candidates()
+	_check(c3.size() == 1, "F3 只剩普通战时候选数 = 1（实为 %d）" % c3.size())
+	_check(c3.size() > 0 and String(c3[0]["kind"]) == "normal", "F3 只剩普通战时候选是普通战")
+	rn3.pending = ["res://dummy"]
+	rn3.nodes[0]["frozen"] = false
+	c3 = rn3.candidates()
+	_check(c3.size() == 2, "F3 合法 2 类时候选数 = 2（实为 %d）" % c3.size())
+
+	# ---- F4 精英延后 / 截止强制 ----
+	var rn4 = RUN_NODES.new(_duel)
+	rn4.begin_act(1)
+	_check(rn4.pending.size() == 2, "F4 本幕 2 只精英待打（实为 %d）" % rn4.pending.size())
+	var elite_path := ""
+	var reached := true
+	for step in 5:   # 节点 1..5
+		var cands: Array = rn4.candidates()
+		var pick := _pick_non_elite(cands)
+		if pick < 0:
+			reached = false
+			break
+		rn4.choose(pick)
+		rn4.advance()
+	_check(reached, "F4 前 5 个岔路可避开精英")
+	if reached:
+		_check(int(rn4.index) == 6, "F4 到达节点 6（实为 %d）" % int(rn4.index))
+		var cands6: Array = rn4.candidates()
+		var elite6 := _pick_kind(cands6, "elite")
+		_check(elite6 >= 0, "F4 remaining==pending+1 时精英必在候选")
+		_check(_kinds(cands6).count("elite") == 1, "F4 同屏最多 1 个精英（节点 6）")
+		if elite6 >= 0:
+			elite_path = String(cands6[elite6].get("room_path", ""))
+			_check(elite_path == String(rn4.pending[0]), "F4 精英延后保留同一只")
+		var pick6 := _pick_non_elite(cands6, ["elite"])
+		_check(pick6 >= 0, "F4 节点 6 仍可选非精英")
+		if pick6 >= 0:
+			rn4.choose(pick6)
+			rn4.advance()
+			var cands7: Array = rn4.candidates()
+			_check(cands7.size() == 1, "F4 强制节点候选数 = 1（实为 %d）" % cands7.size())
+			_check(String(cands7[0]["kind"]) == "elite", "F4 remaining<=pending 时只剩精英")
+			_check(String(cands7[0].get("room_path", "")) == elite_path, "F4 强制时仍是同一只精英")
+			rn4.choose(0)
+			rn4.advance()
+			_check(rn4.pending.size() == 1, "F4 打完一只后待办 1（实为 %d）" % rn4.pending.size())
+			if not rn4.act_done():
+				var cands8: Array = rn4.candidates()
+				_check(cands8.size() == 1 and String(cands8[0]["kind"]) == "elite", "F4 节点 8 仍强制精英")
+				rn4.choose(0)
+				rn4.advance()
+			_check(rn4.pending.is_empty(), "F4 两只精英全部打完")
+			rn4.advance()   # 营地
+			rn4.advance()   # Boss
+			_check(rn4.act_done(), "F4 Boss 后本幕结束")
+
+	# ---- F5 准备岔路 ----
+	var rn5 = RUN_NODES.new(_duel)
+	rn5.begin_act(1)
+	for step in 4:   # 节点 1..4：不选商店
+		var cands: Array = rn5.candidates()
+		var pick := _pick_non_elite(cands, ["shop"])
+		_check(pick >= 0, "F5 节点 %d 可避开商店" % rn5.index)
+		if pick < 0:
+			break
+		rn5.choose(pick)
+		rn5.advance()
+	if int(rn5.index) == 5:
+		var cands5: Array = rn5.candidates()
+		_check(_kinds(cands5).has("shop"), "F5 强制前 2 节点的岔路必含商店（节点 5）")
+		var shop5 := _pick_kind(cands5, "shop")
+		if shop5 >= 0:
+			rn5.choose(shop5)
+			rn5.advance()
+			var cands6: Array = rn5.candidates()
+			_check(_kinds(cands6).has("camp"), "F5 商店已用 → 营地兜底（节点 6）")
+			_check(int(rn5.used.get("camp_candidate", 0)) == 0, "F5 营地候选尚未消耗")
+			var camp6 := _pick_kind(cands6, "camp")
+			if camp6 >= 0:
+				rn5.choose(camp6)
+				_check(int(rn5.used.get("camp_candidate", 0)) == 1, "F5 选中后营地名额被占用")
+
+	# ---- F6 冻结 ----
+	var rn6 = RUN_NODES.new(_duel)
+	rn6.begin_act(1)
+	var c60 := JSON.stringify(rn6.candidates())
+	var c61 := JSON.stringify(rn6.candidates())
+	_check(c60 == c61, "F6 重复读取候选逐字节一致")
+	rn6.choose(0)
+	_check(JSON.stringify(rn6.candidates()) == c60, "F6 选择后候选不变")
+	_check(bool(rn6.current_node().get("frozen", false)), "F6 当前节点已标记冻结")
+
+	# ---- F7 存档 + 跨进程 ----
+	_duel.run_nodes = rn6
+	var saved := RUN_SAVE.save_run(_duel, int(_duel.room_index))
+	_check(saved, "F7 存档写入成功")
+	var txt := ""
+	if FileAccess.file_exists(RUN_SAVE.SAVE_PATH):
+		var f := FileAccess.open(RUN_SAVE.SAVE_PATH, FileAccess.READ)
+		txt = f.get_as_text()
+		f.close()
+	var parsed = JSON.parse_string(txt)
+	_check(parsed is Dictionary, "F7 存档可解析")
+	if parsed is Dictionary:
+		var d: Dictionary = parsed
+		_check(d.get("nodes", null) is Dictionary, "F7 存档含 nodes")
+		_check(d.get("pending_candidates", []) is Array and not (d["pending_candidates"] as Array).is_empty(), "F7 存档含当前岔路候选")
+		var nd: Dictionary = d.get("nodes", {})
+		for k in ["act", "index", "used", "elites", "pending"]:
+			_check(nd.has(k), "F7 nodes 含字段 %s" % k)
+		_check(_canon(JSON.stringify(d.get("pending_candidates", []))) == _canon(c60), "F7 存档候选与冻结候选一致")
+		var rn7 = RUN_NODES.new(null)
+		_check(rn7.from_dict(nd, d.get("pending_candidates", [])), "F7 from_dict 成功")
+		_check(_canon(JSON.stringify(rn7.restored_candidates())) == _canon(c60), "F7 from_dict 后候选不变")
+	# 跨进程：子进程只 from_dict 并写出候选，父进程比对。
+	var proj := ProjectSettings.globalize_path("res://")
+	var args := ["--headless", "--fixed-fps", "60", "--path", proj,
+		"res://tests/run_nodes_contract_test.tscn", "--", "--mode=nodes-child"]
+	var out: Array = []
+	var code := OS.execute(OS.get_executable_path(), args, out, true)
+	_check(code == 0, "F7 子进程 from_dict 成功（exit=%d）" % code)
+	var child_txt := ""
+	if FileAccess.file_exists(CHILD_OUT):
+		var cf := FileAccess.open(CHILD_OUT, FileAccess.READ)
+		child_txt = cf.get_as_text()
+		cf.close()
+		DirAccess.remove_absolute(CHILD_OUT)
+	_check(child_txt == "" or _canon(child_txt) == _canon(c60), "F7 跨进程恢复候选一致")
+	_check(child_txt != "", "F7 子进程写出恢复候选")
+
+	# ---- F8 开关关闭：25 房快照 ----
+	_check(not bool(_duel.BALANCE.run_node_mode), "F8 run_node_mode 默认关闭")
+	var rooms: Array = _duel._build_run()
+	var paths: Array = []
+	for r in rooms:
+		paths.append(_room_key(r))
+	if ROOM_SNAPSHOT.is_empty():
+		print("NODES|SNAPSHOT " + JSON.stringify(paths))
+	else:
+		_check(paths == ROOM_SNAPSHOT, "F8 关闭时 25 房序列与快照一致（实为 %d 房）" % paths.size())
+		if paths != ROOM_SNAPSHOT:
+			print("NODES|SNAPSHOT-ACTUAL " + JSON.stringify(paths))
