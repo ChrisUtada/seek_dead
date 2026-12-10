@@ -1,7 +1,7 @@
 extends RefCounted
 
 # ============================================================================
-# RunNodes — 房间节点状态机（体验单 2026-12-10 B 组骨架，纯数据，无 UI）
+# RunNodes — 房间节点状态机（体验单 2026-12-10 B/C/D 组，纯数据，无 UI）
 #
 # 结构（每幕 10 节点）：
 #   1..8  岔路（choice，三选一）
@@ -9,9 +9,12 @@ extends RefCounted
 #   10    Boss（boss，固定）
 #   三幕之后追加最终 Boss（沿用 run_include_final_boss 的现有流程）。
 #
-# 本提交只落骨架与开关：节点序列、当前节点、推进接口、序列化占位。
-# 候选生成/配额、精英延后与强制、准备岔路在后续提交补齐；
-# run_node_mode 默认关闭，关闭时本文件不会被创建。
+# 本文件只负责：节点骨架 / 候选生成与配额 / 候选冻结与序列化。
+# 精英延后与截止强制、准备岔路在下一提交补齐。不读写 HUD、不弹窗、不推进战斗；开关 run_node_mode 默认关闭。
+#
+# 确定性：普通战与精英抽怪只读本局专用流（seed = shop_run_seed ^ 0x0D07），
+# 特殊房（宝箱/事件）只读 special 流（^ 0x5A17）。候选一旦生成即冻结，
+# 重复读取 / to_dict→from_dict / 读档都不重掷。
 # ============================================================================
 
 const NODES_PER_ACT := 10
@@ -25,6 +28,9 @@ const DUTY_RNG_XOR := 0x0D07
 const SPECIAL_RNG_XOR := 0x5A17
 const NORMAL_DUTY_SEQ: Array[String] = ["base", "build", "operation"]
 const ELITE_DUTY_SEQ: Array[String] = ["output", "operation"]
+
+# 类型权重：普通战是兜底（不限次数），精英/特殊按幕配额；同屏每种至多 1 个。
+const TYPE_WEIGHTS := {"normal": 10, "elite": 4, "shop": 3, "chest": 3, "event": 3}
 
 var _ctrl
 
@@ -75,8 +81,9 @@ func begin_act(a: int) -> bool:
 	nodes = _make_nodes(act)
 	used = {"shop": 0, "chest": 0, "event": 0, "camp_candidate": 0}
 	_normal_slot = 0
-	act_elites = []
-	pending = []
+	act_elites = _pick_act_elites()
+	pending = act_elites.duplicate()
+	_generate_current()
 	return true
 
 
@@ -121,6 +128,8 @@ func candidates() -> Array:
 		return []
 	if String(n.get("kind", "")) != "choice":
 		return []
+	if not bool(n.get("frozen", false)):
+		_generate_current()
 	return (n.get("candidates", []) as Array).duplicate(true)
 
 
@@ -132,6 +141,7 @@ func pending_candidates() -> Array:
 # 选择 / 推进
 # ---------------------------------------------------------------------------
 
+# 选择当前岔路的候选（只记录，不推进；重复调用返回同一项，不消耗随机）。
 func choose(i: int) -> Dictionary:
 	var n := current_node()
 	if n.is_empty() or String(n.get("kind", "")) != "choice":
@@ -142,7 +152,39 @@ func choose(i: int) -> Dictionary:
 	if int(n.get("chosen", -1)) >= 0:
 		return (cands[int(n["chosen"])] as Dictionary).duplicate(true)
 	n["chosen"] = i
-	return (cands[i] as Dictionary).duplicate(true)
+	var c: Dictionary = (cands[i] as Dictionary).duplicate(true)
+	_consume_quota(String(c.get("kind", "")))
+	return c
+
+
+func _consume_quota(kind: String) -> void:
+	match kind:
+		"shop":
+			used["shop"] = int(used.get("shop", 0)) + 1
+		"chest":
+			used["chest"] = int(used.get("chest", 0)) + 1
+		"event":
+			used["event"] = int(used.get("event", 0)) + 1
+			var eid := String((candidate_frozen_for(kind) as Dictionary).get("id", ""))
+			if eid != "" and not _events_used.has(eid):
+				_events_used.append(eid)
+		"camp":
+			used["camp_candidate"] = int(used.get("camp_candidate", 0)) + 1
+
+
+# 当前冻结候选里选中的一项（供 _consume_quota 读事件 id）。
+func candidate_frozen_for(kind: String) -> Dictionary:
+	var n := current_node()
+	var idx := int(n.get("chosen", -1))
+	if idx < 0:
+		return {}
+	var cands: Array = n.get("candidates", [])
+	if idx >= cands.size():
+		return {}
+	var c: Dictionary = cands[idx]
+	if String(c.get("kind", "")) != kind:
+		return {}
+	return c.get("frozen", {}) if c.get("frozen", {}) is Dictionary else {}
 
 
 # 结算当前节点并前进到下一点；到达 Boss 之后 index=11（本幕结束）。
@@ -154,15 +196,256 @@ func advance() -> bool:
 		var idx := int(n.get("chosen", -1))
 		if idx < 0:
 			return false   # 未选择不可推进
+		var c: Dictionary = (n.get("candidates", []) as Array)[idx]
+		n["resolved_room"] = _room_descriptor(c)
+		if String(c.get("kind", "")) == "elite":
+			var path := String(c.get("room_path", ""))
+			pending.erase(path)
 	if index >= NODES_PER_ACT:
 		index = NODES_PER_ACT + 1
 		return true
 	index += 1
+	if is_choice_node():
+		_generate_current()
 	return true
 
 
+# 当前节点选择后的实际 RoomData（战斗资源或内存哨兵；不进入流程，只做数据）。
+func materialize_current() -> RoomData:
+	var n := current_node()
+	if n.is_empty() or String(n.get("kind", "")) != "choice":
+		return null
+	var idx := int(n.get("chosen", -1))
+	if idx < 0:
+		return null
+	var c: Dictionary = (n.get("candidates", []) as Array)[idx]
+	return _room_from_candidate(c)
+
+
+func _room_descriptor(c: Dictionary) -> String:
+	var kind := String(c.get("kind", ""))
+	if kind == "normal" or kind == "elite":
+		return String(c.get("room_path", ""))
+	return "special:%s" % kind
+
+
 # ---------------------------------------------------------------------------
-# 序列化（E 组骨架）：节点状态；候选随后续提交补入
+# 候选生成（一次性冻结）
+# ---------------------------------------------------------------------------
+
+func _generate_current() -> void:
+	var n := current_node()
+	if n.is_empty() or String(n.get("kind", "")) != "choice":
+		return
+	if bool(n.get("frozen", false)):
+		return
+	var picks: Array = []
+	# 本提交：合法类型过滤 + 加权补满 3（精英按权重出现）；
+	# D2 截止强制与 D3 准备岔路在下一提交补齐。
+	while picks.size() < CANDIDATE_MAX:
+		var t := _weighted_type(picks)
+		if t == "":
+			break
+		picks.append(_candidate(t))
+
+	n["candidates"] = picks
+	n["frozen"] = true
+
+
+# 按权重从「合法且本屏未出现」的类型里抽一个。
+func _weighted_type(picks: Array) -> String:
+	var have := {}
+	for c in picks:
+		have[String((c as Dictionary).get("kind", ""))] = true
+	var legal: Array = []
+	var total := 0
+	for t in ["normal", "elite", "shop", "chest", "event"]:
+		if have.has(t) or not _type_legal(t):
+			continue
+		var w := int(TYPE_WEIGHTS.get(t, 1))
+		if w <= 0:
+			continue
+		legal.append([t, w])
+		total += w
+	if legal.is_empty() or total <= 0:
+		return ""
+	var roll: int = _rng_duty.randi_range(0, total - 1)
+	for pair in legal:
+		roll -= int(pair[1])
+		if roll < 0:
+			return String(pair[0])
+	return String((legal[legal.size() - 1] as Array)[0])
+
+
+func _type_legal(t: String) -> bool:
+	match t:
+		"normal":
+			return not _act_rooms("normal").is_empty()
+		"elite":
+			return not pending.is_empty()
+		"shop":
+			return int(used.get("shop", 0)) < 1
+		"chest":
+			return int(used.get("chest", 0)) < 1
+		"event":
+			return int(used.get("event", 0)) < 1 and _has_fresh_event()
+	return false
+
+
+func _candidate(t: String) -> Dictionary:
+	match t:
+		"normal":
+			return _normal_candidate()
+		"elite":
+			return _elite_candidate()
+		"shop":
+			return _shop_candidate()
+		"chest":
+			return _chest_candidate()
+		"event":
+			return _event_candidate()
+		"camp":
+			return {"kind": "camp", "room_path": "", "frozen": {"act": act}}
+	return {}
+
+
+# ---------------------------------------------------------------------------
+# 具体内容冻结
+# ---------------------------------------------------------------------------
+
+func _act_rooms(kind: String) -> Array:
+	var out: Array = []
+	if _ctrl == null or _ctrl.ALL_ROOMS == null:
+		return out
+	for r in _ctrl.ALL_ROOMS:
+		if r == null or bool(r.final_boss):
+			continue
+		if int(r.act) != act or String(r.kind) != kind:
+			continue
+		out.append(r)
+	out.sort_custom(func(x, y): return String(x.resource_path) < String(y.resource_path))
+	return out
+
+
+func _normal_candidate() -> Dictionary:
+	var pool := _act_rooms("normal")
+	if pool.is_empty():
+		return {}
+	var duty := NORMAL_DUTY_SEQ[_normal_slot % NORMAL_DUTY_SEQ.size()]
+	_normal_slot += 1
+	var bucket: Array = []
+	for r in pool:
+		if String(r.duty) == duty:
+			bucket.append(r)
+	if bucket.is_empty():
+		bucket = pool
+	var pick: RoomData = bucket[_rng_duty.randi_range(0, bucket.size() - 1)]
+	return {"kind": "normal", "room_path": String(pick.resource_path), "frozen": {}}
+
+
+func _pick_act_elites() -> Array:
+	var pool := _act_rooms("elite")
+	var out: Array = []
+	for duty in ELITE_DUTY_SEQ:
+		if out.size() >= ELITES_PER_ACT:
+			break
+		var bucket: Array = []
+		for r in pool:
+			if String(r.duty) == duty and not used_elites.has(String(r.resource_path)):
+				bucket.append(r)
+		if bucket.is_empty():
+			continue
+		var pick: RoomData = bucket[_rng_duty.randi_range(0, bucket.size() - 1)]
+		out.append(String(pick.resource_path))
+		used_elites.append(String(pick.resource_path))
+	# 池不足两只时的确定性兜底：补剩余未用精英。
+	for r in pool:
+		if out.size() >= ELITES_PER_ACT:
+			break
+		var p := String(r.resource_path)
+		if not used_elites.has(p):
+			out.append(p)
+			used_elites.append(p)
+	return out
+
+
+func _elite_candidate() -> Dictionary:
+	if pending.is_empty():
+		return {}
+	return {"kind": "elite", "room_path": String(pending[0]), "frozen": {}}
+
+
+func _shop_candidate() -> Dictionary:
+	var offers: Array = []
+	if _ctrl != null and _ctrl._reward_system != null:
+		var exclude: Array = []
+		exclude.append_array(_ctrl.selected_charms)
+		exclude.append_array(_ctrl.selected_skills)
+		var ladder: Array = _ctrl._reward_system.roll_shop_ladder(act, {"exclude": exclude, "no_weapon_fallback": true})
+		for slot in ladder:
+			if slot is Dictionary and bool(slot.get("ok", false)):
+				offers.append({"path": String(slot["path"]), "quality": String(slot.get("quality", ""))})
+	return {"kind": "shop", "room_path": "", "frozen": {"special_kind": "shop", "offers": offers}}
+
+
+func _chest_candidate() -> Dictionary:
+	if _ctrl == null or _ctrl.run_setup == null:
+		return {}
+	var r: RoomData = _ctrl.run_setup.make_chest_room(act, _rng_special)
+	return {"kind": "chest", "room_path": "", "frozen": (r.gimmick_params as Dictionary).duplicate(true)}
+
+
+func _event_candidate() -> Dictionary:
+	if _ctrl == null or _ctrl.run_setup == null:
+		return {}
+	var r: RoomData = _ctrl.run_setup.make_event_room(act, _rng_special, _events_used)
+	return {"kind": "event", "room_path": "", "frozen": (r.gimmick_params as Dictionary).duplicate(true)}
+
+
+func _has_fresh_event() -> bool:
+	if _ctrl == null or _ctrl.run_setup == null:
+		return false
+	var pool: Array = _ctrl.run_setup._event_pool(act)
+	for ev in pool:
+		if not _events_used.has(String(ev.get("id", ""))):
+			return true
+	return false
+
+
+func _room_from_candidate(c: Dictionary) -> RoomData:
+	var kind := String(c.get("kind", ""))
+	var frozen: Dictionary = c.get("frozen", {}) if c.get("frozen", {}) is Dictionary else {}
+	match kind:
+		"normal", "elite":
+			var path := String(c.get("room_path", ""))
+			if path == "" or not ResourceLoader.exists(path):
+				return null
+			return load(path) as RoomData
+		"chest":
+			var r := RoomData.new()
+			r.name = "宝箱"
+			r.kind = "chest"
+			r.act = act
+			r.gimmick_params = frozen.duplicate(true)
+			r.mechanic_summary = "特殊房（进入时揭示内容）"
+			return r
+		"event":
+			var r2 := RoomData.new()
+			r2.name = "事件"
+			r2.kind = "event"
+			r2.act = act
+			r2.gimmick_params = frozen.duplicate(true)
+			r2.mechanic_summary = "特殊房（进入时揭示内容）"
+			return r2
+		"shop":
+			return _ctrl.run_setup.make_shop_room(act, frozen.get("offers", []))
+		"camp":
+			return _ctrl.run_setup.make_camp_room(act)
+	return null
+
+
+# ---------------------------------------------------------------------------
+# 序列化（E 组）：节点状态 + 当前岔路冻结候选；读档不重新生成
 # ---------------------------------------------------------------------------
 
 func to_dict() -> Dictionary:
@@ -198,6 +481,7 @@ func from_dict(state: Dictionary, frozen_candidates: Array) -> bool:
 	return true
 
 
+# 读档恢复后当前岔路候选（原样，不重掷）。
 func restored_candidates() -> Array:
 	var n := current_node()
 	if n.is_empty():

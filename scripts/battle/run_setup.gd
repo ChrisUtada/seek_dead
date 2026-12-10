@@ -125,10 +125,18 @@ func _make_camp_room(act: int) -> RoomData:
 # 新版 M-02a §2/§3：第 3 房宝箱或事件哨兵（非战斗）。纯内存构造，不落 resources/rooms/。
 # 生成时冻结类型与具体内容到 gimmick_params（只读快照，展示/结算/日志共用），进入时才向玩家揭示。
 func _make_special_room(act: int, rng: RandomNumberGenerator, used_events: Array = []) -> RoomData:
-	var r := RoomData.new()
 	var is_chest: bool = rng.randi_range(0, 1) == 0
-	r.name = "宝箱" if is_chest else "事件"
-	r.kind = "chest" if is_chest else "event"
+	if is_chest:
+		return make_chest_room(act, rng)
+	return make_event_room(act, rng, used_events)
+
+
+# 体验单（2026-12-10）B 组：节点候选需要独立冻结宝箱/事件/商店内容。
+# 与 _make_special_room 同口径，只是类型由调用方决定（不再随机二选一）。
+func make_chest_room(act: int, rng: RandomNumberGenerator) -> RoomData:
+	var r := RoomData.new()
+	r.name = "宝箱"
+	r.kind = "chest"
 	r.act = act
 	r.hp = 0
 	r.atk = 0
@@ -138,11 +146,44 @@ func _make_special_room(act: int, rng: RandomNumberGenerator, used_events: Array
 	r.intents = []
 	r.gimmick_script = null
 	r.mechanic_summary = "特殊房（进入时揭示内容）"
-	if is_chest:
-		r.gimmick_params = _freeze_chest(act, rng)
-	else:
-		r.gimmick_params = _freeze_event(act, rng, used_events)
+	r.gimmick_params = _freeze_chest(act, rng)
 	return r
+
+
+func make_event_room(act: int, rng: RandomNumberGenerator, used_events: Array = []) -> RoomData:
+	var r := RoomData.new()
+	r.name = "事件"
+	r.kind = "event"
+	r.act = act
+	r.hp = 0
+	r.atk = 0
+	r.armor = 0
+	r.element = "none"
+	r.archetype = null
+	r.intents = []
+	r.gimmick_script = null
+	r.mechanic_summary = "特殊房（进入时揭示内容）"
+	r.gimmick_params = _freeze_event(act, rng, used_events)
+	return r
+
+
+# 商店候选：货架在候选生成时冻结（offers 只读快照），进入时不重掷。
+func make_shop_room(act: int, offers: Array) -> RoomData:
+	var r := RoomData.new()
+	r.name = "商店"
+	r.kind = "shop"
+	r.act = act
+	r.hp = 0
+	r.atk = 0
+	r.armor = 0
+	r.element = "none"
+	r.archetype = null
+	r.intents = []
+	r.gimmick_script = null
+	r.mechanic_summary = "商店（货架在候选生成时冻结）"
+	r.gimmick_params = {"special_kind": "shop", "offers": offers.duplicate(true)}
+	return r
+
 
 
 # §4：宝箱冻结一件合法物品（宝箱品质表，过滤本局已拥有武器/护符，消耗品可重复）。
