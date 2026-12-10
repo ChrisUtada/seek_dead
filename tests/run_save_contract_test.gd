@@ -13,17 +13,28 @@ extends Node
 # C1d 跨幕：跨幕首房前的手动保存被拒（否则读档会跳过章节头/幕间锻魂）。
 # C7/C8 为反例判据（去掉奖励 RNG 冻结 / 注释 clear_save 时本套件应变红，日志见回报）。
 #
+# 体验单（2026-12-10）第 4 单新增：
+# D1 随机流位置：同一 forced_run_seed，父进程「存档 → 读档后 3 个节点」与独立子进程
+#    「不间断 3 个节点」的三次候选 (kind,id,奖励) 完全一致（A 组验收）。
+# D2 技艺三张冻结：生成时入档 pending_perk_choices；读档按 id 原序放回、不重抽；
+#    选中 / 离开该屏清空（B 组验收）。
+# D3 旧档兼容：删掉 rng.streams 的旧档仍可读，只打「本档不含随机流位置」警告。
+#
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/run_save_contract_test.tscn
-# 子进程：同一场景带 -- --mode=control 只跑 C3 对照组并写 user://c3_control.json。
+# 子进程：同一场景带 -- --mode=control 只跑 C3 对照组并写 user://c3_control.json；
+#         --mode=nodes-control 跑 D1 不间断节点对照并写 user://d1_nodes_control.json。
 # 隔离 APPDATA 运行。
 # ============================================================================
 
 const DUEL_SCENE := "res://scenes/duel/duel.tscn"
 const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
+const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
 
 const SEED := 20261210
 const CONTROL_PATH := "user://c3_control.json"
+const NODES_CONTROL_PATH := "user://d1_nodes_control.json"
 const C3_ROOMS := 3          # 读档后继续的房间数
+const D1_NODES := 3          # 读档后继续的节点数
 
 var _checks := 0
 var _fails := 0
@@ -41,6 +52,9 @@ func _ready() -> void:
 		await _run_control()
 		print("RUNSAVE|CONTROL %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
 		get_tree().quit(1 if _fails > 0 else 0)
+		return
+	if _mode == "nodes-control":
+		await _run_nodes_control()
 		return
 	await _run()
 	print("RUNSAVE|RESULT %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -107,9 +121,9 @@ func _force_win() -> Array:
 
 
 func _option_ids(view: Dictionary) -> Array:
-	# 技艺卡的「选中哪三张」与卡面顺序都走引擎全局 RNG（growth.roll_choices 的 shuffle，无状态读取 API）。
-	# A2 尝试按 id 排序后展示：排序会把 Run D 的回合常量 307→277（bot 按下标选卡），且 perk 集合仍会变，
-	# 按工单「先回报，不硬改」已回退；因此这里仍比较非技艺候选。
+	# 技艺卡的「选中哪三张」在战利品生成时才 roll，而 C3 的存档点在房间入口（三张尚未生成）；
+	# 对照进程与读档进程到这里时全局 RNG 位置不同，因此三张仍会变。B 组冻结只保证
+	# 「存档时已经生成的三张」不被读档重抽（见 D2），不改变这一处的比较口径，故仍比较非技艺候选。
 	# 奖励主 RNG 已冻结，去掉冻结时它们会整体错位，反例仍然变红。
 	var out: Array = []
 	for o in view.get("options", []):
@@ -187,11 +201,47 @@ func _run_control() -> void:
 
 
 # ---------------------------------------------------------------------------
+# D1 子进程：不间断 3 节点对照
+# ---------------------------------------------------------------------------
+
+func _run_nodes_control() -> void:
+	await _boot()
+	_duel.BALANCE.run_node_mode = true
+	var rn = RUN_NODES.new(_duel)
+	rn.begin_act(1)
+	rn.choose(0)
+	var out: Array = []
+	for i in D1_NODES:
+		rn.advance()
+		out.append(rn.candidates())
+		rn.choose(0)
+	var f := FileAccess.open(NODES_CONTROL_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify(out, "\t"))
+	f.close()
+	RUN_SAVE.clear_save()
+	print("RUNSAVE|NODES-CONTROL PASS")
+	get_tree().quit(0)
+
+
+# ---------------------------------------------------------------------------
 # 主流程
 # ---------------------------------------------------------------------------
 
 func _run() -> void:
 	await _boot()
+
+	# ---- D1 A 组：随机流位置（读档后 3 节点 vs 不间断 3 节点）----
+	await _run_nodes_rng_acceptance()
+	_duel.BALANCE.run_node_mode = false
+	_duel.run_nodes = null
+
+	# ---- D2 B 组：技艺三张冻结入档 ----
+	await _run_perk_freeze_acceptance()
+
+	# ---- D3 旧档兼容：缺随机流位置只警告、不拒读 ----
+	await _run_legacy_stream_acceptance()
+	_duel.growth.clear_pending_perk_choices()
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "D 前置：重写干净存档")
 
 	# ---- C1 往返逐字节一致 ----
 	var bytes0 := _read_save()
@@ -332,6 +382,98 @@ func _run() -> void:
 		_check(RUN_SAVE.save_block_reason(_duel) == "", "C1d 同幕歇期仍可手动保存")
 
 
+func _run_nodes_rng_acceptance() -> void:
+	var proj := ProjectSettings.globalize_path("res://")
+	var args := ["--headless", "--fixed-fps", "60", "--path", proj,
+		"res://tests/run_save_contract_test.tscn", "--", "--mode=nodes-control"]
+	var out: Array = []
+	var code := OS.execute(OS.get_executable_path(), args, out, true)
+	_check(code == 0, "D1 不间断节点对照子进程退出码 0（%d）" % code)
+	var want: Array = []
+	if FileAccess.file_exists(NODES_CONTROL_PATH):
+		var cf := FileAccess.open(NODES_CONTROL_PATH, FileAccess.READ)
+		var parsed = JSON.parse_string(cf.get_as_text())
+		cf.close()
+		if parsed is Array:
+			want = parsed
+	_check(want.size() == D1_NODES, "D1 对照产出 %d 个节点候选（%d）" % [D1_NODES, want.size()])
+
+	# 父进程：第 1 个节点已生成并选择 → 存档 → 换空实例 → 读档恢复 → 继续 3 个节点。
+	_duel.BALANCE.run_node_mode = true
+	var rn = RUN_NODES.new(_duel)
+	rn.begin_act(1)
+	rn.choose(0)
+	_duel.run_nodes = rn
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "D1 节点状态与随机流入档")
+	_duel.run_nodes = null
+	_check(RUN_SAVE.load_run(_duel), "D1 读档恢复节点状态")
+	await _frames(2)
+	_check(_duel.run_nodes != null, "D1 读档后节点状态机存在")
+	if _duel.run_nodes == null or want.size() < D1_NODES:
+		return
+	# 读档恢复的是「尚未选择」的岔路：先选，再按与对照子进程相同的节奏推进 3 个节点。
+	_duel.run_nodes.choose(0)
+	var got: Array = []
+	for i in D1_NODES:
+		_duel.run_nodes.advance()
+		got.append(_duel.run_nodes.candidates())
+		_duel.run_nodes.choose(0)
+	_check(got.size() == want.size(), "D1 读档后同样推进 %d 节点（%d）" % [D1_NODES, got.size()])
+	for i in mini(got.size(), want.size()):
+		_check(_cmp(got[i]) == _cmp(want[i]),
+			"D1 第 %d 个节点候选 (kind,id,奖励) 一致" % (i + 1))
+
+
+func _run_perk_freeze_acceptance() -> void:
+	if _duel.growth == null:
+		_check(false, "D2 前置：growth 系统存在")
+		return
+	var frozen: Array = _duel.growth.roll_choices()
+	var ids: Array = []
+	for v in frozen:
+		ids.append(String((v as Dictionary).get("id", "")))
+	_check(ids.size() == 3, "D2 生成三张技艺候选（%d）" % ids.size())
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "D2 三张冻结写入存档")
+	_check(_cmp(ids) == _cmp(_saved_top("pending_perk_choices")), "D2 存档里的 id 与顺序和生成时一致")
+	# 清掉内存再读档：必须从存档按 id 放回，而不是沿用内存或重抽。
+	_duel.growth.pending_perk_choices.clear()
+	_check(RUN_SAVE.load_run(_duel), "D2 读档成功")
+	await _frames(2)
+	var restored: Array = []
+	restored.assign(_duel.growth.pending_perk_choices)
+	_check(_cmp(restored) == _cmp(ids), "D2 读档后三张 id 与顺序逐项一致")
+	var again: Array = _duel.growth.roll_choices()
+	var again_ids: Array = []
+	for v in again:
+		again_ids.append(String((v as Dictionary).get("id", "")))
+	_check(_cmp(again_ids) == _cmp(ids), "D2 读档后重入同一屏不重抽")
+	if not ids.is_empty():
+		_check(_duel.growth.pick(String(ids[0])), "D2 选中冻结卡之一成功")
+		_check(_duel.growth.pending_perk_choices.is_empty(), "D2 选中后清空冻结候选")
+		_check(RUN_SAVE.load_run(_duel), "D2 选中后读档回到基线")
+		await _frames(2)
+
+
+func _run_legacy_stream_acceptance() -> void:
+	var parsed = JSON.parse_string(_read_save())
+	if not (parsed is Dictionary):
+		_check(false, "D3 前置：存档可解析")
+		return
+	var d: Dictionary = parsed
+	var rngd = d.get("rng", {})
+	_check(rngd is Dictionary and (rngd as Dictionary).has("streams"), "D3 前置：新档含 rng.streams")
+	if not (rngd is Dictionary):
+		return
+	(rngd as Dictionary).erase("streams")
+	var f := FileAccess.open(RUN_SAVE.SAVE_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d, "\t"))
+	f.close()
+	_check(RUN_SAVE.load_run(_duel), "D3 缺随机流位置的旧档仍可读")
+	await _frames(2)
+	_check(RUN_SAVE.last_warning.contains("随机流位置"),
+		"D3 旧档只打随机流回退提示（%s）" % RUN_SAVE.last_warning)
+
+
 func _run_c3(start: int) -> void:
 	# 子进程跑不间断对照（同 seed、独立进程）。
 	var proj := ProjectSettings.globalize_path("res://")
@@ -394,6 +536,14 @@ func _saved_field(group: String, key: String) -> String:
 	if not (g is Dictionary):
 		return ""
 	return str((g as Dictionary).get(key, ""))
+
+
+# 顶层字段原值（JSON：数字会读成 float，比较统一走 _cmp）。
+func _saved_top(key: String):
+	var parsed = JSON.parse_string(_read_save())
+	if not (parsed is Dictionary):
+		return null
+	return (parsed as Dictionary).get(key, null)
 
 
 func _state_snapshot() -> Dictionary:

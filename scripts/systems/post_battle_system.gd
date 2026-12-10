@@ -33,9 +33,12 @@ func reroll_choices() -> void:
 
 
 # 任意战利品结算或跳过后，本次未选成长全部放弃，不留到下一战。
+# 体验单（2026-12-10）B 组：离开这一屏同时清掉技艺三张冻结（重进不重抽）。
 func clear_pending_choices() -> void:
 	queue.clear()
 	_ctrl.mastery.owed.clear()
+	if _ctrl.growth != null:
+		_ctrl.growth.clear_pending_perk_choices()
 
 
 # 生成三槽候选（顺序固定：补给 / 构筑 / 成长），并同步 reward_choices 供既有奖励结算路径读取。

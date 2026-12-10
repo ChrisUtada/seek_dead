@@ -197,6 +197,10 @@ func _load_run(ctrl) -> bool:
 	_restore_mastery(ctrl, d)
 	_restore_boons(ctrl, d)
 
+	# 6b) B 组：技艺三张冻结按 id 原序放回，不调用 roll_choices（读档不重抽）。
+	if ctrl.growth != null:
+		ctrl.growth.restore_pending_perk_choices(d.get("pending_perk_choices", []))
+
 	# 7) 回路（本局仓库/已装备；跨局持久化由 lobby 另行负责，这里只恢复本局运行态）。
 	var circuit: Dictionary = d.get("circuit", {}) if d.get("circuit", {}) is Dictionary else {}
 	if ctrl.circuit_system != null:
@@ -302,6 +306,8 @@ static func _build(ctrl, target: int) -> Dictionary:
 		"circuit": circuit,
 		"pending_reward": null,
 		"pending_candidates": pending_candidates,
+		# B 组：技艺三张候选（id，按展示顺序）。生成时冻结，随档保存。
+		"pending_perk_choices": _str_array(ctrl.growth.pending_perk_choices) if ctrl.growth != null else [],
 		"nodes": nodes_state,
 		"rng": rng,
 		"extras": _extras(ctrl),

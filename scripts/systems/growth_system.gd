@@ -56,6 +56,9 @@ var granted_acts: Dictionary = {}
 # 体验单（2026-12-10）：本局每幕的锻魂选择，act -> "power"/"hp"。
 # 与 granted_acts 同一生命周期；ESC 本局概览与章节头「已获得」只读态都读它。
 var boon_choices: Dictionary = {}
+# 体验单（2026-12-10）B 组：技艺三张候选在「生成时」冻结（id 与展示顺序），随局内存档入档。
+# 读档只按 id 放回，不再调用 roll_choices；选中 / 离开该屏 / 新局时清空，重入同一屏不重抽。
+var pending_perk_choices: Array[String] = []
 
 
 
@@ -68,6 +71,7 @@ func reset_run() -> void:
 	perk_ids.clear()
 	granted_acts.clear()   # S4-1：新一局清空，按新生命周期可重新发放
 	boon_choices.clear()   # 体验单（2026-12-10）：锻魂选择随本局重置
+	pending_perk_choices.clear()   # B 组：冻结的候选不跨局
 
 
 func has_perk(id: String) -> bool:
@@ -235,7 +239,12 @@ func grant_act_boon(act: int, kind: String = "power") -> bool:
 
 # 三选一候选：按家族打乱后各取一个未拥有技艺（候选覆盖不同家族，不出现同义卡）。
 # 展示即定完整效果——效果为常量，选择后不再随机。
+# B 组：一次 roll 的结果即冻结（id 与顺序）；重复调用返回同一组，不重抽。
+# 只有选中 / 离开该屏 / 新局（clear_pending_perk_choices）后才会重新生成。
 func roll_choices() -> Array:
+	var frozen := _frozen_choice_views()
+	if not frozen.is_empty():
+		return frozen
 	var families: Array = FAMILIES.keys()
 	families.shuffle()
 	var picks: Array = []
@@ -255,7 +264,53 @@ func roll_choices() -> Array:
 				break
 			if not picks.has(p):
 				picks.append(p)
-	return picks.map(func(p): return _choice_view(p))
+	var views: Array = picks.map(func(p): return _choice_view(p))
+	pending_perk_choices.clear()
+	for v in views:
+		pending_perk_choices.append(String(v["id"]))
+	return views
+
+
+# B 组：按冻结 id（原顺序）还原展示视图；已拥有/未知 id 跳过。
+# 冻结集为空（或全部失效）返回 []，调用方据此重新生成。
+func _frozen_choice_views() -> Array:
+	var out: Array = []
+	for pid in pending_perk_choices:
+		if perk_ids.has(String(pid)):
+			continue
+		var p := _perk_by_id(String(pid))
+		if p.is_empty():
+			continue
+		out.append(_choice_view(p))
+	if out.is_empty() and not pending_perk_choices.is_empty():
+		pending_perk_choices.clear()
+	return out
+
+
+# B 组：清空冻结候选（选中 / 离开界面 / 新局）。
+func clear_pending_perk_choices() -> void:
+	pending_perk_choices.clear()
+
+
+# B 组：读档恢复——按 id 原顺序放回，只保留合法且未拥有的项（不调用 roll_choices）。
+func restore_pending_perk_choices(raw) -> void:
+	pending_perk_choices.clear()
+	if not (raw is Array):
+		return
+	var seen := {}
+	for v in raw:
+		var pid := String(v)
+		if seen.has(pid) or perk_ids.has(pid) or _perk_by_id(pid).is_empty():
+			continue
+		seen[pid] = true
+		pending_perk_choices.append(pid)
+
+
+func _perk_by_id(id: String) -> Dictionary:
+	for p in PERKS:
+		if String(p["id"]) == id:
+			return p
+	return {}
 
 
 # 候选展示口径：描述 + 展示时的当前→升级后数值（确认前预览）。
@@ -320,6 +375,7 @@ func pick(id: String) -> bool:
 	if perk_ids.has(id) or perk_name(id) == "":
 		return false
 	perk_ids.append(id)
+	clear_pending_perk_choices()   # B 组：选定即清空冻结候选
 	match id:
 		"tough":
 			var hp_before_tough: int = _ctrl.player_hp
