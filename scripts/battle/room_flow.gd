@@ -166,6 +166,8 @@ func _finish_post_battle(apply_fn: Callable) -> void:
 
 # 房间胜利的成长节奏：房间计数 → 技艺结算 → 熟练（等级已移除）。
 func _settle_victory() -> void:
+	# 体验单（2026-12-10）：已结算战斗数 +1（存档字段；读档重打同一房后仍与不间断对照一致）。
+	_ctrl.battles_fought = int(_ctrl.battles_fought) + 1
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_room_clear()   # M1-06：清房耗时
 	if _ctrl._journal != null:

@@ -1,0 +1,589 @@
+extends RefCounted
+
+# ============================================================================
+# RunSave — 局内存档（单槽，只在房间之间）
+#
+# 体验单（2026-12-10）B 组：
+# - 唯一槽位 user://run_save.json，与 lobby_data.json 分离（局内存档不得混入元进度）。
+# - 存档点：进入任意房间之前（固定/营地/Boss），以及 ESC「保存并退出」在房间歇期手动保存。
+#   战斗中不存档；不存在手动多槽 / 云存档 / 战斗内存档。
+# - 读档恢复点 = 目标房之前：恢复玩家侧状态后直接 _start_room(room_index)，
+#   不重放任何瞬时战斗状态（盘面/意图/护盾等由开房流程重新生成）。
+# - 防重掷：奖励候选的专用 RNG 状态随存档保存（draft/loot 的 state），
+#   读档重打该房时奖励候选与首次进入逐项一致，不因读档刷新。
+# - 版本不匹配：不崩溃，删除存档并返回过期提示；缺字段按默认值，多余字段忽略。
+# - 本文件不做玩法换算、不读写 lobby_data、不消耗任何 RNG。
+# ============================================================================
+
+const SAVE_PATH := "user://run_save.json"
+const SAVE_TMP_PATH := "user://run_save.json.tmp"
+const SAVE_VERSION := 1
+
+# 读档失败原因（UI 直接展示；空串 = 成功）。
+static var last_error := ""
+
+
+# 是否存在可读存档文件（不校验内容；版本问题在读档时给出提示）。
+static func has_save() -> bool:
+	return FileAccess.file_exists(SAVE_PATH)
+
+
+# 删除存档（局末 / 放弃 / 过期）。文件不存在视为已清理。
+static func clear_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(SAVE_PATH)
+	if FileAccess.file_exists(SAVE_TMP_PATH):
+		DirAccess.remove_absolute(SAVE_TMP_PATH)
+
+
+# 手动保存是否可用：空串 = 可以；否则返回给玩家看的原因。
+# 只有「房间之间的歇期」（上一房已结算、下一房尚未开始）允许手动保存；
+# 战斗房内、战利品/成长结算中、营地/宝箱/事件房内都拒绝。
+static func save_block_reason(ctrl) -> String:
+	if ctrl == null or ctrl.ROOMS.is_empty() or ctrl.current_room == null:
+		return "不在本局中"
+	if ctrl.in_loadout:
+		return "不在本局中"
+	var kind := String(ctrl.current_room.kind)
+	if kind in ["camp", "chest", "event"]:
+		return "营地/特殊房内无法保存"
+	if not ctrl.in_interroom:
+		if kind in ["normal", "elite", "boss"]:
+			return "战斗中无法保存"
+		return "房间内无法保存"
+	if ctrl.room_flow != null and ctrl.room_flow.post_battle_active:
+		return "结算中无法保存"
+	return ""
+
+
+static func can_save(ctrl) -> bool:
+	return save_block_reason(ctrl) == ""
+
+
+# 存档点：写入「即将进入 target_room_index 之前」的玩家侧状态。
+# target_room_index < 0 时取当前 room_index（_start_room 进房前调用）。
+# 返回是否写入成功；失败只打日志，不中断流程。
+static func save_run(ctrl, target_room_index: int = -1) -> bool:
+	if ctrl == null or ctrl.ROOMS.is_empty():
+		return false
+	var target: int = target_room_index if target_room_index >= 0 else int(ctrl.room_index)
+	if target < 0 or target >= ctrl.ROOMS.size():
+		return false
+	var data := _build(ctrl, target)
+	var text := _encode(data)
+	var f := FileAccess.open(SAVE_TMP_PATH, FileAccess.WRITE)
+	if f == null:
+		Debug.warn("RunSave: 无法打开临时存档 %s" % SAVE_TMP_PATH)
+		return false
+	f.store_string(text)
+	f.close()
+	# 先写临时文件再替换，避免写一半留下坏档。
+	var err := DirAccess.rename_absolute(SAVE_TMP_PATH, SAVE_PATH)
+	if err != OK:
+		Debug.warn("RunSave: 存档替换失败（err=%d）" % err)
+		DirAccess.remove_absolute(SAVE_TMP_PATH)
+		return false
+	return true
+
+
+# 读档并恢复。成功后控制器已进入目标房（等价于「进房前一刻」），返回 true。
+# 版本不匹配 / 文件损坏 / 目标房失效：删除存档并返回 false（last_error 给出原因）。
+static func load_run(ctrl) -> bool:
+	return new()._load_run(ctrl)
+
+
+func _load_run(ctrl) -> bool:
+	last_error = ""
+	if ctrl == null:
+		last_error = "无法读取本局存档"
+		return false
+	if not FileAccess.file_exists(SAVE_PATH):
+		last_error = "没有可继续的本局存档"
+		return false
+	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
+		clear_save()
+		last_error = "本局存档已过期，需重新开始"
+		return false
+	var text := f.get_as_text()
+	f.close()
+	var parsed = JSON.parse_string(text)
+	if not (parsed is Dictionary):
+		clear_save()
+		last_error = "本局存档已过期，需重新开始"
+		return false
+	var d: Dictionary = parsed
+	if int(d.get("save_version", 0)) != SAVE_VERSION:
+		clear_save()
+		last_error = "本局存档已过期，需重新开始"
+		return false
+	var seed_v := int(d.get("run_seed", 0))
+	var target := int(d.get("room_index", -1))
+	if seed_v <= 0 or target < 0:
+		clear_save()
+		last_error = "本局存档已过期，需重新开始"
+		return false
+
+	# 1) 先放回整备勾选——reset_run_state 内的 mastery.reset_run() 要据此记录开局武器。
+	_set_selection(ctrl, d)
+	# 2) 清到新局基线（同时清掉上一局残留）；随后覆盖本局种子与状态。
+	ctrl._reset_run_state()
+	ctrl.shop_run_seed = seed_v
+	if ctrl._reward_system != null and ctrl._reward_system._draft_composer != null:
+		ctrl._reward_system._draft_composer.reseed_from_run(seed_v)
+	# 3) 用同一 run_seed 重建房序列（特殊房内容/职责抽怪均为确定性派生）。
+	ctrl.ROOMS = ctrl._build_run()
+	if target >= ctrl.ROOMS.size():
+		clear_save()
+		last_error = "本局存档已过期，需重新开始"
+		return false
+
+	# 4) 玩家侧状态。
+	ctrl.player_hp_max = maxi(1, int(d.get("hp_max", ctrl.player_hp_max)))
+	ctrl.player_hp = clampi(int(d.get("hp", ctrl.player_hp_max)), 0, ctrl.player_hp_max)
+	ctrl.gold = int(d.get("gold", ctrl.gold))
+	ctrl.current_act = int((ctrl.ROOMS[target] as RoomData).act)
+	ctrl.battles_fought = maxi(0, int(d.get("battles_fought", 0)))
+	ctrl.in_interroom = false
+	ctrl._chapter_pending_next_idx = -1
+
+	var loadout: Dictionary = d.get("loadout", {}) if d.get("loadout", {}) is Dictionary else {}
+	_restore_belt(ctrl, loadout.get("consumables", []))
+
+	# 5) 本局加成层。
+	var reward: Dictionary = d.get("rng", {}) if d.get("rng", {}) is Dictionary else {}
+	if ctrl._reward_system != null:
+		var rs = ctrl._reward_system
+		rs.run_power_bonus = int(d.get("run_power_bonus", 0))
+		rs.run_shield_next = int(d.get("run_shield_next", 0))
+		_restore_reward_rng(rs, reward)
+		if rs._draft_composer != null:
+			rs._draft_composer.paid_rerolls_used = 0
+			rs._draft_composer.reset_reroll_state()
+
+	# 6) 熟练 / 铭印 / 锻魂账本。
+	_restore_mastery(ctrl, d)
+	_restore_boons(ctrl, d)
+
+	# 7) 回路（本局仓库/已装备；跨局持久化由 lobby 另行负责，这里只恢复本局运行态）。
+	var circuit: Dictionary = d.get("circuit", {}) if d.get("circuit", {}) is Dictionary else {}
+	if ctrl.circuit_system != null:
+		ctrl.circuit_system.inventory.assign(_str_array(circuit.get("inventory", [])))
+		ctrl.circuit_system.equipped.assign(_str_array(circuit.get("equipped", [])))
+
+	# 8) 其余跨房状态（extras）。
+	var ex: Dictionary = d.get("extras", {}) if d.get("extras", {}) is Dictionary else {}
+	_restore_extras(ctrl, ex)
+
+	# 9) 进房前的清场收口（与 full_reset 末尾一致，但不重复抽房）。
+	if ctrl._journal != null:
+		ctrl._journal.start_run()
+	ctrl.hud._hide_loadout_screen()
+	ctrl.game_state = DuelController.FlowState.PLAYING
+	ctrl._run_save_loading = true
+	ctrl._start_room(target)
+	ctrl._run_save_loading = false
+	# 入口护盾：开房流程会重算护符/技艺盾，但上一房「下一房护盾」已被消费；
+	# 以存档里的入口护盾为准放回，保证重打该房时起步状态与首次一致。
+	ctrl.player_shield = maxi(0, int(ex.get("player_shield", ctrl.player_shield)))
+	ctrl.hud._refresh_meta()
+	ctrl.hud._refresh_p1_ui()
+	ctrl.invalidate_state()
+	return true
+
+
+# ---------------------------------------------------------------------------
+# 序列化
+# ---------------------------------------------------------------------------
+
+static func _build(ctrl, target: int) -> Dictionary:
+	var loadout := {
+		"weapons": _str_array(ctrl.selected_loadout),
+		"skills": _str_array(ctrl.selected_skills),
+		"charms": _str_array(ctrl.selected_charms),
+		"consumables": _belt(ctrl),
+	}
+	var mastery: Dictionary = ctrl.mastery.mastery.duplicate() if ctrl.mastery != null else {}
+	var imprints: Dictionary = _prune_imprints(ctrl.mastery.imprints) if ctrl.mastery != null else {}
+	var choices := {}
+	for a in ctrl.growth.boon_choices:
+		choices[str(int(a))] = String(ctrl.growth.boon_choices[a])
+	var granted: Array = []
+	for a in ctrl.growth.granted_acts:
+		granted.append(int(a))
+	granted.sort()
+	var circuit := {
+		"inventory": _str_array(ctrl.circuit_system.inventory) if ctrl.circuit_system != null else [],
+		"equipped": _str_array(ctrl.circuit_system.equipped) if ctrl.circuit_system != null else [],
+	}
+	var rs = ctrl._reward_system
+	var rng := {
+		"shop_seed": int(ctrl.shop_run_seed),
+		"duty_seed": int(ctrl.shop_run_seed) ^ 0x0D07,
+		"special_seed": int(ctrl.shop_run_seed) ^ 0x5A17,
+		"draft_state": "",
+		"loot_seed": 0,
+		"loot_state": "",
+	}
+	if rs != null and rs._draft_composer != null:
+		rng["draft_state"] = str(rs._draft_composer._rng.state)
+	if rs != null and rs._loot != null:
+		rng["loot_seed"] = int(rs._loot.seed_value())
+		rng["loot_state"] = str(rs._loot._rng.state)
+	return {
+		"save_version": SAVE_VERSION,
+		"run_seed": int(ctrl.shop_run_seed),
+		"act": maxi(1, int((ctrl.ROOMS[target] as RoomData).act)),
+		"room_index": int(target),
+		"node_index": int(target),
+		"hp": int(ctrl.player_hp),
+		"hp_max": int(ctrl.player_hp_max),
+		"gold": int(ctrl.gold),
+		"loadout": loadout,
+		"run_power_bonus": int(rs.run_power_bonus) if rs != null else 0,
+		"run_shield_next": int(rs.run_shield_next) if rs != null else 0,
+		"mastery": _int_dict(mastery),
+		"imprints": imprints,
+		"boons": {"choices": choices, "granted": granted},
+		"battles_fought": int(ctrl.battles_fought),
+		# 本单占位：局内 Journal 是诊断产物（导出包才落盘），不参与读档；奖励队列本单不跨房保存。
+		"journal": {},
+		"circuit": circuit,
+		"pending_reward": null,
+		"pending_candidates": [],
+		"rng": rng,
+		"extras": _extras(ctrl),
+	}
+
+
+static func _extras(ctrl) -> Dictionary:
+	var trim := {}
+	if ctrl._trim != null:
+		trim = {"trimmed": ctrl._trim.trimmed.duplicate(), "granted": int(ctrl._trim.granted), "used": int(ctrl._trim.used)}
+	var shop := {}
+	if ctrl._shop_system != null:
+		shop = {
+			"paid_price": ctrl._shop_system.paid_price.duplicate(),
+			"reroll_used": int(ctrl._shop_system.reroll_used),
+			"quota_act": int(ctrl._shop_system.quota_act),
+			"quota_room": int(ctrl._shop_system.quota_room),
+			"quota_room_start": int(ctrl._shop_system.quota_room_start),
+			"weapon_quota_used": int(ctrl._shop_system.weapon_quota_used),
+		}
+	var rs = ctrl._reward_system
+	var pity := {}
+	var elite_acts: Array = []
+	if rs != null:
+		pity = {
+			"rooms": int(rs.skill_pity_rooms),
+			"satisfied": bool(rs.skill_offer_guarantee_satisfied),
+			"force_this_room": bool(rs._force_skill_this_room),
+		}
+		elite_acts.assign(rs.elite_counter_offered_acts)
+	var mastery_owed: Array = []
+	var mastery_start := {}
+	if ctrl.mastery != null:
+		mastery_owed.assign(ctrl.mastery.owed)
+		mastery_start = ctrl.mastery._start_paths.duplicate()
+	var banners := {}
+	for a in ctrl._boon_banner_acts:
+		banners[str(int(a))] = true
+	var chapters := {}
+	for a in ctrl._chapter_shown_acts:
+		chapters[str(int(a))] = true
+	return {
+		"growth_perks": _str_array(ctrl.growth.perk_ids),
+		"weapon_slots": ctrl.weapon_slots.snapshot() if ctrl.weapon_slots != null else [],
+		"run_symbol_bonus": _int_dict(rs.run_symbol_bonus) if rs != null else {},
+		"run_relics": _str_array(ctrl.run_relics),
+		"element_affinity": _int_dict(ctrl.element_affinity),
+		"pattern_param_overrides": _deep(ctrl.pattern_param_overrides),
+		"reel_controls": _deep(ctrl.reel_controls),
+		"symbol_effect_overrides": _deep(ctrl.symbol_effect_overrides),
+		"run_weapon_inventory": _str_array(ctrl.run_weapon_inventory),
+		"selected_consumables": _str_array(ctrl.selected_consumables),
+		"slot_caps": {"weapon": int(ctrl.loadout_max), "skill": int(ctrl.skill_max), "charm": int(ctrl.charm_max)},
+		"trim": trim,
+		"shop": shop,
+		"skill_pity": pity,
+		"elite_counter_offered_acts": elite_acts,
+		"mastery_owed": _str_array(mastery_owed),
+		"mastery_start_paths": mastery_start,
+		"boon_banner_acts": banners,
+		"chapter_shown_acts": chapters,
+		"free_spin_budget": int(ctrl.free_spin_budget),
+		# 该房入口的护盾（含上一房「下一房护盾」与护符/技艺开局盾）。读档后原样放回，
+		# 避免重打该房时护盾被重复计算或丢失。
+		"player_shield": int(ctrl.player_shield),
+	}
+
+
+static func _belt(ctrl) -> Array:
+	var out: Array = []
+	for slot in ctrl.consumable_slots:
+		out.append({
+			"path": String(slot.get("path", "")),
+			"charges": int(slot.get("charges", 0)),
+			"uid": String(slot.get("uid", "")),
+		})
+	return out
+
+
+static func _str_array(values) -> Array:
+	var out: Array = []
+	if values is Array:
+		for v in values:
+			out.append(String(v))
+	return out
+
+
+static func _int_dict(values) -> Dictionary:
+	var out := {}
+	if values is Dictionary:
+		for k in values:
+			out[String(k)] = int(values[k])
+	return out
+
+
+static func _deep(values) -> Dictionary:
+	if values is Dictionary:
+		return (values as Dictionary).duplicate(true)
+	return {}
+
+
+# 只保留「有实际铭印」的武器条目：HUD/tooltip 的只读查询会经 _imprint_of 生成空账本，
+# 这些空条目不应进存档（否则 save→load→save 会凭空多出条目）。
+static func _prune_imprints(values) -> Dictionary:
+	var out := {}
+	if not (values is Dictionary):
+		return out
+	for path in values:
+		var im = values[path]
+		if not (im is Dictionary):
+			continue
+		var n: int = int(im.get("forge", 0)) + int(im.get("calibrate", 0)) + int(im.get("tyrant", 0))
+		var tune = im.get("tune", {})
+		if tune is Dictionary:
+			for k in tune:
+				n += int(tune[k])
+		if n > 0:
+			out[String(path)] = (im as Dictionary).duplicate(true)
+	return out
+
+
+# JSON 解析把整数读成 float；铭印这类纯计数字典在恢复时统一回 int，
+# 保证 save→load→save 的文本不出现 0 → 0.0 的漂移。
+static func _int_tree(values):
+	if values is Dictionary:
+		var out := {}
+		for k in values:
+			out[String(k)] = _int_tree(values[k])
+		return out
+	if values is Array:
+		var arr: Array = []
+		for v in values:
+			arr.append(_int_tree(v))
+		return arr
+	if values is float and is_equal_approx(values, round(values)):
+		return int(round(values))
+	return values
+
+
+# ---------------------------------------------------------------------------
+# 反序列化
+# ---------------------------------------------------------------------------
+
+func _set_selection(ctrl, d: Dictionary) -> void:
+	var loadout: Dictionary = d.get("loadout", {}) if d.get("loadout", {}) is Dictionary else {}
+	var belt: Array = loadout.get("consumables", []) if loadout.get("consumables", []) is Array else []
+	var cons: Array = []
+	for e in belt:
+		if e is Dictionary and String(e.get("path", "")) != "":
+			cons.append(String(e.get("path")))
+	var ex: Dictionary = d.get("extras", {}) if d.get("extras", {}) is Dictionary else {}
+	ctrl.selected_loadout.assign(_str_array(loadout.get("weapons", [])))
+	ctrl.selected_skills.assign(_str_array(loadout.get("skills", [])))
+	ctrl.selected_charms.assign(_str_array(loadout.get("charms", [])))
+	ctrl.selected_consumables.assign(_str_array(ex.get("selected_consumables", cons)))
+
+
+func _restore_belt(ctrl, belt) -> void:
+	ctrl.consumable_slots.clear()
+	var max_uid := 0
+	if belt is Array:
+		for e in belt:
+			if not (e is Dictionary):
+				continue
+			var uid := String(e.get("uid", ""))
+			var path := String(e.get("path", ""))
+			if path == "":
+				continue
+			var cd: Resource = load(path)
+			var item_id: String = String(cd.item_id) if cd != null else path.get_file().get_basename()
+			var charges := int(e.get("charges", 0))
+			if uid == "":
+				max_uid += 1
+				uid = "c%d" % max_uid
+			ctrl.consumable_slots.append({"path": path, "item_id": item_id, "charges": charges, "uid": uid})
+			var n := uid.trim_prefix("c")
+			if n.is_valid_int():
+				max_uid = maxi(max_uid, int(n))
+	ctrl._consumable_uid = max_uid
+
+
+func _restore_reward_rng(rs, rng: Dictionary) -> void:
+	if rs._draft_composer != null:
+		var state := String(rng.get("draft_state", ""))
+		if state.is_valid_int():
+			rs._draft_composer._rng.state = int(state)
+	if rs._loot != null:
+		var loot_seed := int(rng.get("loot_seed", 0))
+		if loot_seed > 0:
+			rs._loot._seed = loot_seed
+			rs._loot._rng.seed = loot_seed
+		var loot_state := String(rng.get("loot_state", ""))
+		if loot_state.is_valid_int():
+			rs._loot._rng.state = int(loot_state)
+
+
+func _restore_mastery(ctrl, d: Dictionary) -> void:
+	if ctrl.mastery == null:
+		return
+	ctrl.mastery.mastery.clear()
+	var m: Dictionary = d.get("mastery", {}) if d.get("mastery", {}) is Dictionary else {}
+	for k in m:
+		ctrl.mastery.mastery[String(k)] = int(m[k])
+	ctrl.mastery.imprints.clear()
+	var imp: Dictionary = d.get("imprints", {}) if d.get("imprints", {}) is Dictionary else {}
+	for k in imp:
+		var v = imp[k]
+		ctrl.mastery.imprints[String(k)] = _int_tree(v) if v is Dictionary else {}
+	var ex: Dictionary = d.get("extras", {}) if d.get("extras", {}) is Dictionary else {}
+	ctrl.mastery.owed.assign(_str_array(ex.get("mastery_owed", [])))
+	ctrl.mastery._start_paths.clear()
+	var st: Dictionary = ex.get("mastery_start_paths", {}) if ex.get("mastery_start_paths", {}) is Dictionary else {}
+	for k in st:
+		ctrl.mastery._start_paths[String(k)] = true
+	ctrl.mastery.reset_room()
+
+
+func _restore_boons(ctrl, d: Dictionary) -> void:
+	if ctrl.growth == null:
+		return
+	ctrl.growth.granted_acts.clear()
+	ctrl.growth.boon_choices.clear()
+	var b: Dictionary = d.get("boons", {}) if d.get("boons", {}) is Dictionary else {}
+	var granted = b.get("granted", [])
+	if granted is Array:
+		for a in granted:
+			ctrl.growth.granted_acts[int(a)] = true
+	var choices = b.get("choices", {})
+	if choices is Dictionary:
+		for k in choices:
+			ctrl.growth.boon_choices[int(k)] = String(choices[k])
+
+
+func _restore_extras(ctrl, ex: Dictionary) -> void:
+	if ctrl.growth != null:
+		ctrl.growth.perk_ids.assign(_str_array(ex.get("growth_perks", [])))
+	if ctrl.weapon_slots != null:
+		var slots = ex.get("weapon_slots", [])
+		if slots is Array and slots.size() > 0:
+			ctrl.weapon_slots._slots.clear()
+			for s in slots:
+				var row := {"forge": 0, "calibrate": 0, "tyrant": 0}
+				if s is Dictionary:
+					for k in row:
+						row[k] = int(s.get(k, 0))
+				ctrl.weapon_slots._slots.append(row)
+	var rs = ctrl._reward_system
+	if rs != null:
+		rs.run_symbol_bonus.clear()
+		var sb: Dictionary = ex.get("run_symbol_bonus", {}) if ex.get("run_symbol_bonus", {}) is Dictionary else {}
+		for k in sb:
+			rs.run_symbol_bonus[String(k)] = int(sb[k])
+		rs.skill_pity_rooms = 0
+		rs.skill_offer_guarantee_satisfied = false
+		rs._force_skill_this_room = false
+		var pity: Dictionary = ex.get("skill_pity", {}) if ex.get("skill_pity", {}) is Dictionary else {}
+		rs.skill_pity_rooms = int(pity.get("rooms", 0))
+		rs.skill_offer_guarantee_satisfied = bool(pity.get("satisfied", false))
+		rs._force_skill_this_room = bool(pity.get("force_this_room", false))
+		rs.elite_counter_offered_acts.clear()
+		for a in ex.get("elite_counter_offered_acts", []):
+			rs.elite_counter_offered_acts.append(int(a))
+	ctrl.run_relics.assign(_str_array(ex.get("run_relics", [])))
+	ctrl.run_weapon_inventory.assign(_str_array(ex.get("run_weapon_inventory", [])))
+	ctrl.element_affinity.clear()
+	var ea: Dictionary = ex.get("element_affinity", {}) if ex.get("element_affinity", {}) is Dictionary else {}
+	for k in ea:
+		ctrl.element_affinity[String(k)] = int(ea[k])
+	_apply_deep(ctrl.pattern_param_overrides, ex.get("pattern_param_overrides", {}))
+	_apply_deep(ctrl.reel_controls, ex.get("reel_controls", {}))
+	_apply_deep(ctrl.symbol_effect_overrides, ex.get("symbol_effect_overrides", {}))
+	if ctrl._trim != null:
+		var trim: Dictionary = ex.get("trim", {}) if ex.get("trim", {}) is Dictionary else {}
+		ctrl._trim.trimmed.clear()
+		var t: Dictionary = trim.get("trimmed", {}) if trim.get("trimmed", {}) is Dictionary else {}
+		for k in t:
+			ctrl._trim.trimmed[String(k)] = int(t[k])
+		ctrl._trim.granted = int(trim.get("granted", 0))
+		ctrl._trim.used = int(trim.get("used", 0))
+	if ctrl._shop_system != null:
+		var shop: Dictionary = ex.get("shop", {}) if ex.get("shop", {}) is Dictionary else {}
+		ctrl._shop_system.paid_price.clear()
+		var pp: Dictionary = shop.get("paid_price", {}) if shop.get("paid_price", {}) is Dictionary else {}
+		for k in pp:
+			ctrl._shop_system.paid_price[String(k)] = int(pp[k])
+		ctrl._shop_system.reroll_used = int(shop.get("reroll_used", 0))
+		ctrl._shop_system.quota_act = int(shop.get("quota_act", -1))
+		ctrl._shop_system.quota_room = int(shop.get("quota_room", -1))
+		ctrl._shop_system.quota_room_start = int(shop.get("quota_room_start", 0))
+		ctrl._shop_system.weapon_quota_used = int(shop.get("weapon_quota_used", 0))
+	var caps: Dictionary = ex.get("slot_caps", {}) if ex.get("slot_caps", {}) is Dictionary else {}
+	ctrl.loadout_max = int(caps.get("weapon", ctrl.loadout_max))
+	ctrl.skill_max = int(caps.get("skill", ctrl.skill_max))
+	ctrl.charm_max = int(caps.get("charm", ctrl.charm_max))
+	ctrl.free_spin_budget = int(ex.get("free_spin_budget", ctrl.free_spin_budget))
+	ctrl._boon_banner_acts.clear()
+	var banners: Dictionary = ex.get("boon_banner_acts", {}) if ex.get("boon_banner_acts", {}) is Dictionary else {}
+	for k in banners:
+		ctrl._boon_banner_acts[int(k)] = true
+	ctrl._chapter_shown_acts.clear()
+	var chapters: Dictionary = ex.get("chapter_shown_acts", {}) if ex.get("chapter_shown_acts", {}) is Dictionary else {}
+	for k in chapters:
+		ctrl._chapter_shown_acts[int(k)] = true
+
+
+static func _apply_deep(target: Dictionary, source) -> void:
+	target.clear()
+	if source is Dictionary:
+		for k in source:
+			var v = source[k]
+			target[String(k)] = (v as Dictionary).duplicate(true) if v is Dictionary else v
+
+
+# ---------------------------------------------------------------------------
+# 编码：字典键排序，保证 save→load→save 逐字节一致
+# ---------------------------------------------------------------------------
+
+static func _encode(data: Dictionary) -> String:
+	return JSON.stringify(_canon(data), "\t")
+
+
+static func _canon(v):
+	if v is Dictionary:
+		var keys: Array[String] = []
+		for k in v:
+			keys.append(String(k))
+		keys.sort()
+		var out := {}
+		for k in keys:
+			out[k] = _canon((v as Dictionary).get(k))
+		return out
+	if v is Array:
+		var arr: Array = []
+		for e in v:
+			arr.append(_canon(e))
+		return arr
+	return v

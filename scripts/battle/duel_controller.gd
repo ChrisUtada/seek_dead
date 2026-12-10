@@ -350,6 +350,10 @@ var _chapter_pending_next_idx: int = -1  # 章节头确认后要进入的房间�
 # 体验单（2026-12-10）：锻魂选择的关屏横幅每幕只出现一次（act -> true）。
 # 只影响 HUD 表现，不参与结算；跨局由 _reset_run_state 清空。
 var _boon_banner_acts: Dictionary = {}
+# 体验单（2026-12-10）：本局已结算的战斗数（存档 battle_fought 字段；胜利结算时 +1）。
+var battles_fought: int = 0
+# 读档恢复期间为 true：_start_room 进房前的自动存档被跳过，避免刚读出的档被覆盖成同一时刻的副本。
+var _run_save_loading: bool = false
 
 # M4 本局（Run）加成层（run_symbol_bonus / run_power_bonus / run_shield_next）已抽至
 # RewardSystem（步骤4，见 _reward_system）；reward_choices / reward_is_boss 仍由本 controller 持有（HUD 直读写）
@@ -1577,6 +1581,8 @@ func _reset_run_state() -> void:
 	_chapter_shown_acts.clear()
 	_chapter_pending_next_idx = -1
 	_boon_banner_acts.clear()
+	battles_fought = 0   # 体验单（2026-12-10）：本局已结算战斗数随新局清零
+	_run_save_loading = false
 	if _chapter_intro != null:
 		_chapter_intro.reset_shown()
 		_chapter_intro.hide()
