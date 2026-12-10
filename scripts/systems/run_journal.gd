@@ -78,11 +78,17 @@ func start_run() -> void:
 	_flush()
 
 
-# G7-A S5 后续（2026-11-09）：幕间锻魂记录（进入 ACT II / ACT III 时自动发放一次）。
-func note_act_boon(act: int, power: int, hp: int) -> void:
+# G7-A S5 后续（2026-11-09）：幕间锻魂记录。
+# 体验单（2026-12-10）：kind = "power"/"hp"，amount = 本次数值；
+# 旧字段 power/hp 保留（按 kind 填一侧、另一侧为 0），老读取方不必改。
+func note_act_boon(act: int, kind: String, amount: int) -> void:
 	if not _active:
 		return
-	_data["act_boons"].append({"act": int(act), "power": int(power), "hp": int(hp)})
+	_data["act_boons"].append({
+		"act": int(act), "kind": kind, "amount": int(amount),
+		"power": int(amount) if kind == "power" else 0,
+		"hp": int(amount) if kind == "hp" else 0,
+	})
 	_flush()
 
 

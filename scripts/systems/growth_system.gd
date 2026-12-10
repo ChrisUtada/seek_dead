@@ -40,17 +40,22 @@ const SURGE_SHIELD := 5         # 蓄能：每房开局额外护盾
 const RECLAIM_GOLD := 2         # 回收：每房胜利额外金币
 const SPARE_GOLD := 3           # 余裕：满血时每房胜利额外金币
 const GUARD_SHIELD := 8
-# 幕间锻魂——进入 ACT II / ACT III 时自动发放一次。
-# T1.7 收口：仅保留本局符号伤害 +8（C1 方案）。原 +20 最大 HP 与同步回血已移除——
-# 36 种子 A/B 证明：+8 伤害通过缩短击杀时间提供更有效生存余量，额外 HP 属冗余支撑。
-# 只改本局运行时状态，不改敌人 / ante / 存档；ACT I 不发放。
+# 幕间锻魂——进入 ACT II / ACT III 时由玩家二选一（体验单 2026-12-10）。
+# 淬锋：本局所有符号伤害 +8（与 T1.7 收口值一致，保持 W17/A2 可比）。
+# 磐岩：最大生命 +15 并回复 15（不超上限；与事件交易 maxhp 同一结算路径）。
+# 只改本局运行时状态，不改敌人 / ante / 存档；ACT I 不发也不显示。
 const ACT_BOON_POWER := 8
+const ACT_BOON_HP := 15
+const BOON_KINDS := ["power", "hp"]   # "power"=淬锋 / "hp"=磐岩
 
 var enabled: bool = true         # 探针开关（M2-04 对照组）：false 时房间胜利不发历练
 var perk_ids: Array[String] = []
 # S4-1：仅本局有效的幕间锻魂幂等账本。以 act 号为键，同幕重复调用直接返回；
 # 不入局外存档，新一局由 reset_run() 清空。Journal 不另建账本，以本集合为唯一守卫。
 var granted_acts: Dictionary = {}
+# 体验单（2026-12-10）：本局每幕的锻魂选择，act -> "power"/"hp"。
+# 与 granted_acts 同一生命周期；ESC 本局概览与章节头「已获得」只读态都读它。
+var boon_choices: Dictionary = {}
 
 
 
@@ -62,6 +67,7 @@ func _init(ctrl) -> void:
 func reset_run() -> void:
 	perk_ids.clear()
 	granted_acts.clear()   # S4-1：新一局清空，按新生命周期可重新发放
+	boon_choices.clear()   # 体验单（2026-12-10）：锻魂选择随本局重置
 
 
 func has_perk(id: String) -> bool:
@@ -139,49 +145,92 @@ func apply_victory_perks(kind: String) -> void:
 		_ctrl.invalidate_state()
 
 
-# 体验单（2026-12-09）：章节头用的幕间锻魂只读预览。
-# total 含本次即将发放的一档（ACT2=+8、ACT3=+16），供章节头直接显示「当前累计」；
-# granted 供「已获得」分支使用。act < 2 返回空字典——ACT1 不发也不显示。
+# 体验单（2026-12-10）：章节头用的幕间锻魂数据。
+# power/hp 是两档数值；total 是「若本次选淬锋」的累计（ACT2=8、ACT3=16，含本次）；
+# granted/choice 供「已获得」只读态使用。act < 2 返回空字典——ACT1 不发也不显示。
 func act_boon_preview(act: int) -> Dictionary:
-	if act < 2:
+	if not enabled or act < 2:
 		return {}
 	return {
 		"power": ACT_BOON_POWER,
-		"total": ACT_BOON_POWER * (act - 1),
+		"hp": ACT_BOON_HP,
+		"total": ACT_BOON_POWER * (_choice_count("power") + (0 if granted_acts.has(act) else 1)),
+		"hp_total": ACT_BOON_HP * (_choice_count("hp") + (0 if granted_acts.has(act) else 1)),
 		"granted": granted_acts.has(act),
+		"choice": String(boon_choices.get(act, "")),
 	}
 
 
-# 体验单（2026-12-09）：本局已发放的锻魂累计（只读）。ESC 概览页用它把
+# 体验单（2026-12-10）：本局已选择某一路线的幕数。
+func _choice_count(kind: String) -> int:
+	var n := 0
+	for a in boon_choices:
+		if String(boon_choices[a]) == kind:
+			n += 1
+	return n
+
+
+# 体验单（2026-12-09）：本局锻魂的「伤害累计」（只读）。ESC 概览页用它把
 # run_power_bonus 拆成「锻魂 / 研磨」两行，不新增统计字段。
 func boon_total() -> int:
-	return ACT_BOON_POWER * granted_acts.size()
+	return ACT_BOON_POWER * _choice_count("power")
 
 
-# G7-A S5 后续（2026-11-09）：幕间锻魂。线性换幕由 DuelController._maybe_grant_linear_act_boon()
-# 在进入下一幕首个房间时调用一次；仅 act >= 2 生效，因此 ACT I 开局与单幕局行为不变。
-# 复用 reward_system.run_power_bonus（与「攻击研磨」同一本局加成层），不新增状态字段。
-func grant_act_boon(act: int) -> void:
-	if not enabled or act < 2:
-		return
+# 体验单（2026-12-10）：本局磐岩带来的最大生命累计（只读，供 ESC 概览）。
+func boon_hp_total() -> int:
+	return ACT_BOON_HP * _choice_count("hp")
+
+
+# 体验单（2026-12-10）：关闭章节头后的非模态横幅文案。kind 取本幕记录。
+func act_boon_banner_text(act: int) -> String:
+	match String(boon_choices.get(act, "")):
+		"power":
+			return "⚔ 淬锋：本局符号伤害 +%d（累计 +%d）" % [ACT_BOON_POWER, boon_total()]
+		"hp":
+			return "🛡 磐岩：最大生命 +%d（累计 +%d）" % [ACT_BOON_HP, boon_hp_total()]
+	return ""
+
+
+# G7-A S5 后续（2026-11-09）：幕间锻魂。线性换幕由 DuelController 在进入下一幕
+# 首个房间前按玩家的选择调用一次；仅 act >= 2 生效，因此 ACT I 开局与单幕局行为不变。
+# 体验单（2026-12-10）：kind = "power"（淬锋，默认，兼容旧调用）/ "hp"（磐岩）。
+# 复用 reward_system.run_power_bonus（与「攻击研磨」同一本局加成层），HP 走最大生命同池。
+# 返回 true 表示本次真正发放；已发过 / 参数非法返回 false（幂等且无副作用）。
+func grant_act_boon(act: int, kind: String = "power") -> bool:
+	if not enabled or act < 2 or not BOON_KINDS.has(kind):
+		return false
 	# S4-1：同幕幂等守卫——已发过直接返回，不重复加数值、不重复记 Journal。
 	if granted_acts.has(act):
-		return
+		return false
 	granted_acts[act] = true
-	# T1.7 收口：仅 +8 本局符号伤害；不再改最大 HP / 当前 HP。
-	_ctrl._reward_system.run_power_bonus += ACT_BOON_POWER
-	if _ctrl.hud != null:
-		# 体验单（2026-12-09）：日志改人话；弹窗不挂血条（血条上的 +8 会被误读为回血）。
-		# 换幕提示由章节头承担（ChapterIntro），这里只留战斗内日志一行。
-		_ctrl.hud._log("◆ 幕间锻魂：本局所有符号伤害 +%d（累计 +%d）" % [
-			ACT_BOON_POWER, _ctrl._reward_system.run_power_bonus])
+	boon_choices[act] = kind
+	var amount := 0
+	if kind == "power":
+		amount = ACT_BOON_POWER
+		_ctrl._reward_system.run_power_bonus += ACT_BOON_POWER
+		if _ctrl.hud != null:
+			# 体验单（2026-12-09）：日志改人话；弹窗不挂血条（血条上的 +8 会被误读为回血）。
+			# 换幕提示由章节头承担（ChapterIntro），这里只留战斗内日志一行。
+			_ctrl.hud._log("◆ 幕间锻魂·淬锋：本局所有符号伤害 +%d（累计 +%d）" % [
+				ACT_BOON_POWER, _ctrl._reward_system.run_power_bonus])
+	else:
+		amount = ACT_BOON_HP
+		var hp_before: int = int(_ctrl.player_hp)
+		_ctrl.player_hp_max += ACT_BOON_HP
+		_ctrl.player_hp = mini(_ctrl.player_hp_max, _ctrl.player_hp + ACT_BOON_HP)
+		if _ctrl.hud != null:
+			_ctrl.hud._log("◆ 幕间锻魂·磐岩：最大生命 +%d（现 %d/%d）" % [
+				ACT_BOON_HP, _ctrl.player_hp, _ctrl.player_hp_max])
+		if _ctrl._telemetry != null:
+			_ctrl._telemetry.on_heal(int(_ctrl.player_hp) - hp_before, 0, "regen")   # T1.8 观测
 	if _ctrl._journal != null:
-		_ctrl._journal.note_act_boon(act, ACT_BOON_POWER, 0)   # hp 记 0：C1 后不再发 HP
+		_ctrl._journal.note_act_boon(act, kind, amount)
 	_ctrl.invalidate_state()
-	# HUD 刷新入口保留（T0-4）：虽不再改 HP，仍主动重绘标签/血条，
+	# HUD 刷新入口保留（T0-4）：磐岩改 HP，淬锋改伤害；两者都主动重绘标签/血条，
 	# 确保受击影子期不遮蔽真实 HP——「刷新不得因收口而失效」。
 	if _ctrl.hud != null:
 		_ctrl.hud._refresh_meta()
+	return true
 
 
 # 三选一候选：按家族打乱后各取一个未拥有技艺（候选覆盖不同家族，不出现同义卡）。
