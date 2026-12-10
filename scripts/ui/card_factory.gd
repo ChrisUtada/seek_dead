@@ -285,6 +285,19 @@ func loot_offer_card(opt: Dictionary, index: int) -> Button:
 	return card
 
 
+# 体验单（2026-12-11）C 组：歇期的岔路候选卡（沿用房奖励卡面风格）。
+# 数据来自 run_nodes.public_candidates()——只含类型与公开摘要，卡片不接触房资源。
+func node_fork_card(view: Dictionary) -> Button:
+	var card: ItemCard = ITEM_CARD.instantiate()
+	card.custom_minimum_size = Vector2(84, 88)
+	card.configure(String(view.get("title", "")), String(view.get("desc", "")))
+	(card.get_node("Center/VBox/TitleLabel") as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	(card.get_node("Center/VBox/DescLabel") as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card.fit_min_height(88.0)
+	card.tooltip_text = String(view.get("desc", ""))
+	return card
+
+
 # 每局结束元进度结算卡（覆盖层空间充足，放大提升可读性）
 func meta_card(opt: Dictionary) -> Button:
 	var card: ItemCard = ITEM_CARD.instantiate()

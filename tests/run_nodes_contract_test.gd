@@ -88,14 +88,15 @@ func _readout() -> void:
 	_duel.demo_config.enabled = false
 	_duel.demo_config.act_only = false
 	_duel.forced_run_seed = SEED
+	_duel.node_mode_override = false
 	var off_rooms: int = 0
 	var off_nodes = _duel.run_nodes
 	_duel._confirm_loadout()
 	await _frames(3)
 	off_rooms = _duel.ROOMS.size()
 	var off_has_nodes: bool = _duel.run_nodes != null
-	# 开启：同一进程内翻转 Resource 字段，重建第一幕节点（不改 ROOMS）。
-	_duel.BALANCE.run_node_mode = true
+	# 开启：同一进程内用覆盖位重建第一幕节点（不改 ROOMS）。
+	_duel.node_mode_override = true
 	var rn = RUN_NODES.new(_duel)
 	rn.begin_act(1)
 	var kinds := {}
@@ -158,6 +159,7 @@ func _boot() -> void:
 	_duel.demo_config.enabled = false
 	_duel.demo_config.act_only = false
 	_duel.forced_run_seed = SEED
+	_duel.node_mode_override = false   # 数据层套件：默认旧口径；开关侧用覆盖位单独验证
 	_duel._confirm_loadout()
 	await _frames(3)
 	_duel.reel_system._timer.stop()
@@ -413,7 +415,8 @@ func _run() -> void:
 	_check(child_txt != "", "F7 子进程写出恢复候选")
 
 	# ---- F8 开关关闭：25 房快照 ----
-	_check(not bool(_duel.BALANCE.run_node_mode), "F8 run_node_mode 默认关闭")
+	_duel.node_mode_override = false
+	_check(not _duel.node_mode_enabled(), "F8 覆盖位关闭时走旧口径")
 	var rooms: Array = _duel._build_run()
 	var paths: Array = []
 	for r in rooms:

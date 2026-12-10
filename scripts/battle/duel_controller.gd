@@ -358,6 +358,21 @@ var battles_fought: int = 0
 # 本单只落数据层，不参与 ROOMS / 流程推进；存档经 run_save 的 nodes / pending_candidates 字段。
 var run_nodes = null
 const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
+# 测试/探针覆盖开关（null = 跟随 BALANCE.run_node_mode）。BALANCE 是 const 资源，
+# 运行期直接改它的属性在 GDScript 里不可靠（每次访问可能是副本），故提供显式覆盖位。
+var node_mode_override = null
+
+
+# 节点模式是否启用（唯一判定入口：开局建节点、读档分支、流程接线都走这里）。
+# 现有 191 个测试/探针按线性 ROOMS 编写；门禁用 SEEK_DEAD_LEGACY_NODES=1 显式保留旧口径，
+# 节点模式由专门的契约套件（node_mode_flow / node_fork_ui / node_shop_room）覆盖。
+# 真机与未设置该环境变量的进程始终跟随 BALANCE.run_node_mode。
+func node_mode_enabled() -> bool:
+	if node_mode_override != null:
+		return bool(node_mode_override)
+	if OS.get_environment("SEEK_DEAD_LEGACY_NODES") == "1":
+		return false
+	return bool(BALANCE.run_node_mode)
 # 读档恢复期间为 true：_start_room 进房前的自动存档被跳过，避免刚读出的档被覆盖成同一时刻的副本。
 var _run_save_loading: bool = false
 
@@ -403,6 +418,9 @@ var _linear_camp_op_granted: bool = false
 # 新版 M-02a：宝箱/事件只结算一次的守卫。
 var _linear_special_idx: int = -1
 var _linear_special_done: bool = false
+# 体验单（2026-12-11）D 组：商店房（进入开货架 → 离开推进节点；不进战斗）。
+var _linear_shop_idx: int = -1
+var _linear_shop_done: bool = false
 var _reward_system                     # 奖励子系统 RewardSystem（步骤4抽出；_ready 实例化并注入 self）
 var _post_battle                       # M1 战后成长三槽 PostBattleSystem（补给/构筑/成长队列）
 var _loadout_system                    # 整备子系统 LoadoutSystem（步骤5抽出；_ready 实例化并注入 self）
@@ -557,8 +575,8 @@ func _ready() -> void:
 	hud.post_battle_defer_requested.connect(_on_post_battle_defer)
 	hud.boss_reward_chosen.connect(_on_boss_reward_chosen)
 	hud.reward_skip_requested.connect(_on_reward_skip_pressed)
-	hud.shop_requested.connect(_on_shop_requested)
 	hud.next_room_requested.connect(_on_next_room_pressed)
+	hud.node_choice_confirmed.connect(_on_node_choice_confirmed)
 	hud.card_toggled.connect(_loadout_system.on_card_toggled)
 	hud.meta_choice_chosen.connect(_on_meta_choice_chosen)
 	hud.career_unlock_chosen.connect(_on_career_unlock_chosen)
@@ -1371,10 +1389,6 @@ func _enter_interroom(roll_shop: bool = true) -> void:
 	room_flow.enter_interroom(roll_shop)
 
 
-func _on_shop_requested() -> void:
-	room_flow.on_shop_requested()
-
-
 func _on_next_room_pressed() -> void:
 	room_flow.on_next_room_pressed()
 
@@ -1415,7 +1429,7 @@ func run_overview() -> Dictionary:
 	return {
 		"act": int(current_act),
 		"room_no": int(room_index) + 1,
-		"room_total": ROOMS.size(),
+		"room_total": _run_room_total(),
 		"room_name": room_name,
 		"room_kind": room_kind,
 		"gold": int(gold),
@@ -1459,7 +1473,11 @@ func _display_name(path: String) -> String:
 # 体验单（2026-12-09）：章节头数据 = ChapterInfo + 本幕锻魂只读预览。
 # 预览由 growth 统一给出（power/total/granted），章节头只负责显示；ACT1 返回空 boon。
 func chapter_intro_data(act: int) -> Dictionary:
-	var data: Dictionary = ChapterInfo.for_run(ROOMS, act)
+	var data: Dictionary
+	if run_nodes != null:
+		data = _node_chapter_data(act)   # B1/B3：节点模式顺序由玩家选择，只公开本幕 Boss
+	else:
+		data = ChapterInfo.for_run(ROOMS, act)
 	if data.is_empty() or growth == null:
 		return data
 	data["boon"] = growth.act_boon_preview(act)
@@ -1518,14 +1536,20 @@ func _on_chapter_intro_continued(act: int) -> void:
 	var idx: int = _chapter_pending_next_idx
 	if idx < 0:
 		return
-	if idx < ROOMS.size():
-		var next_act: int = int((ROOMS[idx] as RoomData).act)
-		# growth.enabled=false 的探针/对照组不跑锻魂，也不允许因此卡住换幕。
-		if next_act >= 2 and growth != null and growth.enabled and not growth.granted_acts.has(next_act):
-			return   # B2：未选择不可进房
+	var next_act: int = int(current_act)
+	if run_nodes != null:
+		next_act = int(run_nodes.act)   # B3：节点模式章节头永远属于「即将进入的那一幕」
+	elif idx < ROOMS.size():
+		next_act = int((ROOMS[idx] as RoomData).act)
+	# growth.enabled=false 的探针/对照组不跑锻魂，也不允许因此卡住换幕。
+	if next_act >= 2 and growth != null and growth.enabled and not growth.granted_acts.has(next_act):
+		return   # B2：未选择不可进房
 	_chapter_pending_next_idx = -1
 	_maybe_show_act_boon_banner(act)   # 关屏横幅：同幕只一次，非模态
-	_start_room(idx)                   # 再进入本幕第一房
+	if run_nodes != null:
+		_node_present_current()   # B3：章节头确认后才显示本幕第一个岔路
+	else:
+		_start_room(idx)                   # 再进入本幕第一房
 
 
 # 体验单（2026-12-10）：章节头里的锻魂选择。发放与记录同一次调用内完成，
@@ -1633,12 +1657,19 @@ func _is_boss_room(idx: int) -> bool:
 
 # 是否为本局最后一间房（=通关整局）。S10 起一局有 3 个幕 BOSS，只有最后一个才结束 run：
 # 幕一/幕二 BOSS 通关后照常进商店并推进下一房，否则幕二幕三永远进不去。
+# 体验单（2026-12-11）B 组：节点模式 ROOMS 按节点逐步追加，只有真·最终 Boss 才是整局末尾。
 func _is_run_final(idx: int) -> bool:
+	if run_nodes != null:
+		if idx < 0 or idx >= ROOMS.size():
+			return false
+		return bool(ROOMS[idx].final_boss)
 	return idx >= ROOMS.size() - 1
 
 
 # 是否还有下一场战斗（M1 成长位「下一房对策」判定）。
 func has_next_battle() -> bool:
+	if run_nodes != null:
+		return not _is_run_final(room_index)
 	return room_index + 1 < ROOMS.size()
 
 
@@ -1662,7 +1693,241 @@ func _start_room(idx: int) -> void:
 	# 体验单（2026-12-10）：存档点 = 进入任意房间之前（固定/营地/Boss）。
 	# 战斗房在「开局护盾已结算、首回合尚未开始」处写档（见 start_room_data），
 	# 营地/宝箱/事件在各自入口写档；读档恢复走的同一条路径由 _run_save_loading 跳过。
+	# 体验单（2026-12-11）B 组：节点模式按节点映射 ria（节点 1..8 → 0..6、营地不参与、Boss 7）。
+	if run_nodes != null:
+		var rr: RoomData = ROOMS[idx]
+		start_room_data(rr, idx, _node_ria_for_index(idx), bool(rr.final_boss))
+		return
 	start_room_data(ROOMS[idx], idx, -1, false)
+
+
+# ---------------------------------------------------------------------------
+# 体验单（2026-12-11）B 组：节点模式接管
+# 开关 run_node_mode 打开后，ROOMS 不再开局一次铺满：每结算一个节点才追加一间房。
+# 岔路必须先出候选（歇期三选一）→ 玩家选择 → 生成该房 → 进入；
+# 营地（9）/ Boss（10）为固定节点，进入时直接生成。
+# 章节头顺序：进入新一幕 → 章节头（含幕间锻魂）→ 确认 → 该幕第一个岔路。
+# ---------------------------------------------------------------------------
+
+# 节点序号 → ria：岔路 1..8 → 0..6（末个岔路封顶 6）；营地不参与（-1）；Boss 固定 7。
+# 与非战斗房无关（宝箱/事件/商店不参与战斗缩放）。
+func node_ria(node_no: int, kind: String) -> int:
+	if kind == "boss":
+		return 7
+	if kind == "normal" or kind == "elite":
+		return mini(maxi(node_no - 1, 0), 6)
+	return -1
+
+
+# ROOMS 每节点恰追加一间，故房下标可直接还原节点序号：idx % 10 + 1。
+func _node_ria_for_index(idx: int) -> int:
+	if idx < 0 or idx >= ROOMS.size():
+		return -1
+	var r: RoomData = ROOMS[idx]
+	if bool(r.final_boss):
+		return 7
+	return node_ria((idx % RUN_NODES.NODES_PER_ACT) + 1, String(r.kind))
+
+
+# 本局预计房间总数：节点模式 = 幕数 × 10 + 真·最终（若启用）；线性模式 = ROOMS.size()。
+func _run_room_total() -> int:
+	if run_nodes != null:
+		return int(BALANCE.run_acts) * RUN_NODES.NODES_PER_ACT \
+			+ (1 if bool(BALANCE.run_include_final_boss) else 0)
+	return ROOMS.size()
+
+
+func _find_final_boss() -> RoomData:
+	for r in ALL_ROOMS:
+		if r != null and bool(r.final_boss):
+			return r
+	return null
+
+
+# 节点模式章节头：本幕 Boss 提前抽定用于公开信息；房间顺序由玩家选择，不预告。
+func _node_chapter_data(act: int) -> Dictionary:
+	var boss: RoomData = run_nodes.act_boss() if run_nodes != null else null
+	if boss == null:
+		return {}
+	var data: Dictionary = ChapterInfo.for_run([boss], act)
+	if not data.is_empty():
+		data["flow"] = []
+	return data
+
+
+# 新局入口：先建第一幕节点，再出章节头（确认后才显示第 1 个岔路候选）。
+func _node_start_run() -> void:
+	if run_nodes == null:
+		return
+	room_index = -1
+	current_room = null
+	current_act = int(run_nodes.act)
+	if hud != null:
+		hud.hide_node_fork()
+	if not _node_show_chapter(1):
+		_node_present_current()
+
+
+func _node_show_chapter(act: int) -> bool:
+	if _chapter_intro == null or _chapter_shown_acts.has(act):
+		return false
+	var data: Dictionary = chapter_intro_data(act)
+	if data.is_empty():
+		return false
+	if not _chapter_intro.show_for_run(data):
+		return false
+	_chapter_shown_acts[act] = true
+	_chapter_pending_next_idx = maxi(0, int(room_index) + 1)   # 仅作“等确认”哨兵
+	in_interroom = true
+	if hud != null:
+		hud.hide_node_fork()
+	hud.set_interroom_enabled(false)
+	invalidate_state()
+	return true
+
+
+# 展示/推进到当前节点：岔路只展示候选（等 C 组三选一界面调用 node_choose），
+# 营地 / Boss 直接生成并进入。
+func _node_present_current() -> void:
+	if run_nodes == null:
+		return
+	if run_nodes.act_done():
+		_node_begin_next_act()
+		return
+	var n: Dictionary = run_nodes.current_node()
+	if n.is_empty():
+		return
+	if String(n.get("kind", "")) == "choice":
+		in_interroom = true
+		_shop_system.reroll_used = 0
+		hud._hide_overlay()
+		hud.set_interroom_enabled(false)
+		var cands: Array = run_nodes.candidates()
+		# C2：候选只有 1 个（强制精英 / 配额兜底）→ 直接进入，不弹选择界面。
+		if cands.size() == 1:
+			node_choose(0)
+			return
+		# B4：岔路候选生成后、玩家选择前存一次（target = 最近一间已生成房，首岔路 -1）。
+		if not _run_save_loading:
+			RUN_SAVE.save_run(self, int(room_index))
+		# C1：歇期展示公开候选卡（最多 3 张，按合法数自适应）。
+		if hud != null:
+			hud.show_node_fork(run_nodes.public_candidates())
+		invalidate_state()
+		return
+	_node_enter_current()
+
+
+# 玩家在歇期选定当前岔路候选（C 组三选一 UI 的唯一入口）：选中即生成该房并进入。
+func node_choose(i: int) -> bool:
+	if run_nodes == null or not run_nodes.is_choice_node():
+		return false
+	var n: Dictionary = run_nodes.current_node()
+	if int(n.get("chosen", -1)) >= 0:
+		return false   # 已确认：防重复
+	if run_nodes.choose(i).is_empty():
+		return false
+	_node_enter_current()
+	return true
+
+
+# C2：歇期卡点击 / 键盘确认 → 唯一入口（HUD 锁定后只发一次）。
+func _on_node_choice_confirmed(index: int) -> void:
+	node_choose(index)
+
+
+func node_pending_candidates() -> Array:
+	return run_nodes.candidates() if run_nodes != null else []
+
+
+# 当前节点（岔路已选 / 营地 / Boss）生成房间、追加 ROOMS、进房前存档由 start_room_data 负责。
+func _node_enter_current() -> void:
+	if run_nodes == null:
+		return
+	var r: RoomData = run_nodes.materialize_node()
+	if r == null:
+		Debug.warn("节点模式：节点 %d 无法生成房间" % int(run_nodes.index))
+		return
+	ROOMS.append(r)
+	var idx: int = ROOMS.size() - 1
+	in_interroom = false
+	if hud != null:
+		hud.hide_node_fork()
+	hud.set_interroom_enabled(false)
+	start_room_data(r, idx, _node_ria_for_index(idx), bool(r.final_boss))
+
+
+# 歇期「下一房」/ 宝箱自动推进：结算当前节点并展示/进入下一个节点。
+func _node_advance_and_present() -> void:
+	if run_nodes == null:
+		return
+	if _chapter_pending_next_idx >= 0:
+		return   # 章节头未确认：不许绕过
+	var n: Dictionary = run_nodes.current_node()
+	if not n.is_empty() and String(n.get("kind", "")) == "choice" \
+			and int(n.get("chosen", -1)) < 0:
+		_node_present_current()   # 尚未选择：回到三选一，不推进
+		return
+	run_nodes.advance()
+	_node_present_current()
+
+
+# 本幕走完：进入下一幕（先章节头）或追加真·最终 Boss。
+func _node_begin_next_act() -> void:
+	if run_nodes == null:
+		return
+	if not ROOMS.is_empty() and bool(ROOMS[ROOMS.size() - 1].final_boss):
+		return   # 已进最终 Boss：防重复追加
+	var next_act: int = int(run_nodes.act) + 1
+	if next_act <= int(BALANCE.run_acts):
+		run_nodes.begin_act(next_act)
+		current_act = next_act
+		room_index = ROOMS.size() - 1
+		current_room = ROOMS[room_index] if room_index >= 0 else null
+		in_interroom = true
+		if hud != null:
+			hud.hide_node_fork()
+		hud.set_interroom_enabled(false)
+		if not _node_show_chapter(next_act):
+			_node_present_current()
+		return
+	if bool(BALANCE.run_include_final_boss):
+		var fb: RoomData = _find_final_boss()
+		if fb != null:
+			ROOMS.append(fb)
+			var idx: int = ROOMS.size() - 1
+			room_index = idx
+			in_interroom = false
+			start_room_data(fb, idx, 7, true)
+			return
+	_reward_system.show_meta_choice()
+
+
+# 读档后恢复节点模式现场：岔路未选 → 歇期展示同一批候选；否则重进目标房。
+func _node_resume_after_load() -> void:
+	if run_nodes == null:
+		return
+	if not ROOMS.is_empty() and int(room_index) >= 0 and int(room_index) < ROOMS.size():
+		current_room = ROOMS[int(room_index)]
+	var n: Dictionary = run_nodes.current_node()
+	if not n.is_empty() and String(n.get("kind", "")) == "choice" \
+			and int(n.get("chosen", -1)) < 0:
+		in_interroom = true
+		_shop_system.reroll_used = 0
+		hud._hide_overlay()
+		hud.set_interroom_enabled(false)
+		var cands: Array = run_nodes.candidates()
+		if cands.size() == 1:
+			node_choose(0)
+			return
+		if hud != null:
+			hud.show_node_fork(run_nodes.public_candidates())
+		invalidate_state()
+		return
+	if int(room_index) >= 0 and int(room_index) < ROOMS.size():
+		_start_room(int(room_index))
+		return
+	_node_present_current()
 
 
 # 统一线性战斗入口：显式接收当前 RoomData 与幕内难度位置。
@@ -1680,6 +1945,11 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	# 新版 M-02a §3：宝箱/事件是非战斗特殊房——前置分流，绝不生成敌人/触发战斗奖励。
 	if r.kind == "chest" or r.kind == "event":
 		_start_linear_special(idx)
+		return
+	# 体验单（2026-12-11）D 组：商店房是非战斗节点——进入即开货架，离开后推进节点，
+	# 绝不进入下方建池/敌人/gimmick 逻辑（否则商店房会被当成战斗房白屏）。
+	if r.kind == "shop":
+		_start_linear_shop(idx)
 		return
 	# M-02a：进入非营地房时，清掉可能残留的营地二选一弹层（bot/快速推进未点选时防遮挡）。
 	if hud != null:
@@ -1798,7 +2068,7 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	_refresh_consumable_panel()           # 双重保险：同步按钮禁用状态与当前战斗状态
 	hud._refresh_meta()
 	hud._update_enemy_element()
-	hud._log("▶ 进入房间 %d/%d：%s（HP %d，攻击 %d）" % [idx + 1, ROOMS.size(), enemy_name, enemy_hp_max, enemy_atk])
+	hud._log("▶ 进入房间 %d/%d：%s（HP %d，攻击 %d）" % [idx + 1, _run_room_total(), enemy_name, enemy_hp_max, enemy_atk])
 	invalidate_state()
 
 
@@ -1841,6 +2111,55 @@ func _start_linear_special(idx: int) -> void:
 			# T0-3：传入放弃回调，HUD 显示独立的「放弃事件」按钮（与取消语义相反）。
 			hud.request_special_room(r.kind, "事件：" + String(params.get("id", "")),
 				opts, _linear_event_choose, _linear_event_cancel, "", _linear_event_abandon)
+
+# 体验单（2026-12-11）D 组：商店房入口。
+# 货架在候选生成时已冻结（gimmick_params.offers），进入不重掷、不改候选流。
+# 离开商店 → 推进到下一个节点（不是战斗房，也不走房间歇态）。
+func _start_linear_shop(idx: int) -> void:
+	var r: RoomData = ROOMS[idx]
+	_linear_shop_idx = idx
+	_linear_shop_done = false
+	room_index = idx
+	current_room = r
+	current_act = int(r.act)
+	if not _run_save_loading:
+		RUN_SAVE.save_run(self, idx)
+	in_interroom = true
+	_shop_system.reroll_used = 0
+	_shop_system.shop_offers.clear()
+	var params: Dictionary = r.gimmick_params
+	for o in params.get("offers", []):
+		if not (o is Dictionary):
+			continue
+		var p := String((o as Dictionary).get("path", ""))
+		if p == "":
+			continue
+		var kind: String = _shop_system._shop_kind(p)
+		if kind == "":
+			continue
+		_shop_system.shop_offers.append({
+			"path": p, "kind": kind, "name": _shop_name(p, kind),
+			"price": _shop_price(kind, -1, p), "sold": false,
+			"tier": String((o as Dictionary).get("quality", "")),
+		})
+	hud._hide_overlay()
+	hud.set_interroom_enabled(false)
+	hud._show_shop_screen()
+	invalidate_state()
+
+
+# 商店房离开：只结算一次，隐藏货架并推进节点。
+func _linear_shop_leave() -> void:
+	if _linear_shop_done:
+		return
+	_linear_shop_done = true
+	hud.hide_shop_screen()
+	in_interroom = false
+	if run_nodes != null:
+		_node_advance_and_present()
+		return
+	_start_room(_linear_shop_idx + 1)
+
 
 # 宝箱内容描述（揭示用；从冻结的 gimmick_params 读，不重算）。
 func _linear_chest_desc(params: Dictionary) -> String:
@@ -1999,6 +2318,9 @@ func _linear_event_skip(_ignored = null) -> void:
 func _special_advance() -> void:
 	hud.hide_special_room()
 	in_interroom = false
+	if run_nodes != null:
+		_node_advance_and_present()   # B1：节点模式按节点推进，不按下标 +1
+		return
 	_start_room(_linear_special_idx + 1)
 
 func _special_settle() -> void:

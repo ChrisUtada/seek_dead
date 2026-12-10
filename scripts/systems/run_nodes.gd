@@ -142,6 +142,35 @@ func pending_candidates() -> Array:
 	return candidates()
 
 
+# 体验单（2026-12-11）C 组：给玩家的公开卡面（只含类型 + 允许公开的摘要）。
+# 不泄露精英身份/元素/弱点/掉落，不泄露宝箱内容、商店货架、事件选项；
+# 也不含 room_path / frozen 等内部字段。下标与 candidates() 一一对应。
+func public_candidates() -> Array:
+	var out: Array = []
+	var cands := candidates()
+	for i in cands.size():
+		var c: Dictionary = cands[i]
+		out.append(_public_view(String(c.get("kind", "")), i))
+	return out
+
+
+func _public_view(kind: String, i: int) -> Dictionary:
+	match kind:
+		"normal":
+			return {"index": i, "kind": kind, "title": "普通战斗", "desc": "与敌人交战，胜利后获得战利品"}
+		"elite":
+			return {"index": i, "kind": kind, "title": "精英战斗", "desc": "强敌挡路，击败后获得强化"}
+		"shop":
+			return {"index": i, "kind": kind, "title": "商店", "desc": "购买补给，离开后继续"}
+		"chest":
+			return {"index": i, "kind": kind, "title": "宝箱", "desc": "内容未知，进入后揭示"}
+		"event":
+			return {"index": i, "kind": kind, "title": "事件", "desc": "遭遇未知事件"}
+		"camp":
+			return {"index": i, "kind": kind, "title": "营地", "desc": "休整恢复"}
+	return {"index": i, "kind": kind, "title": "未知", "desc": ""}
+
+
 # ---------------------------------------------------------------------------
 # 选择 / 推进
 # ---------------------------------------------------------------------------
@@ -225,6 +254,33 @@ func materialize_current() -> RoomData:
 		return null
 	var c: Dictionary = (n.get("candidates", []) as Array)[idx]
 	return _room_from_candidate(c)
+
+
+# 体验单（2026-12-11）B 组：固定节点（营地 / Boss）也由本机生成实际 RoomData，
+# 供 ROOMS 按节点逐步追加。岔路仍走 materialize_current()。
+func materialize_node() -> RoomData:
+	var n := current_node()
+	if n.is_empty():
+		return null
+	var kind := String(n.get("kind", ""))
+	if kind == "choice":
+		return materialize_current()
+	if kind == "camp":
+		return _ctrl.run_setup.make_camp_room(act)
+	if kind == "boss":
+		return act_boss()
+	return null
+
+
+# 本幕 Boss：固定节点 10 的房，提前用独立派生种子抽定（只读，不消耗候选流），
+# 章节头需要在本幕第一个岔路之前公开它。
+func act_boss() -> RoomData:
+	var pool := _act_rooms("boss")
+	if pool.is_empty() or _ctrl == null:
+		return null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = maxi(1, int(_ctrl.shop_run_seed) ^ (0xB055 + act * 7919))
+	return _ctrl.run_setup.pick_boss(pool, rng)
 
 
 func _room_descriptor(c: Dictionary) -> String:

@@ -445,25 +445,14 @@ func enter_interroom(roll_shop: bool = true) -> void:
 	_ctrl.invalidate_state()
 
 
-# 🛒 按钮在抽屉展开/收起间切换。
-func on_shop_requested() -> void:
-	if not _ctrl.in_interroom:
-		return
-	if _ctrl.hud.shop_screen_is_open():
-		_ctrl.hud.hide_shop_screen()
-		_ctrl.hud.set_shop_button_text("🛒 商店")
-	else:
-		_ctrl.hud._show_shop_screen()
-		_ctrl.hud.set_shop_button_text("🛒 收起")
-
-
+# 🛒 入口已删除（体验单 2026-12-11 D 组）：商店只经节点模式里的商店房进入。
 func on_next_room_pressed() -> void:
-	# 若抽屉仍展开，进下一房前先收起，避免遮挡新房间
-	if _ctrl.hud.shop_screen_is_open():
-		_ctrl.hud.hide_shop_screen()
-		_ctrl.hud.set_shop_button_text("🛒 商店")
 	_ctrl.in_interroom = false
 	_ctrl.hud.set_interroom_enabled(false)
+	# 体验单（2026-12-11）B 组：节点模式由节点状态机推进（岔路未选时不前进）。
+	if _ctrl.run_nodes != null:
+		_ctrl._node_advance_and_present()
+		return
 	# M-02b：挂起期间直接 return（双保险，防绕过章节头进房）；跨幕首房前先显示章节头。
 	# 确认后由回调继续锻魂+进房（此处 return 防止提前进房/双发）。
 	if _ctrl._chapter_pending_next_idx >= 0:
@@ -476,8 +465,12 @@ func on_next_room_pressed() -> void:
 
 
 func on_shop_leave_pressed() -> void:
+	# 体验单（2026-12-11）D 组：商店房离开 = 结算本节点并推进（不进战斗）。
+	if _ctrl.run_nodes != null and _ctrl.current_room != null \
+			and String(_ctrl.current_room.kind) == "shop":
+		_ctrl._linear_shop_leave()
+		return
 	_ctrl.hud.hide_shop_screen()
-	_ctrl.hud.set_shop_button_text("🛒 商店")
 	enter_interroom(false)   # 离开商店回房间歇态：不重滚货架（每房一次，防刷商店）
 
 

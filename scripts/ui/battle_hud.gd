@@ -53,8 +53,9 @@ signal post_battle_growth_chosen(cand: Dictionary)  # M1 战后成长屏的成�
 signal boss_reward_chosen(cand: Dictionary)  # BOSS 战利品三选一
 @warning_ignore("unused_signal")
 signal reward_skip_requested                 # 跳过房奖励
-signal shop_requested                          # 🛒 打开商店（房间歇态 opt-in）
 signal next_room_requested                     # ▶ 下一房（房间歇态）
+@warning_ignore("unused_signal")
+signal node_choice_confirmed(index: int)        # 体验单（2026-12-11）C 组：歇期岔路卡确认（锁定后只发一次）
 @warning_ignore("unused_signal")
 signal card_toggled(card: Dictionary)         # 整备卡片勾选
 @warning_ignore("unused_signal")
@@ -85,6 +86,7 @@ func build_all() -> void:
 	_build_reward_screen()
 	_build_shop_screen()
 	_build_meta_screen()
+	_build_node_fork()
 	_show_loadout_screen()
 
 func set_reel_enabled(reel: int, enabled: bool) -> void:
@@ -93,10 +95,8 @@ func set_reel_enabled(reel: int, enabled: bool) -> void:
 
 
 func set_interroom_enabled(on: bool) -> void:
-	# 2026-11-17：商店/下一房改为「间歇期才出现」（原为常驻灰化，长期占位）
-	if interroom_shop_btn != null:
-		interroom_shop_btn.visible = on
-		interroom_shop_btn.disabled = not on
+	# 2026-11-17：下一房改为「间歇期才出现」（原为常驻灰化，长期占位）。
+	# 体验单（2026-12-11）D 组：常驻商店按钮已删除——商店只能经商店房进入。
 	if interroom_next_btn != null:
 		interroom_next_btn.visible = on
 		interroom_next_btn.disabled = not on
@@ -117,6 +117,89 @@ func shop_screen_is_open() -> bool:
 	if shop_screen == null:
 		return false
 	return shop_screen.is_shown()
+
+
+# ---------------------------------------------------------------------------
+# 体验单（2026-12-11）C 组：歇期岔路三选一
+# 复用现有歇页（不新开全屏弹窗）：中央一块小面板 + 现有卡面。
+# 鼠标点击 / 键盘焦点 + 确认（Button 原生 ui_accept）；确认后锁定防重复。
+# 取消（ESC）走既有覆盖菜单，只暂停、不推进任何节点。
+# ---------------------------------------------------------------------------
+func _build_node_fork() -> void:
+	node_fork_panel = PanelContainer.new()
+	node_fork_panel.name = "NodeForkPanel"
+	node_fork_panel.z_index = 40
+	node_fork_panel.visible = false
+	node_fork_panel.custom_minimum_size = Vector2(300, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Palette.PANEL_BG
+	sb.border_color = Palette.PANEL_BORDER
+	sb.set_border_width_all(Palette.BORDER_WIDTH)
+	sb.set_corner_radius_all(Palette.PANEL_RADIUS)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 6
+	node_fork_panel.add_theme_stylebox_override("panel", sb)
+	add_child(node_fork_panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	node_fork_panel.add_child(vb)
+	var title := _label("岔路", TypeScale.TITLE)
+	title.add_theme_color_override("font_color", Palette.TITLE)
+	vb.add_child(title)
+	node_fork_row = HBoxContainer.new()
+	node_fork_row.name = "ForkRow"
+	node_fork_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	node_fork_row.add_theme_constant_override("separation", 6)
+	vb.add_child(node_fork_row)
+
+
+func show_node_fork(views: Array) -> void:
+	if node_fork_panel == null:
+		return
+	hide_node_fork()
+	_node_fork_locked = false
+	for i in views.size():
+		if not (views[i] is Dictionary):
+			continue
+		var card: Button = _cards.node_fork_card(views[i])
+		card.focus_mode = Control.FOCUS_ALL
+		card.pressed.connect(_on_node_fork_card_pressed.bind(i))
+		node_fork_row.add_child(card)
+		_node_fork_cards.append(card)
+	if _node_fork_cards.is_empty():
+		return
+	node_fork_panel.position = Vector2(90, 58)
+	node_fork_panel.visible = true
+	# 键盘焦点落在第一张卡；左右方向键由同一 HBox 的焦点链接管。
+	if _node_fork_cards.size() > 1:
+		(_node_fork_cards[0] as Button).call_deferred("grab_focus")
+
+
+func hide_node_fork() -> void:
+	for card in _node_fork_cards:
+		if is_instance_valid(card):
+			card.queue_free()
+	_node_fork_cards.clear()
+	_node_fork_locked = false
+	if node_fork_panel != null:
+		node_fork_panel.visible = false
+
+
+func node_fork_visible() -> bool:
+	return node_fork_panel != null and node_fork_panel.visible
+
+
+func _on_node_fork_card_pressed(index: int) -> void:
+	if _node_fork_locked:
+		return   # 确认后锁定：同一批卡不重复进入
+	_node_fork_locked = true
+	for card in _node_fork_cards:
+		if is_instance_valid(card):
+			(card as Button).disabled = true
+	node_choice_confirmed.emit(index)
+
 
 
 # ---------------------------------------------------------------------------
@@ -183,14 +266,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_esc_menu_closed() -> void:
 	_pending_esc_open = false
+	# 叉路卡还开着：关闭菜单后把键盘焦点还回第一张卡（否则方向键/确认失效）。
+	if node_fork_visible() and not _node_fork_cards.is_empty() \
+			and is_instance_valid(_node_fork_cards[0]):
+		(_node_fork_cards[0] as Button).grab_focus()
 
 func _on_esc_abandon_confirmed() -> void:
 	if controller != null and controller.room_flow != null:
 		controller.room_flow.retreat_run()
-
-func set_shop_button_text(t: String) -> void:
-	if interroom_shop_btn != null:
-		interroom_shop_btn.text = t
 
 # ---- UI 节点引用 ----
 var cells = []   # 展示用 Button 引用 [reel][row]
@@ -227,12 +310,17 @@ var meta_screen                         # 每局结束元进度结算覆盖层�
 
 var shop_screen                         # 商店覆盖层（shop_screen.tscn 实例）
 
-# 房间歇态按钮（opt-in 商店 + 下一房）：静态节点在 battle_hud.tscn TopBar，默认禁用，间歇态由 controller 点亮
-@onready var interroom_shop_btn = $Margin/Content/TopBar/ShopBtn
+# 房间歇态按钮（▶ 下一房）：静态节点在 battle_hud.tscn TopBar，默认禁用，间歇态由 controller 点亮。
+# 体验单（2026-12-11）D 组：常驻商店按钮已删除（商店只经商店房进入）。
 @onready var interroom_next_btn = $Margin/Content/TopBar/NextRoomBtn
 # G7-B B3：主动减带入口（线性间歇态）。代码内建在 TopBar 上，与棋盘屏按钮共用同一弹层。
 var interroom_trim_btn = null
 var _interroom_on := false
+# 体验单（2026-12-11）C 组：歇期岔路候选卡（复用现有卡面；不是全屏弹窗）。
+var node_fork_panel: PanelContainer = null
+var node_fork_row: HBoxContainer = null
+var _node_fork_cards: Array = []
+var _node_fork_locked := false
 # 下一房预告为根节点浮层：不参与 Content 高度计算，避免间歇态把 HUD 顶出 480×270
 
 # ---- 主 HUD 静态节点（P3b-1）：battle_hud.tscn 编辑器提供，脚本按节点路径引用 ----
@@ -499,11 +587,10 @@ func _build_ui() -> void:
 	_build_relic_row()   # L2-F：遗物行（护符行下方，风格一致）
 	_hide_panel_vitals()
 
-	# 房间歇态按钮（opt-in 商店 + 下一房）：静态节点已在 battle_hud.tscn，这里只接信号
-	interroom_shop_btn.connect("pressed", shop_requested.emit)
+	# 房间歇态按钮（▶ 下一房）：静态节点已在 battle_hud.tscn，这里只接信号
 	interroom_next_btn.connect("pressed", next_room_requested.emit)
 
-	# G7-B B3：主动减带入口（线性间歇态）。插在「商店」左边，地图入口在整备页。
+	# G7-B B3：主动减带入口（线性间歇态）。插在「下一房」左边，地图入口在整备页。
 	interroom_trim_btn = UI_BUTTON.instantiate()
 	interroom_trim_btn.text = "✂ 精简"
 	interroom_trim_btn.custom_minimum_size = Vector2(58, 18)
@@ -513,7 +600,7 @@ func _build_ui() -> void:
 	interroom_trim_btn.pressed.connect(show_trim_dialog)
 	var info_bar = $Margin/Content/TopBar
 	info_bar.add_child(interroom_trim_btn)
-	info_bar.move_child(interroom_trim_btn, interroom_shop_btn.get_index())
+	info_bar.move_child(interroom_trim_btn, interroom_next_btn.get_index())
 
 	# 体验单（2026-12-09）：ESC 单覆盖菜单。挂在 HUD 下，默认隐藏；打开时暂停树。
 	esc_menu = ESC_MENU_SCENE.instantiate()
@@ -2287,11 +2374,22 @@ func _refresh_meta() -> void:
 	if rooms.size() > 0 and controller.state.room_index >= 0 and controller.state.room_index < rooms.size():
 		var a: int = int(rooms[controller.state.room_index].act)
 		act_txt = "ACT %s" % act_names.get(a, str(a))
-	room_label.text = "%s · 房 %d/%d" % [act_txt, controller.state.room_index + 1, rooms.size()]
-	room_label.tooltip_text = "房间 %d/%d%s\n精华: %s" % [
-		controller.state.room_index + 1, rooms.size(),
-		" · ★BOSS" if is_boss else "",
-		"、".join(essence_names) if not essence_names.is_empty() else "无"]
+	# 体验单（2026-12-11）B 组：节点模式 ROOMS 逐步生成，顶栏显示幕内节点进度。
+	var rn = controller.run_nodes
+	if rn != null:
+		var node_no: int = clampi(int(rn.index), 1, int(rn.NODES_PER_ACT))
+		act_txt = "ACT %s" % act_names.get(int(rn.act), str(int(rn.act)))
+		room_label.text = "%s · 节点 %d/%d" % [act_txt, node_no, int(rn.NODES_PER_ACT)]
+		room_label.tooltip_text = "第 %d 幕 · 节点 %d/%d%s\n精华: %s" % [
+			int(rn.act), node_no, int(rn.NODES_PER_ACT),
+			" · ★BOSS" if is_boss else "",
+			"、".join(essence_names) if not essence_names.is_empty() else "无"]
+	else:
+		room_label.text = "%s · 房 %d/%d" % [act_txt, controller.state.room_index + 1, rooms.size()]
+		room_label.tooltip_text = "房间 %d/%d%s\n精华: %s" % [
+			controller.state.room_index + 1, rooms.size(),
+			" · ★BOSS" if is_boss else "",
+			"、".join(essence_names) if not essence_names.is_empty() else "无"]
 	turn_label.text = "回合 %d" % controller.state.turn_count
 	gold_label.text = "%d" % controller.state.gold
 	gold_label.tooltip_text = "金币"

@@ -47,9 +47,26 @@ static func clear_save() -> void:
 # 只有「房间之间的歇期」（上一房已结算、下一房尚未开始）允许手动保存；
 # 战斗房内、战利品/成长结算中、营地/宝箱/事件房内都拒绝。
 static func save_block_reason(ctrl) -> String:
-	if ctrl == null or ctrl.ROOMS.is_empty() or ctrl.current_room == null:
+	if ctrl == null:
 		return "不在本局中"
 	if ctrl.in_loadout:
+		return "不在本局中"
+	# 体验单（2026-12-11）B 组：节点模式下 ROOMS 逐步生成，首个岔路前 current_room 仍为空。
+	if ctrl.run_nodes != null:
+		if ctrl.ROOMS.is_empty() and int(ctrl.room_index) >= 0:
+			return "不在本局中"
+		if ctrl.current_room != null:
+			var nk := String(ctrl.current_room.kind)
+			if nk in ["camp", "chest", "event"]:
+				return "营地/特殊房内无法保存"
+		if not ctrl.in_interroom:
+			return "战斗中无法保存"
+		if ctrl.room_flow != null and ctrl.room_flow.post_battle_active:
+			return "结算中无法保存"
+		if ctrl._chapter_pending_next_idx >= 0:
+			return "进入新一幕前请先确认章节头（幕间锻魂），暂时无法保存"
+		return ""
+	if ctrl.ROOMS.is_empty() or ctrl.current_room == null:
 		return "不在本局中"
 	var kind := String(ctrl.current_room.kind)
 	if kind in ["camp", "chest", "event"]:
@@ -78,11 +95,23 @@ static func save_block_reason(ctrl) -> String:
 # target_room_index < 0 时取当前 room_index（_start_room 进房前调用）。
 # 返回是否写入成功；失败只打日志，不中断流程。
 static func save_run(ctrl, target_room_index: int = -1) -> bool:
-	if ctrl == null or ctrl.ROOMS.is_empty():
+	if ctrl == null:
 		return false
+	var node_mode: bool = ctrl.run_nodes != null
+	if node_mode:
+		# B 组：节点模式的目标是「最近一间已生成房」；首个岔路选择前为 -1（尚无房）。
+		if ctrl.ROOMS.is_empty() and int(ctrl.room_index) >= 0:
+			return false
+	else:
+		if ctrl.ROOMS.is_empty():
+			return false
 	var target: int = target_room_index if target_room_index >= 0 else int(ctrl.room_index)
-	if target < 0 or target >= ctrl.ROOMS.size():
-		return false
+	if node_mode:
+		if target < -1 or target >= ctrl.ROOMS.size():
+			return false
+	else:
+		if target < 0 or target >= ctrl.ROOMS.size():
+			return false
 	var data := _build(ctrl, target)
 	var text := _encode(data)
 	var f := FileAccess.open(SAVE_TMP_PATH, FileAccess.WRITE)
@@ -134,7 +163,18 @@ func _load_run(ctrl) -> bool:
 		return false
 	var seed_v := int(d.get("run_seed", 0))
 	var target := int(d.get("room_index", -1))
-	if seed_v <= 0 or target < 0:
+	var node_mode: bool = bool(ctrl.node_mode_enabled())
+	if seed_v <= 0:
+		clear_save()
+		last_error = "本局存档已过期，需重新开始"
+		return false
+	if node_mode:
+		# 节点模式：首个岔路选择前 room_index = -1（尚无已生成房）是合法存档点。
+		if target < -1 or not (d.get("node_rooms", null) is Array):
+			clear_save()
+			last_error = "本局存档已过期，需重新开始"
+			return false
+	elif target < 0:
 		clear_save()
 		last_error = "本局存档已过期，需重新开始"
 		return false
@@ -146,8 +186,12 @@ func _load_run(ctrl) -> bool:
 	ctrl.shop_run_seed = seed_v
 	if ctrl._reward_system != null and ctrl._reward_system._draft_composer != null:
 		ctrl._reward_system._draft_composer.reseed_from_run(seed_v)
-	# 3) 用同一 run_seed 重建房序列（特殊房内容/职责抽怪均为确定性派生）。
-	ctrl.ROOMS = ctrl._build_run()
+	# 3) 重建房序列：节点模式按存档里的房描述原样重建（不重掷、不再 _build_run）；
+	#    关闭开关时沿用同一 run_seed 重建（特殊房内容/职责抽怪均为确定性派生）。
+	if node_mode:
+		_restore_rooms(ctrl, d.get("node_rooms", []))
+	else:
+		ctrl.ROOMS = ctrl._build_run()
 	if target >= ctrl.ROOMS.size():
 		clear_save()
 		last_error = "本局存档已过期，需重新开始"
@@ -164,14 +208,19 @@ func _load_run(ctrl) -> bool:
 	ctrl.player_hp_max = maxi(1, int(d.get("hp_max", ctrl.player_hp_max)))
 	ctrl.player_hp = clampi(int(d.get("hp", ctrl.player_hp_max)), 0, ctrl.player_hp_max)
 	ctrl.gold = int(d.get("gold", ctrl.gold))
-	ctrl.current_act = int((ctrl.ROOMS[target] as RoomData).act)
+	ctrl.room_index = target
+	ctrl.current_room = ctrl.ROOMS[target] if target >= 0 and target < ctrl.ROOMS.size() else null
+	if node_mode:
+		ctrl.current_act = maxi(1, int(d.get("act", 1)))
+	else:
+		ctrl.current_act = int((ctrl.ROOMS[target] as RoomData).act)
 	ctrl.battles_fought = maxi(0, int(d.get("battles_fought", 0)))
 	ctrl.in_interroom = false
 	ctrl._chapter_pending_next_idx = -1
 
 	# E2（2026-12-10）：节点模式随档恢复——候选原样放回，不重新生成。
 	# 开关关闭时忽略 nodes（旧档/现役档照常读）；开关打开但没有 nodes → 视为不可兼容的旧档。
-	if bool(ctrl.BALANCE.run_node_mode):
+	if node_mode:
 		var nd = d.get("nodes", null)
 		if not (nd is Dictionary):
 			clear_save()
@@ -180,6 +229,7 @@ func _load_run(ctrl) -> bool:
 		ctrl.run_nodes = RUN_NODES.new(ctrl)
 		var fc = d.get("pending_candidates", [])
 		ctrl.run_nodes.from_dict(nd, fc if fc is Array else [])
+		ctrl.current_act = maxi(1, int(ctrl.run_nodes.act))
 
 	var loadout: Dictionary = d.get("loadout", {}) if d.get("loadout", {}) is Dictionary else {}
 	_restore_belt(ctrl, loadout.get("consumables", []))
@@ -222,7 +272,10 @@ func _load_run(ctrl) -> bool:
 	ctrl.hud._hide_loadout_screen()
 	ctrl.game_state = DuelController.FlowState.PLAYING
 	ctrl._run_save_loading = true
-	ctrl._start_room(target)
+	if ctrl.run_nodes != null:
+		ctrl._node_resume_after_load()   # B 组：岔路未选回歇期三选一；否则重进目标房
+	else:
+		ctrl._start_room(target)
 	ctrl._run_save_loading = false
 	# 入口护盾：开房流程会重算护符/技艺盾，但上一房「下一房护盾」已被消费；
 	# 以存档里的入口护盾为准放回，保证重打该房时起步状态与首次一致。
@@ -298,12 +351,21 @@ static func _build(ctrl, target: int) -> Dictionary:
 			pending_imprint_choices[String(k)] = _str_array(ctrl._post_battle.pending_imprint_choices[k])
 		for k in ctrl._post_battle.pending_imprint_pick:
 			pending_imprint_pick[String(k)] = String(ctrl._post_battle.pending_imprint_pick[k])
+	var node_mode: bool = ctrl.run_nodes != null
+	var target_act := 1
+	if target >= 0 and target < ctrl.ROOMS.size():
+		target_act = int((ctrl.ROOMS[target] as RoomData).act)
+	elif node_mode:
+		target_act = maxi(1, int(ctrl.run_nodes.act))
 	return {
 		"save_version": SAVE_VERSION,
 		"run_seed": int(ctrl.shop_run_seed),
-		"act": maxi(1, int((ctrl.ROOMS[target] as RoomData).act)),
+		"act": target_act,
 		"room_index": int(target),
 		"node_index": int(target),
+		# B 组：节点模式下 ROOMS 是逐步生成的，读档按这份房描述重建（与 run_nodes 状态互为校验）。
+		"node_mode": node_mode,
+		"node_rooms": _rooms_state(ctrl) if node_mode else [],
 		"hp": int(ctrl.player_hp),
 		"hp_max": int(ctrl.player_hp_max),
 		"gold": int(ctrl.gold),
@@ -391,6 +453,64 @@ static func _extras(ctrl) -> Dictionary:
 		# 避免重打该房时护盾被重复计算或丢失。
 		"player_shield": int(ctrl.player_shield),
 	}
+
+
+# 体验单（2026-12-11）B 组：节点模式 ROOMS 逐步生成，存档只存「房描述」，
+# 读档据此原样重建（战斗房按资源路径，营地/特殊/商店按冻结参数内存构造）。
+static func _rooms_state(ctrl) -> Array:
+	var out: Array = []
+	for r in ctrl.ROOMS:
+		out.append(_room_state(r))
+	return out
+
+
+static func _room_state(r: RoomData) -> Dictionary:
+	var kind := String(r.kind)
+	var e := {
+		"kind": kind,
+		"act": int(r.act),
+		"path": String(r.resource_path) if kind in ["normal", "elite", "boss"] else "",
+		"params": (r.gimmick_params as Dictionary).duplicate(true),
+		"final_boss": bool(r.final_boss),
+	}
+	return e
+
+
+static func _restore_rooms(ctrl, raw) -> void:
+	ctrl.ROOMS.clear()
+	if not (raw is Array):
+		return
+	for e in raw:
+		if not (e is Dictionary):
+			continue
+		var r: RoomData = _room_from_state(ctrl, e)
+		if r != null:
+			ctrl.ROOMS.append(r)
+
+
+static func _room_from_state(ctrl, e: Dictionary) -> RoomData:
+	var kind := String(e.get("kind", ""))
+	var act := maxi(1, int(e.get("act", 1)))
+	var path := String(e.get("path", ""))
+	var params = e.get("params", {})
+	if kind in ["normal", "elite", "boss"]:
+		if path == "" or not ResourceLoader.exists(path):
+			return null
+		return load(path) as RoomData
+	if kind == "camp":
+		return ctrl.run_setup.make_camp_room(act)
+	if kind == "shop":
+		var offers = (params as Dictionary).get("offers", []) if params is Dictionary else []
+		return ctrl.run_setup.make_shop_room(act, offers if offers is Array else [])
+	if kind == "chest" or kind == "event":
+		var r := RoomData.new()
+		r.name = "宝箱" if kind == "chest" else "事件"
+		r.kind = kind
+		r.act = act
+		r.gimmick_params = (params as Dictionary).duplicate(true) if params is Dictionary else {}
+		r.mechanic_summary = "特殊房（进入时揭示内容）"
+		return r
+	return null
 
 
 static func _belt(ctrl) -> Array:

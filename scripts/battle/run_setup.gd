@@ -109,6 +109,11 @@ func build_run() -> Array[RoomData]:
 	return run
 
 
+# 公开入口（体验单 2026-12-11 B 组）：节点模式的营地固定节点也按幕生成。
+func make_camp_room(act: int) -> RoomData:
+	return _make_camp_room(act)
+
+
 # M-02a（§10.1）：Boss 前营地哨兵房。纯内存构造，不进 resources/rooms/、不生成敌人。
 # 所有战斗字段留空，start_room_data 依 kind=="camp" 前置分流到线性营地流程（非战斗节点）。
 func _make_camp_room(act: int) -> RoomData:

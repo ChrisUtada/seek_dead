@@ -76,8 +76,10 @@ func _run() -> void:
 	_duel._enter_interroom(false)
 	await get_tree().process_frame
 	_check(_duel.in_interroom, "已进入房间歇态")
-	_check(hud.interroom_shop_btn.visible and hud.interroom_next_btn.visible,
-		"间歇期：商店 / 下一房按钮仍可见（入口未挤压隐藏）")
+	_check(hud.interroom_next_btn.visible, "间歇期：下一房按钮可见（商店只能经商店房进入）")
+	_check(not hud.has_method("set_shop_button_text"), "常驻商店按钮入口已删除（D 组）")
+	_check(hud.get_node_or_null("Margin/Content/TopBar/ShopBtn") == null,
+		"TopBar 不再挂常驻商店按钮（商店只经房间）")
 	_check(not menu.visible, "间歇期：ESC 菜单仍关闭（不自动打开）")
 
 	# —— ESC 打开菜单 → 组合图鉴页（只读快照）——

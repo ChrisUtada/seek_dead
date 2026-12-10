@@ -308,15 +308,20 @@ func full_reset() -> void:
 			_ctrl.run_weapon_inventory.append(wpath)
 	_ctrl.ROOMS = _ctrl._build_run()
 	# 体验单（2026-12-10）B 组：节点状态机开关。默认关闭；打开后随新局建立第一幕节点。
-	# 本单只建立数据（验收 F1–F7），不接管 ROOMS/流程——UI 与接线在下一单。
-	if bool(_ctrl.BALANCE.run_node_mode):
+	# 体验单（2026-12-11 B 组）：打开后由节点状态机接管 ROOMS——不再开局铺满，
+	# 每结算一个节点才追加一间房；流程从章节头 + 第一个岔路候选开始。
+	if _ctrl.node_mode_enabled():
+		_ctrl.ROOMS.clear()
 		_ctrl.run_nodes = _ctrl.RUN_NODES.new(_ctrl)
 		_ctrl.run_nodes.begin_act(1)
 	_ctrl._build_pool(_ctrl.selected_loadout)
 	if _ctrl._journal != null:
 		_ctrl._journal.start_run()   # G5 工具：本局自动记录开始（线性模式）
-	_ctrl._start_room(0)
-	_ctrl.show_chapter_intro_at_run_start()   # M-02b：ACT1 开幕公开（不阻塞）
+	if _ctrl.run_nodes != null:
+		_ctrl._node_start_run()
+	else:
+		_ctrl._start_room(0)
+		_ctrl.show_chapter_intro_at_run_start()   # M-02b：ACT1 开幕公开（不阻塞）
 	_ctrl.invalidate_state()
 
 
