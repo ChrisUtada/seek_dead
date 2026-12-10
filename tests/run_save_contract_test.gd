@@ -7,7 +7,7 @@ extends Node
 # C2 状态一致：HP/上限/金币/配装/腰带/锻魂/熟练/加成/RNG 状态逐项恢复；
 #    人为改脏当前状态后读档必须回到存档值。
 # C3 连续性：读档 + 3 房 vs 不间断对照（同一 forced_run_seed、独立进程）HP/金币/构筑/奖励候选一致。
-# C4 战斗中禁存：can_save()==false，ESC 保存页给出「战斗中无法保存」且没有可点的保存按钮。
+# C4 战斗中禁存：save_block_reason 为「战斗中无法保存」，ESC 保存页给出同一提示且没有可点的保存按钮。
 # C5 版本过期：手改 save_version=999 → 提示过期、存档删除、不崩溃。
 # C6 局末清理：通关 / 战败 / 放弃后没有可继续的存档。
 # C1d 跨幕：跨幕首房前的手动保存被拒（否则读档会跳过章节头/幕间锻魂）。
@@ -107,9 +107,10 @@ func _force_win() -> Array:
 
 
 func _option_ids(view: Dictionary) -> Array:
-	# 技艺卡（perk_*）的卡面顺序走引擎全局 RNG（Array.shuffle，无状态读取 API），
-	# 读档重打时不保证同一张；奖励主 RNG（Draft 候选流）已随档冻结，
-	# 因此这里比较「非技艺候选」——去掉冻结时它们会整体错位，反例仍然变红。
+	# 卡面顺序已按 id 排序（A2），但技艺卡的「选中哪三张」仍走引擎全局 RNG
+	# （growth.roll_choices 的 families.shuffle / cands.shuffle，无状态读取 API）：
+	# 读档重打时可能换一张 perk（实测 perk_reclaim vs perk_tough）。
+	# 因此这里比较非技艺候选；奖励主 RNG 已冻结，去掉冻结时它们会整体错位，反例仍然变红。
 	var out: Array = []
 	for o in view.get("options", []):
 		if o is Dictionary:
@@ -254,7 +255,6 @@ func _run() -> void:
 
 	# ---- C4 战斗中禁存 ----
 	_check(RUN_SAVE.save_block_reason(_duel) == "战斗中无法保存", "C4 战斗中保存被拒（原因明确）")
-	_check(not RUN_SAVE.can_save(_duel), "C4 战斗中 can_save()==false")
 	var menu = _duel.hud.esc_menu
 	_check(_duel.hud.open_esc_menu(), "C4 ESC 菜单可打开")
 	menu.show_page("save")
@@ -327,7 +327,7 @@ func _run() -> void:
 		_duel._chapter_shown_acts.clear()
 		var reason: String = RUN_SAVE.save_block_reason(_duel)
 		_check(reason.contains("章节头"), "C1d 跨幕首房前拒绝手动存档（%s）" % reason)
-		_check(not RUN_SAVE.can_save(_duel), "C1d 跨幕首房前 can_save 为 false")
+		_check(RUN_SAVE.save_block_reason(_duel) != "", "C1d 跨幕首房前保存被拒")
 		_duel.current_act = 2   # 已在第二幕内：不再拦截
 		_check(RUN_SAVE.save_block_reason(_duel) == "", "C1d 同幕歇期仍可手动保存")
 

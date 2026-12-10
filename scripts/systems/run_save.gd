@@ -67,10 +67,7 @@ static func save_block_reason(ctrl) -> String:
 	return ""
 
 
-static func can_save(ctrl) -> bool:
-	return save_block_reason(ctrl) == ""
-
-
+# 判定统一走 save_block_reason：空串 = 可以保存，否则是给玩家看的原因。
 # 存档点：写入「即将进入 target_room_index 之前」的玩家侧状态。
 # target_room_index < 0 时取当前 room_index（_start_room 进房前调用）。
 # 返回是否写入成功；失败只打日志，不中断流程。
