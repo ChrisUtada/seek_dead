@@ -20,6 +20,11 @@ extends Node
 #    选中 / 离开该屏清空（B 组验收）。
 # D3 旧档兼容：删掉 rng.streams 的旧档仍可读，只打「本档不含随机流位置」警告。
 #
+# 体验单（2026-12-11）A 组新增：
+# A4 ① 读档后成长位卡 id 不变（技艺 pick 与铭印 pick 均冻结入档，按 id 还原）；
+# A4 ② 重抽 = 新一次生成：技艺池与重抽前不同（无重叠），重抽后清掉旧 pick；
+# A4 ③ 重抽不改变池外状态（已拥有技艺 / 金币 / 血量）。
+#
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/run_save_contract_test.tscn
 # 子进程：同一场景带 -- --mode=control 只跑 C3 对照组并写 user://c3_control.json；
 #         --mode=nodes-control 跑 D1 不间断节点对照并写 user://d1_nodes_control.json。
@@ -206,7 +211,7 @@ func _run_control() -> void:
 
 func _run_nodes_control() -> void:
 	await _boot()
-	_duel.BALANCE.run_node_mode = true
+	_duel.node_mode_override = true
 	var rn = RUN_NODES.new(_duel)
 	rn.begin_act(1)
 	rn.choose(0)
@@ -232,11 +237,14 @@ func _run() -> void:
 
 	# ---- D1 A 组：随机流位置（读档后 3 节点 vs 不间断 3 节点）----
 	await _run_nodes_rng_acceptance()
-	_duel.BALANCE.run_node_mode = false
+	_duel.node_mode_override = null
 	_duel.run_nodes = null
 
 	# ---- D2 B 组：技艺三张冻结入档 ----
 	await _run_perk_freeze_acceptance()
+
+	# ---- A 组：铭印候选集与最终选择冻结 ----
+	await _run_imprint_freeze_acceptance()
 
 	# ---- D3 旧档兼容：缺随机流位置只警告、不拒读 ----
 	await _run_legacy_stream_acceptance()
@@ -399,7 +407,7 @@ func _run_nodes_rng_acceptance() -> void:
 	_check(want.size() == D1_NODES, "D1 对照产出 %d 个节点候选（%d）" % [D1_NODES, want.size()])
 
 	# 父进程：第 1 个节点已生成并选择 → 存档 → 换空实例 → 读档恢复 → 继续 3 个节点。
-	_duel.BALANCE.run_node_mode = true
+	_duel.node_mode_override = true
 	var rn = RUN_NODES.new(_duel)
 	rn.begin_act(1)
 	rn.choose(0)
@@ -433,15 +441,46 @@ func _run_perk_freeze_acceptance() -> void:
 	for v in frozen:
 		ids.append(String((v as Dictionary).get("id", "")))
 	_check(ids.size() == 3, "D2 生成三张技艺候选（%d）" % ids.size())
-	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "D2 三张冻结写入存档")
+	# ---- A4②：重抽 = 新一次生成，技艺池必须换，且不改变池外状态 ----
+	var before_perks := str(Array(_duel.growth.perk_ids))
+	var before_gold := int(_duel.gold)
+	var before_hp := int(_duel.player_hp)
+	var rerolled: Array = _duel.growth.reroll_perk_choices()
+	var re_ids: Array = []
+	for v in rerolled:
+		re_ids.append(String((v as Dictionary).get("id", "")))
+	_check(_cmp(_duel.growth.pending_perk_choices) == _cmp(re_ids), "A4② 重抽后冻结候选即新一批")
+	_check(re_ids.size() >= 1, "A4② 重抽后仍有候选（%d）" % re_ids.size())
+	var overlap := 0
+	for pid in re_ids:
+		if ids.has(pid):
+			overlap += 1
+	_check(overlap == 0, "A4② 重抽后技艺池与重抽前不同（重叠 %d 张）" % overlap)
+	_check(_duel.growth.pending_perk_pick == "", "A4② 重抽清掉旧的最终选择")
+	_check(str(Array(_duel.growth.perk_ids)) == before_perks, "A4③ 重抽不改变已拥有技艺")
+	_check(int(_duel.gold) == before_gold and int(_duel.player_hp) == before_hp, "A4③ 重抽不改变金币/血量")
+	# 回到重抽前的冻结批（重抽一次 = 新生成；本套件后续按第一批核对入档）。
+	_duel.growth.pending_perk_choices.clear()
+	for pid in ids:
+		_duel.growth.pending_perk_choices.append(pid)
+	# ---- A1/A4①：最终展示的那一张也冻结，读档直接还原 ----
+	var picked: Dictionary = _duel.growth.pick_frozen_perk()
+	var pick_id := String(picked.get("id", ""))
+	_check(pick_id != "", "A1 最终展示的那一张已选出（%s）" % pick_id)
+	_check(String(_duel.growth.pick_frozen_perk().get("id", "")) == pick_id, "A1 重复调用返回同一张")
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "D2 三张冻结 + 最终选择写入存档")
 	_check(_cmp(ids) == _cmp(_saved_top("pending_perk_choices")), "D2 存档里的 id 与顺序和生成时一致")
+	_check(str(_saved_top("pending_perk_pick")) == pick_id, "A4① 存档里的最终选择与展示一致（%s）" % pick_id)
 	# 清掉内存再读档：必须从存档按 id 放回，而不是沿用内存或重抽。
 	_duel.growth.pending_perk_choices.clear()
+	_duel.growth.pending_perk_pick = ""
 	_check(RUN_SAVE.load_run(_duel), "D2 读档成功")
 	await _frames(2)
 	var restored: Array = []
 	restored.assign(_duel.growth.pending_perk_choices)
 	_check(_cmp(restored) == _cmp(ids), "D2 读档后三张 id 与顺序逐项一致")
+	_check(_duel.growth.pending_perk_pick == pick_id, "A4① 读档后最终选择仍是同一张（%s）" % _duel.growth.pending_perk_pick)
+	_check(String(_duel.growth.pick_frozen_perk().get("id", "")) == pick_id, "A4① 读档后成长位展示卡 id 不变")
 	var again: Array = _duel.growth.roll_choices()
 	var again_ids: Array = []
 	for v in again:
@@ -450,8 +489,63 @@ func _run_perk_freeze_acceptance() -> void:
 	if not ids.is_empty():
 		_check(_duel.growth.pick(String(ids[0])), "D2 选中冻结卡之一成功")
 		_check(_duel.growth.pending_perk_choices.is_empty(), "D2 选中后清空冻结候选")
+		_check(_duel.growth.pending_perk_pick == "", "D2 选中后清空冻结的最终选择")
 		_check(RUN_SAVE.load_run(_duel), "D2 选中后读档回到基线")
 		await _frames(2)
+
+
+func _run_imprint_freeze_acceptance() -> void:
+	var pb = _duel._post_battle
+	if pb == null or _duel.selected_loadout.is_empty():
+		_check(false, "A 组前置：战后系统与已装备武器存在")
+		return
+	var path := String(_duel.selected_loadout[0])
+	var pool: Array = _duel.mastery.imprint_choices(path)
+	if pool.is_empty():
+		_check(false, "A 组前置：该武器有可用铭印")
+		return
+	if not _duel.mastery.owed.has(path):
+		_duel.mastery.owed.append(path)
+	var g: Dictionary = pb.build_growth("normal")
+	var ids: Array = pb.pending_imprint_choices.get(path, [])
+	var pick := String(pb.pending_imprint_pick.get(path, ""))
+	_check(not ids.is_empty(), "A1 铭印候选集已冻结（%d）" % ids.size())
+	_check(ids.has(pick), "A1 铭印最终选择在冻结候选内（%s）" % pick)
+	_check(String(g.get("growth_id", "")) == pick, "A1 成长位展示的就是冻结的那张（%s）" % pick)
+	# 存档 → 清内存 → 读档：候选集与最终选择必须按 id 放回。
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "A1 铭印冻结写入存档")
+	var saved_ids = _saved_top("pending_imprint_choices")
+	var saved_pick = _saved_top("pending_imprint_pick")
+	_check(saved_ids is Dictionary and _cmp((saved_ids as Dictionary).get(path, [])) == _cmp(ids),
+		"A1 存档候选集与内存一致")
+	_check(saved_pick is Dictionary and String((saved_pick as Dictionary).get(path, "")) == pick,
+		"A1 存档最终选择与内存一致")
+	pb.pending_imprint_choices.clear()
+	pb.pending_imprint_pick.clear()
+	pb.queue.clear()
+	_check(RUN_SAVE.load_run(_duel), "A1 铭印冻结读档成功")
+	await _frames(2)
+	_check(_cmp(_duel._post_battle.pending_imprint_choices.get(path, [])) == _cmp(ids),
+		"A4① 读档后铭印候选集逐项一致")
+	_check(String(_duel._post_battle.pending_imprint_pick.get(path, "")) == pick,
+		"A4① 读档后铭印最终选择不变")
+	var g2: Dictionary = _duel._post_battle.build_growth("normal")
+	_check(String(g2.get("growth_id", "")) == pick, "A4① 读档后成长位展示卡 id 不变")
+	# A2：重抽清掉冻结并重新生成；池中还有其他候选时必须换一张。
+	_duel._post_battle.reroll_choices()
+	_check(_duel._post_battle.pending_imprint_choices.is_empty()
+		and _duel._post_battle.pending_imprint_pick.is_empty(), "A2 铭印重抽清掉旧冻结")
+	_duel._post_battle.build_growth("normal")
+	var new_ids: Array = _duel._post_battle.pending_imprint_choices.get(path, [])
+	var new_pick := String(_duel._post_battle.pending_imprint_pick.get(path, ""))
+	_check(not new_ids.is_empty(), "A2 铭印重抽后重新冻结候选")
+	if pool.size() > 1:
+		_check(new_pick != pick, "A2 铭印重抽后换了一张（%s → %s）" % [pick, new_pick])
+	# 清理：不把测试用的 owed 留进后续存档。
+	_duel._post_battle.clear_pending_choices()
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "A 组清理：重写干净存档")
+	_check(RUN_SAVE.load_run(_duel), "A 组清理：读档回基线")
+	await _frames(2)
 
 
 func _run_legacy_stream_acceptance() -> void:
