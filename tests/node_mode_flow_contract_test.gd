@@ -95,9 +95,8 @@ func _resolve_and_next() -> void:
 		await _duel.turn_flow._settle_kill_async("NODEFLOW 测试强制击杀")
 		await _frames(3)
 		_duel._on_reward_skip_pressed()   # 普通战 → 跳过战后；Boss → finish_room
-		await _frames(2)
-		_duel._on_next_room_pressed()
-		await _frames(3)
+		await _frames(4)
+		# ④：战斗结算后歇页直接推进到下一节点（岔路出卡 / 固定节点进房），不再点「下一房」。
 	elif kind == "chest":
 		_duel._linear_chest_reveal()
 		_duel._linear_chest_open()

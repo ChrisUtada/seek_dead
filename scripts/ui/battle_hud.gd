@@ -97,6 +97,8 @@ func set_reel_enabled(reel: int, enabled: bool) -> void:
 func set_interroom_enabled(on: bool) -> void:
 	# 2026-11-17：下一房改为「间歇期才出现」（原为常驻灰化，长期占位）。
 	# 体验单（2026-12-11）D 组：常驻商店按钮已删除——商店只能经商店房进入。
+	# ④（2026-12-11）：节点模式不再直接调本函数，统一走 apply_interroom_entry；
+	# 本函数只保留给旧线性模式 / 既有测试入口，避免两处开关互相覆盖造成闪烁。
 	if interroom_next_btn != null:
 		interroom_next_btn.visible = on
 		interroom_next_btn.disabled = not on
@@ -108,6 +110,41 @@ func set_interroom_enabled(on: bool) -> void:
 		enemy_stage_name.visible = false
 	else:
 		_refresh_meta()
+
+
+# ④ 歇页单一入口：原子地决定「卡片 / 按钮 / 都不显示」。
+# mode = "cards"（只显示岔路卡）/ "button"（只显示按钮）/ "none"。
+# 同一帧内先收起另一种入口，杜绝「卡片 + 下一房」同时出现。
+func apply_interroom_entry(mode: String, text: String = "", views: Array = []) -> void:
+	if mode == "cards":
+		set_interroom_enabled(false)
+		show_node_fork(views)
+		_interroom_on = true   # 歇期精简按钮仍可用；下一房按钮保持隐藏
+		_refresh_trim_entry()
+		return
+	hide_node_fork()
+	var show_btn := mode == "button"
+	if interroom_next_btn != null:
+		interroom_next_btn.visible = show_btn
+		interroom_next_btn.disabled = not show_btn
+		if show_btn and text != "":
+			interroom_next_btn.text = text
+	_interroom_on = show_btn
+	_refresh_trim_entry()
+	if show_btn:
+		enemy_stage_intent.visible = false
+		enemy_stage_name.visible = false
+
+
+# ④：当前是否有盖住歇页的弹层（有则不显示任何歇页入口）。
+func interroom_ui_blocked() -> bool:
+	if shop_screen_is_open():
+		return true
+	if _linear_camp_dialog != null and _linear_camp_dialog.visible:
+		return true
+	if _special_dialog != null and _special_dialog.visible:
+		return true
+	return false
 
 
 func hide_reward_screen() -> void: reward_screen.hide_screen()
@@ -3208,7 +3245,7 @@ func request_linear_camp(can_trim: bool, rest_need: int, on_rest: Callable, on_t
 		_linear_camp_vbox.add_child(trim_none)
 	# 明确继续入口：不选也可直接进房间歇态（再进 Boss）。
 	var cont_btn = UI_BUTTON.instantiate()
-	cont_btn.text = "继续（进入 Boss 前整备）"
+	cont_btn.text = "休整完毕，继续"
 	cont_btn.custom_minimum_size = Vector2(280, 30)
 	cont_btn.pressed.connect(_on_linear_camp_continue)
 	_linear_camp_vbox.add_child(cont_btn)

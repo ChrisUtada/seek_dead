@@ -173,7 +173,7 @@ size_flags_horizontal = 3
 [node name="LeaveBtn" parent="Margin/Content/Bot" instance=ExtResource("2_btn")]
 custom_minimum_size = Vector2(100, 30)
 layout_mode = 2
-text = "关闭 ✕"
+text = "离开商店"
 
 [node name="Edge" type="ColorRect" parent="."]
 layout_mode = 3

@@ -437,8 +437,13 @@ func log_telemetry() -> void:
 func enter_interroom(roll_shop: bool = true) -> void:
 	_ctrl.in_interroom = true
 	_ctrl._shop_system.reroll_used = 0   # 2026-08-09：刷新次数随房间歇期清零（价格重新从 reroll_base 起）
+	# 体验单（2026-12-11）④：战斗房结算后直接推进到下一节点——
+	# 岔路下一帧就出候选卡（不再经过「下一房」按钮），固定节点直接进房。
+	if _ctrl.run_nodes != null:
+		_ctrl._node_advance_and_present()
+		return
 	_ctrl.hud._hide_overlay()    # 防御性：确保胜利弹层已关闭，避免其遮挡/重触发
-	_ctrl.hud.set_interroom_enabled(true)
+	_ctrl._refresh_interroom_entry()
 	if roll_shop:
 		# 每房间歇期货架生成一次——反复开关商店不刷新（防「买完再开刷货架」）
 		_ctrl._roll_shop()
@@ -448,7 +453,7 @@ func enter_interroom(roll_shop: bool = true) -> void:
 # 🛒 入口已删除（体验单 2026-12-11 D 组）：商店只经节点模式里的商店房进入。
 func on_next_room_pressed() -> void:
 	_ctrl.in_interroom = false
-	_ctrl.hud.set_interroom_enabled(false)
+	_ctrl._refresh_interroom_entry()
 	# 体验单（2026-12-11）B 组：节点模式由节点状态机推进（岔路未选时不前进）。
 	if _ctrl.run_nodes != null:
 		_ctrl._node_advance_and_present()

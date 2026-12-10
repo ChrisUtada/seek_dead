@@ -1747,10 +1747,10 @@ func _node_start_run() -> void:
 	room_index = -1
 	current_room = null
 	current_act = int(run_nodes.act)
-	if hud != null:
-		hud.hide_node_fork()
 	if not _node_show_chapter(1):
 		_node_present_current()
+	else:
+		_refresh_interroom_entry()
 
 
 func _node_show_chapter(act: int) -> bool:
@@ -1764,9 +1764,7 @@ func _node_show_chapter(act: int) -> bool:
 	_chapter_shown_acts[act] = true
 	_chapter_pending_next_idx = maxi(0, int(room_index) + 1)   # 仅作“等确认”哨兵
 	in_interroom = true
-	if hud != null:
-		hud.hide_node_fork()
-	hud.set_interroom_enabled(false)
+	_refresh_interroom_entry()
 	invalidate_state()
 	return true
 
@@ -1786,7 +1784,6 @@ func _node_present_current() -> void:
 		in_interroom = true
 		_shop_system.reroll_used = 0
 		hud._hide_overlay()
-		hud.set_interroom_enabled(false)
 		var cands: Array = run_nodes.candidates()
 		# C2：候选只有 1 个（强制精英 / 配额兜底）→ 直接进入，不弹选择界面。
 		if cands.size() == 1:
@@ -1795,9 +1792,8 @@ func _node_present_current() -> void:
 		# B4：岔路候选生成后、玩家选择前存一次（target = 最近一间已生成房，首岔路 -1）。
 		if not _run_save_loading:
 			RUN_SAVE.save_run(self, int(room_index))
-		# C1：歇期展示公开候选卡（最多 3 张，按合法数自适应）。
-		if hud != null:
-			hud.show_node_fork(run_nodes.public_candidates())
+		# C1/④：歇期只展示公开候选卡（最多 3 张，按合法数自适应），不显示「下一房」。
+		_refresh_interroom_entry()
 		invalidate_state()
 		return
 	_node_enter_current()
@@ -1836,9 +1832,7 @@ func _node_enter_current() -> void:
 	ROOMS.append(r)
 	var idx: int = ROOMS.size() - 1
 	in_interroom = false
-	if hud != null:
-		hud.hide_node_fork()
-	hud.set_interroom_enabled(false)
+	_refresh_interroom_entry()
 	start_room_data(r, idx, -1, bool(r.final_boss))
 
 
@@ -1870,9 +1864,6 @@ func _node_begin_next_act() -> void:
 		room_index = ROOMS.size() - 1
 		current_room = ROOMS[room_index] if room_index >= 0 else null
 		in_interroom = true
-		if hud != null:
-			hud.hide_node_fork()
-		hud.set_interroom_enabled(false)
 		if not _node_show_chapter(next_act):
 			_node_present_current()
 		return
@@ -1900,19 +1891,45 @@ func _node_resume_after_load() -> void:
 		in_interroom = true
 		_shop_system.reroll_used = 0
 		hud._hide_overlay()
-		hud.set_interroom_enabled(false)
 		var cands: Array = run_nodes.candidates()
 		if cands.size() == 1:
 			node_choose(0)
 			return
-		if hud != null:
-			hud.show_node_fork(run_nodes.public_candidates())
+		_refresh_interroom_entry()
 		invalidate_state()
 		return
 	if int(room_index) >= 0 and int(room_index) < ROOMS.size():
 		_start_room(int(room_index))
 		return
 	_node_present_current()
+
+
+# ④ 歇页单一入口：只有这里决定「岔路卡片 / 固定节点按钮 / 都不显示」。
+# 岔路只出卡（无「下一房」）；固定节点只出按钮且文案按类型；两者永远不会同帧出现。
+func _refresh_interroom_entry() -> void:
+	if hud == null:
+		return
+	if _chapter_pending_next_idx >= 0 or not in_interroom or hud.interroom_ui_blocked():
+		hud.apply_interroom_entry("none")
+		return
+	if run_nodes == null:
+		hud.apply_interroom_entry("button", "下一房")   # 旧线性模式保持原样
+		return
+	var n: Dictionary = run_nodes.current_node()
+	if not n.is_empty() and String(n.get("kind", "")) == "choice":
+		if int(n.get("chosen", -1)) < 0:
+			hud.apply_interroom_entry("cards", "", run_nodes.public_candidates())
+		else:
+			hud.apply_interroom_entry("none")
+		return
+	var ck := String(current_room.kind) if current_room != null else ""
+	match ck:
+		"camp":
+			hud.apply_interroom_entry("button", "挑战首领")   # 营地之后固定是 Boss
+		"chest", "event":
+			hud.apply_interroom_entry("button", "继续")
+		_:
+			hud.apply_interroom_entry("none")
 
 
 # 统一线性战斗入口：显式接收当前 RoomData 与幕内难度位置。
@@ -2078,7 +2095,6 @@ func _start_linear_special(idx: int) -> void:
 		RUN_SAVE.save_run(self, idx)
 	in_interroom = true
 	invalidate_state()
-	hud.set_interroom_enabled(false)   # 特殊房结算期间不暴露下一房按钮
 	var params: Dictionary = r.gimmick_params
 	if r.kind == "chest":
 		# T0-2：开启前只显示宝箱与「开启」按钮，不泄露物品名/品质/效果。
@@ -2096,6 +2112,7 @@ func _start_linear_special(idx: int) -> void:
 			# T0-3：传入放弃回调，HUD 显示独立的「放弃事件」按钮（与取消语义相反）。
 			hud.request_special_room(r.kind, "事件：" + String(params.get("id", "")),
 				opts, _linear_event_choose, _linear_event_cancel, "", _linear_event_abandon)
+	_refresh_interroom_entry()   # ④：弹层已开 → 歇页入口统一收起
 
 # 体验单（2026-12-11）D 组：商店房入口。
 # 货架在候选生成时已冻结（gimmick_params.offers），进入不重掷、不改候选流。
@@ -2128,8 +2145,8 @@ func _start_linear_shop(idx: int) -> void:
 			"tier": String((o as Dictionary).get("quality", "")),
 		})
 	hud._hide_overlay()
-	hud.set_interroom_enabled(false)
 	hud._show_shop_screen()
+	_refresh_interroom_entry()   # ④：货架盖住歇页 → 统一收起按钮
 	invalidate_state()
 
 
@@ -2140,6 +2157,7 @@ func _linear_shop_leave() -> void:
 	_linear_shop_done = true
 	hud.hide_shop_screen()
 	in_interroom = false
+	_refresh_interroom_entry()
 	if run_nodes != null:
 		_node_advance_and_present()
 		return
@@ -2311,7 +2329,7 @@ func _special_advance() -> void:
 func _special_settle() -> void:
 	hud.hide_special_room()
 	in_interroom = true
-	hud.set_interroom_enabled(true)
+	_refresh_interroom_entry()
 	hud._log("特殊房结算完成：可开商店，或进入下一房")
 
 
@@ -2334,7 +2352,6 @@ func _start_linear_camp(idx: int) -> void:
 	in_interroom = true
 	_shop_system.reroll_used = 0
 	hud._hide_overlay()
-	hud.set_interroom_enabled(false)   # 弹层选择期间先不暴露下一房按钮，选完再开
 	var heal_need: int = maxi(0, player_hp_max - player_hp)
 	# 整理可用性：授予 1 次后有合法候选（符号可减或技能可卸）才算可整理，不给假选项。
 	_trim.grant(1)
@@ -2345,6 +2362,7 @@ func _start_linear_camp(idx: int) -> void:
 		_linear_camp_op_granted = false              # 授予已撤回，无需再回收
 	hud.request_linear_camp(can_trim, mini(heal_need, int(ceil(float(player_hp_max) * 0.25))),
 		_linear_camp_rest, _linear_camp_trim, _linear_camp_continue)
+	_refresh_interroom_entry()   # ④：营地弹层已开 → 歇页入口统一收起
 	invalidate_state()
 
 
@@ -2407,7 +2425,7 @@ func _linear_camp_settle() -> void:
 	invalidate_state()
 	hud._refresh_meta()
 	_roll_shop()                       # 营地后可开现有商店（每房一次货架）
-	hud.set_interroom_enabled(true)    # 商店 / 下一房按钮出现；下一房 = 本幕 Boss
+	_refresh_interroom_entry()         # ④：固定节点只出按钮；营地后固定是 Boss →「挑战首领」
 	hud._log("营地结束：可开商店，或进入本幕 Boss")
 
 
