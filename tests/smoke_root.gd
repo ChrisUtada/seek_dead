@@ -31,19 +31,20 @@ const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
 # Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const RUN_D_EXPECT_TOTAL_TURNS := 204   # 实测钉死（seed=404，2026-12-12 P3 策略后；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS := 194   # 实测钉死（seed=404，2026-12-12 每局独立基线后；漂移即红）
 # 节点模式（2026-12-11 迁移收口）：三幕 × 10 节点 + 真·最终 = 31 房。
 # 回合数按节点路线实跑两次独立读数钉死。
 const RUN_D_EXPECT_ROOMS_NODE := 31
 # 2026-12-12 P3 三连 bot：Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，
 # 改动怪物血量后需整段重测。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 151   # 实测钉死（seed=404，2026-12-12 P3 策略后；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 166   # 实测钉死（seed=404，2026-12-12 每局独立基线后；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
 # BOSS HP 相位免检清单（唯一豁免来源；清单与设计说明见 tests/boss_phase_exempt.gd）。
 const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 const TripleRuleRef := preload("res://scripts/battle/triple_rule.gd")
+const RUN_SAVE := preload("res://scripts/systems/run_save.gd")
 # 真·最终 BOSS P3 有效三连策略开关（反证用：置 false 即回到旧的「逐帧停列」）。
 const P3_TRIPLE_BOT := true
 # 特殊房（宝箱/事件）与 Draft 内容都由 DuelController.forced_run_seed 在每局重置时派生：
@@ -174,7 +175,11 @@ const P3_TRIPLE_BOT := true
 # 两次独立进程（APPDATA 分别为 _tmp_run_leg1/2）均为 checks=3918 / total_checks=3920 /
 # fails=2（同上）/ skipped=13；Run D 固定 rooms=25 / max_room=25 / total_turns=204。
 # 本条覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const EXPECTED_CHECKS := 3918  # 2026-12-12 P3 策略后重定（两次独立运行一致；详见上方段）
+# 2026-12-12 跨局耦合收口（第六次改道）：四局改为每局前清大厅存档 + 重建 duel
+# （_fresh_run_duel），消除「B 局解锁的 meta 改变 C/D 构筑」的夹具耦合；
+# 两次独立进程（APPDATA 分别为 smoke_iso_leg_1/2）均为 checks=3738 / total_checks=3740 /
+# fails=2（就是本条与 Run D 回合常量本身）/ skipped=13；Run D 固定 rooms=25 / total_turns=194。
+const EXPECTED_CHECKS := 3738  # 2026-12-12 每局独立基线后重定（两次独立运行一致；详见上方段）
 # 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
 # rooms=31 / max_room=31 / total_turns=612。
@@ -194,8 +199,11 @@ const EXPECTED_CHECKS := 3918  # 2026-12-12 P3 策略后重定（两次独立运
 # P3 段 584→2 回合；两次独立进程（APPDATA 分别为 _tmp_run_node1/2）均为
 # checks=3853 / total_checks=3855 / fails=2（同上）/ skipped=13；
 # Run D 固定 rooms=31 / max_room=31 / total_turns=151。
+# 2026-12-12 跨局耦合收口（第六次改道）：每局前清大厅存档并重建 duel，四局互不依赖；
+# 两次独立进程（APPDATA 分别为 smoke_iso_node_1/2）均为 checks=3820 / total_checks=3822 /
+# fails=2（同上）/ skipped=13；Run D 固定 rooms=31 / max_room=31 / total_turns=166。
 # 本条覆盖最终 BOSS P3：P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const EXPECTED_CHECKS_NODE := 3853
+const EXPECTED_CHECKS_NODE := 3820
 
 var _fails := 0
 var _checks := 0
@@ -252,8 +260,17 @@ func _run() -> void:
 		"C4 打乱卡序不改选择（%s vs %s）" % [picked_b, picked_a])
 
 	await _run_a_survival(duel)
+	duel = await _fresh_run_duel(duel)
+	if duel == null:
+		return
 	await _run_b_completion(duel)
+	duel = await _fresh_run_duel(duel)
+	if duel == null:
+		return
 	await _run_c_fair_completion(duel)
+	duel = await _fresh_run_duel(duel)
+	if duel == null:
+		return
 	await _run_d_coverage(duel)
 	_probe_all_bosses(duel)
 	_check_loot_summary()
@@ -272,6 +289,25 @@ func _run() -> void:
 	print("SMOKE|RESULT %s (checks=%d total_checks=%d fails=%d skipped=%d)" % [
 		"PASS" if _fails == 0 else "FAIL", gate_checks, _checks, _fails, _skipped])
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+# 每局独立基线（2026-12-12）：同一 duel 连跑 A→D 时，大厅 meta 会带上上一局解锁的
+# 武器/护符/图鉴/career（B 局通关后 C 的构筑轨迹随之改道：实测 C 直接跑 164 回合、
+# 先跑 B 再跑 C 184 回合）。闸门口径是「空档案 + 固定种子」，所以每局前清大厅存档、
+# 丢掉旧 controller 并重建；四局互不依赖，常量才可复现。
+func _fresh_run_duel(old: DuelController) -> DuelController:
+	if old != null:
+		old.queue_free()
+		await get_tree().process_frame
+	SaveSystem.reset_lobby_data()
+	RUN_SAVE.clear_save()
+	var d: DuelController = await _boot()
+	if d == null:
+		print("SMOKE|RESULT FAIL (reboot)")
+		get_tree().quit(2)
+		return null
+	_node_mode = d.node_mode_enabled()
+	return d
 
 
 func _boot() -> DuelController:
