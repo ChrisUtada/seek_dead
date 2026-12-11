@@ -17,6 +17,10 @@ extends RefCounted
 # 特殊房（宝箱/事件）只读 special 流（^ 0x5A17）。候选一旦生成即冻结，
 # 重复读取 / to_dict→from_dict / 读档都不重掷。
 # 固定普通战（节点 1）走独立派生种子（^ 0x0B47），不消耗候选流，读档也稳定。
+#
+# §13 特殊房曝光队列（2026-12-12）：每幕开始把商店/宝箱/事件各一张卡放进
+# special_queue 并用 special 流洗牌；每张卡只在「放入候选」时展示一次（未选也消费），
+# 本幕不再出现；强制精英屏不碰队列。特殊房不再参与 TYPE_WEIGHTS 抽样。
 # ============================================================================
 
 const NODES_PER_ACT := 10
@@ -44,6 +48,8 @@ const ELITE_DUTY_SEQ: Array[String] = ["output", "operation"]
 const TYPE_WEIGHTS := {"normal": 10, "elite": 4, "shop": 3, "chest": 3, "event": 3}
 const NORMALS_PER_ACT := 3
 const FIXED_NORMALS_PER_ACT := 1     # 节点 1 固定普通战占用的保底名额
+# §13：特殊房曝光队列的类型顺序（每类每幕至多一张）。
+const SPECIAL_TYPES: Array[String] = ["shop", "chest", "event"]
 
 var _ctrl
 
@@ -57,6 +63,11 @@ var used_elites: Array = []          # 整局已用精英（同一只整局只�
 var used_normals: Array = []         # 整局已打过的普通怪 room_path（② 不重复；只在真正打过时登记）
 var _events_used: Array = []         # 整局已用事件 id（同一事件不重复）
 var _normal_slot := 0                # 普通战职责槽序号（base→build→operation）
+
+# §13 曝光队列：本幕待展示的特殊房卡（shop/chest/event，每类至多 1 张）与已展示集合。
+# 「展示」发生在卡被放进候选时；未选不记 used，也不写 _events_used。
+var special_queue: Array[String] = []
+var special_shown: Dictionary = {}
 
 var _rng_duty := RandomNumberGenerator.new()
 var _rng_special := RandomNumberGenerator.new()
@@ -87,6 +98,8 @@ func reset_run() -> void:
 	used_normals = []
 	_events_used = []
 	_normal_slot = 0
+	special_queue.clear()
+	special_shown.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -103,6 +116,8 @@ func begin_act(a: int) -> bool:
 	_normal_slot = 0
 	act_elites = _pick_act_elites()
 	pending = act_elites.duplicate()
+	special_queue = _build_special_queue()
+	special_shown = {}
 	_generate_current()
 	return true
 
@@ -335,6 +350,71 @@ func _room_descriptor(c: Dictionary) -> String:
 
 
 # ---------------------------------------------------------------------------
+# §13 特殊房曝光队列
+# ---------------------------------------------------------------------------
+
+# 本幕队列：商店/宝箱默认入队（内容合法性在展示时再判）；无 fresh 事件则事件卡不入队。
+func _build_special_queue() -> Array[String]:
+	var q: Array[String] = []
+	for t in SPECIAL_TYPES:
+		if t == "event" and not _has_fresh_event():
+			continue
+		q.append(t)
+	_shuffle_special(q)
+	return q
+
+
+# 用本局 special 流洗牌；不用 Array.shuffle()（走全局 RNG，会污染固定种子局）。
+func _shuffle_special(q: Array[String]) -> void:
+	for i in range(q.size() - 1, 0, -1):
+		var j: int = _rng_special.randi_range(0, i)
+		var tmp := q[i]
+		q[i] = q[j]
+		q[j] = tmp
+
+
+# 取出一张特殊房卡：先判内容合法性，合法才标记 shown 并出队。
+# 不合法只移除卡、不返回候选（不伪造空商店 / 空事件）。
+func _take_special_card(t: String) -> Dictionary:
+	if t == "" or not special_queue.has(t):
+		return {}
+	if int(used.get(t, 0)) >= 1:
+		special_queue.erase(t)
+		return {}
+	var c := _candidate(t)
+	if c.is_empty() or not _special_content_legal(c):
+		special_queue.erase(t)
+		return {}
+	special_queue.erase(t)
+	special_shown[t] = true
+	return c
+
+
+func _special_content_legal(c: Dictionary) -> bool:
+	var f = c.get("frozen", {})
+	if not (f is Dictionary) or (f as Dictionary).is_empty():
+		return false
+	if String(c.get("kind", "")) == "shop":
+		var offers = (f as Dictionary).get("offers", [])
+		return offers is Array and not (offers as Array).is_empty()
+	return true
+
+
+# 旧档（无队列字段）只重建一次：按当前幕「未完成」的类型重排队列，用恢复后的
+# special 流洗一次后写回。展示过但未选的类型无法从旧档还原，按未展示处理。
+func _rebuild_special_queue() -> Array[String]:
+	var q: Array[String] = []
+	for t in SPECIAL_TYPES:
+		if int(used.get(t, 0)) >= 1:
+			continue
+		if t == "event" and not _has_fresh_event():
+			continue
+		q.append(t)
+	_shuffle_special(q)
+	return q
+
+
+# ---------------------------------------------------------------------------
 # 候选生成（一次性冻结）
 # ---------------------------------------------------------------------------
 
@@ -349,6 +429,7 @@ func _generate_current() -> void:
 	var picks: Array = []
 
 	# D2 截止强制：剩余岔路 <= 未完成精英 → 只给精英（每屏 1 个，选中即用）。
+	# §13：强制精英屏不展示特殊房卡，也不消耗队列里的展示次数。
 	if pending_n > 0 and remaining <= pending_n:
 		picks.append(_elite_candidate())
 		n["candidates"] = picks
@@ -362,17 +443,33 @@ func _generate_current() -> void:
 	# 自然把补给点提前到最近的、还能放补给的岔路。
 	var prepared: bool = _is_prepared_fork(remaining, pending_n)
 	var boss_prep: bool = _is_boss_prep_fork(remaining, pending_n)
+	var supply_added := false
+	# §13：补给屏优先把队列里的商店卡放进候选（先判内容再出队）；
+	# 商店已展示/已完成 → 退回营地整理候选（每幕 ≤1，不伪造补给）。
 	if prepared or boss_prep:
-		var sk := _supply_kind()
-		if sk != "" and not _has_kind(picks, sk):
-			picks.append(_candidate(sk))
+		var supply: Dictionary = {}
+		if special_queue.has("shop"):
+			supply = _take_special_card("shop")
+		if supply.is_empty() and int(used.get("camp_candidate", 0)) == 0:
+			supply = _candidate("camp")
+		if not supply.is_empty():
+			picks.append(supply)
+			supply_added = true
 
 	if must_elite:
 		picks.append(_elite_candidate())
 
+	# §13 普通岔路：队列非空则把队首一张特殊房卡放进本屏（每屏最多 1 张）。
+	# 补给屏已经占用本屏的特殊/补给位，不再抽卡。
+	if not supply_added and picks.size() < CANDIDATE_MAX and not special_queue.is_empty():
+		var card := _take_special_card(String(special_queue[0]))
+		if not card.is_empty():
+			picks.append(card)
+
 	# A3（2026-12-11 节奏）：节点 2–3 候选必含普通战——经典开局前两屏一定给得出一场战斗。
 	# 作为强制项先占位，其余照常补满 3 个候选。
-	if index in FORCED_NORMAL_NODES and not _has_kind(picks, "normal") and _type_legal("normal"):
+	if index in FORCED_NORMAL_NODES and not _has_kind(picks, "normal") \
+			and _type_legal("normal") and picks.size() < CANDIDATE_MAX:
 		picks.append(_candidate("normal"))
 
 	# ① 最低战斗数：每幕非 Boss 战斗固定 5 场（普通 3 + 精英 2）；节点 1 的固定普通战
@@ -380,10 +477,11 @@ func _generate_current() -> void:
 	# 含本节点；只剩 need_normal+1 个岔路时，本屏候选必须含普通战，否则玩家可以把整幕
 	# 的战斗数拖到 5 以下。精英截止（remaining <= pending）优先：那几格必须留给未完成的精英。
 	var need_normal: int = maxi(0, NORMALS_PER_ACT - FIXED_NORMALS_PER_ACT - int(used.get("normal", 0)))
-	if need_normal > 0 and remaining <= need_normal + 1 and not _has_kind(picks, "normal"):
+	if need_normal > 0 and remaining <= need_normal + 1 and not _has_kind(picks, "normal") \
+			and picks.size() < CANDIDATE_MAX:
 		picks.append(_candidate("normal"))
 
-	# 其余按合法类型加权补满 3；每种同屏至多 1 个（普通战按幕配额封顶）。
+	# 其余只用普通/精英按权重补满 3；§13 起权重循环不再抽特殊房。
 	while picks.size() < CANDIDATE_MAX:
 		var t := _weighted_type(picks)
 		if t == "":
@@ -417,9 +515,10 @@ func _is_boss_prep_fork(remaining: int, pending_n: int) -> bool:
 	return remaining == pending_n + 1
 
 
-# 补给类型：商店未用优先，商店已用 → 营地候选。营地候选每幕 ≤1，且只服务 3-2 / 3-3。
+# 补给类型：队列里还有未展示的商店 → 商店；否则营地候选（每幕 ≤1）。
+# §13 起补给只服务 3-2 / 3-3；普通岔路的商店由队列决定出现时机。
 func _supply_kind() -> String:
-	if int(used.get("shop", 0)) == 0:
+	if special_queue.has("shop") and int(used.get("shop", 0)) < 1:
 		return "shop"
 	if int(used.get("camp_candidate", 0)) == 0:
 		return "camp"
@@ -427,13 +526,14 @@ func _supply_kind() -> String:
 
 
 # 按权重从「合法且本屏未出现」的类型里抽一个。
+# §13：只抽普通/精英；特殊房走曝光队列，不再参与权重。
 func _weighted_type(picks: Array) -> String:
 	var have := {}
 	for c in picks:
 		have[String((c as Dictionary).get("kind", ""))] = true
 	var legal: Array = []
 	var total := 0
-	for t in ["normal", "elite", "shop", "chest", "event"]:
+	for t in ["normal", "elite"]:
 		if have.has(t) or not _type_legal(t):
 			continue
 		var w := int(TYPE_WEIGHTS.get(t, 1))
@@ -461,9 +561,10 @@ func _has_kind(picks: Array, kind: String) -> bool:
 func _type_legal(t: String) -> bool:
 	match t:
 		"normal":
-			# 节点 1 的固定普通战占掉 1 场，玩家侧只剩 NORMALS_PER_ACT - 1 场。
-			return int(used.get("normal", 0)) < NORMALS_PER_ACT - FIXED_NORMALS_PER_ACT \
-				and not _act_rooms("normal").is_empty()
+			# 节点 1 的固定普通战占掉 1 场保底；岔路侧至少还要 2 场（need_normal 强制）。
+			# §13：特殊房队列耗尽或被全部跳过后，剩余岔路必须仍能出战斗候选，
+			# 所以这里不再设「普通战封顶」；上限由岔路数与队列自然约束（见定稿 §6）。
+			return not _act_rooms("normal").is_empty()
 		"elite":
 			# A2：精英最早出现在节点 2（节点 1 是固定普通战，天然不合法）。
 			return index >= ELITE_FIRST_NODE and not pending.is_empty()
@@ -653,6 +754,9 @@ func to_dict() -> Dictionary:
 		"used_normals": used_normals.duplicate(),
 		"events_used": _events_used.duplicate(),
 		"normal_slot": _normal_slot,
+		# §13 曝光队列：读档不重洗；shown 保证「展示过（含未选）」本幕不再出现。
+		"special_queue": special_queue.duplicate(),
+		"special_shown": special_shown.duplicate(true),
 		# A 组：候选生成流的 {seed, state}。state 存十进制字符串（JSON double 会丢 64 位精度）。
 		"rng": {
 			"duty": {"seed": _rng_duty_seed, "state": str(_rng_duty.state)},
@@ -688,6 +792,17 @@ func from_dict(state: Dictionary, frozen_candidates: Array) -> bool:
 	else:
 		_rng_duty_seed = sd
 		_rng_special_seed = ss
+	# §13 曝光队列：新档按档内值恢复（不重洗）；旧档无字段 → 按当前幕未完成类型重建一次。
+	var sq = state.get("special_queue", null)
+	if sq is Array:
+		special_queue.clear()
+		special_queue.assign(_str_array(sq))
+		var sh = state.get("special_shown", {})
+		special_shown = (sh as Dictionary).duplicate(true) if sh is Dictionary else {}
+	else:
+		special_queue = _rebuild_special_queue()
+		special_shown = {}
+		Debug.warn("本档不含特殊房曝光队列，已按本幕未完成类型重建（展示过的卡无法还原）")
 	nodes = _make_nodes(act)
 	var n := current_node()
 	if not n.is_empty() and String(n.get("kind", "")) == "choice":
