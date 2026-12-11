@@ -34,7 +34,7 @@ const RUN_D_EXPECT_TOTAL_TURNS := 277   # 实测钉死（seed=404；漂移即红
 # 节点模式（2026-12-11 迁移收口）：三幕 × 10 节点 + 真·最终 = 31 房。
 # 回合数按节点路线实跑两次独立读数钉死。
 const RUN_D_EXPECT_ROOMS_NODE := 31
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 716   # 实测钉死（seed=404，2026-12-11 A 组改动后；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 481   # 实测钉死（seed=404，2026-12-11 B 组改后；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -166,7 +166,11 @@ const EXPECTED_CHECKS := 5192  # 2026-12-10 C 组重定（两次独立运行一�
 # 两次独立进程（APPDATA 分别为 sd_a_appdata 首启与 sd_fresh1）均为 checks=11441 /
 # total_checks=11443 / fails=2（就是本条与 Run D 回合常量本身）/ skipped=13；
 # Run D 固定 rooms=31 / max_room=31 / total_turns=716。
-const EXPECTED_CHECKS_NODE := 11441
+# 2026-12-11 B 组（ria 改固定强度档：普通 2 / 精英 4 / Boss 5 / 最终 6）第三次改道：
+# 两次独立进程（APPDATA 分别为 sd_b_pin1 / sd_b_pin2）均为 checks=13961 /
+# total_checks=13963 / fails=2（同上，回合常量+本条自身）/ skipped=13；
+# Run D 固定 rooms=31 / max_room=31 / total_turns=481。
+const EXPECTED_CHECKS_NODE := 13961
 
 var _fails := 0
 var _checks := 0

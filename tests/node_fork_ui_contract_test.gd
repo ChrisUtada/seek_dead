@@ -191,7 +191,8 @@ func _run() -> void:
 	_check(not _duel.hud.node_fork_visible(), "C2 单候选不显示选择界面")
 	_check(String(_duel.current_room.kind) == "elite", "C2 单候选直接进入精英房")
 	_check(int(_duel.ROOMS.size()) == 7, "C2 单候选只生成一间房")
-	_check(int(_duel.current_room_ria) == 6, "B2 幕1节点7 精英 ria=6（%d）" % int(_duel.current_room_ria))
+	_check(int(_duel.current_room_ria) == DuelController.NODE_RIA_ELITE,
+		"B2 幕1节点7 精英 ria=4（%d）" % int(_duel.current_room_ria))
 
 	# ---- ④ 固定节点：只出按钮，文案按类型 ----
 	_duel.run_nodes.index = 9   # 营地固定节点
