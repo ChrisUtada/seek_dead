@@ -2075,8 +2075,35 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	invalidate_state()
 
 
-# Ante 难度曲线纯函数：已迁至 RunSetup.ante_scale（P2 架构还债，2026-08-24）——单行转发。
+# Ante 难度曲线纯函数：已迁至 RunSetup.ante_scale（P2 架构还债，2026-08-24）。
+# B1（2026-12-11）节点模式改为固定强度档：同幕同类型同值，不再按「幕内战斗序号」爬升。
+# 普通 2 / 精英 4 / Boss 5 / 最终 Boss 6；营地与特殊房不适用（-1，不套 ante）。
+const NODE_RIA_NORMAL := 2
+const NODE_RIA_ELITE := 4
+const NODE_RIA_BOSS := 5
+const NODE_RIA_FINAL := 6
+
+
+func node_ria_for(r: RoomData) -> int:
+	if r == null:
+		return -1
+	if bool(r.final_boss):
+		return NODE_RIA_FINAL
+	match String(r.kind):
+		"normal":
+			return NODE_RIA_NORMAL
+		"elite":
+			return NODE_RIA_ELITE
+		"boss":
+			return NODE_RIA_BOSS
+	return -1
+
+
 func _ante_scale(r: RoomData, idx: int, ria_override: int = -1) -> Dictionary:
+	if ria_override < 0 and node_mode_enabled():
+		var nr := node_ria_for(r)
+		if nr >= 0:
+			ria_override = nr
 	return run_setup.ante_scale(r, idx, ria_override)
 
 
