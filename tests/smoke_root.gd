@@ -30,11 +30,14 @@ const GOD_HP := 1000000
 const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
-const RUN_D_EXPECT_TOTAL_TURNS := 290   # 实测钉死（seed=404；2026-12-12 房间 HP 调整后；漂移即红）
+# Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
+const RUN_D_EXPECT_TOTAL_TURNS := 204   # 实测钉死（seed=404，2026-12-12 P3 策略后；漂移即红）
 # 节点模式（2026-12-11 迁移收口）：三幕 × 10 节点 + 真·最终 = 31 房。
 # 回合数按节点路线实跑两次独立读数钉死。
 const RUN_D_EXPECT_ROOMS_NODE := 31
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 728   # 实测钉死（seed=404，2026-12-12 房间 HP 调整后；漂移即红）
+# 2026-12-12 P3 三连 bot：Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，
+# 改动怪物血量后需整段重测。
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 151   # 实测钉死（seed=404，2026-12-12 P3 策略后；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -167,7 +170,11 @@ const P3_TRIPLE_BOT := true
 # 中途试过重锤蛮兵 hp=112（−20.0%）：Run D 在真·最终 BOSS P3 血锁前和解失败，卡到 400 回合
 # 预算（STUCK，checks 冲到 6768）。按「20% 是护栏、不为凑数破整局」改取 120（−14.3%），
 # Run D 恢复通关；这个 STUCK 是 bot 构筑轨迹差异（P3 无和解手段），不是数值死锁。
-const EXPECTED_CHECKS := 4667  # 2026-12-12 房间 HP 调整后重定（两次独立运行一致；详见上方段）
+# 2026-12-12 P3 三连 bot（第五次改道）：bot 在真·最终 BOSS P3 主动凑有效三连；
+# 两次独立进程（APPDATA 分别为 _tmp_run_leg1/2）均为 checks=3918 / total_checks=3920 /
+# fails=2（同上）/ skipped=13；Run D 固定 rooms=25 / max_room=25 / total_turns=204。
+# 本条覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
+const EXPECTED_CHECKS := 3918  # 2026-12-12 P3 策略后重定（两次独立运行一致；详见上方段）
 # 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
 # rooms=31 / max_room=31 / total_turns=612。
@@ -183,7 +190,12 @@ const EXPECTED_CHECKS := 4667  # 2026-12-12 房间 HP 调整后重定（两次�
 # 2026-12-12 W12 目标带重定第四次改道：两次独立进程（APPDATA 分别为 smoke_rel_1 / smoke_rel_2）
 # 均为 checks=13863 / total_checks=13865 / fails=2（同上）/ skipped=13；
 # Run D 固定 rooms=31 / max_room=31 / total_turns=728。
-const EXPECTED_CHECKS_NODE := 13863
+# 2026-12-12 P3 三连 bot（第五次改道）：bot 在真·最终 BOSS P3 主动凑有效三连，
+# P3 段 584→2 回合；两次独立进程（APPDATA 分别为 _tmp_run_node1/2）均为
+# checks=3853 / total_checks=3855 / fails=2（同上）/ skipped=13；
+# Run D 固定 rooms=31 / max_room=31 / total_turns=151。
+# 本条覆盖最终 BOSS P3：P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
+const EXPECTED_CHECKS_NODE := 3853
 
 var _fails := 0
 var _checks := 0
