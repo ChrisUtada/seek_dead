@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "supply_barter"
+name = "应急补给"
+category = "consumable"
+min_act = 1
+summary = "用金币或生命换取腰带消耗品。"
+options = Array[Dictionary]([{
+"label": "支付10金币：获得治疗药剂",
+"cost": {
+"type": "gold",
+"amount": 10
+},
+"effect_id": "consumable_grant",
+"params": {
+"items": ["heal_potion"]
+},
+"target_rule": "none"
+}, {
+"label": "失去8HP：获得净化药剂与重掷卷轴",
+"cost": {
+"type": "hp",
+"amount": 8
+},
+"effect_id": "consumable_grant",
+"params": {
+"items": ["purify_potion", "reroll_scroll"]
+},
+"target_rule": "none"
+}])

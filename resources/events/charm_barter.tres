@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "charm_barter"
+name = "护符置换"
+category = "equipment"
+min_act = 2
+summary = "替换或移除一个当前护符；不触碰 Boss 遗物。"
+options = Array[Dictionary]([{
+"label": "支付20金币：将一个护符替换为合法新护符",
+"cost": {
+"type": "gold",
+"amount": 20
+},
+"effect_id": "charm_replace",
+"params": {
+"mode": "replace"
+},
+"target_rule": "charm"
+}, {
+"label": "移除一个护符：本局伤害+3",
+"cost": {
+"type": "none",
+"amount": 0
+},
+"effect_id": "charm_replace",
+"params": {
+"mode": "remove",
+"power": 3
+},
+"target_rule": "charm"
+}])

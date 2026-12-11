@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "weapon_barter"
+name = "武器置换"
+category = "equipment"
+min_act = 1
+summary = "把当前一把武器原位替换为合法新武器，或直接换伤害。"
+options = Array[Dictionary]([{
+"label": "支付20金币：将一把武器替换为合法新武器",
+"cost": {
+"type": "gold",
+"amount": 20
+},
+"effect_id": "weapon_replace",
+"params": {},
+"target_rule": "weapon_slot"
+}, {
+"label": "失去6HP：本局伤害+2",
+"cost": {
+"type": "hp",
+"amount": 6
+},
+"effect_id": "run_power_bonus",
+"params": {
+"amount": 2
+},
+"target_rule": "none"
+}])

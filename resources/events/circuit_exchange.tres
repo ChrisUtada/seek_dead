@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "circuit_exchange"
+name = "回路置换"
+category = "circuit"
+min_act = 2
+summary = "将一个已装备回路替换为未拥有的合法回路，或直接换伤害。"
+options = Array[Dictionary]([{
+"label": "失去6HP：将一个已装备回路替换为新回路",
+"cost": {
+"type": "hp",
+"amount": 6
+},
+"effect_id": "circuit_replace",
+"params": {},
+"target_rule": "circuit"
+}, {
+"label": "支付10金币：本局伤害+2",
+"cost": {
+"type": "gold",
+"amount": 10
+},
+"effect_id": "run_power_bonus",
+"params": {
+"amount": 2
+},
+"target_rule": "none"
+}])

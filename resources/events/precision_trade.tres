@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "precision_trade"
+name = "精度交易"
+category = "symbol"
+min_act = 1
+summary = "消耗一次真实校准预算，提升一个武器槽的命中。"
+options = Array[Dictionary]([{
+"label": "支付18金币：一个武器槽校准+1",
+"cost": {
+"type": "gold",
+"amount": 18
+},
+"effect_id": "calibrate_slot",
+"params": {},
+"target_rule": "weapon_slot"
+}, {
+"label": "失去10HP：同一槽校准+1，本局伤害+1",
+"cost": {
+"type": "hp",
+"amount": 10
+},
+"effect_id": "calibrate_slot",
+"params": {
+"power": 1
+},
+"target_rule": "weapon_slot"
+}])

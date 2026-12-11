@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "shield_contract"
+name = "守望契约"
+category = "basic"
+min_act = 1
+summary = "预付资源，换取下一房开局的护盾。"
+options = Array[Dictionary]([{
+"label": "支付12金币：下房开局护盾+12",
+"cost": {
+"type": "gold",
+"amount": 12
+},
+"effect_id": "run_shield_next",
+"params": {
+"amount": 12
+},
+"target_rule": "none"
+}, {
+"label": "失去8HP：下房开局护盾+20",
+"cost": {
+"type": "hp",
+"amount": 8
+},
+"effect_id": "run_shield_next",
+"params": {
+"amount": 20
+},
+"target_rule": "none"
+}])

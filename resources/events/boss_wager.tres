@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "boss_wager"
+name = "首领注码"
+category = "boss"
+min_act = 3
+summary = "用金币换取一把克制当前 Boss 的武器，或直接换伤害。"
+options = Array[Dictionary]([{
+"label": "支付25金币：将一把武器替换为克制当前Boss的武器",
+"cost": {
+"type": "gold",
+"amount": 25
+},
+"effect_id": "weapon_replace",
+"params": {
+"boss_counter": true
+},
+"target_rule": "weapon_slot"
+}, {
+"label": "失去15HP：本局伤害+4",
+"cost": {
+"type": "hp",
+"amount": 15
+},
+"effect_id": "run_power_bonus",
+"params": {
+"amount": 4
+},
+"target_rule": "none"
+}])

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "skill_barter"
+name = "技能置换"
+category = "equipment"
+min_act = 1
+summary = "替换或移除一个当前技能。"
+options = Array[Dictionary]([{
+"label": "支付15金币：将一个技能替换为合法新技能",
+"cost": {
+"type": "gold",
+"amount": 15
+},
+"effect_id": "skill_replace",
+"params": {
+"mode": "replace"
+},
+"target_rule": "skill"
+}, {
+"label": "移除一个技能：本局伤害+3",
+"cost": {
+"type": "none",
+"amount": 0
+},
+"effect_id": "skill_replace",
+"params": {
+"mode": "remove",
+"power": 3
+},
+"target_rule": "skill"
+}])

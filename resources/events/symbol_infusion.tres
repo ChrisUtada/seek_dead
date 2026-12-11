@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "symbol_infusion"
+name = "符号灌注"
+category = "symbol"
+min_act = 1
+summary = "为一个当前攻击符号灌注权重，上限 6。"
+options = Array[Dictionary]([{
+"label": "支付20金币：选一个攻击符号灌注+3",
+"cost": {
+"type": "gold",
+"amount": 20
+},
+"effect_id": "run_symbol_bonus",
+"params": {
+"amount": 3
+},
+"target_rule": "symbol"
+}, {
+"label": "失去10HP：同一目标灌注+4",
+"cost": {
+"type": "hp",
+"amount": 10
+},
+"effect_id": "run_symbol_bonus",
+"params": {
+"amount": 4
+},
+"target_rule": "symbol"
+}])

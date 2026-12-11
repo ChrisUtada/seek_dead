@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "power_wager"
+name = "效能赌注"
+category = "basic"
+min_act = 1
+summary = "用金币或生命换取本局符号伤害。"
+options = Array[Dictionary]([{
+"label": "支付15金币：本局伤害+2",
+"cost": {
+"type": "gold",
+"amount": 15
+},
+"effect_id": "run_power_bonus",
+"params": {
+"amount": 2
+},
+"target_rule": "none"
+}, {
+"label": "失去12HP：本局伤害+4",
+"cost": {
+"type": "hp",
+"amount": 12
+},
+"effect_id": "run_power_bonus",
+"params": {
+"amount": 4
+},
+"target_rule": "none"
+}])

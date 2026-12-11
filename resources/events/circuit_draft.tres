@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "circuit_draft"
+name = "回路择取"
+category = "circuit"
+min_act = 2
+summary = "从冻结的两个回路中择一获取并装备；槽满时指定替换对象。"
+options = Array[Dictionary]([{
+"label": "失去8HP：获得并装备回路A",
+"cost": {
+"type": "hp",
+"amount": 8
+},
+"effect_id": "circuit_draft",
+"params": {
+"draft": 0
+},
+"target_rule": "circuit_draft"
+}, {
+"label": "失去8HP：获得并装备回路B",
+"cost": {
+"type": "hp",
+"amount": 8
+},
+"effect_id": "circuit_draft",
+"params": {
+"draft": 1
+},
+"target_rule": "circuit_draft"
+}])

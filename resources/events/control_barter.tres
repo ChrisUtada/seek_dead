@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "control_barter"
+name = "操控补给"
+category = "symbol"
+min_act = 1
+summary = "用生命或金币换取操控类消耗品。"
+options = Array[Dictionary]([{
+"label": "失去6HP：获得精简剪",
+"cost": {
+"type": "hp",
+"amount": 6
+},
+"effect_id": "consumable_grant",
+"params": {
+"items": ["trim_scissors"]
+},
+"target_rule": "none"
+}, {
+"label": "支付10金币：获得重掷卷轴",
+"cost": {
+"type": "gold",
+"amount": 10
+},
+"effect_id": "consumable_grant",
+"params": {
+"items": ["reroll_scroll"]
+},
+"target_rule": "none"
+}])

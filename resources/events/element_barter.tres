@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "element_barter"
+name = "元素补给"
+category = "consumable"
+min_act = 2
+summary = "冻结一种元素精华，换取 1 个或 2 个。"
+options = Array[Dictionary]([{
+"label": "支付12金币：获得1个元素精华",
+"cost": {
+"type": "gold",
+"amount": 12
+},
+"effect_id": "consumable_grant",
+"params": {
+"pick_essence": true
+},
+"target_rule": "none"
+}, {
+"label": "失去8HP：获得2个同种元素精华",
+"cost": {
+"type": "hp",
+"amount": 8
+},
+"effect_id": "consumable_grant",
+"params": {
+"pick_essence": true,
+"counts": [2]
+},
+"target_rule": "none"
+}])
