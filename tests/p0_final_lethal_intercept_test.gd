@@ -6,6 +6,7 @@ extends Node
 # 奖励只在和解后出现；不重复触发阶段、不消耗额外 RNG；其他 Boss 直接击杀行为不变。
 # 隔离 APPDATA 运行。
 
+const TestRooms := preload("res://tests/helpers/test_rooms.gd")
 const HEAL := "res://resources/symbols/heal.tres"
 const POISON := "res://resources/symbols/poison.tres"   # kind=status，唯一无核心符号武器的三连和解通路
 const DAMAGE := "res://resources/symbols/fire_slash.tres"
@@ -37,9 +38,8 @@ func _boot() -> DuelController:
 func _start_room(duel: DuelController, room_name: String):
 	for r in duel.ALL_ROOMS:
 		if String(r.name) == room_name:
-			duel.ROOMS.clear()
-			duel.ROOMS.append(r)
-			duel.start_room_data(r, 0, 0, false)
+			# 统一进房口径：节点模式会残留 in_interroom=true，TurnFlow 会因此拒收 SPIN。
+			TestRooms.enter_room(duel, r, 0, false)
 			return duel.current_gimmick
 	return null
 

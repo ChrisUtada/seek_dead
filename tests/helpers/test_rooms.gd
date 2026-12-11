@@ -82,6 +82,16 @@ static func start_battle(duel, path: String = DEFAULT_BATTLE) -> RoomData:
 	var r := by_path(path)
 	if r == null or duel == null:
 		return null
+	enter_room(duel, r)
+	return r
+
+
+# 统一的「进房」口径：收起章节头、清歇态标记，再从 0 号位开战。
+# 节点模式下 in_interroom 会残留为 true（章节头/岔路），而 TurnFlow.on_spin_pressed
+# 在 in_interroom 时直接 return；夹具自己调 start_room_data 而不清它，就会「按了没反应」。
+static func enter_room(duel, r: RoomData, ria_override: int = -1, is_final: bool = false) -> void:
+	if duel == null or r == null:
+		return
 	var ci = duel._chapter_intro
 	if ci != null and ci.visible:
 		ci.auto_continue("power")
@@ -91,8 +101,7 @@ static func start_battle(duel, path: String = DEFAULT_BATTLE) -> RoomData:
 	duel.ROOMS.append(r)
 	duel.in_interroom = false
 	duel._refresh_interroom_entry()
-	duel.start_room_data(r, 0, -1, false)
-	return r
+	duel.start_room_data(r, 0, ria_override, is_final)
 
 # 全量池里第一只符合条件的房（act<=0 表示不限幕）。
 static func first_by(ctrl, act: int, kind: String) -> RoomData:
@@ -120,6 +129,8 @@ static func focus_room(duel, act: int, kind: String) -> RoomData:
 
 
 # 合成特殊房（宝箱/事件没有独立资源文件），放到 ROOMS[idx]，供 _start_linear_special 读取。
+# 前置空位用真实普通房填充，不用 null：线性时代的 ROOMS 不会有空槽，存档点（save_run）会
+# 逐房读 kind，null 槽会抛 「Invalid access ... on Nil」（2026-12-11 收口修掉的日志噪声）。
 static func special_room(duel, kind: String, params: Dictionary, idx: int = 2) -> RoomData:
 	var r := RoomData.new()
 	r.name = "测试宝箱" if kind == "chest" else "测试事件"
@@ -127,10 +138,24 @@ static func special_room(duel, kind: String, params: Dictionary, idx: int = 2) -
 	r.act = 1
 	r.gimmick_params = params
 	duel.ROOMS.clear()
+	var filler: RoomData = _normal_filler(duel)
 	for i in range(idx):
-		duel.ROOMS.append(null)
+		duel.ROOMS.append(filler)
 	duel.ROOMS.append(r)
 	return r
+
+
+# 填充用普通房：优先取全量池的普通战斗房，取不到再合成一间。
+static func _normal_filler(ctrl) -> RoomData:
+	if ctrl != null and ctrl.ALL_ROOMS != null:
+		for r in ctrl.ALL_ROOMS:
+			if r != null and String(r.kind) == "normal":
+				return r
+	var room := RoomData.new()
+	room.name = "测试填充房"
+	room.kind = "normal"
+	room.act = 1
+	return room
 
 
 # flow 类：当前口径是否允许跑「只对旧线性结构成立」的断言。
@@ -147,6 +172,26 @@ static func legacy_skip_notice(reason: String) -> String:
 	if why == "":
 		why = "未写明原因"
 	return "LEGACYONLY|SKIP|" + why
+
+
+# 真·最终 Boss（勇者的阴影）：节点模式开局 ROOMS 为空，flow 夹具用它替代 ROOMS[-1]。
+static func final_boss(ctrl) -> RoomData:
+	if ctrl == null or ctrl.ALL_ROOMS == null:
+		return null
+	for r in ctrl.ALL_ROOMS:
+		if r != null and bool(r.final_boss):
+			return r
+	return null
+
+
+# 内存哨兵房：宝箱/事件/营地没有独立资源文件，也不在 ALL_ROOMS 里。
+# 节点模式 0 房时，flow 夹具用它取「特殊房不产 Draft」这类样本。
+static func sentinel(kind: String, act: int = 1) -> RoomData:
+	var r := RoomData.new()
+	r.name = "测试" + kind
+	r.kind = kind
+	r.act = act
+	return r
 
 
 class _StubCtrl:

@@ -17,6 +17,7 @@ extends Node
 #       其它 10 个签名仍在目录中。
 # ============================================================================
 
+const TestRooms := preload("res://tests/helpers/test_rooms.gd")
 const MACE := "res://resources/weapon_templates/mace.tres"
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
@@ -60,6 +61,8 @@ func _ready() -> void:
 	_duel.demo_config.enabled = false
 	_duel._confirm_loadout()
 	_duel.reel_system._timer.stop()
+	# 节点模式确认配装不再自动开首房：0A/0B 直接写 grid 的前提是有一间真实战斗房。
+	TestRooms.start_battle(_duel)
 
 	_test_0a_iron_wall()
 	_test_0a_t04()

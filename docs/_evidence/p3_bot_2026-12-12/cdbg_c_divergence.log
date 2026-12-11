@@ -1,0 +1,21 @@
+# C/D 分歧定位（on = P3 策略开启，off = 关闭；同一工作树，各自隔离 APPDATA）
+# 改前 B 末房 720 回合 vs 改后 25 回合；B 结算与 C 进场读数逐字相同，
+# 首个差异出现在 C 第 1 房战斗入账（off 无战斗金币、无战利品选项）。
+== on
+CDBG|Bend|gold=304|anvil=0
+CDBG|Cstart|gold=25
+CDBG|room=1|turn=2|gold=31|anvil=0|opts=reward_definition:seed_gold_cache,reward_definition:perk_reclaim,reward_definition:sym_weight_holy_slash
+CDBG|room=2|turn=3|gold=39|anvil=0|opts=reward_definition:seed_guardian_ember,reward_definition:seed_gold_cache,reward_definition:perk_reserve
+CDBG|room=3|turn=3|gold=46|anvil=0|opts=reward_definition:circuit_triple_echo,reward_definition:sym_weight_heal,reward_definition:control_mercy
+CDBG|room=4|turn=6|gold=56|anvil=0|opts=reward_definition:elite_counter_weapon,reward_definition:sym_weight_ember_ward,reward_definition:sym_effect_fire_slash
+CDBG|room=5|turn=6|gold=65|anvil=0|opts=reward_definition:sym_weight_ember_ward,reward_definition:sym_effect_fire_slash,reward_definition:elite_run_power
+CDBG|room=10|turn=10|gold=69|anvil=0|opts=reward_definition:sym_weight_ember_ward,reward_definition:sym_effect_fire_slash,reward_definition:elite_run_power
+== off
+CDBG|Bend|gold=304|anvil=0
+CDBG|Cstart|gold=25
+CDBG|room=1|turn=2|gold=25|anvil=0|opts=
+CDBG|room=2|turn=4|gold=34|anvil=0|opts=reward_definition:seed_gold_cache,reward_definition:perk_hoard,reward_definition:sym_weight_holy_slash
+CDBG|room=3|turn=5|gold=42|anvil=0|opts=reward_definition:seed_guardian_ember,reward_definition:seed_gold_cache,reward_definition:perk_tough
+CDBG|room=4|turn=10|gold=45|anvil=0|opts=reward_definition:seed_guardian_ember,reward_definition:seed_gold_cache,reward_definition:perk_tough
+CDBG|room=5|turn=5|gold=56|anvil=0|opts=reward_definition:elite_counter_weapon,reward_definition:sym_weight_ember_ward,reward_definition:sym_effect_fire_slash
+CDBG|room=10|turn=11|gold=71|anvil=0|opts=reward_definition:elite_counter_weapon,reward_definition:sym_weight_ember_ward,reward_definition:sym_effect_fire_slash

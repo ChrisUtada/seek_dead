@@ -4,7 +4,8 @@ extends RefCounted
 # RunNodes — 房间节点状态机（体验单 2026-12-10 B/C/D 组，纯数据，无 UI）
 #
 # 结构（每幕 10 节点）：
-#   1..8  岔路（choice，三选一）
+#   1     固定普通战（无候选、无卡片，章节头确认后直接进）
+#   2..8  岔路（choice，三选一；精英最早出现在节点 2）
 #   9     营地（camp，固定，不可被候选替换）
 #   10    Boss（boss，固定）
 #   三幕之后追加最终 Boss（沿用 run_include_final_boss 的现有流程）。
@@ -15,10 +16,16 @@ extends RefCounted
 # 确定性：普通战与精英抽怪只读本局专用流（seed = shop_run_seed ^ 0x0D07），
 # 特殊房（宝箱/事件）只读 special 流（^ 0x5A17）。候选一旦生成即冻结，
 # 重复读取 / to_dict→from_dict / 读档都不重掷。
+# 固定普通战（节点 1）走独立派生种子（^ 0x0B47），不消耗候选流，读档也稳定。
 # ============================================================================
 
 const NODES_PER_ACT := 10
-const CHOICE_NODES := 8
+const OPENING_NODE := 1              # 固定普通战
+const ELITE_FIRST_NODE := 2          # 精英最早出现的节点
+const CHOICE_FIRST := 2
+const CHOICE_LAST := 8
+const CHOICE_NODES := 7              # 岔路数量（节点 2..8）
+const FORCED_NORMAL_NODES: Array[int] = [2, 3]   # 这两屏候选必含普通战
 const CAMP_NODE := 9
 const BOSS_NODE := 10
 const ELITES_PER_ACT := 2
@@ -26,13 +33,17 @@ const CANDIDATE_MAX := 3
 
 const DUTY_RNG_XOR := 0x0D07
 const SPECIAL_RNG_XOR := 0x5A17
+const OPENING_RNG_XOR := 0x0B47
+
 const NORMAL_DUTY_SEQ: Array[String] = ["base", "build", "operation"]
 const ELITE_DUTY_SEQ: Array[String] = ["output", "operation"]
 
-# 类型权重：精英/特殊按幕配额；普通战按「每幕 3 场」封顶（体验单 2026-12-11 ①）。
+# 类型权重：精英/特殊按幕配额；普通战按「每幕 3 场」封顶（体验单 2026-12-11 ①），
+# 其中节点 1 那场固定普通战占 1 场，所以玩家侧只剩 2 场可选（见 _type_legal）。
 # 同屏每种至多 1 个。
 const TYPE_WEIGHTS := {"normal": 10, "elite": 4, "shop": 3, "chest": 3, "event": 3}
 const NORMALS_PER_ACT := 3
+const FIXED_NORMALS_PER_ACT := 1     # 节点 1 固定普通战占用的保底名额
 
 var _ctrl
 
@@ -100,7 +111,9 @@ func _make_nodes(a: int) -> Array:
 	var out: Array = []
 	for i in range(1, NODES_PER_ACT + 1):
 		var kind := "choice"
-		if i == CAMP_NODE:
+		if i == OPENING_NODE:
+			kind = "battle"
+		elif i == CAMP_NODE:
 			kind = "camp"
 		elif i == BOSS_NODE:
 			kind = "boss"
@@ -114,6 +127,18 @@ func _make_nodes(a: int) -> Array:
 			"frozen": kind != "choice",
 		})
 	return out
+
+
+# 本幕固定普通战（节点 1）：独立派生种子，不消耗候选流，读档后仍取同一只。
+func opening_room() -> RoomData:
+	if _ctrl == null:
+		return null
+	var pool := _act_rooms("normal")
+	if pool.is_empty():
+		return null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = maxi(1, int(_ctrl.shop_run_seed) ^ (OPENING_RNG_XOR + act * 6151))
+	return pool[rng.randi_range(0, pool.size() - 1)]
 
 
 func current_node() -> Dictionary:
@@ -276,6 +301,14 @@ func materialize_node() -> RoomData:
 	var kind := String(n.get("kind", ""))
 	if kind == "choice":
 		return materialize_current()
+	if kind == "battle":
+		var r := opening_room()
+		if r != null:
+			var path := String(r.resource_path)
+			if path != "" and not used_normals.has(path):
+				used_normals.append(path)
+			n["resolved_room"] = path
+		return r
 	if kind == "camp":
 		return _ctrl.run_setup.make_camp_room(act)
 	if kind == "boss":
@@ -311,7 +344,7 @@ func _generate_current() -> void:
 		return
 	if bool(n.get("frozen", false)):
 		return
-	var remaining: int = CHOICE_NODES - (index - 1)   # 含本节点
+	var remaining: int = _remaining_forks()   # 含本节点
 	var pending_n: int = pending.size()
 	var picks: Array = []
 
@@ -337,11 +370,16 @@ func _generate_current() -> void:
 	if must_elite:
 		picks.append(_elite_candidate())
 
-	# ① 最低战斗数：每幕非 Boss 战斗固定 5 场（普通 3 + 精英 2）。
-	# 与精英截止同写法——remaining 含本节点；只剩 need_normal+1 个岔路时，
-	# 本屏候选必须含普通战，否则玩家可以把整幕的战斗数拖到 5 以下。
-	# 精英截止（remaining <= pending）优先：那几格必须留给未完成的精英。
-	var need_normal: int = maxi(0, NORMALS_PER_ACT - int(used.get("normal", 0)))
+	# A3（2026-12-11 节奏）：节点 2–3 候选必含普通战——经典开局前两屏一定给得出一场战斗。
+	# 作为强制项先占位，其余照常补满 3 个候选。
+	if index in FORCED_NORMAL_NODES and not _has_kind(picks, "normal") and _type_legal("normal"):
+		picks.append(_candidate("normal"))
+
+	# ① 最低战斗数：每幕非 Boss 战斗固定 5 场（普通 3 + 精英 2）；节点 1 的固定普通战
+	# 已占掉 1 场普通战保底，所以这里只要求剩下 2 场。与精英截止同写法——remaining
+	# 含本节点；只剩 need_normal+1 个岔路时，本屏候选必须含普通战，否则玩家可以把整幕
+	# 的战斗数拖到 5 以下。精英截止（remaining <= pending）优先：那几格必须留给未完成的精英。
+	var need_normal: int = maxi(0, NORMALS_PER_ACT - FIXED_NORMALS_PER_ACT - int(used.get("normal", 0)))
 	if need_normal > 0 and remaining <= need_normal + 1 and not _has_kind(picks, "normal"):
 		picks.append(_candidate("normal"))
 
@@ -354,6 +392,15 @@ func _generate_current() -> void:
 
 	n["candidates"] = picks
 	n["frozen"] = true
+
+
+# 当前节点起（含本节点）到本幕最后一个岔路之间还剩几个岔路。
+func _remaining_forks() -> int:
+	var count := 0
+	for i in range(maxi(index, CHOICE_FIRST), CHOICE_LAST + 1):
+		if i <= nodes.size() and String(nodes[i - 1].get("kind", "")) == "choice":
+			count += 1
+	return count
 
 
 # D3：若接下来 1–2 个岔路内会触发 D2 强制（现在不打精英的情况下）。
@@ -414,9 +461,12 @@ func _has_kind(picks: Array, kind: String) -> bool:
 func _type_legal(t: String) -> bool:
 	match t:
 		"normal":
-			return int(used.get("normal", 0)) < NORMALS_PER_ACT and not _act_rooms("normal").is_empty()
+			# 节点 1 的固定普通战占掉 1 场，玩家侧只剩 NORMALS_PER_ACT - 1 场。
+			return int(used.get("normal", 0)) < NORMALS_PER_ACT - FIXED_NORMALS_PER_ACT \
+				and not _act_rooms("normal").is_empty()
 		"elite":
-			return not pending.is_empty()
+			# A2：精英最早出现在节点 2（节点 1 是固定普通战，天然不合法）。
+			return index >= ELITE_FIRST_NODE and not pending.is_empty()
 		"shop":
 			return int(used.get("shop", 0)) < 1
 		"chest":

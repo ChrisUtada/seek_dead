@@ -11,6 +11,7 @@ extends Node
 # ============================================================================
 
 const PANEL_SCENE := "res://scenes/ui/combo_panel.tscn"
+const TestRooms := preload("res://tests/helpers/test_rooms.gd")
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const DAGGER := "res://resources/weapon_templates/dagger.tres"
 const SY_BLADE := "res://resources/symbols/iron_slash.tres"
@@ -33,6 +34,8 @@ func _ready() -> void:
 	_duel.demo_config.enabled = false
 	_duel._confirm_loadout()
 	_duel.reel_system._timer.stop()
+	# 节点模式确认配装不再自动开首房：D2 实盘 evaluate 需要一间真实战斗房（grid/条带）。
+	TestRooms.start_battle(_duel)
 	_panel = (load(PANEL_SCENE) as PackedScene).instantiate() as ComboPanel
 	add_child(_panel)
 	await get_tree().process_frame

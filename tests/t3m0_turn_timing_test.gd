@@ -12,6 +12,7 @@ extends Node
 # ============================================================================
 
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
+const TestRooms := preload("res://tests/helpers/test_rooms.gd")
 const FLAME_STAFF := "res://resources/weapon_templates/flame_staff.tres"
 const HOLY_SWORD := "res://resources/weapon_templates/holy_sword.tres"
 const DAWN_BOW := "res://resources/weapon_templates/dawn_bow.tres"
@@ -157,6 +158,8 @@ func _equip(weapons: Array) -> void:
 	_duel.selected_skills.clear()
 	_duel.selected_charms.clear()
 	_duel._confirm_loadout()
+	# 节点模式确认配装不再自动开首房：build_strips/取格都依赖真实战斗房已建好的条带。
+	TestRooms.start_battle(_duel)
 	_duel.frozen_cols.clear()
 	_duel.pending_jam_reel = -1
 	_duel.pending_lock_reel = -1

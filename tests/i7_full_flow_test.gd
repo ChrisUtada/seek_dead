@@ -16,6 +16,7 @@ extends Node
 
 const TABLE_EXPORT := preload("res://scripts/dev/candidate_table_export.gd")
 const TABLE_HEADER := preload("res://tests/tools/candidate_table_header.gd")
+const TestRooms := preload("res://tests/helpers/test_rooms.gd")
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const ICE_STAFF := "res://resources/weapon_templates/ice_staff.tres"
@@ -98,6 +99,9 @@ func _find_room(kind: String) -> RoomData:
 		for r in arr:
 			if r != null and String(r.kind) == kind:
 				return r
+	# 节点模式：宝箱/事件/营地是内存哨兵，不在固定跑局里；合成一间供 C1 取样本。
+	if kind in ["chest", "event", "camp"]:
+		return TestRooms.sentinel(kind)
 	return null
 
 
@@ -130,6 +134,9 @@ func _prepare(kind: String = "normal") -> bool:
 	_duel.player_shield = 0
 	_duel._reward_system.reset_run()
 	_duel._build_pool(_duel.selected_loadout)
+	# 合成特殊房会打开宝箱/事件/营地弹层；进下一间前先收起，避免跨样本遮挡。
+	_duel.hud.hide_special_room()
+	_duel.hud.hide_linear_camp()
 	_duel._start_room(0)
 	await get_tree().process_frame
 	return true
@@ -522,7 +529,15 @@ func _setup_final_boss(duel: DuelController) -> int:
 			idx = i
 			break
 	if idx < 0:
-		idx = duel.ROOMS.size() - 1
+		# 节点模式：ROOMS 随节点逐步追加，固定跑局里没有最终 Boss；直接取全量池。
+		var fb: RoomData = TestRooms.final_boss(duel)
+		if fb != null:
+			# ROOMS 是 Array[RoomData]：必须用带类型的数组接，裸字面量会触发类型赋值错误而静默不生效。
+			var only: Array[RoomData] = [fb]
+			duel.ROOMS = only
+			idx = 0
+	if idx < 0:
+		return -1
 	duel.selected_loadout.assign([FIRE_SWORD, IRON_SWORD])
 	duel.skill_max = 3
 	duel.selected_skills.assign([String(SIX_CONTROL[0])])

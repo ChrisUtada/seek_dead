@@ -220,6 +220,7 @@ func _run_nodes_control() -> void:
 	_duel.node_mode_override = true
 	var rn = RUN_NODES.new(_duel)
 	rn.begin_act(1)
+	rn.advance()      # A1：节点 1 是固定普通战（无候选），D1 从节点 2 的岔路开始
 	rn.choose(0)
 	var out: Array = []
 	for i in D1_NODES:
@@ -417,7 +418,9 @@ func _run_nodes_rng_acceptance() -> void:
 	_duel.node_mode_override = true
 	var rn = RUN_NODES.new(_duel)
 	rn.begin_act(1)
-	rn.choose(0)
+	rn.advance()      # A1：节点 1 是固定普通战（无候选），D1 从节点 2 的岔路开始
+	# 存档时机与生产一致（B4）：候选已冻结、玩家尚未选择。chosen 不入档，
+	# 读档后由玩家重新选择；若在 chosen 之后存档，读档再选会二次消耗配额。
 	_duel.run_nodes = rn
 	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "D1 节点状态与随机流入档")
 	_duel.run_nodes = null

@@ -15,6 +15,7 @@ extends Node
 # ============================================================================
 
 const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
+const TestRooms := preload("res://tests/helpers/test_rooms.gd")
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const SKILL_GUARD := "res://resources/skills/guard.tres"
@@ -51,6 +52,10 @@ func _ready() -> void:
 	_duel._confirm_loadout()
 	_duel.hud.relic_ceremony_enabled = false   # T4.1：自动化整跑跳过佩戴仪式确认层（纯表现）
 	await get_tree().process_frame
+	# 节点模式（2026-12-11）：确认配装不再自动开首房，C1/C2 的铺格结算需要一间真实战斗房。
+	if _duel.run_nodes != null:
+		TestRooms.start_battle(_duel)
+		await get_tree().process_frame
 	_run_rooms = _duel.ROOMS.duplicate()
 	await _test_c_u_effects()
 	await _test_c_u_suppression()
@@ -295,7 +300,16 @@ func _setup_final_boss(duel) -> int:
 	duel.ROOMS = _run_rooms.duplicate()
 	var idx := _find_final_boss_idx()
 	if idx < 0:
-		idx = duel.ROOMS.size() - 1
+		# 节点模式：_run_rooms 可能只有首房（或为空），最终 Boss 不在其中。
+		# 直接从全量池取「勇者的阴影」，替代线性时代的 ROOMS[-1]。
+		var fb: RoomData = TestRooms.final_boss(duel)
+		if fb != null:
+			# ROOMS 是 Array[RoomData]：必须用带类型的数组接，裸字面量会触发类型赋值错误而静默不生效。
+			var only: Array[RoomData] = [fb]
+			duel.ROOMS = only
+			idx = 0
+	if idx < 0:
+		return -1
 	duel.selected_loadout.assign([FIRE_SWORD, IRON_SWORD])
 	duel.skill_max = 3
 	duel.selected_skills.assign([String(SIX_CONTROL[0])])

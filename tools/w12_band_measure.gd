@@ -49,6 +49,8 @@ const RIA_ELITE := {"output": 2, "operation": 4}
 const RIA_BOSS := 5
 
 var OUT := OUT_DEFAULT
+var RIA_RULE := "old"   # old = 旧斜率（按 duty 房位）；flat = B1 节点模式固定档
+var APPEND := false     # 分幕/分类分段跑：把新行并到已有 results.json
 var SEEDS: Array = SEEDS_DEFAULT
 var ONLY: Array = []
 var ONLY_MONSTER := ""
@@ -84,6 +86,10 @@ func _ready() -> void:
 			TURN_CAP_LOCAL = int(arg.substr(10))
 		elif arg.begins_with("--speed="):
 			TIME_SCALE = float(arg.substr(8))
+		elif arg.begins_with("--riarule="):
+			RIA_RULE = arg.substr(10)
+		elif arg == "--append":
+			APPEND = true
 		elif arg == "--debug":
 			DEBUG_TURNS = true
 	Engine.time_scale = TIME_SCALE
@@ -130,6 +136,18 @@ func _measure_all() -> void:
 
 func _ria_for(room: RoomData) -> int:
 	var kind := String(room.kind)
+	# B3（2026-12-11）复核口径：flat = 节点模式固定档（普通 2 / 精英 4 / Boss 5 / 最终 6）。
+	if RIA_RULE == "flat":
+		if bool(room.final_boss):
+			return DuelController.NODE_RIA_FINAL
+		match kind:
+			"normal":
+				return DuelController.NODE_RIA_NORMAL
+			"elite":
+				return DuelController.NODE_RIA_ELITE
+			"boss":
+				return DuelController.NODE_RIA_BOSS
+		return 0
 	var duty := String(room.duty)
 	if kind == "normal":
 		return int(RIA_NORMAL.get(duty, 0))
@@ -353,6 +371,15 @@ func _next_reel() -> int:
 
 
 func _write_outputs() -> void:
+	var merged: Array = rows
+	if APPEND:
+		var prev := FileAccess.get_file_as_string(OUT + "/results.json")
+		if prev != "":
+			var pd = JSON.parse_string(prev)
+			if pd is Dictionary and (pd as Dictionary).get("rows", null) is Array:
+				var all: Array = (pd as Dictionary)["rows"].duplicate()
+				all.append_array(rows)
+				merged = all
 	var meta := {
 		"generated_by": "tools/w12_band_measure.gd",
 		"seeds": SEEDS,
@@ -361,10 +388,11 @@ func _write_outputs() -> void:
 		"time_scale": TIME_SCALE,
 		"ruler_b": RULER_B,
 		"ruler_c": RULER_C,
+		"ria_rule": RIA_RULE,
 		"ria_normal": RIA_NORMAL,
 		"ria_elite": RIA_ELITE,
 		"ria_boss": RIA_BOSS,
-		"rows": rows,
+		"rows": merged,
 	}
 	var f := FileAccess.open(OUT + "/results.json", FileAccess.WRITE)
 	if f != null:

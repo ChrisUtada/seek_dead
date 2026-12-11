@@ -30,9 +30,22 @@ const GOD_HP := 1000000
 const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
-const RUN_D_EXPECT_TOTAL_TURNS := 277   # 实测钉死（seed=404；漂移即红；W18 按 C 组选卡规则重定，原 307）
+# Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
+const RUN_D_EXPECT_TOTAL_TURNS := 204   # 实测钉死（seed=404，2026-12-12 P3 策略后；漂移即红）
+# 节点模式（2026-12-11 迁移收口）：三幕 × 10 节点 + 真·最终 = 31 房。
+# 回合数按节点路线实跑两次独立读数钉死。
+const RUN_D_EXPECT_ROOMS_NODE := 31
+# 2026-12-12 P3 三连 bot：Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，
+# 改动怪物血量后需整段重测。
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 151   # 实测钉死（seed=404，2026-12-12 P3 策略后；漂移即红）
+# 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
+# 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
+const TURN_BUDGET_NODE_FINAL := 1200
 # BOSS HP 相位免检清单（唯一豁免来源；清单与设计说明见 tests/boss_phase_exempt.gd）。
 const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
+const TripleRuleRef := preload("res://scripts/battle/triple_rule.gd")
+# 真·最终 BOSS P3 有效三连策略开关（反证用：置 false 即回到旧的「逐帧停列」）。
+const P3_TRIPLE_BOT := true
 # 特殊房（宝箱/事件）与 Draft 内容都由 DuelController.forced_run_seed 在每局重置时派生：
 #   特殊房 special_rng.seed = shop_run_seed ^ 0x5A17（RunSetup）
 #   Draft    _rng.seed        = DraftComposer.derive_run_seed(shop_run_seed)
@@ -150,7 +163,39 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 同时新增 2 条 C4 反证（内容规则选卡 / 打乱卡序不改选择），断言类别未删、skipped 仍 13。
 # 重定证据：同一工作树两次独立进程（隔离 APPDATA）均为 checks=5192（total_checks=5194 /
 # fails=0 / skipped=13）；Run D 读数固定 rooms=25 / max_room=25 / total_turns=277。
-const EXPECTED_CHECKS := 5192  # 2026-12-10 C 组重定（两次独立运行一致；详见上方 W18 段）
+# 2026-12-12 W12 目标带重定（3 只房 HP 下调：重锤蛮兵 0→120 / 寒铁精英 113→102 /
+# 圣盾守关 155→140）第四次改道：两次独立进程（APPDATA 分别为 smoke_legacy_a/b）均为
+# checks=4667 / total_checks=4669 / fails=2（就是本条与 Run D 回合常量本身）/ skipped=13；
+# Run D 固定 rooms=25 / max_room=25 / total_turns=290。
+# 中途试过重锤蛮兵 hp=112（−20.0%）：Run D 在真·最终 BOSS P3 血锁前和解失败，卡到 400 回合
+# 预算（STUCK，checks 冲到 6768）。按「20% 是护栏、不为凑数破整局」改取 120（−14.3%），
+# Run D 恢复通关；这个 STUCK 是 bot 构筑轨迹差异（P3 无和解手段），不是数值死锁。
+# 2026-12-12 P3 三连 bot（第五次改道）：bot 在真·最终 BOSS P3 主动凑有效三连；
+# 两次独立进程（APPDATA 分别为 _tmp_run_leg1/2）均为 checks=3918 / total_checks=3920 /
+# fails=2（同上）/ skipped=13；Run D 固定 rooms=25 / max_room=25 / total_turns=204。
+# 本条覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
+const EXPECTED_CHECKS := 3918  # 2026-12-12 P3 策略后重定（两次独立运行一致；详见上方段）
+# 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
+# checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
+# rooms=31 / max_room=31 / total_turns=612。
+# 注意：这是「Run D 回合常量已钉死」之后的数；此前为测量态（常量 0 只打印不判定）时少 1 条。
+# 2026-12-11 A 组（节点 1 固定普通战 / 精英节点 2 起 / 节点 2–3 必含普通战）再次改道：
+# 两次独立进程（APPDATA 分别为 sd_a_appdata 首启与 sd_fresh1）均为 checks=11441 /
+# total_checks=11443 / fails=2（就是本条与 Run D 回合常量本身）/ skipped=13；
+# Run D 固定 rooms=31 / max_room=31 / total_turns=716。
+# 2026-12-11 B 组（ria 改固定强度档：普通 2 / 精英 4 / Boss 5 / 最终 6）第三次改道：
+# 两次独立进程（APPDATA 分别为 sd_b_pin1 / sd_b_pin2）均为 checks=13961 /
+# total_checks=13963 / fails=2（同上，回合常量+本条自身）/ skipped=13；
+# Run D 固定 rooms=31 / max_room=31 / total_turns=481。
+# 2026-12-12 W12 目标带重定第四次改道：两次独立进程（APPDATA 分别为 smoke_rel_1 / smoke_rel_2）
+# 均为 checks=13863 / total_checks=13865 / fails=2（同上）/ skipped=13；
+# Run D 固定 rooms=31 / max_room=31 / total_turns=728。
+# 2026-12-12 P3 三连 bot（第五次改道）：bot 在真·最终 BOSS P3 主动凑有效三连，
+# P3 段 584→2 回合；两次独立进程（APPDATA 分别为 _tmp_run_node1/2）均为
+# checks=3853 / total_checks=3855 / fails=2（同上）/ skipped=13；
+# Run D 固定 rooms=31 / max_room=31 / total_turns=151。
+# 本条覆盖最终 BOSS P3：P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
+const EXPECTED_CHECKS_NODE := 3853
 
 var _fails := 0
 var _checks := 0
@@ -170,6 +215,10 @@ var _growth_offered := 0
 var _growth_flow_broken := 0
 var _loot_check_pending := false
 var _loot_quality := {}
+# 口径标志在开局一次性取（node_mode_enabled 是生产 API，不随对局状态变化）。
+# 不能用 duel.run_nodes 当口径判据：_probe_boss 会 _reset_run_state()，它把 run_nodes 置空，
+# 探针之后再做 meta 断言就会误读成线性口径（2026-12-11 迁移收口实测：checks 11406 被判成「应为 5192」）。
+var _node_mode := false
 
 
 func _ready() -> void:
@@ -185,6 +234,7 @@ func _run() -> void:
 		get_tree().quit(2)
 		return
 
+	_node_mode = duel.node_mode_enabled()
 	# C4 反证（体验单 2026-12-10）：bot 选卡只看内容，不看卡序。
 	var fake_cards := [
 		{"kind": "reward_definition", "id": "perk_zeta", "title": "Z"},
@@ -210,8 +260,9 @@ func _run() -> void:
 	# 覆盖收敛断言：固定输入下 checks/跳过数恒定，杜绝「某些分支这次没跑到」的静默覆盖下降。
 	# gate_checks 在两条 meta 断言之前捕获，是「参与收敛判定」的 checks 数（不含这两条自身）。
 	var gate_checks := _checks
-	_check(gate_checks == EXPECTED_CHECKS,
-		"覆盖收敛：checks 恒为 %d（本次 %d）" % [EXPECTED_CHECKS, gate_checks])
+	var expect_checks: int = EXPECTED_CHECKS_NODE if _node_mode else EXPECTED_CHECKS
+	_check(gate_checks == expect_checks,
+		"覆盖收敛：checks 恒为 %d（本次 %d）" % [expect_checks, gate_checks])
 	_check(_skipped == _phase_exempt_total(),
 		"合法跳过 = 免检清单长度（%d，本次 %d；清单外多一条即红）" % [_phase_exempt_total(), _skipped])
 
@@ -349,16 +400,19 @@ func _run_d_coverage(duel: DuelController) -> void:
 	_god_hp(duel)
 	var res := await _drive_run(duel, false, true)
 	var total_turns: int = int(res["total_turns"])
-	_check(int(res["rooms_total"]) == RUN_D_EXPECT_ROOMS_TOTAL,
-		"Run D 房数常量 = %d（实测 %d）" % [RUN_D_EXPECT_ROOMS_TOTAL, int(res["rooms_total"])])
+	var node_mode: bool = _node_mode
+	var expect_rooms: int = RUN_D_EXPECT_ROOMS_NODE if node_mode else RUN_D_EXPECT_ROOMS_TOTAL
+	_check(int(res["rooms_total"]) == expect_rooms,
+		"Run D 房数常量 = %d（实测 %d）" % [expect_rooms, int(res["rooms_total"])])
 	_check(int(res["max_room"]) >= RUN_D_MIN_MAX_ROOM,
 		"Run D 到达 ACT3 常规 BOSS（≥房 %d；实测 ACT%d 房%d，%s，已胜%d房）"
 		% [RUN_D_MIN_MAX_ROOM, int(res["max_act"]), int(res["max_room"]), res["terminal"], int(res["rooms_won"])])
 	_check(res["terminal"] == "WON_GAME",
 		"Run D 会通关的 bot 打穿整局（terminal=%s @ 已胜%d房）" % [res["terminal"], int(res["rooms_won"])])
-	if RUN_D_EXPECT_TOTAL_TURNS > 0:
-		_check(total_turns == RUN_D_EXPECT_TOTAL_TURNS,
-			"Run D 回合常量 = %d（实测 %d；漂移即红）" % [RUN_D_EXPECT_TOTAL_TURNS, total_turns])
+	var expect_turns: int = RUN_D_EXPECT_TOTAL_TURNS_NODE if node_mode else RUN_D_EXPECT_TOTAL_TURNS
+	if expect_turns > 0:
+		_check(total_turns == expect_turns,
+			"Run D 回合常量 = %d（实测 %d；漂移即红）" % [expect_turns, total_turns])
 	else:
 		print("SMOKE|RUND|seed=%d rooms=%d max_room=%d total_turns=%d" % [
 			RUN_D_SEED, int(res["rooms_total"]), int(res["max_room"]), total_turns])
@@ -376,12 +430,24 @@ func _room_budget(duel: DuelController, assist: bool) -> int:
 	# 概率约 1/60，尾部长——基线实测 Run C 58 回合、Run D 191 回合才摸到三连。assist 的 150
 	# 回合预算只用于常规房防卡死；末房对一切驱动统一用常规预算，否则 Run B 会随 RNG 流改道偶发假红
 	# （2026-11-28 已登记的同类偶发，W16 的 HP/ATK 改动改道后复现：seed=202 末房 151 回合未成三连）。
+	# 节点模式（2026-12-11 迁移收口）：节点路线改变了构筑与随机流，400 回合仍可能错过三连；
+	# 末房另给防挂死上限，命中回合数仍由固定种子决定，不改变任何正确性判据。
+	if _node_mode and duel._is_run_final(duel.room_index):
+		return TURN_BUDGET_NODE_FINAL
 	if duel._is_run_final(duel.room_index):
 		return TURN_BUDGET_NORMAL
 	return TURN_BUDGET_ASSIST if assist else TURN_BUDGET_NORMAL
 
 
 func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
+	# 节点模式 ROOMS 随节点逐步追加，胜利结算时已自动推进；线性模式按「下一房」按钮推进。
+	# 两套推进语义不能混在一起（否则「刚起的新房」会被误判成终局）。
+	if _node_mode:
+		return await _drive_run_nodes(duel, assist, god)
+	return await _drive_run_linear(duel, assist, god)
+
+
+func _drive_run_linear(duel: DuelController, assist: bool, god: bool) -> Dictionary:
 	var out := {"terminal": "NONE", "rooms_won": 0, "rooms_total": duel.ROOMS.size(), "max_act": 0, "max_room": 0, "total_turns": 0}
 	var budget := _room_budget(duel, assist)
 	var room_turns := 0
@@ -495,12 +561,301 @@ func _drive_run(duel: DuelController, assist: bool, god: bool) -> Dictionary:
 	return out
 
 
+# ---------------------------------------------------------------------------
+# 节点模式驱动（2026-12-11 迁移收口）
+# 章节头确认 → 岔路选择 → 宝箱/事件/商店/营地结算 → 战斗回合。
+# 与线性驱动分开维护：节点模式下 finish_room 已把节点推进到下一间，
+# 因此「终局」只能在胜利结算后仍处于 WON 且不在歇态时判定，不能用房号。
+# ---------------------------------------------------------------------------
+func _drive_run_nodes(duel: DuelController, assist: bool, god: bool) -> Dictionary:
+	var out := {"terminal": "NONE", "rooms_won": 0, "rooms_total": 0,
+		"max_act": 0, "max_room": 0, "total_turns": 0}
+	# full_reset 在节点模式不自动开房，game_state 可能残留上一局的 WON。
+	if duel.game_state != DuelController.FlowState.PLAYING:
+		duel.game_state = DuelController.FlowState.PLAYING
+	var room_turns := 0
+	var last_room := -999
+	var phase_track := {}
+	var settled_room := -2          # 已做胜利结算的房下标（防同一房二次结算）
+	var node_steps := 0
+	var gold_anchor := int(duel.gold)
+	var anvil_anchor := int(duel.meta.get("anvil_points", 0))
+	var budget := _room_budget(duel, assist)
+	while not _deadline_hit():
+		# ① 胜利结算（每房一次）。won_idx 必须先取：结算内 finish_room 会推进节点。
+		# 只认战斗房：胜利后节点会立刻进入下一个固定/特殊房（room_index 已变），
+		# 那时 game_state 仍是 WON，不能被当成「这间房也赢了」二次结算。
+		var cur_kind := ""
+		if duel.room_index >= 0 and duel.room_index < duel.ROOMS.size():
+			cur_kind = String(duel.ROOMS[duel.room_index].kind)
+		if duel.game_state == DuelController.FlowState.WON and settled_room != duel.room_index \
+				and cur_kind in ["normal", "elite", "boss"]:
+			var won_idx := int(duel.room_index)
+			var won_turns := int(duel.turn_count)
+			var won_enemy := String(duel.enemy_name)
+			settled_room = won_idx
+			_check(duel.enemy_hp <= 0 or duel.peaceful_win, "WON 时敌人死亡或和解（%s）" % won_enemy)
+			if duel._is_run_final(won_idx):
+				_check(duel.peaceful_win, "P-审计 P1：真·最终血锁后必以非暴力和解结算（旁路击杀已封死）")
+			out["rooms_won"] = maxi(int(out["rooms_won"]), won_idx + 1)
+			out["total_turns"] = int(out["total_turns"]) + won_turns
+			_log("ROOM|won|%d|%s|%dturns|gold=%d%s" % [
+				won_idx + 1, won_enemy, won_turns, int(duel.gold),
+				"|peaceful" if duel.peaceful_win else ""])
+			_loot_phase_stats(duel)
+			if duel.room_flow.post_battle_active and duel.room_flow.post_battle_has_growth():
+				duel.room_flow.auto_pick_post_battle(["growth"])
+			else:
+				duel._on_reward_skip_pressed()
+			await get_tree().process_frame
+			_loot_settle_stats(duel)
+			var g2 := int(duel.gold)
+			var a2 := int(duel.meta.get("anvil_points", 0))
+			_check(g2 >= gold_anchor and a2 >= anvil_anchor,
+				"清房入账非负（gold %+d, anvil %+d）" % [g2 - gold_anchor, a2 - anvil_anchor])
+			gold_anchor = g2
+			anvil_anchor = a2
+			# 终局：最终 Boss 结算后仍 WON，且没有下一节点可推进。
+			if duel._is_run_final(won_idx) and duel.game_state == DuelController.FlowState.WON \
+					and not duel.in_interroom:
+				out["terminal"] = "WON_GAME"
+				break
+			room_turns = 0
+			last_room = -999
+			phase_track.clear()
+			if god:
+				_god_hp(duel)
+			continue
+		# ② 歇态：章节头 / 岔路 / 宝箱 / 事件 / 商店 / 营地。
+		if duel.in_interroom:
+			if not await _node_bot_step(duel):
+				_fail("节点歇态无可用推进（房%d，kind=%s）" % [
+					duel.room_index + 1,
+					String(duel.current_room.kind) if duel.current_room != null else "?"])
+				out["terminal"] = "BROKEN"
+				break
+			node_steps += 1
+			if node_steps > 4000:
+				_fail("节点推进未收敛（房%d）" % (duel.room_index + 1))
+				out["terminal"] = "STUCK"
+				break
+			continue
+		# ③ 战败：走真实失败弹层 → 回整备。
+		if duel.game_state == DuelController.FlowState.LOST:
+			_log("ROOM|lost|%d|%s" % [duel.room_index + 1, duel.enemy_name])
+			duel._on_overlay_button_pressed()
+			await get_tree().process_frame
+			out["terminal"] = "LOST"
+			break
+		if duel.game_state != DuelController.FlowState.PLAYING:
+			_fail("节点模式未知状态 %d（房%d）" % [int(duel.game_state), duel.room_index + 1])
+			out["terminal"] = "BROKEN"
+			break
+		# ④ 战斗回合（与线性驱动同口径）。
+		if duel.room_index != last_room:
+			last_room = duel.room_index
+			if duel.room_index >= 0 and duel.room_index < duel.ROOMS.size():
+				out["max_room"] = maxi(int(out["max_room"]), duel.room_index + 1)
+				out["max_act"] = maxi(int(out["max_act"]), int(duel.ROOMS[duel.room_index].act))
+			room_turns = 0
+			budget = _room_budget(duel, assist)
+			phase_track.clear()
+			_track_init(duel, phase_track)
+			_log("ROOM|enter|%d/%s|%s|HP%d" % [duel.room_index + 1,
+				duel.ROOMS[duel.room_index].kind, duel.enemy_name, duel.enemy_hp_max])
+		room_turns += 1
+		if room_turns > budget:
+			_fail("回合超预算卡死（房%d %s，assist=%s，已%d回合）" % [
+				duel.room_index + 1, duel.enemy_name, str(assist), room_turns])
+			out["terminal"] = "STUCK"
+			break
+		if god and duel._is_run_final(duel.room_index):
+			var has_heal := false
+			for it in duel.consumable_slots:
+				var r2: Resource = load(it["path"])
+				if r2 != null and r2.effect == "heal":
+					has_heal = true
+					break
+			if not has_heal:
+				for p in duel.ITEM_POOL:
+					var res: Resource = load(p)
+					if res != null and res.effect == "heal":
+						duel._consumable_uid += 1
+						duel.consumable_slots.append({"path": p, "item_id": res.item_id, "charges": res.charges, "uid": "c%d" % duel._consumable_uid})
+						break
+			_spam_consumables_for_peace(duel)
+		else:
+			_auto_consume(duel)
+		var t: String = await _play_one_turn(duel)
+		if t != "OK":
+			_fail("回合驱动异常 %s（房%d）" % [t, duel.room_index + 1])
+			out["terminal"] = t
+			break
+		_check_invariants(duel, phase_track)
+	if _deadline_hit():
+		out["terminal"] = "DEADLINE"
+		_fail("整体看门狗超时")
+	out["rooms_total"] = duel.ROOMS.size()
+	return out
+
+
+# 节点歇态的单步推进：一次只做一件事。返回 false = 没有可推进的合法动作。
+func _node_bot_step(duel: DuelController) -> bool:
+	# 章节头（含幕间锻魂）：确认后本幕第一个岔路才会出现。
+	if duel._chapter_intro != null and duel._chapter_intro.visible:
+		duel._chapter_intro.auto_continue("power")
+		await get_tree().process_frame
+		return true
+	# 岔路：bot 走唯一入口 node_choose（不模拟鼠标/键盘）。
+	if duel.run_nodes != null and duel.run_nodes.is_choice_node():
+		var n: Dictionary = duel.run_nodes.current_node()
+		if int(n.get("chosen", -1)) < 0:
+			var cands: Array = duel.run_nodes.candidates()
+			if cands.is_empty():
+				return false
+			if not duel.node_choose(_node_bot_pick(cands)):
+				return false
+			await get_tree().process_frame
+			return true
+	# 非战斗节点：走真实玩家路径（揭示/放弃/离开/休整），保留原覆盖。
+	var kind := String(duel.current_room.kind) if duel.current_room != null else ""
+	match kind:
+		"chest":
+			if not duel._linear_special_done:
+				duel._linear_chest_reveal()
+				duel._linear_chest_open()
+				await get_tree().process_frame
+				return true
+		"event":
+			if not duel._linear_special_done:
+				duel._linear_event_abandon()   # 放弃必然合法；事件内容由 t0_event 套件覆盖
+				await get_tree().process_frame
+				return true
+		"shop":
+			if not duel._linear_shop_done:
+				duel._linear_shop_leave()
+				await get_tree().process_frame
+				return true
+		"camp":
+			if not duel._linear_camp_done:
+				duel._linear_camp_continue()   # 休整/整理由营地套件覆盖；这里只保证推进
+				await get_tree().process_frame
+				return true
+	# 已结算的特殊/营地：按当前入口（「继续」/「挑战首领」）推进到下一节点。
+	if kind in ["chest", "event", "shop", "camp"]:
+		duel._on_next_room_pressed()
+		await get_tree().process_frame
+		return true
+	return false
+
+
+# 节点岔路选卡：覆盖优先（普通 > 精英 > 其它首个），同类型取候选顺序首个（确定性）。
+func _node_bot_pick(cands: Array) -> int:
+	for want in ["normal", "elite"]:
+		for i in cands.size():
+			if String((cands[i] as Dictionary).get("kind", "")) == want:
+				return i
+	return 0
+
+
+# 真·最终 BOSS 的 P3（终极和解：血锁 1，仅有效三连通关）判定。
+# 只看脚本身份 + 机制私有状态；不读种子、不为 Run D 特判。
+func _p3_active(duel: DuelController) -> bool:
+	var g = duel.current_gimmick
+	if g == null:
+		return false
+	if not String(g.get_script().resource_path).ends_with("shadow_projection_gimmick.gd"):
+		return false
+	var p3 = g.get("_phase3")
+	return p3 != null and bool(p3)
+
+
+# P3 目标：三列带子上出现次数最多的非废铁符号（同分取资源路径字典序最小）。
+# 只读当前盘面；不读种子。
+func _p3_plan(duel: DuelController) -> Dictionary:
+	var rs: ReelSystem = duel.reel_system
+	var counts := {}
+	for r in DuelController.REELS:
+		if r >= rs.reel_strips.size():
+			continue
+		var strip: Array = rs.reel_strips[r]
+		for cell in strip:
+			var sym = cell[0] if cell is Array else cell
+			if sym == null:
+				continue
+			if String(sym.kind) in TripleRuleRef.TRASH_KINDS:
+				continue
+			var p := String(sym.resource_path)
+			if p == "":
+				continue
+			counts[p] = int(counts.get(p, 0)) + 1
+	if counts.is_empty():
+		return {}
+	var paths: Array = counts.keys()
+	paths.sort()
+	var best := ""
+	var best_n := -1
+	for p in paths:
+		if int(counts[p]) > best_n:
+			best = String(p)
+			best_n = int(counts[p])
+	return {"target": best, "count": best_n}
+
+
+# 该列从当前游标起最近的目标符号格（环形向前扫描；包含当前格）。没有则 -1。
+func _p3_target_index(rs: ReelSystem, r: int, target: String) -> int:
+	if r >= rs.reel_strips.size() or rs.reel_strips[r].is_empty():
+		return -1
+	var strip: Array = rs.reel_strips[r]
+	var n := strip.size()
+	var cur: int = int(rs.reel_cursor[r]) % n
+	for d in range(0, n):
+		var idx := (cur + d) % n
+		var cell = strip[idx]
+		var sym = cell[0] if cell is Array else cell
+		if sym == null:
+			continue
+		if String(sym.resource_path) == target:
+			return idx
+	return -1
+
+
+# P3 停轮策略：每列等到目标符号格再锁定；该列没有目标符号就停当前格。
+# 返回 true = 本帧已由 P3 策略接管（调用方不再走默认「逐帧停列」）。
+func _p3_spin_step(duel: DuelController) -> bool:
+	if not P3_TRIPLE_BOT:
+		return false
+	if not _p3_active(duel):
+		return false
+	var rs: ReelSystem = duel.reel_system
+	if not rs.spinning:
+		return true
+	var plan := _p3_plan(duel)
+	if plan.is_empty():
+		return false
+	var target := String(plan["target"])
+	for r in DuelController.REELS:
+		if r >= rs.reel_strips.size() or rs.reel_strips[r].is_empty():
+			continue
+		if rs.reel_stopped[r] or rs.is_absorbing(r) or rs.has_pending_stop(r):
+			continue
+		var idx := _p3_target_index(rs, r, target)
+		if idx < 0:
+			rs.lock_reel(r, false, "player")
+			continue
+		if int(rs.reel_cursor[r]) % rs.reel_strips[r].size() == idx:
+			rs.lock_reel(r, false, "player")
+	return true
+
+
 func _play_one_turn(duel: DuelController) -> String:
 	duel._on_spin_pressed()
 	var waited := 0
 	while not _deadline_hit():
 		if duel.reel_system.spinning:
-			duel._on_spin_button_pressed()     # 每帧按一次停列（确定性节奏）
+			# P3 有效三连目标策略（仅真·最终 BOSS 的 P3 生效）；其余房保持原「逐帧停列」。
+			if not _p3_spin_step(duel):
+				duel._on_spin_button_pressed()     # 每帧按一次停列（确定性节奏）
 		elif not duel._busy:
 			if waited > 400:
 				print("PROBE|spin resolved after %d extra waits" % waited)

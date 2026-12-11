@@ -65,6 +65,13 @@ func _run() -> void:
 		_check(false, "C 前置：节点状态机存在")
 		return
 
+	# A1：节点 1 是固定普通战（无卡片、直接进房）。先把它推进过去，
+	# 让 UI 契约在节点 2 的真实岔路上验证。
+	_check(_duel.node_pending_candidates().is_empty(), "A4① 节点 1 无候选（不出卡）")
+	_check(_duel.run_nodes.advance(), "A1 节点 1 可直接推进")
+	_duel._node_present_current()
+	await _frames(3)
+
 	# ---- E6 形态 3：三张卡 ----
 	var cands: Array = _duel.node_pending_candidates()
 	_check(cands.size() == 3, "E6 常规岔路 3 个候选（%d）" % cands.size())
@@ -184,7 +191,8 @@ func _run() -> void:
 	_check(not _duel.hud.node_fork_visible(), "C2 单候选不显示选择界面")
 	_check(String(_duel.current_room.kind) == "elite", "C2 单候选直接进入精英房")
 	_check(int(_duel.ROOMS.size()) == 7, "C2 单候选只生成一间房")
-	_check(int(_duel.current_room_ria) == 6, "B2 幕1节点7 精英 ria=6（%d）" % int(_duel.current_room_ria))
+	_check(int(_duel.current_room_ria) == DuelController.NODE_RIA_ELITE,
+		"B2 幕1节点7 精英 ria=4（%d）" % int(_duel.current_room_ria))
 
 	# ---- ④ 固定节点：只出按钮，文案按类型 ----
 	_duel.run_nodes.index = 9   # 营地固定节点

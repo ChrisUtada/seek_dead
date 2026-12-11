@@ -75,11 +75,12 @@ func _run() -> void:
 	_check(not shop.is_empty(), "D1 商店候选可生成")
 	var frozen_offers: Array = (shop.get("frozen", {}) as Dictionary).get("offers", [])
 	_check(not frozen_offers.is_empty(), "D1 商店候选冻结了货架（%d 格）" % frozen_offers.size())
-	var nd: Dictionary = rn.nodes[0]
+	# 节点 1 固定为普通战（无候选），商店岔路放在节点 2。
+	var nd: Dictionary = rn.nodes[RUN_NODES.CHOICE_FIRST - 1]
 	nd["candidates"] = [shop]
 	nd["chosen"] = 0
 	nd["frozen"] = true
-	rn.index = 1
+	rn.index = RUN_NODES.CHOICE_FIRST
 	_duel.run_nodes = rn
 	_duel.ROOMS.clear()
 	_duel.room_index = -1
@@ -99,7 +100,7 @@ func _run() -> void:
 	_check(_duel.in_interroom, "E7 商店房属于非战斗节点")
 	_check(int(_duel.ROOMS.size()) == 1, "E7 商店房只追加一间房")
 	_check(not _duel.hud.interroom_next_btn.visible, "D2 商店房内不暴露下一房按钮（先离开商店）")
-	_check(int(_duel.run_nodes.index) == 1, "D1 进店时仍未推进节点")
+	_check(int(_duel.run_nodes.index) == RUN_NODES.CHOICE_FIRST, "D1 进店时仍未推进节点")
 	_check(RUN_SAVE.has_save(), "B4 进入商店房前已自动存档")
 
 	# ---- 冻结货架：进入不重掷（路径与候选一致）----
@@ -115,11 +116,11 @@ func _run() -> void:
 	_duel.hud.shop_leave_requested.emit()
 	await _frames(3)
 	_check(not _duel.hud.shop_screen_is_open(), "E7 离开后商店屏关闭")
-	_check(int(_duel.run_nodes.index) == 2, "E7 离开商店推进到下一节点（%d）" % int(_duel.run_nodes.index))
+	_check(int(_duel.run_nodes.index) == RUN_NODES.CHOICE_FIRST + 1, "E7 离开商店推进到下一节点（%d）" % int(_duel.run_nodes.index))
 	_check(int(_duel.ROOMS.size()) == 1, "E7 离开商店不生成战斗房")
 	_check(_duel.in_interroom and _duel.hud.node_fork_visible(), "E7 离开商店后回到歇期三选一")
 	_check(_duel.enemy_name == "", "E7 离开商店后仍未进入战斗")
 	# 再触发一次离开：幂等，不重复推进。
 	_duel._on_shop_leave_pressed()
 	await _frames(2)
-	_check(int(_duel.run_nodes.index) == 2, "D1 重复离开不会二次推进")
+	_check(int(_duel.run_nodes.index) == RUN_NODES.CHOICE_FIRST + 1, "D1 重复离开不会二次推进")
