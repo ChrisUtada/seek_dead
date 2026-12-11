@@ -53,6 +53,9 @@ const SPECIAL_TYPES: Array[String] = ["shop", "chest", "event"]
 
 var _ctrl
 
+# 事件系统段 1：EVENT_V2 默认 false；true 时事件资格/冻结交给 EventRuntime。
+const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
+
 var act := 1
 var index := 1                       # 当前节点 1..10；11 = 本幕已走完
 var nodes: Array = []                # 本幕 10 个节点（营地/Boss 固定）
@@ -700,6 +703,8 @@ func _event_candidate() -> Dictionary:
 func _has_fresh_event() -> bool:
 	if _ctrl == null or _ctrl.run_setup == null:
 		return false
+	if EventRuntimeScript.ENABLED:
+		return not EventRuntimeScript.new(_ctrl).eligible(act, _events_used).is_empty()
 	var pool: Array = _ctrl.run_setup._event_pool(act)
 	for ev in pool:
 		if not _events_used.has(String(ev.get("id", ""))):

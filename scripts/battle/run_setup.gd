@@ -11,6 +11,10 @@ extends RefCounted
 
 var _ctrl  # DuelController
 
+# 事件系统段 1：EVENT_V2 开关（默认 false）。true 时事件池/冻结走 EventRuntime，
+# 旧 3 事件不进入新池；段 3 才翻线上开关、删旧池。
+const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
+
 # 体验单（2026-12-10）A 组：房间生成专用流提升为实例字段（原为 build_run 内局部变量）。
 # 目的只有一个——让它们的 state 能随局内存档保存/恢复；播种规则不变：
 # 每次整局重建（build_run）都从种子起点重新播种，同 forced_run_seed 的房序列逐字节一致。
@@ -222,6 +226,11 @@ func _freeze_chest(act: int, rng: RandomNumberGenerator) -> Dictionary:
 # §5：事件冻结一个二选一（收益/代价/对象明确）。内置小表按 RNG 取，按幕过滤不合法项。
 # 同一事件一局内不重复：由调用方在生成时按已用 id 过滤（见 build_run 的 used_events）。
 func _freeze_event(act: int, rng: RandomNumberGenerator, used_events: Array = []) -> Dictionary:
+	if EventRuntimeScript.ENABLED:
+		var inst: Dictionary = EventRuntimeScript.new(_ctrl).freeze(act, rng, used_events)
+		if inst.is_empty():
+			return {"special_kind": "event", "id": "none", "options": [], "empty": true}
+		return inst
 	var pool: Array = _event_pool(act)
 	var fresh: Array = []
 	for ev in pool:
@@ -238,6 +247,10 @@ func _freeze_event(act: int, rng: RandomNumberGenerator, used_events: Array = []
 # 事件定义（内置纯数据，不新增资源系统）。每个选项含收益/代价/对象，确认前可完整展示。
 # 只做 HP/金币之间的交易，不做随机扣血/给物，不做纯数值填充。
 func _event_pool(act: int) -> Array:
+	if EventRuntimeScript.ENABLED:
+		# 段 1/2：新池是 14 个 EventData（旧 3 事件不混入）；真正的资格过滤在
+		# EventRuntime.eligible()，这里只给 _has_fresh_event/调试用的静态视图。
+		return EventRuntimeScript.new(_ctrl).catalog_pool(act)
 	var all: Array = [
 		{"id": "blood_pact", "min_act": 1, "options": [
 			{"label": "献祭生命换金币", "give": "hp", "give_amount": 15, "get": "gold", "get_amount": 30},

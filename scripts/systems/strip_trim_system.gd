@@ -62,8 +62,18 @@ func entry_state() -> String:
 
 # 合法候选：符号精简（按格数降序）+ 技能卸除。
 func candidates() -> Array[Dictionary]:
+	return _candidates(maxi(0, trims_left()))
+
+
+# 只读候选（事件冻结用）：按「即将 grant(bonus)」的可用次数判断，不改 granted / used。
+# 事件确认时先 grant(1) 再 apply(cand)，只消耗一次；freeze 阶段不得预扣次数。
+func candidates_for_grant(bonus: int = 1) -> Array[Dictionary]:
+	return _candidates(maxi(0, trims_left()) + maxi(0, bonus))
+
+
+func _candidates(available: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if trims_left() <= 0:
+	if available <= 0:
 		return out
 	var comp := _compose(trimmed, _ctrl.selected_skills)
 	for r in comp["rows"]:
