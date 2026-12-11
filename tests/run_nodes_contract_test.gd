@@ -239,9 +239,10 @@ func _run() -> void:
 		_check(rn.nodes.size() == RUN_NODES.NODES_PER_ACT, "F1 第 %d 幕 10 节点（实为 %d）" % [a, rn.nodes.size()])
 		_check(String(rn.nodes[RUN_NODES.CAMP_NODE - 1]["kind"]) == "camp", "F1 第 %d 幕节点 9 是营地" % a)
 		_check(String(rn.nodes[RUN_NODES.BOSS_NODE - 1]["kind"]) == "boss", "F1 第 %d 幕节点 10 是 Boss" % a)
-		for j in range(RUN_NODES.CHOICE_NODES):
-			if String(rn.nodes[j]["kind"]) != "choice":
-				_check(false, "F1 第 %d 幕节点 %d 不是岔路" % [a, j + 1])
+		_check(String(rn.nodes[RUN_NODES.OPENING_NODE - 1]["kind"]) == "battle", "F1 第 %d 幕节点 1 是固定普通战" % a)
+		for j in range(RUN_NODES.CHOICE_FIRST, RUN_NODES.CHOICE_LAST + 1):
+			if String(rn.nodes[j - 1]["kind"]) != "choice":
+				_check(false, "F1 第 %d 幕节点 %d 不是岔路" % [a, j])
 	_check(bool(_duel.BALANCE.run_include_final_boss), "F1 最终 Boss 沿用 run_include_final_boss")
 	var has_final := false
 	for r in _duel.ALL_ROOMS:
@@ -250,9 +251,76 @@ func _run() -> void:
 			break
 	_check(has_final, "F1 房间池存在最终 Boss 房（三幕之后追加）")
 
+	# ---- A1/A2/A3/A4 开局节奏（2026-12-11）----
+	var rnA = RUN_NODES.new(_duel)
+	rnA.begin_act(1)
+	_check(int(rnA.index) == RUN_NODES.OPENING_NODE, "A1 开局节点 = 1（%d）" % int(rnA.index))
+	_check(String(rnA.current_node().get("kind", "")) == "battle", "A1 节点 1 类型 battle")
+	# A4①：节点 1 无候选、无卡片、直接进普通战。
+	_check(rnA.candidates().is_empty(), "A4① 节点 1 无候选")
+	_check(rnA.public_candidates().is_empty(), "A4① 节点 1 无公开卡面")
+	_check(not rnA.is_choice_node(), "A4① 节点 1 不是岔路")
+	_check(rnA.choose(0).is_empty(), "A4① 节点 1 不可选卡")
+	_check(int(rnA.current_node().get("chosen", -1)) < 0, "A4① 节点 1 无 chosen 记录")
+	var open1: RoomData = rnA.materialize_node()
+	_check(open1 != null and String(open1.kind) == "normal" and int(open1.act) == 1,
+		"A4① 节点 1 直接材质化为普通战房")
+	_check(rnA.materialize_node() == open1, "A1 节点 1 重复取房仍是同一只（读档稳定）")
+	# A4②：不计入岔路普通战已选数，但仍占 3 场保底之一。
+	_check(int(rnA.used.get("normal", 0)) == 0,
+		"A4② 节点 1 不计入岔路已选数（%d）" % int(rnA.used.get("normal", 0)))
+	_check(rnA.used_normals.has(String(open1.resource_path)), "A4② 节点 1 的房已登记（不重复抽）")
+	_check(RUN_NODES.NORMALS_PER_ACT == 3 and RUN_NODES.FIXED_NORMALS_PER_ACT == 1,
+		"A4② 普通战保底 3 场 = 固定 1 + 岔路 2")
+	_check(rnA._type_legal("normal"), "A4② 节点 1 之后仍允许 2 场岔路普通战")
+	# A2：精英最早节点 2。
+	_check(not rnA._type_legal("elite"), "A2 节点 1 不允许精英")
+	_check(rnA.advance(), "A1 节点 1 可直接推进")
+	_check(int(rnA.index) == RUN_NODES.CHOICE_FIRST, "A1 节点 1 推进到节点 2（%d）" % int(rnA.index))
+	_check(rnA._type_legal("elite"), "A2 节点 2 起允许精英")
+	# A4③：节点 2–3 每屏候选必含普通战（仍 3 张）。
+	var cA2: Array = rnA.candidates()
+	_check(cA2.size() == 3, "A3 节点 2 仍是 3 张候选（%d）" % cA2.size())
+	_check(_kinds(cA2).has("normal"), "A3 节点 2 候选必含普通战")
+	var pickA2 := _pick_kind(cA2, "normal")
+	_check(pickA2 >= 0 and rnA.choose(pickA2), "A3 节点 2 选中普通战")
+	rnA.advance()
+	_check(int(rnA.index) == RUN_NODES.FORCED_NORMAL_NODES[1], "A3 到达节点 3（%d）" % int(rnA.index))
+	var cA3: Array = rnA.candidates()
+	_check(cA3.size() == 3, "A3 节点 3 仍是 3 张候选（%d）" % cA3.size())
+	_check(_kinds(cA3).has("normal"), "A3 节点 3 候选必含普通战")
+	_check(int(rnA.used.get("normal", 0)) == 1,
+		"A4② 岔路普通战已选 1（%d）" % int(rnA.used.get("normal", 0)))
+	# 强制只在合法时生效：岔路配额用满后不再造第 3 场普通战。
+	rnA.used["normal"] = RUN_NODES.NORMALS_PER_ACT - RUN_NODES.FIXED_NORMALS_PER_ACT
+	rnA.nodes[RUN_NODES.FORCED_NORMAL_NODES[1] - 1]["frozen"] = false
+	rnA.nodes[RUN_NODES.FORCED_NORMAL_NODES[1] - 1]["candidates"] = []
+	_check(not _kinds(rnA.candidates()).has("normal"), "A3 配额用满后不再给普通战")
+	# A4④ 敏感性：A3 是「强制」而非「碰巧」——扫 120 个候选流种子，
+	# 节点 2–3 每屏都必须有普通战；去掉 A3 后此处必然缺屏（反例已实测）。
+	var a3_miss2 := 0
+	var a3_miss3 := 0
+	for s in range(1, 121):
+		var rnS = RUN_NODES.new(_duel)
+		rnS._rng_duty.seed = s
+		rnS._rng_special.seed = s * 31 + 7
+		rnS.begin_act(1)
+		rnS.advance()   # 节点 1 固定普通战 → 节点 2
+		var k2 := _kinds(rnS.candidates())
+		if not k2.has("normal"):
+			a3_miss2 += 1
+		var p2 := _pick_kind(rnS.candidates(), "normal")
+		rnS.choose(p2 if p2 >= 0 else 0)
+		rnS.advance()   # 节点 2 → 节点 3
+		if not _kinds(rnS.candidates()).has("normal"):
+			a3_miss3 += 1
+	_check(a3_miss2 == 0, "A3 120 种子节点 2 缺普通战屏数 = 0（实为 %d）" % a3_miss2)
+	_check(a3_miss3 == 0, "A3 120 种子节点 3 缺普通战屏数 = 0（实为 %d）" % a3_miss3)
+
 	# ---- F2 配额 ----
 	var rn2 = RUN_NODES.new(_duel)
 	rn2.begin_act(1)
+	rn2.advance()   # 节点 1 是固定普通战：无候选，直接过一次
 	var seen := {"shop": 0, "chest": 0, "event": 0}
 	for step in RUN_NODES.CHOICE_NODES:
 		var cands: Array = rn2.candidates()
@@ -283,25 +351,27 @@ func _run() -> void:
 	# ---- F3 自适应 ----
 	var rn3 = RUN_NODES.new(_duel)
 	rn3.begin_act(1)
+	rn3.index = RUN_NODES.CHOICE_FIRST
 	rn3.used = {"shop": 1, "chest": 1, "event": 1, "camp_candidate": 1}
 	rn3.pending = []
-	rn3.nodes[0]["frozen"] = false
-	rn3.nodes[0]["candidates"] = []
+	rn3.nodes[RUN_NODES.CHOICE_FIRST - 1]["frozen"] = false
+	rn3.nodes[RUN_NODES.CHOICE_FIRST - 1]["candidates"] = []
 	var c3: Array = rn3.candidates()
 	_check(c3.size() == 1, "F3 只剩普通战时候选数 = 1（实为 %d）" % c3.size())
 	_check(c3.size() > 0 and String(c3[0]["kind"]) == "normal", "F3 只剩普通战时候选是普通战")
 	rn3.pending = ["res://dummy"]
-	rn3.nodes[0]["frozen"] = false
+	rn3.nodes[RUN_NODES.CHOICE_FIRST - 1]["frozen"] = false
 	c3 = rn3.candidates()
 	_check(c3.size() == 2, "F3 合法 2 类时候选数 = 2（实为 %d）" % c3.size())
 
 	# ---- F4 精英延后 / 截止强制 ----
 	var rn4 = RUN_NODES.new(_duel)
 	rn4.begin_act(1)
+	rn4.advance()   # 节点 1 固定普通战
 	_check(rn4.pending.size() == 2, "F4 本幕 2 只精英待打（实为 %d）" % rn4.pending.size())
 	var elite_path := ""
 	var reached := true
-	for step in 5:   # 节点 1..5
+	for step in 4:   # 节点 2..5
 		var cands: Array = rn4.candidates()
 		var pick := _pick_non_elite(cands)
 		if pick < 0:
@@ -309,7 +379,7 @@ func _run() -> void:
 			break
 		rn4.choose(pick)
 		rn4.advance()
-	_check(reached, "F4 前 5 个岔路可避开精英")
+	_check(reached, "F4 前 4 个岔路可避开精英")
 	if reached:
 		_check(int(rn4.index) == 6, "F4 到达节点 6（实为 %d）" % int(rn4.index))
 		var cands6: Array = rn4.candidates()
@@ -344,7 +414,8 @@ func _run() -> void:
 	# ---- F5 准备岔路 ----
 	var rn5 = RUN_NODES.new(_duel)
 	rn5.begin_act(1)
-	for step in 4:   # 节点 1..4：不选商店
+	rn5.advance()   # 节点 1 固定普通战
+	for step in 3:   # 节点 2..4：不选商店
 		var cands: Array = rn5.candidates()
 		var pick := _pick_non_elite(cands, ["shop"])
 		_check(pick >= 0, "F5 节点 %d 可避开商店" % rn5.index)
@@ -370,6 +441,7 @@ func _run() -> void:
 	# ---- F6 冻结 ----
 	var rn6 = RUN_NODES.new(_duel)
 	rn6.begin_act(1)
+	rn6.advance()   # 节点 1 固定普通战：冻结判定从节点 2 开始
 	var c60 := JSON.stringify(rn6.candidates())
 	var c61 := JSON.stringify(rn6.candidates())
 	_check(c60 == c61, "F6 重复读取候选逐字节一致")
@@ -432,6 +504,7 @@ func _run() -> void:
 	# ---- F12 普通怪不重复（②）----
 	var rn12 = RUN_NODES.new(_duel)
 	rn12.begin_act(1)
+	rn12.advance()   # 节点 1 固定普通战（不计入玩家侧普通战已选数）
 	var fought: Array = []
 	var unselected_registered := false
 	var saw_offer := false
@@ -460,17 +533,20 @@ func _run() -> void:
 		rn12.advance()
 	_check(saw_offer, "F12 构造到「普通 + 其他」同屏")
 	_check(not unselected_registered, "F12 未选中的普通候选不登记")
-	_check(fought.size() == 3, "F12 本幕普通战打满 3 只且互不重复（%d）" % fought.size())
+	_check(fought.size() == RUN_NODES.NORMALS_PER_ACT - RUN_NODES.FIXED_NORMALS_PER_ACT,
+		"F12 玩家侧普通战打满 %d 只且互不重复（%d；节点 1 固定战另占 1 场）"
+		% [RUN_NODES.NORMALS_PER_ACT - RUN_NODES.FIXED_NORMALS_PER_ACT, fought.size()])
 
 	# 兜底：整幕普通怪全用过时仍给普通候选（允许重复，不卡死）。
 	var rn12b = RUN_NODES.new(_duel)
 	rn12b.begin_act(1)
+	rn12b.index = RUN_NODES.CHOICE_FIRST
 	var all_normals: Array = []
 	for r in rn12b._act_rooms("normal"):
 		all_normals.append(String(r.resource_path))
 	rn12b.used_normals = all_normals.duplicate()
-	rn12b.nodes[0]["frozen"] = false
-	rn12b.nodes[0]["candidates"] = []
+	rn12b.nodes[RUN_NODES.CHOICE_FIRST - 1]["frozen"] = false
+	rn12b.nodes[RUN_NODES.CHOICE_FIRST - 1]["candidates"] = []
 	_check(_kinds(rn12b.candidates()).has("normal"), "F12 普通怪全用过时仍给普通候选（允许重复）")
 
 	# 过滤的确定性判据：只留 1 只未用普通怪时，连续三次候选都必须是它。
@@ -502,15 +578,17 @@ func _run() -> void:
 	# 3-1 主动选择的精英：第 1 个岔路不触发任何补给强制（不替玩家保底）。
 	var rn13 = RUN_NODES.new(_duel)
 	rn13.begin_act(1)
-	_check(not rn13._is_prepared_fork(8, 2), "F13 3-1 主动精英前的岔路不是准备岔路")
-	_check(not rn13._is_boss_prep_fork(8, 2), "F13 3-1 主动精英前的岔路不是 Boss 前补给点")
+	rn13.advance()   # 节点 1 固定普通战
+	_check(not rn13._is_prepared_fork(7, 2), "F13 3-1 主动精英前的岔路不是准备岔路")
+	_check(not rn13._is_boss_prep_fork(7, 2), "F13 3-1 主动精英前的岔路不是 Boss 前补给点")
 	var c13_1: Array = rn13.candidates()
 	_check(not _kinds(c13_1).has("camp"), "F13 营地候选不出现在普通岔路（只服务 3-2/3-3）")
 
 	# 3-2 截止强制：强行拖到最后，强制精英前一屏必含商店。
 	var rn13b = RUN_NODES.new(_duel)
 	rn13b.begin_act(1)
-	for step in 4:
+	rn13b.advance()   # 节点 1 固定普通战
+	for step in 3:    # 节点 2..4 不拿补给
 		var cb: Array = rn13b.candidates()
 		var pb := _pick_non_elite(cb)
 		if pb < 0:
@@ -524,9 +602,9 @@ func _run() -> void:
 	# 3-3 Boss 前补给：pending=2 时补给点在节点 6；节点 7/8 被强制精英占满。
 	var rn13c = RUN_NODES.new(_duel)
 	rn13c.begin_act(1)
-	for step in 5:
+	rn13c.advance()   # 节点 1 固定普通战
+	for step in 4:    # 节点 2..5 刻意不拿补给，验证补给点确实被推到节点 6
 		var cc: Array = rn13c.candidates()
-		# 前 5 步刻意不拿补给，验证补给点确实被推到节点 6（而不是被提前消耗）。
 		var pc := _pick_non_elite(cc, ["shop", "camp"])
 		if pc < 0:
 			break

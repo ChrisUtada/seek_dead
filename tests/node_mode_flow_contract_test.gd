@@ -3,8 +3,9 @@ extends Node
 # ============================================================================
 # 体验单（2026-12-11）B 组：节点模式接管 ROOMS（集成层，含一次完整三幕 + 最终 Boss）
 #
-# B1 结构：开关打开后 ROOMS 逐步生成；每幕 10 节点（1..8 岔路 / 9 营地 / 10 Boss）；
-#    三幕 + 最终 Boss；开局不再铺满（首个岔路前 ROOMS 为空、room_index = -1）。
+# B1 结构：开关打开后 ROOMS 逐步生成；每幕 10 节点（1 固定普通战 / 2..8 岔路 / 9 营地 / 10 Boss）；
+#    三幕 + 最终 Boss；开局不再铺满（首个节点前 ROOMS 为空、room_index = -1）。
+# A1/A2/A3：节点 1 无候选直接进普通战；精英最早节点 2；节点 2–3 候选必含普通战。
 # B2 强度：ria 与旧线性模式同口径（按战斗序号）。本幕第 1..5 场 → 0..4；
 #    Boss（第 6 场）→ 5；最终 Boss（act3 第 7 场）→ 6；营地/宝箱/事件/商店不占序号。
 #    验收逐场对照：节点模式的 hp_scale / atk_scale 与旧线性模式逐行完全相等。
@@ -19,6 +20,7 @@ extends Node
 
 const DUEL_SCENE := "res://scenes/duel/duel.tscn"
 const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
+const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
 const SEED := 20261210
 const NODES_PER_ACT := 10
 const CHOICE_NODES := 8
@@ -145,17 +147,21 @@ func _run() -> void:
 		_check(false, "B 前置：开关打开后节点状态机存在")
 		return
 
-	# ---- B1：开局不铺满；章节头先于第一个岔路 ----
+	# ---- B1：开局不铺满；章节头先于第一个节点 ----
 	_check(_duel.ROOMS.is_empty(), "B1 开局 ROOMS 为空（未铺满）")
 	_check(int(_duel.room_index) == -1, "B1 开局 room_index = -1（尚无房）")
 	_check(_duel._chapter_pending_next_idx >= 0, "B3 开局先挂起章节头")
 	_check(_duel._chapter_intro != null and _duel._chapter_intro.visible, "B3 章节头可见")
-	_check(_duel.node_pending_candidates().size() >= 1, "B1 第一个岔路候选已生成（未展示）")
+	_check(int(_duel.run_nodes.index) == RUN_NODES.OPENING_NODE, "A1 开局停在节点 1（%d）" % int(_duel.run_nodes.index))
+	_check(String(_duel.run_nodes.current_node().get("kind", "")) == "battle",
+		"A1 节点 1 类型固定为 battle（%s）" % String(_duel.run_nodes.current_node().get("kind", "")))
+	_check(_duel.node_pending_candidates().is_empty(), "A4① 节点 1 无候选（不出卡）")
 	_check(_duel.ROOMS.is_empty(), "B3 章节头期间未提前生成房间")
 	await _confirm_chapter()
 	_check(_duel._chapter_pending_next_idx < 0, "B3 章节头确认后解除挂起")
-	_check(_duel.in_interroom, "B3 确认后进入歇期三选一")
-	_check(_duel.ROOMS.is_empty(), "B3 确认后仍未生成房间（等玩家选择）")
+	_check(not _duel.in_interroom, "A4① 确认后直接进节点 1 普通战（不经歇期三选一）")
+	_check(String(_duel.current_room.kind) == "normal", "A1 节点 1 直接进入普通战房（%s）" % String(_duel.current_room.kind))
+	_check(int(_duel.ROOMS.size()) == 1, "A4① 节点 1 只追加一间房（%d）" % int(_duel.ROOMS.size()))
 
 	var total_nodes := 0
 	var expected_rooms := 0
@@ -167,13 +173,39 @@ func _run() -> void:
 		var act_kinds: Array = []
 		var act_battles := 0   # 本幕已打战斗数（含 Boss 前累计）
 		var act_scales: Array = []
+		var act_used_normal := -1   # 末个岔路时的普通战已选数（advance 进下一幕后会被重置）
 		node_scales[act] = act_scales
 		for node in range(1, NODES_PER_ACT + 1):
 			total_nodes += 1
 			var rn = _duel.run_nodes
 			_check(int(rn.act) == act and int(rn.index) == node,
 				"B1 幕 %d 当前节点 %d（实为 %d-%d）" % [act, node, int(rn.act), int(rn.index)])
-			if node <= CHOICE_NODES:
+			if node == RUN_NODES.OPENING_NODE:
+				# A1/A4①：固定普通战，无候选、无卡片；章节头确认即直接进入。
+				_check(not rn.is_choice_node(), "A1 幕 %d 节点 1 不是岔路" % act)
+				_check(_duel.node_pending_candidates().is_empty(), "A4① 幕 %d 节点 1 无候选" % act)
+				var okind := String(_duel.current_room.kind)
+				_check(okind == "normal", "A1 幕 %d 节点 1 为普通战（%s）" % [act, okind])
+				act_kinds.append(okind)
+				expected_rooms += 1
+				_check(int(_duel.ROOMS.size()) == expected_rooms,
+					"B1 固定节点只追加一间房（%d）" % int(_duel.ROOMS.size()))
+				var onp := String(_duel.current_room.resource_path)
+				_check(not seen_normals.has(onp), "V3 节点 1 普通怪不重复（幕 %d：%s）" % [act, onp])
+				seen_normals[onp] = true
+				normal_seq.append("a%d:%s" % [act, onp.get_file()])
+				# B2：节点 1 是每幕第 1 场战斗 → ria 0。
+				_check(int(_duel.current_room_ria) == act_battles,
+					"B2 幕 %d 节点 1 ria=%d（实为 %d）" % [act, act_battles, int(_duel.current_room_ria)])
+				var s1: Dictionary = _duel.run_setup.ante_scale(_duel.current_room, int(_duel.room_index))
+				act_scales.append([float(s1["hp_scale"]), float(s1["atk_scale"]), int(_duel.current_room_ria)])
+				_check(int((rn.used as Dictionary).get("normal", 0)) == 0,
+					"A4② 节点 1 战斗不计入岔路普通战已选数（%d）" % int((rn.used as Dictionary).get("normal", 0)))
+				act_battles += 1
+				total_battles += 1
+			elif node <= CHOICE_NODES:
+				# A2：精英最早出现在节点 2，节点 1 不可能有候选。
+				_check(node >= RUN_NODES.ELITE_FIRST_NODE, "A2 幕 %d 节点 %d 仍在岔路区（≥2）" % [act, node])
 				var cands: Array = _duel.node_pending_candidates()
 				var auto: bool = int(_duel.run_nodes.current_node().get("chosen", -1)) >= 0
 				if auto:
@@ -184,6 +216,14 @@ func _run() -> void:
 						"B1 幕 %d 节点 %d 候选数 1..3（%d）" % [act, node, cands.size()])
 					_check(not _duel.ROOMS.is_empty() or int(_duel.room_index) == -1,
 						"B1 幕 %d 节点 %d 选择前未生成该房" % [act, node])
+					if node in RUN_NODES.FORCED_NORMAL_NODES:
+						# A3：节点 2–3 每屏候选必含「普通战」（仍 3 张）。
+						var has_normal := false
+						for c in cands:
+							if String((c as Dictionary).get("kind", "")) == "normal":
+								has_normal = true
+						_check(has_normal, "A3 幕 %d 节点 %d 候选必含普通战" % [act, node])
+						_check(cands.size() == 3, "A3 幕 %d 节点 %d 仍为 3 张候选（%d）" % [act, node, cands.size()])
 				if node == 3 and act == 1 and not auto:
 					await _check_fork_reload("B4 幕1节点3")
 					# 读档后候选仍在，继续走同一个岔路
@@ -196,6 +236,8 @@ func _run() -> void:
 				expected_rooms += 1
 				_check(int(_duel.ROOMS.size()) == expected_rooms,
 					"B1 每节点只追加一间房（%d）" % int(_duel.ROOMS.size()))
+				if node == CHOICE_NODES:
+					act_used_normal = int((rn.used as Dictionary).get("normal", 0))
 				if kind == "normal" or kind == "elite":
 					if kind == "normal":
 						# ② 固定种子整局：普通怪互不重复（按 room_path）。
@@ -266,6 +308,8 @@ func _run() -> void:
 		_check(events <= 1, "E2 幕 %d 事件 ≤1（%d）" % [act, events])
 		_check(elites == 2, "E2 幕 %d 精英 2 只必打（%d）" % [act, elites])
 		_check(normals == 3, "V1 幕 %d 普通战 3 场（%d）" % [act, normals])
+		# A4②：节点 1 的固定战占 3 场保底之一，但只消耗 2 个岔路配额。
+		_check(act_used_normal == 2, "A4② 幕 %d 岔路普通战已选数 = 2（%d）" % [act, act_used_normal])
 		_check(act_battles == 6, "V1 幕 %d 战斗数含 Boss = 6（%d）" % [act, act_battles])
 
 	# ---- ② 整局普通怪序列（固定种子实测；供回报 §2）----
@@ -324,8 +368,8 @@ func _run() -> void:
 				a, i + 1, int(nr[2]), int(lr[2]), float(nr[0]), float(lr[0]), float(nr[1]), float(lr[1]),
 				String(lr[3]), str(bool(lr[4]))])
 	_check(total_battles + 1 == 19, "V1 整局战斗数（含最终 Boss）= 19（%d）" % (total_battles + 1))
-	_check((_duel.run_nodes.used as Dictionary).get("normal", 0) == 3,
-		"V1 末幕普通战配额已用满（%d）" % int((_duel.run_nodes.used as Dictionary).get("normal", 0)))
+	_check((_duel.run_nodes.used as Dictionary).get("normal", 0) == RUN_NODES.NORMALS_PER_ACT - RUN_NODES.FIXED_NORMALS_PER_ACT,
+		"V1/A4② 末幕岔路普通战配额已用满（%d）" % int((_duel.run_nodes.used as Dictionary).get("normal", 0)))
 	await _resolve_and_next()
 	_check(not RUN_SAVE.has_save(), "E1 通关最终 Boss 后无存档")
 

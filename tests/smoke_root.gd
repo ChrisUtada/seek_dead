@@ -34,7 +34,7 @@ const RUN_D_EXPECT_TOTAL_TURNS := 277   # 实测钉死（seed=404；漂移即红
 # 节点模式（2026-12-11 迁移收口）：三幕 × 10 节点 + 真·最终 = 31 房。
 # 回合数按节点路线实跑两次独立读数钉死。
 const RUN_D_EXPECT_ROOMS_NODE := 31
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 612   # 实测钉死（seed=404，2026-12-11；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 716   # 实测钉死（seed=404，2026-12-11 A 组改动后；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -158,11 +158,15 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 重定证据：同一工作树两次独立进程（隔离 APPDATA）均为 checks=5192（total_checks=5194 /
 # fails=0 / skipped=13）；Run D 读数固定 rooms=25 / max_room=25 / total_turns=277。
 const EXPECTED_CHECKS := 5192  # 2026-12-10 C 组重定（两次独立运行一致；详见上方 W18 段）
-# 重定证据（2026-12-11）：同一工作树两次独立进程（各自隔离 APPDATA）均为
+# 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
 # rooms=31 / max_room=31 / total_turns=612。
 # 注意：这是「Run D 回合常量已钉死」之后的数；此前为测量态（常量 0 只打印不判定）时少 1 条。
-const EXPECTED_CHECKS_NODE := 11406
+# 2026-12-11 A 组（节点 1 固定普通战 / 精英节点 2 起 / 节点 2–3 必含普通战）再次改道：
+# 两次独立进程（APPDATA 分别为 sd_a_appdata 首启与 sd_fresh1）均为 checks=11441 /
+# total_checks=11443 / fails=2（就是本条与 Run D 回合常量本身）/ skipped=13；
+# Run D 固定 rooms=31 / max_room=31 / total_turns=716。
+const EXPECTED_CHECKS_NODE := 11441
 
 var _fails := 0
 var _checks := 0
