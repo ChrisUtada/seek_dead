@@ -40,6 +40,9 @@ const RUN_D_EXPECT_TOTAL_TURNS_NODE := 728   # 实测钉死（seed=404，2026-12
 const TURN_BUDGET_NODE_FINAL := 1200
 # BOSS HP 相位免检清单（唯一豁免来源；清单与设计说明见 tests/boss_phase_exempt.gd）。
 const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
+const TripleRuleRef := preload("res://scripts/battle/triple_rule.gd")
+# 真·最终 BOSS P3 有效三连策略开关（反证用：置 false 即回到旧的「逐帧停列」）。
+const P3_TRIPLE_BOT := true
 # 特殊房（宝箱/事件）与 Draft 内容都由 DuelController.forced_run_seed 在每局重置时派生：
 #   特殊房 special_rng.seed = shop_run_seed ^ 0x5A17（RunSetup）
 #   Draft    _rng.seed        = DraftComposer.derive_run_seed(shop_run_seed)
@@ -743,12 +746,104 @@ func _node_bot_pick(cands: Array) -> int:
 	return 0
 
 
+# 真·最终 BOSS 的 P3（终极和解：血锁 1，仅有效三连通关）判定。
+# 只看脚本身份 + 机制私有状态；不读种子、不为 Run D 特判。
+func _p3_active(duel: DuelController) -> bool:
+	var g = duel.current_gimmick
+	if g == null:
+		return false
+	if not String(g.get_script().resource_path).ends_with("shadow_projection_gimmick.gd"):
+		return false
+	var p3 = g.get("_phase3")
+	return p3 != null and bool(p3)
+
+
+# P3 目标：三列带子上出现次数最多的非废铁符号（同分取资源路径字典序最小）。
+# 只读当前盘面；不读种子。
+func _p3_plan(duel: DuelController) -> Dictionary:
+	var rs: ReelSystem = duel.reel_system
+	var counts := {}
+	for r in DuelController.REELS:
+		if r >= rs.reel_strips.size():
+			continue
+		var strip: Array = rs.reel_strips[r]
+		for cell in strip:
+			var sym = cell[0] if cell is Array else cell
+			if sym == null:
+				continue
+			if String(sym.kind) in TripleRuleRef.TRASH_KINDS:
+				continue
+			var p := String(sym.resource_path)
+			if p == "":
+				continue
+			counts[p] = int(counts.get(p, 0)) + 1
+	if counts.is_empty():
+		return {}
+	var paths: Array = counts.keys()
+	paths.sort()
+	var best := ""
+	var best_n := -1
+	for p in paths:
+		if int(counts[p]) > best_n:
+			best = String(p)
+			best_n = int(counts[p])
+	return {"target": best, "count": best_n}
+
+
+# 该列从当前游标起最近的目标符号格（环形向前扫描；包含当前格）。没有则 -1。
+func _p3_target_index(rs: ReelSystem, r: int, target: String) -> int:
+	if r >= rs.reel_strips.size() or rs.reel_strips[r].is_empty():
+		return -1
+	var strip: Array = rs.reel_strips[r]
+	var n := strip.size()
+	var cur: int = int(rs.reel_cursor[r]) % n
+	for d in range(0, n):
+		var idx := (cur + d) % n
+		var cell = strip[idx]
+		var sym = cell[0] if cell is Array else cell
+		if sym == null:
+			continue
+		if String(sym.resource_path) == target:
+			return idx
+	return -1
+
+
+# P3 停轮策略：每列等到目标符号格再锁定；该列没有目标符号就停当前格。
+# 返回 true = 本帧已由 P3 策略接管（调用方不再走默认「逐帧停列」）。
+func _p3_spin_step(duel: DuelController) -> bool:
+	if not P3_TRIPLE_BOT:
+		return false
+	if not _p3_active(duel):
+		return false
+	var rs: ReelSystem = duel.reel_system
+	if not rs.spinning:
+		return true
+	var plan := _p3_plan(duel)
+	if plan.is_empty():
+		return false
+	var target := String(plan["target"])
+	for r in DuelController.REELS:
+		if r >= rs.reel_strips.size() or rs.reel_strips[r].is_empty():
+			continue
+		if rs.reel_stopped[r] or rs.is_absorbing(r) or rs.has_pending_stop(r):
+			continue
+		var idx := _p3_target_index(rs, r, target)
+		if idx < 0:
+			rs.lock_reel(r, false, "player")
+			continue
+		if int(rs.reel_cursor[r]) % rs.reel_strips[r].size() == idx:
+			rs.lock_reel(r, false, "player")
+	return true
+
+
 func _play_one_turn(duel: DuelController) -> String:
 	duel._on_spin_pressed()
 	var waited := 0
 	while not _deadline_hit():
 		if duel.reel_system.spinning:
-			duel._on_spin_button_pressed()     # 每帧按一次停列（确定性节奏）
+			# P3 有效三连目标策略（仅真·最终 BOSS 的 P3 生效）；其余房保持原「逐帧停列」。
+			if not _p3_spin_step(duel):
+				duel._on_spin_button_pressed()     # 每帧按一次停列（确定性节奏）
 		elif not duel._busy:
 			if waited > 400:
 				print("PROBE|spin resolved after %d extra waits" % waited)
