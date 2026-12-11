@@ -1,5 +1,6 @@
 extends Node
 const TestRooms = preload("res://tests/helpers/test_rooms.gd")
+const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
 
 # ============================================================================
 # T0-3 专项：事件取消、放弃与支付能力（docs/Seek_Dead_T0_当前缺陷返工与执行指令_2026-11-22.md §4）
@@ -29,6 +30,10 @@ const BLOOD_PACT := {"special_kind": "event", "id": "blood_pact", "options": [
 var _fails := 0
 var _checks := 0
 var _duel: DuelController
+var _base_loadout: Array[String] = []
+var _base_skills: Array[String] = []
+var _base_charms: Array[String] = []
+var _base_owned_skills: Array = []
 
 
 func _ready() -> void:
@@ -42,6 +47,10 @@ func _ready() -> void:
 	_duel.shop_run_seed = 20261123
 	_duel._confirm_loadout()
 	await get_tree().process_frame
+	_base_loadout.assign(_duel.selected_loadout)
+	_base_skills.assign(_duel.selected_skills)
+	_base_charms.assign(_duel.selected_charms)
+	_base_owned_skills = (_duel.meta.get("owned_skills", []) as Array).duplicate()
 	_run()
 	_finish()
 
@@ -109,6 +118,13 @@ func _run() -> void:
 	_test_empty_options()
 	_test_shortage_guard_no_advance()
 	_test_no_battle_reward()
+	_test_event_v2_catalog()
+	_test_event_v2_eligibility()
+	_test_event_v2_payment()
+	_test_event_v2_effects()
+	_test_event_v2_freeze_determinism()
+	_test_event_v2_pool_isolation()
+	_test_event_v2_legacy_instance()
 
 
 # 合法支付 + 拒绝交易 + 重复点击
@@ -296,7 +312,518 @@ func _test_no_battle_reward() -> void:
 	_check(_duel.gold == g0 - 25, "事件金币变化只来自代价（实测 %d）" % (_duel.gold - g0))
 
 
+# ============================================================================
+# 事件系统段 1：EventRuntime 数据 / 资格 / 支付 / 11 effect / freeze / 旧池隔离
+# ============================================================================
+
+func _rt():
+	return EventRuntimeScript.new(_duel)
+
+
+func _prep(event_id: String, act: int = 1, seed_value: int = 1) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	return _rt().prepare(event_id, act, rng)
+
+
+func _reset_v2() -> void:
+	EventRuntimeScript.ENABLED = false
+	_duel.gold = 100
+	_duel.player_hp = 80
+	_duel.player_hp_max = 100
+	_duel.selected_loadout.assign(_base_loadout)
+	_duel.selected_skills.assign(_base_skills)
+	_duel.selected_charms.assign(_base_charms)
+	_duel.meta["owned_skills"] = _base_owned_skills.duplicate()
+	_duel._reward_system.run_power_bonus = 0
+	_duel._reward_system.run_shield_next = 0
+	_duel._reward_system.run_symbol_bonus.clear()
+	_duel.consumable_slots.clear()
+	_duel._trim.reset_run()
+	_duel.weapon_slots.reset_run()
+	_duel.circuit_system.reset_run()
+	_duel.run_relics.clear()
+	_duel._build_pool(_duel.selected_loadout)
+	_duel._apply_charms()
+
+
+func _test_event_v2_catalog() -> void:
+	var cat := EventData.load_catalog()
+	_check(cat.size() == 14, "EventV2 数据 14 个事件（实测 %d）" % cat.size())
+	_check(EventData.catalog_errors().is_empty(), "EventV2 数据 校验无错（%s）" % str(EventData.catalog_errors()))
+	var ids := {}
+	var cats := {}
+	var acts := {}
+	var effects := {}
+	var legacy := false
+	var options_ok := true
+	for ev in cat:
+		ids[String(ev.id)] = true
+		cats[String(ev.category)] = int(cats.get(String(ev.category), 0)) + 1
+		acts[int(ev.min_act)] = int(acts.get(int(ev.min_act), 0)) + 1
+		if ev.options.size() != 2:
+			options_ok = false
+		for opt in ev.options:
+			effects[String(opt.get("effect_id", ""))] = true
+			if opt.has("give") or opt.has("get"):
+				legacy = true
+			if String(opt.get("label", "")).contains("拒绝"):
+				legacy = true
+	_check(ids.size() == 14 and not ids.has("blood_pact"), "EventV2 数据 14 个唯一 id、旧 3 事件不在内")
+	_check(options_ok, "EventV2 数据 每个事件 exactly 2 个选项")
+	_check(effects.size() == 11, "EventV2 数据 恰好使用 11 种 effect_id（实测 %d）" % effects.size())
+	_check(not legacy, "EventV2 数据 无 give/get 残留、无「拒绝交易」选项")
+	_check(int(cats.get("basic", 0)) == 2 and int(cats.get("symbol", 0)) == 4
+		and int(cats.get("equipment", 0)) == 3 and int(cats.get("consumable", 0)) == 2
+		and int(cats.get("circuit", 0)) == 2 and int(cats.get("boss", 0)) == 1,
+		"EventV2 数据 类别配额 2/4/3/2/2/1")
+	_check(int(acts.get(1, 0)) == 9 and int(acts.get(2, 0)) == 4 and int(acts.get(3, 0)) == 1,
+		"EventV2 数据 幕次分布 9/4/1")
+
+
+func _test_event_v2_eligibility() -> void:
+	_reset_v2()
+	var e1 := _rt().eligible(1, [])
+	_check(e1.has("power_wager"), "EventV2 资格 act1 含 power_wager")
+	_check(not e1.has("charm_barter") and not e1.has("element_barter") and not e1.has("circuit_draft"),
+		"EventV2 资格 act1 排除 min_act=2 事件")
+	_check(not e1.has("boss_wager"), "EventV2 资格 act1 排除 boss_wager")
+	_check(_rt().eligible(3, []).has("boss_wager"), "EventV2 资格 act3 开放 boss_wager")
+	_check(not _rt().eligible(1, ["power_wager"]).has("power_wager"),
+		"EventV2 资格 events_used 过滤已结算事件")
+	# 单选项非法：无回路时 circuit_exchange 仍在池，但 A 禁用、B 可用
+	var ci := _prep("circuit_exchange", 2, 3)
+	_check(_rt().eligible(2, []).has("circuit_exchange"), "EventV2 资格 单选项非法事件仍可入池")
+	_check(not bool(ci["selectable"][0]) and bool(ci["selectable"][1]),
+		"EventV2 资格 单选项非法：A 禁用 / B 可用")
+	_check(String((ci["disabled_reason"] as Array)[0]) == "没有合法目标",
+		"EventV2 资格 非法选项写原因（%s）" % String((ci["disabled_reason"] as Array)[0]))
+	# 两个选项都非法 → 不入池
+	_duel.gold = 0
+	_duel.player_hp = 1
+	_check(not _rt().eligible(2, []).has("circuit_exchange"),
+		"EventV2 资格 两选项都非法时事件不入池")
+	# 未解锁技能不能成为 skill_replace 的新目标
+	_reset_v2()
+	var p := _first_skill()
+	_duel.selected_skills.assign([p])
+	_duel.meta["owned_skills"] = []
+	var sb := _prep("skill_barter", 1, 4)
+	_check(not bool(sb["selectable"][0]) and bool(sb["selectable"][1]),
+		"EventV2 资格 未解锁技能不能作为新目标")
+
+
+func _test_event_v2_payment() -> void:
+	_reset_v2()
+	_duel.player_hp = 12
+	var inst := _prep("power_wager", 1, 5)
+	_check(not bool(inst["selectable"][1]), "EventV2 支付 HP 等于代价 → 禁用（严格 >）")
+	_duel.player_hp = 13
+	inst = _prep("power_wager", 1, 5)
+	var r := _rt().apply(inst, 1, {})
+	_check(bool(r.get("ok", false)) and _duel.player_hp == 1,
+		"EventV2 支付 HP=13 支付 12 后剩 1（实测 %d）" % _duel.player_hp)
+	_duel.player_hp = 80
+	_duel.gold = 14
+	inst = _prep("power_wager", 1, 5)
+	_check(not bool(inst["selectable"][0]), "EventV2 支付 金币不足 → 禁用")
+	_duel.gold = 15
+	inst = _prep("power_wager", 1, 5)
+	r = _rt().apply(inst, 0, {})
+	_check(bool(r.get("ok", false)) and _duel.gold == 0,
+		"EventV2 支付 金币恰好等于代价可用（实测 %d）" % _duel.gold)
+	_duel.gold = 0
+	_duel.player_hp = 12
+	_check(not _rt().eligible(1, []).has("power_wager"),
+		"EventV2 支付 两选项都付不起 → 事件不入池")
+
+
+func _test_event_v2_effects() -> void:
+	_effect_power()
+	_effect_shield()
+	_effect_symbol()
+	_effect_weapon()
+	_effect_skill()
+	_effect_charm()
+	_effect_consumable()
+	_effect_trim()
+	_effect_calibrate()
+	_effect_circuit_draft()
+	_effect_circuit_replace()
+	_effect_boss_counter()
+
+
+func _effect_power() -> void:
+	_reset_v2()
+	var inst := _prep("power_wager", 1, 11)
+	var r := _rt().apply(inst, 0, {})
+	_check(bool(r.get("ok", false)) and _duel._reward_system.run_power_bonus == 2 and _duel.gold == 85,
+		"effect run_power_bonus 正向 +2 / 扣15金")
+	_check(not bool(_rt().apply(inst, 0, {}).get("ok", true)), "effect 结算幂等：重复 apply 拒绝")
+	_duel.gold = 0
+	inst = _prep("power_wager", 1, 11)
+	_check(not bool(inst["selectable"][0]), "effect run_power_bonus 反例 金币不足禁用")
+
+
+func _effect_shield() -> void:
+	_reset_v2()
+	var inst := _prep("shield_contract", 1, 12)
+	var r := _rt().apply(inst, 0, {})
+	_check(bool(r.get("ok", false)) and _duel._reward_system.run_shield_next == 12,
+		"effect run_shield_next 正向 +12")
+	_duel.gold = 0
+	inst = _prep("shield_contract", 1, 12)
+	_check(not bool(inst["selectable"][0]), "effect run_shield_next 反例 金币不足禁用")
+
+
+func _effect_symbol() -> void:
+	_reset_v2()
+	var inst := _prep("symbol_infusion", 1, 13)
+	var cands: Array = inst["target_candidates"][0]
+	_check(bool(inst["selectable"][0]) and not cands.is_empty(), "effect run_symbol_bonus 正向 有合法符号")
+	var c: Dictionary = cands[0]
+	var p := String(c.get("path", ""))
+	var r := _rt().apply(inst, 0, {"path": p})
+	_check(bool(r.get("ok", false)) and int(_duel._reward_system.run_symbol_bonus.get(p, 0)) == 3,
+		"effect run_symbol_bonus 正向 +3")
+	# 反例：所有可灌注目标都压到 4（+3/+4 均超上限 6）→ 两选项均无候选
+	_reset_v2()
+	var caps := _prep("symbol_infusion", 1, 13)
+	var paths := {}
+	for cc in (caps["target_candidates"][0] as Array):
+		paths[String(cc.get("path", ""))] = true
+	for pp in paths:
+		_duel._reward_system.run_symbol_bonus[pp] = 4
+	inst = _prep("symbol_infusion", 1, 13)
+	_check(not bool(inst["selectable"][0]) and not bool(inst["selectable"][1]),
+		"effect run_symbol_bonus 反例 cap 6 超限禁用")
+
+
+func _effect_weapon() -> void:
+	_reset_v2()
+	var inst := _prep("weapon_barter", 1, 14)
+	var newp := String((inst["frozen"] as Array)[0].get("new_path", ""))
+	var oldp := String(_duel.selected_loadout[0])
+	_check(bool(inst["selectable"][0]) and newp != "", "effect weapon_replace 正向 冻结 1 把新武器")
+	var r := _rt().apply(inst, 0, {"slot": 0})
+	_check(bool(r.get("ok", false)) and String(_duel.selected_loadout[0]) == newp
+		and not _duel.selected_loadout.has(oldp),
+		"effect weapon_replace 正向 原位替换、旧武器不返还")
+	var backup: Array = _duel.WEAPON_POOL.duplicate()
+	_reset_v2()
+	_duel.WEAPON_POOL.clear()
+	inst = _prep("weapon_barter", 1, 14)
+	_check(not bool(inst["selectable"][0]), "effect weapon_replace 反例 无合法武器禁用")
+	_duel.WEAPON_POOL.assign(backup)
+
+
+func _effect_skill() -> void:
+	_reset_v2()
+	var skins := _two_skills()
+	_duel.selected_skills.assign([skins[0]])
+	_duel.meta["owned_skills"] = skins.duplicate()
+	_duel._build_pool(_duel.selected_loadout)
+	var inst := _prep("skill_barter", 1, 15)
+	var newp := String((inst["frozen"] as Array)[0].get("new_path", ""))
+	_check(bool(inst["selectable"][0]) and newp != "" and newp != skins[0],
+		"effect skill_replace 正向 冻结 1 个未拥有技能")
+	var r := _rt().apply(inst, 0, {"path": skins[0]})
+	_check(bool(r.get("ok", false)) and _duel.selected_skills.has(newp)
+		and not _duel.selected_skills.has(skins[0]),
+		"effect skill_replace 正向 原位替换、不留空槽")
+	# remove 分支
+	_reset_v2()
+	_duel.selected_skills.assign([skins[0]])
+	_duel.meta["owned_skills"] = skins.duplicate()
+	_duel._build_pool(_duel.selected_loadout)
+	inst = _prep("skill_barter", 1, 15)
+	r = _rt().apply(inst, 1, {"path": skins[0]})
+	_check(bool(r.get("ok", false)) and not _duel.selected_skills.has(skins[0])
+		and _duel._reward_system.run_power_bonus == 3,
+		"effect skill_replace 移除分支 +3")
+	_reset_v2()
+	_duel.selected_skills.clear()
+	_duel.meta["owned_skills"] = []
+	_duel._build_pool(_duel.selected_loadout)
+	inst = _prep("skill_barter", 1, 15)
+	_check(not bool(inst["selectable"][0]) and not bool(inst["selectable"][1]),
+		"effect skill_replace 反例 无技能/无新技能 → 两选项禁用")
+
+
+func _effect_charm() -> void:
+	_reset_v2()
+	var old_charm := _first_charm()
+	_duel.selected_charms.assign([old_charm])
+	_duel._apply_charms()
+	var inst := _prep("charm_barter", 2, 16)
+	var newp := String((inst["frozen"] as Array)[0].get("new_path", ""))
+	_check(bool(inst["selectable"][0]) and newp != "", "effect charm_replace 正向 冻结 1 个未拥有护符")
+	var r := _rt().apply(inst, 0, {"path": old_charm})
+	_check(bool(r.get("ok", false)) and _duel.selected_charms.has(newp)
+		and not _duel.selected_charms.has(old_charm),
+		"effect charm_replace 正向 原位替换")
+	# remove 分支 + 不改 Boss 遗物
+	_reset_v2()
+	_duel.selected_charms.assign([old_charm])
+	_duel.run_relics.assign(["res://resources/charms/abyss_gaze_relic.tres"])
+	_duel._apply_charms()
+	inst = _prep("charm_barter", 2, 16)
+	r = _rt().apply(inst, 1, {"path": old_charm})
+	_check(bool(r.get("ok", false)) and not _duel.selected_charms.has(old_charm)
+		and _duel._reward_system.run_power_bonus == 3
+		and _duel.run_relics.size() == 1,
+		"effect charm_replace 移除分支 +3、Boss 遗物不受影响")
+	_reset_v2()
+	_duel.selected_charms.clear()
+	_duel._apply_charms()
+	inst = _prep("charm_barter", 2, 16)
+	_check(not bool(inst["selectable"][0]) and not bool(inst["selectable"][1]),
+		"effect charm_replace 反例 无护符 → 两选项禁用")
+
+
+func _effect_consumable() -> void:
+	_reset_v2()
+	var inst := _prep("supply_barter", 1, 17)
+	var r := _rt().apply(inst, 0, {})
+	_check(bool(r.get("ok", false)) and _duel.consumable_slots.size() == 1
+		and String((_duel.consumable_slots[0] as Dictionary).get("item_id", "")) == "heal_potion",
+		"effect consumable_grant 正向 治疗药剂入腰带")
+	# 元素精华：两个选项共享同一冻结精华
+	_reset_v2()
+	inst = _prep("element_barter", 2, 18)
+	var ess := String((inst["shared"] as Dictionary).get("essence", ""))
+	_check(bool(inst["selectable"][0]) and ess != "", "effect consumable_grant 元素精华 冻结同种精华")
+	r = _rt().apply(inst, 1, {})
+	_check(bool(r.get("ok", false)) and _duel.consumable_slots.size() == 2
+		and String((_duel.consumable_slots[0] as Dictionary).get("item_id", "")) == ess
+		and String((_duel.consumable_slots[1] as Dictionary).get("item_id", "")) == ess,
+		"effect consumable_grant B 选项获得 2 个同种精华")
+	_reset_v2()
+	var hp := _rt()._consumable_path("heal_potion")
+	for i in 4:
+		_duel.consumable_slots.append({"path": hp, "item_id": "heal_potion", "charges": 1, "uid": "t%d" % i})
+	inst = _prep("supply_barter", 1, 17)
+	_check(not bool(inst["selectable"][0]) and not bool(inst["selectable"][1]),
+		"effect consumable_grant 反例 腰带满 → 两选项禁用")
+
+
+func _effect_trim() -> void:
+	_reset_v2()
+	var inst := _prep("trim_trade", 1, 19)
+	var cands: Array = inst["target_candidates"][0]
+	_check(bool(inst["selectable"][0]) and not cands.is_empty(), "effect trim_symbol 正向 只读候选存在")
+	var c: Dictionary = cands[0]
+	var target := {"kind": String(c.get("kind", "")), "key": String(c.get("key", "")), "path": String(c.get("path", ""))}
+	var g0: int = _duel.gold
+	var r := _rt().apply(inst, 0, target)
+	_check(bool(r.get("ok", false)) and _duel.gold == g0 + 15 and not _duel._trim.trimmed.is_empty(),
+		"effect trim_symbol 正向 精简 1 次 +15 金")
+	# B 选项（+2 本局伤害）
+	_reset_v2()
+	inst = _prep("trim_trade", 1, 19)
+	c = (inst["target_candidates"][1] as Array)[0]
+	target = {"kind": String(c.get("kind", "")), "key": String(c.get("key", "")), "path": String(c.get("path", ""))}
+	r = _rt().apply(inst, 1, target)
+	_check(bool(r.get("ok", false)) and _duel._reward_system.run_power_bonus == 2,
+		"effect trim_symbol B 选项 +2 本局伤害")
+	_reset_v2()
+	_duel.selected_loadout.clear()
+	_duel.selected_skills.clear()
+	_duel._build_pool(_duel.selected_loadout)
+	inst = _prep("trim_trade", 1, 19)
+	_check(not bool(inst["selectable"][0]) and not bool(inst["selectable"][1]),
+		"effect trim_symbol 反例 无合法候选 → 两选项禁用")
+
+
+func _effect_calibrate() -> void:
+	_reset_v2()
+	var inst := _prep("precision_trade", 1, 20)
+	_check(bool(inst["selectable"][0]) and (inst["target_candidates"][0] as Array).has(0),
+		"effect calibrate_slot 正向 有合法槽")
+	var r := _rt().apply(inst, 0, {"slot": 0})
+	_check(bool(r.get("ok", false)) and int(_duel.weapon_slots.count(0, "calibrate")) == 1,
+		"effect calibrate_slot 正向 真实消耗 1 次预算")
+	# 反例：两槽预算耗尽
+	_reset_v2()
+	_duel.weapon_slots.choose(0, "forge")
+	_duel.weapon_slots.choose(0, "forge")
+	_duel.weapon_slots.choose(1, "forge")
+	_duel.weapon_slots.choose(1, "forge")
+	inst = _prep("precision_trade", 1, 20)
+	_check(not bool(inst["selectable"][0]) and not bool(inst["selectable"][1]),
+		"effect calibrate_slot 反例 预算耗尽 → 两选项禁用")
+
+
+func _effect_circuit_draft() -> void:
+	_reset_v2()
+	var inst := _prep("circuit_draft", 2, 21)
+	var drafts: Array = (inst["shared"] as Dictionary).get("drafts", [])
+	_check(bool(inst["selectable"][0]) and drafts.size() == 2 and String(drafts[0]) != String(drafts[1]),
+		"effect circuit_draft 正向 冻结 2 个不同未拥有回路")
+	var r := _rt().apply(inst, 0, {})
+	_check(bool(r.get("ok", false)) and _duel.circuit_system.inventory.has(String(drafts[0]))
+		and _duel.circuit_system.equipped.has(String(drafts[0])),
+		"effect circuit_draft 正向 获取并装备 A")
+	# 槽满替换
+	_reset_v2()
+	var ids: Array = CircuitSystem.DEFINITIONS.keys()
+	ids.sort()
+	_duel.circuit_system.inventory.assign([String(ids[0]), String(ids[1])])
+	_duel.circuit_system.equipped.assign([String(ids[0]), String(ids[1])])
+	inst = _prep("circuit_draft", 2, 21)
+	r = _rt().apply(inst, 0, {"replace_id": String(ids[0])})
+	_check(bool(r.get("ok", false)) and _duel.circuit_system.equipped.size() == 2
+		and not _duel.circuit_system.equipped.has(String(ids[0])),
+		"effect circuit_draft 槽满时显式替换指定回路")
+	# 反例：只剩 1 个未拥有回路
+	_reset_v2()
+	_duel.circuit_system.inventory.assign([String(ids[0]), String(ids[1]), String(ids[2]),
+		String(ids[3]), String(ids[4])])
+	inst = _prep("circuit_draft", 2, 21)
+	_check(not bool(inst["selectable"][0]) and not bool(inst["selectable"][1]),
+		"effect circuit_draft 反例 未拥有回路不足 2 个 → 两选项禁用")
+
+
+func _effect_circuit_replace() -> void:
+	_reset_v2()
+	_duel.circuit_system.inventory.append("circuit_pair")
+	_duel.circuit_system.equipped.append("circuit_pair")
+	var inst := _prep("circuit_exchange", 2, 22)
+	var newc := String((inst["frozen"] as Array)[0].get("new_circuit", ""))
+	_check(bool(inst["selectable"][0]) and newc != "", "effect circuit_replace 正向 冻结 1 个未拥有回路")
+	var r := _rt().apply(inst, 0, {"replace_id": "circuit_pair"})
+	_check(bool(r.get("ok", false)) and _duel.circuit_system.equipped.has(newc)
+		and not _duel.circuit_system.equipped.has("circuit_pair"),
+		"effect circuit_replace 正向 替换指定已装备回路")
+	_reset_v2()
+	inst = _prep("circuit_exchange", 2, 22)
+	_check(not bool(inst["selectable"][0]), "effect circuit_replace 反例 无已装备回路 → A 禁用")
+
+
+func _effect_boss_counter() -> void:
+	_reset_v2()
+	var inst := _prep("boss_wager", 3, 23)
+	var newp := String((inst["frozen"] as Array)[0].get("new_path", ""))
+	var boss = _rt()._boss_room(3)
+	_check(bool(inst["selectable"][0]) and newp != "" and boss != null,
+		"effect boss_wager 正向 冻结 1 把克制武器")
+	if newp != "" and boss != null:
+		var wd = load(newp)
+		_check(ElementCounter.multiplier(String(wd.element), String(boss.element)) == 1.5,
+			"effect boss_wager 候选元素克制当前 Boss（%s vs %s）" % [String(wd.element), String(boss.element)])
+	var r := _rt().apply(inst, 0, {"slot": 0})
+	_check(bool(r.get("ok", false)) and String(_duel.selected_loadout[0]) == newp,
+		"effect boss_wager 正向 原位替换")
+	var backup: Array = _duel.WEAPON_POOL.duplicate()
+	_reset_v2()
+	_duel.WEAPON_POOL.clear()
+	inst = _prep("boss_wager", 3, 23)
+	_check(not bool(inst["selectable"][0]), "effect boss_wager 反例 无克制武器 → A 禁用")
+	_duel.WEAPON_POOL.assign(backup)
+
+
+func _test_event_v2_freeze_determinism() -> void:
+	_reset_v2()
+	var r1 := RandomNumberGenerator.new()
+	r1.seed = 424242
+	var a := _rt().freeze(1, r1, [])
+	var state1: int = r1.state
+	_duel.hud._log("事件 UI 预览不消耗随机")
+	_duel.invalidate_state()
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 424242
+	var b := _rt().freeze(1, r2, [])
+	_check(not a.is_empty() and a == b, "EventV2 freeze 同种子同状态 → 同一实例（event/options/targets/frozen）")
+	_check(state1 == r2.state, "EventV2 freeze 只消费传入 rng，UI/预览不额外消耗随机")
+	_reset_v2()
+	var r3 := RandomNumberGenerator.new()
+	r3.seed = 424242
+	var c := _rt().freeze(1, r3, [])
+	_check(String(a.get("id", "")) == String(c.get("id", ""))
+		and a.get("options", []) == c.get("options", [])
+		and a.get("target_candidates", []) == c.get("target_candidates", []),
+		"EventV2 freeze 重置状态后同种子可复现")
+
+
+func _test_event_v2_pool_isolation() -> void:
+	_reset_v2()
+	EventRuntimeScript.ENABLED = false
+	var old_pool: Array = _duel.run_setup._event_pool(1)
+	var old_ids: Array = []
+	for ev in old_pool:
+		old_ids.append(String(ev.get("id", "")))
+	_check(old_ids.has("blood_pact") and not old_ids.has("power_wager"),
+		"EventV2 隔离 开关 false → 旧 3 事件池")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	var old_frozen: Dictionary = _duel.run_setup._freeze_event(1, rng, [])
+	_check(old_ids.has(String(old_frozen.get("id", ""))), "EventV2 隔离 false 路径冻结仍出旧事件")
+	EventRuntimeScript.ENABLED = true
+	var new_pool: Array = _duel.run_setup._event_pool(1)
+	var new_ids: Array = []
+	for ev in new_pool:
+		new_ids.append(String(ev.get("id", "")))
+	_check(new_ids.size() == 9 and new_ids.has("power_wager")
+		and not new_ids.has("blood_pact") and not new_ids.has("coin_pact") and not new_ids.has("ember_pact"),
+		"EventV2 隔离 开关 true → 14 事件池、旧 3 不在池")
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = 32
+	var new_frozen: Dictionary = _duel.run_setup._freeze_event(1, rng2, [])
+	_check(new_ids.has(String(new_frozen.get("id", ""))), "EventV2 隔离 true 路径冻结出 EventData 事件")
+	var rn = preload("res://scripts/systems/run_nodes.gd").new(_duel)
+	rn.act = 1
+	_check(rn._has_fresh_event(), "EventV2 隔离 run_nodes true 路径有新鲜事件")
+	rn._events_used.assign(_rt().eligible(1, []))
+	_check(not rn._has_fresh_event(), "EventV2 隔离 run_nodes true 路径 events_used 全用尽后无事件")
+	EventRuntimeScript.ENABLED = false
+
+
+func _test_event_v2_legacy_instance() -> void:
+	_reset_v2()
+	EventRuntimeScript.ENABLED = true
+	var legacy := {"id": "blood_pact", "settled": false}
+	var r := _rt().apply(legacy, 0, {})
+	_check(not bool(r.get("ok", true)) and String(r.get("reason", "")) == "legacy_event",
+		"EventV2 旧档 开关 true 时旧事件实例不可结算（只允许放弃）")
+	var ab := _rt().abandon(legacy)
+	_check(bool(ab.get("ok", false)) and bool(legacy.get("settled", false)),
+		"EventV2 旧档 旧事件实例可放弃并推进")
+	EventRuntimeScript.ENABLED = false
+
+
+func _first_skill() -> String:
+	for p in _duel.SKILL_POOL:
+		var sd = load(String(p))
+		if sd != null and not bool(sd.get("archived")) and int(sd.get("act_min")) <= 1:
+			return String(p)
+	return ""
+
+
+func _two_skills() -> Array[String]:
+	var out: Array[String] = []
+	for p in _duel.SKILL_POOL:
+		if out.size() >= 2:
+			break
+		var sd = load(String(p))
+		if sd == null or bool(sd.get("archived")) or int(sd.get("act_min")) > 1 or int(sd.get("act_max")) < 1:
+			continue
+		out.append(String(p))
+	return out
+
+
+func _first_charm() -> String:
+	for p in _duel.ITEM_POOL:
+		var cd = load(String(p))
+		if cd == null or String(cd.category) != "passive" or String(cd.rarity) == "relic":
+			continue
+		if cd.get("archived") == true or int(cd.get("act_min")) > 2:
+			continue
+		return String(p)
+	return ""
+
+
 func _finish() -> void:
+	EventRuntimeScript.ENABLED = false
 	print("---")
 	print("T0-3 RESULT: %d checks, %d fails" % [_checks, _fails])
 	SaveSystem.reset_lobby_data()
