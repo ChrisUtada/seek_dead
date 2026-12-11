@@ -138,22 +138,34 @@ func _run() -> void:
 		and (_duel.hud._node_fork_cards[0] as Button).focus_mode == Control.FOCUS_ALL,
 		"C2 卡片可获键盘焦点")
 	_check(_duel.hud._node_fork_cards[0].has_focus(), "C2 首张卡默认获得焦点")
-	var chosen_kind := String((_duel.node_pending_candidates()[0] as Dictionary).get("kind", ""))
-	_duel.hud._on_node_fork_card_pressed(0)
+	var cand_list: Array = _duel.node_pending_candidates()
+	# §13 特殊房曝光队列每屏最多放 1 张特殊卡；这里选第一张非特殊卡，
+	# 避免打开商店/宝箱/事件弹层挡住后面的固定节点检查。
+	var chosen_idx := -1
+	for i in cand_list.size():
+		var k0 := String((cand_list[i] as Dictionary).get("kind", ""))
+		if k0 == "normal" or k0 == "elite":
+			chosen_idx = i
+			break
+	if chosen_idx < 0:
+		chosen_idx = 0
+	var chosen_kind := String((cand_list[chosen_idx] as Dictionary).get("kind", ""))
+	_duel.hud._on_node_fork_card_pressed(chosen_idx)
 	await _frames(3)
 	_check(not _duel.hud.node_fork_visible(), "C2 确认后卡片收起")
-	_check(int(_duel.run_nodes.current_node().get("chosen", -1)) == 0, "C2 确认写入 chosen=0")
+	_check(int(_duel.run_nodes.current_node().get("chosen", -1)) == chosen_idx,
+		"C2 确认写入 chosen=%d" % chosen_idx)
 	_check(int(_duel.ROOMS.size()) == rooms_before + 1, "C2 确认只生成一间房")
 	var n_after: Dictionary = _duel.run_nodes.current_node()
 	var rooms_after: int = int(_duel.ROOMS.size())
 	# 锁定后重复点击 / 重复确认：不新增房、不换房。
-	_duel.hud._on_node_fork_card_pressed(0)
-	_duel._on_node_choice_confirmed(0)
+	_duel.hud._on_node_fork_card_pressed(chosen_idx)
+	_duel._on_node_choice_confirmed(chosen_idx)
 	await _frames(2)
 	_check(int(_duel.ROOMS.size()) == rooms_after, "C2 锁定后重复确认不再生成房间")
 	_check(int(_duel.run_nodes.current_node().get("chosen", -1)) == int(n_after.get("chosen", -1)),
 		"C2 锁定后选择不变")
-	_check(not _duel.node_choose(0), "C2 已确认节点再次选择被拒")
+	_check(not _duel.node_choose(chosen_idx), "C2 已确认节点再次选择被拒")
 	_check(String(_duel.current_room.kind) == chosen_kind or chosen_kind == "camp",
 		"C2 进入的是选中的房型（%s/%s）" % [_duel.current_room.kind, chosen_kind])
 
@@ -200,6 +212,7 @@ func _run() -> void:
 	_duel.current_room = _duel.run_setup.make_camp_room(1)
 	_duel._chapter_pending_next_idx = -1
 	_duel.hud.hide_linear_camp()
+	_duel.hud.hide_special_room()
 	_duel._refresh_interroom_entry()
 	await _frames(2)
 	_check(_duel.hud.interroom_next_btn.visible, "④ 固定节点（营地后）显示按钮")

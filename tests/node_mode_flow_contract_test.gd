@@ -310,17 +310,22 @@ func _run() -> void:
 		_check(chests <= 1, "E2 幕 %d 宝箱 ≤1（%d）" % [act, chests])
 		_check(events <= 1, "E2 幕 %d 事件 ≤1（%d）" % [act, events])
 		_check(elites == 2, "E2 幕 %d 精英 2 只必打（%d）" % [act, elites])
-		_check(normals == 3, "V1 幕 %d 普通战 3 场（%d）" % [act, normals])
-		# A4②：节点 1 的固定战占 3 场保底之一，但只消耗 2 个岔路配额。
-		_check(act_used_normal == 2, "A4② 幕 %d 岔路普通战已选数 = 2（%d）" % [act, act_used_normal])
-		_check(act_battles == 6, "V1 幕 %d 战斗数含 Boss = 6（%d）" % [act, act_battles])
+		_check(normals >= 3 and normals <= 6,
+			"V1 幕 %d 普通战 3..6 场（%d；§13 特殊房被跳过后普通战可上浮）" % [act, normals])
+		# A4②：节点 1 的固定战占 3 场保底之一；§13 起岔路侧不再封顶（下限 2）。
+		_check(act_used_normal >= 2 and act_used_normal <= 5,
+			"A4② 幕 %d 岔路普通战已选数 2..5（%d）" % [act, act_used_normal])
+		_check(act_battles >= 6 and act_battles <= 9,
+			"V1 幕 %d 战斗数含 Boss 6..9（%d）" % [act, act_battles])
 
 	# ---- ② 整局普通怪序列（固定种子实测；供回报 §2）----
 	print("NODEFLOW|NORMALSEQ " + JSON.stringify(normal_seq))
-	_check(seen_normals.size() == 9, "V3 整局普通怪 9 只互不重复（%d）" % seen_normals.size())
+	_check(seen_normals.size() >= 9 and seen_normals.size() <= 18,
+		"V3 整局普通怪 9..18 只互不重复（%d）" % seen_normals.size())
 
 	# ---- V1：整局战斗数（含每幕 Boss 与最终 Boss）----
-	_check(total_battles == 18, "V1 三幕战斗数（含 Boss）= 18（%d）" % total_battles)
+	_check(total_battles >= 18 and total_battles <= 27,
+		"V1 三幕战斗数（含 Boss）18..27（%d）" % total_battles)
 
 	# ---- 最终 Boss ----
 	_check(total_nodes == 30, "E1 三幕共 30 节点（%d）" % total_nodes)
@@ -357,7 +362,8 @@ func _run() -> void:
 				final_ria = ria
 			elif kind == "boss":
 				boss_ria = ria
-		_check(normals_hp.size() == 3, "B4① 幕 %d 普通战 3 场（%d）" % [a, normals_hp.size()])
+		_check(normals_hp.size() >= 3 and normals_hp.size() <= 6,
+			"B4① 幕 %d 普通战 3..6 场（%d）" % [a, normals_hp.size()])
 		_check(elites_hp.size() == 2, "B4① 幕 %d 精英 2 场（%d）" % [a, elites_hp.size()])
 		for i in range(1, normals_hp.size()):
 			_check(is_equal_approx(float(normals_hp[i]), float(normals_hp[0])),
@@ -373,9 +379,12 @@ func _run() -> void:
 				"B4② 幕 %d 精英/普通 hp_scale 比 %.6f ≥ %.6f（≥2 档）" % [a, got_ratio, want_ratio])
 		if a == 3:
 			_check(final_ria == DuelController.NODE_RIA_FINAL, "B2 最终 Boss ria=6（%d）" % final_ria)
-	_check(total_battles + 1 == 19, "V1 整局战斗数（含最终 Boss）= 19（%d）" % (total_battles + 1))
-	_check((_duel.run_nodes.used as Dictionary).get("normal", 0) == RUN_NODES.NORMALS_PER_ACT - RUN_NODES.FIXED_NORMALS_PER_ACT,
-		"V1/A4② 末幕岔路普通战配额已用满（%d）" % int((_duel.run_nodes.used as Dictionary).get("normal", 0)))
+	_check(total_battles + 1 >= 19 and total_battles + 1 <= 28,
+		"V1 整局战斗数（含最终 Boss）19..28（%d）" % (total_battles + 1))
+	var end_normals := int((_duel.run_nodes.used as Dictionary).get("normal", 0))
+	_check(end_normals >= RUN_NODES.NORMALS_PER_ACT - RUN_NODES.FIXED_NORMALS_PER_ACT
+		and end_normals <= RUN_NODES.CHOICE_NODES,
+		"V1/A4② 末幕岔路普通战已选数 ≥ 保底 2 且 ≤ 岔路数（%d）" % end_normals)
 	await _resolve_and_next()
 	_check(not RUN_SAVE.has_save(), "E1 通关最终 Boss 后无存档")
 

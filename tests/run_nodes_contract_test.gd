@@ -7,11 +7,14 @@ extends Node
 # F2 配额：商店/宝箱/事件各不超过 1；用完后不再出现在候选。
 # F3 自适应：合法类型 ≤3 时候选数 = 合法数（只有普通战时为 1）。
 # F4 精英：2 只必打；延后保留同一只；remaining<=pending 时只剩精英。
-# F5 准备岔路：强制精英前 1–2 节点内候选必含商店；商店已用 → 营地兜底。
+# F5 准备岔路：强制精英前 1–2 节点内候选必含补给（§13：队列有商店出商店，否则营地）。
 # F6 冻结：同一节点重复读取候选逐字节一致。
 # F7 存档：nodes/pending_candidates 入档；跨进程 from_dict 后候选不变。
 # F8 开关：run_node_mode=false 时 25 房序列与快照一致。
 # F9/F10/F11 为反例判据（日志见 docs/_evidence/run_nodes_2026-12-10/）。
+# F15–F22（§13 特殊房曝光队列）：队列构成/确定性/存档；每屏 ≤1 特殊卡；
+#       队列空后补位不抽特殊房；强制精英屏不碰队列；补给屏商店/营地兜底；
+#       展示即消费但未选不记 used/事件 id；非法内容移除不伪造；3/2/1 退化。
 #
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/run_nodes_contract_test.tscn
 # 子进程：同一场景带 -- --mode=nodes-child，读 user://run_save.json 写
@@ -291,11 +294,12 @@ func _run() -> void:
 	_check(_kinds(cA3).has("normal"), "A3 节点 3 候选必含普通战")
 	_check(int(rnA.used.get("normal", 0)) == 1,
 		"A4② 岔路普通战已选 1（%d）" % int(rnA.used.get("normal", 0)))
-	# 强制只在合法时生效：岔路配额用满后不再造第 3 场普通战。
+	# 强制只在合法时生效。§13：普通战不再设「岔路配额封顶」，配额用满后仍可作为
+	# 兜底候选出现（特殊房被跳过/耗尽时每屏仍要有战斗可打；上限见定稿 §6）。
 	rnA.used["normal"] = RUN_NODES.NORMALS_PER_ACT - RUN_NODES.FIXED_NORMALS_PER_ACT
 	rnA.nodes[RUN_NODES.FORCED_NORMAL_NODES[1] - 1]["frozen"] = false
 	rnA.nodes[RUN_NODES.FORCED_NORMAL_NODES[1] - 1]["candidates"] = []
-	_check(not _kinds(rnA.candidates()).has("normal"), "A3 配额用满后不再给普通战")
+	_check(_kinds(rnA.candidates()).has("normal"), "A3 配额用满后仍给普通战兜底")
 	# A4④ 敏感性：A3 是「强制」而非「碰巧」——扫 120 个候选流种子，
 	# 节点 2–3 每屏都必须有普通战；去掉 A3 后此处必然缺屏（反例已实测）。
 	var a3_miss2 := 0
@@ -411,11 +415,11 @@ func _run() -> void:
 			rn4.advance()   # Boss
 			_check(rn4.act_done(), "F4 Boss 后本幕结束")
 
-	# ---- F5 准备岔路 ----
+	# ---- F5 准备岔路（§13：队列里还有商店就出商店卡，否则营地兜底） ----
 	var rn5 = RUN_NODES.new(_duel)
 	rn5.begin_act(1)
 	rn5.advance()   # 节点 1 固定普通战
-	for step in 3:   # 节点 2..4：不选商店
+	for step in 3:   # 节点 2..4：不选商店（商店可能在更早的屏被展示过 → 本屏没有商店卡）
 		var cands: Array = rn5.candidates()
 		var pick := _pick_non_elite(cands, ["shop"])
 		_check(pick >= 0, "F5 节点 %d 可避开商店" % rn5.index)
@@ -425,7 +429,16 @@ func _run() -> void:
 		rn5.advance()
 	if int(rn5.index) == 5:
 		var cands5: Array = rn5.candidates()
-		_check(_kinds(cands5).has("shop"), "F5 强制前 2 节点的岔路必含商店（节点 5）")
+		var kinds5 := _kinds(cands5)
+		_check(kinds5.has("shop") or kinds5.has("camp"),
+			"F5 准备岔路必含补给（商店或营地，节点 5：%s）" % str(kinds5))
+		# §13：商店卡若已在前面屏展示过，队列里就没有商店了 → 本屏给营地。
+		if kinds5.has("shop"):
+			_check(not bool(rn5.special_shown.get("shop", false)),
+				"F5 本屏有商店卡 → 商店此前未被展示")
+		else:
+			_check(bool(rn5.special_shown.get("shop", false)),
+				"F5 本屏无商店卡 → 商店此前已展示（队列已消费）")
 		var shop5 := _pick_kind(cands5, "shop")
 		if shop5 >= 0:
 			rn5.choose(shop5)
@@ -533,8 +546,10 @@ func _run() -> void:
 		rn12.advance()
 	_check(saw_offer, "F12 构造到「普通 + 其他」同屏")
 	_check(not unselected_registered, "F12 未选中的普通候选不登记")
-	_check(fought.size() == RUN_NODES.NORMALS_PER_ACT - RUN_NODES.FIXED_NORMALS_PER_ACT,
-		"F12 玩家侧普通战打满 %d 只且互不重复（%d；节点 1 固定战另占 1 场）"
+	# §13：特殊房走曝光队列后，普通战不再有「岔路配额封顶」，这里验证的是
+	# 「保底至少 2 只且互不重复」，实际数量随队列/补给屏占用而变（≤5）。
+	_check(fought.size() >= RUN_NODES.NORMALS_PER_ACT - RUN_NODES.FIXED_NORMALS_PER_ACT,
+		"F12 玩家侧普通战至少 %d 只且互不重复（%d；节点 1 固定战另占 1 场）"
 		% [RUN_NODES.NORMALS_PER_ACT - RUN_NODES.FIXED_NORMALS_PER_ACT, fought.size()])
 
 	# 兜底：整幕普通怪全用过时仍给普通候选（允许重复，不卡死）。
@@ -668,3 +683,282 @@ func _run() -> void:
 	var is_legacy := OS.get_environment("SEEK_DEAD_LEGACY_NODES") == "1"
 	_check(TestRooms.legacy_only("F14 口径检查") == not is_legacy,
 		"F14 legacy_only 只在旧口径返回 false（env=%s）" % OS.get_environment("SEEK_DEAD_LEGACY_NODES"))
+
+	# ========================================================================
+	# §13 特殊房曝光队列（F15–F22）
+	# ========================================================================
+
+	# ---- F15 队列构成 / 确定性 / 存档往返 ----
+	var rn15 = RUN_NODES.new(_duel)
+	rn15.begin_act(1)
+	_check(rn15.special_queue.size() >= 2 and rn15.special_queue.size() <= 3,
+		"F15 队列构成 2–3 张（%s）" % str(rn15.special_queue))
+	var uniq15 := {}
+	for t15 in rn15.special_queue:
+		_check(RUN_NODES.SPECIAL_TYPES.has(String(t15)),
+			"F15 队列只含 shop/chest/event（%s）" % t15)
+		_check(not uniq15.has(String(t15)), "F15 队列同类型至多 1 张（%s）" % t15)
+		uniq15[String(t15)] = true
+	_check(rn15.special_shown.is_empty(), "F15 新幕 shown 为空")
+	# 同种子两份队列逐项一致（洗牌只读本局 special 流）。
+	var rn15b = RUN_NODES.new(_duel)
+	rn15b.begin_act(1)
+	_check(rn15b.special_queue == rn15.special_queue, "F15 同种子队列顺序一致（%s）" % str(rn15b.special_queue))
+	# 换种子后至少有一个种子给出不同顺序（证明洗牌真的读流，而非固定顺序）。
+	var shuffled15 := false
+	for s15 in range(1, 7):
+		var rn15s = RUN_NODES.new(_duel)
+		rn15s._rng_special.seed = 1000 + s15 * 17
+		rn15s.begin_act(1)
+		if rn15s.special_queue != rn15.special_queue:
+			shuffled15 = true
+			break
+	_check(shuffled15, "F15 换种子队列顺序变化（洗牌读 special 流）")
+	# 存档往返：队列与 shown 原样入档，读回不重洗。
+	rn15.advance()   # 节点 1 固定普通战
+	var cd15: Array = rn15.candidates()   # 节点 2：消费队首一张
+	var d15: Dictionary = rn15.to_dict()
+	_check(d15.has("special_queue") and d15.has("special_shown"), "F15 队列/shown 入档")
+	var rn15d = RUN_NODES.new(_duel)
+	_check(rn15d.from_dict(d15, cd15), "F15 队列档 from_dict 成功")
+	_check(rn15d.special_queue == rn15.special_queue,
+		"F15 读档队列不重洗（%s vs %s）" % [str(rn15d.special_queue), str(rn15.special_queue)])
+	_check(rn15d.special_shown == rn15.special_shown, "F15 读档 shown 逐项一致")
+	var pick15 := _pick_non_elite(rn15.candidates())
+	if pick15 < 0:
+		pick15 = 0
+	rn15.choose(pick15)
+	rn15.advance()
+	rn15d.choose(pick15)
+	rn15d.advance()
+	# 商店货架走 reward_system 的全局流（不在 run_nodes 存档里），读档后重出时
+	# 具体货物可以不同；这里只比队列决定的结构（类型 + 战斗 room_path）。
+	var next15a: Array = rn15.candidates()
+	var next15b: Array = rn15d.candidates()
+	_check(_kinds(next15a) == _kinds(next15b),
+		"F15 读档后下一屏候选类型一致（%s vs %s）" % [str(_kinds(next15a)), str(_kinds(next15b))])
+	var paths15a: Array = []
+	var paths15b: Array = []
+	for c in next15a:
+		paths15a.append(String((c as Dictionary).get("room_path", "")))
+	for c in next15b:
+		paths15b.append(String((c as Dictionary).get("room_path", "")))
+	_check(paths15a == paths15b, "F15 读档后下一屏战斗房一致（%s vs %s）" % [str(paths15a), str(paths15b)])
+	_check(rn15d.special_queue == rn15.special_queue, "F15 读档后续消费队列同步")
+
+	# ---- F16 每屏至多 1 张特殊卡，同一张卡本幕只展示一次 ----
+	var rn16 = RUN_NODES.new(_duel)
+	rn16.begin_act(1)
+	rn16.advance()   # 节点 1 固定普通战
+	var shown16 := {}
+	var multi16 := 0
+	var repeat16 := 0
+	for step in RUN_NODES.CHOICE_NODES:
+		var cs16: Array = rn16.candidates()
+		var specials16 := 0
+		for c in cs16:
+			var k16 := String((c as Dictionary).get("kind", ""))
+			if RUN_NODES.SPECIAL_TYPES.has(k16):
+				specials16 += 1
+				if shown16.has(k16):
+					repeat16 += 1
+				shown16[k16] = true
+		if specials16 > 1:
+			multi16 += 1
+		var p16 := _pick_kind(cs16, "normal")
+		if p16 < 0:
+			p16 = _pick_non_elite(cs16, RUN_NODES.SPECIAL_TYPES)
+		if p16 < 0:
+			p16 = 0
+		rn16.choose(p16)
+		rn16.advance()
+	_check(multi16 == 0, "F16 每屏特殊房卡 ≤1（违例 %d 屏）" % multi16)
+	_check(repeat16 == 0, "F16 同一特殊房卡本幕不重复展示（%d）" % repeat16)
+	_check(shown16.size() <= RUN_NODES.SPECIAL_TYPES.size(),
+		"F16 整幕特殊房展示 ≤%d 种（%d）" % [RUN_NODES.SPECIAL_TYPES.size(), shown16.size()])
+
+	# ---- F17 队列耗尽后补位只用普通/精英（权重循环不抽特殊房）----
+	var leaks17 := 0
+	for s17 in 20:
+		var rn17 = RUN_NODES.new(_duel)
+		rn17.begin_act(1)
+		rn17.special_queue.clear()   # 清在节点 2 生成之前，确保整幕没有特殊房可出
+		rn17.advance()   # 节点 1 固定普通战
+		for step in RUN_NODES.CHOICE_NODES:
+			var cs17: Array = rn17.candidates()
+			for c in cs17:
+				if RUN_NODES.SPECIAL_TYPES.has(String((c as Dictionary).get("kind", ""))):
+					leaks17 += 1
+			var p17 := _pick_non_elite(cs17, RUN_NODES.SPECIAL_TYPES)
+			if p17 < 0:
+				p17 = 0
+			rn17.choose(p17)
+			rn17.advance()
+	_check(leaks17 == 0, "F17 队列空后候选不含特殊房（泄漏 %d）" % leaks17)
+
+	# ---- F18 强制精英屏不碰曝光队列 ----
+	var rn18 = RUN_NODES.new(_duel)
+	rn18.begin_act(1)
+	rn18.index = 8
+	rn18.pending = rn18.act_elites.duplicate()
+	rn18.nodes[7]["frozen"] = false
+	rn18.nodes[7]["candidates"] = []
+	var q18: Array = rn18.special_queue.duplicate()
+	var s18: Dictionary = rn18.special_shown.duplicate(true)
+	var c18: Array = rn18.candidates()
+	_check(c18.size() == 1 and String((c18[0] as Dictionary).get("kind", "")) == "elite",
+		"F18 强制精英屏只给 1 张精英卡（%s）" % str(_kinds(c18)))
+	_check(rn18.special_queue == q18, "F18 强制精英屏不消耗队列（%s vs %s）" % [str(rn18.special_queue), str(q18)])
+	_check(rn18.special_shown == s18, "F18 强制精英屏不写 shown")
+
+	# ---- F19 补给屏：商店卡优先，其次营地，不伪造补给 ----
+	var rn19 = RUN_NODES.new(_duel)
+	rn19.begin_act(1)
+	rn19.index = 8
+	rn19.pending = []
+	rn19.special_queue.assign(["shop"])
+	rn19.special_shown = {}
+	rn19.nodes[7]["frozen"] = false
+	rn19.nodes[7]["candidates"] = []
+	var c19: Array = rn19.candidates()
+	_check(_kinds(c19).has("shop"), "F19 队列有商店 → 准备屏出商店卡（%s）" % str(_kinds(c19)))
+	_check(not rn19.special_queue.has("shop"), "F19 商店出卡后离队")
+	_check(bool(rn19.special_shown.get("shop", false)), "F19 商店出卡即记 shown")
+	var rn19b = RUN_NODES.new(_duel)
+	rn19b.begin_act(1)
+	rn19b.index = 8
+	rn19b.pending = []
+	rn19b.special_queue.assign(["chest"])
+	rn19b.special_shown = {}
+	rn19b.nodes[7]["frozen"] = false
+	var c19b: Array = rn19b.candidates()
+	_check(_kinds(c19b).has("camp"), "F19 队列无商店 → 营地兜底（%s）" % str(_kinds(c19b)))
+	_check(not _kinds(c19b).has("shop"), "F19 不伪造商店卡")
+	var rn19c = RUN_NODES.new(_duel)
+	rn19c.begin_act(1)
+	rn19c.index = 8
+	rn19c.pending = []
+	rn19c.used["camp_candidate"] = 1
+	rn19c.special_queue.clear()
+	rn19c.nodes[7]["frozen"] = false
+	var c19c: Array = rn19c.candidates()
+	_check(not _kinds(c19c).has("shop") and not _kinds(c19c).has("camp"),
+		"F19 商店/营地名额都用完 → 不新造补给（%s）" % str(_kinds(c19c)))
+
+	# ---- F20 展示过但没选：本幕不再出现，且不记 used / 事件 id ----
+	var rn20 = RUN_NODES.new(_duel)
+	rn20.begin_act(1)
+	rn20.advance()   # 节点 1 固定普通战
+	var c20: Array = rn20.candidates()
+	var skip_kind20 := ""
+	var skip_id20 := ""
+	for c in c20:
+		var k20 := String((c as Dictionary).get("kind", ""))
+		if RUN_NODES.SPECIAL_TYPES.has(k20):
+			skip_kind20 = k20
+			var fz20 = (c as Dictionary).get("frozen", {})
+			if fz20 is Dictionary:
+				skip_id20 = String((fz20 as Dictionary).get("id", ""))
+			break
+	_check(skip_kind20 != "", "F20 节点 2 展示特殊房卡（%s）" % str(_kinds(c20)))
+	var pick20 := _pick_kind(c20, "normal")
+	if pick20 < 0:
+		pick20 = _pick_non_elite(c20, RUN_NODES.SPECIAL_TYPES)
+	if pick20 < 0:
+		pick20 = 0
+	rn20.choose(pick20)
+	rn20.advance()
+	_check(int(rn20.used.get(skip_kind20, 0)) == 0,
+		"F20 未选的 %s 不记 used（%d）" % [skip_kind20, int(rn20.used.get(skip_kind20, 0))])
+	_check(bool(rn20.special_shown.get(skip_kind20, false)),
+		"F20 未选的 %s 仍记 shown" % skip_kind20)
+	if skip_id20 != "":
+		_check(not rn20._events_used.has(skip_id20),
+			"F20 跳过事件不写 _events_used（%s）" % skip_id20)
+	var recur20 := 0
+	for step in RUN_NODES.CHOICE_NODES - 1:
+		if _kinds(rn20.candidates()).has(skip_kind20):
+			recur20 += 1
+		var p20 := _pick_kind(rn20.candidates(), "normal")
+		if p20 < 0:
+			p20 = _pick_non_elite(rn20.candidates(), RUN_NODES.SPECIAL_TYPES)
+		if p20 < 0:
+			p20 = 0
+		rn20.choose(p20)
+		rn20.advance()
+	_check(recur20 == 0, "F20 已展示未选的 %s 本幕不再出现（%d 屏）" % [skip_kind20, recur20])
+
+	# ---- F21 事件 id 只在选择并结算后登记 ----
+	var rn21 = RUN_NODES.new(_duel)
+	rn21.begin_act(1)
+	rn21.advance()   # 节点 1 固定普通战
+	var event_offered21 := false
+	var chosen_ev_id21 := ""
+	for step in RUN_NODES.CHOICE_NODES:
+		var cs21: Array = rn21.candidates()
+		var pe21 := _pick_kind(cs21, "event")
+		if pe21 >= 0 and chosen_ev_id21 == "":
+			event_offered21 = true
+			var fz21 = (cs21[pe21] as Dictionary).get("frozen", {})
+			if fz21 is Dictionary:
+				chosen_ev_id21 = String((fz21 as Dictionary).get("id", ""))
+			_check(chosen_ev_id21 != "", "F21 事件候选带事件 id（%s）" % chosen_ev_id21)
+			_check(not rn21._events_used.has(chosen_ev_id21),
+				"F21 事件出卡时未登记 id（%s）" % chosen_ev_id21)
+			rn21.choose(pe21)
+			_check(int(rn21.used.get("event", 0)) == 1, "F21 选中事件记 used=1")
+			_check(rn21._events_used.has(chosen_ev_id21),
+				"F21 选择并结算后登记 id（%s）" % chosen_ev_id21)
+			rn21.advance()
+			continue
+		var p21 := _pick_kind(cs21, "normal")
+		if p21 < 0:
+			p21 = _pick_non_elite(cs21, RUN_NODES.SPECIAL_TYPES)
+		if p21 < 0:
+			p21 = 0
+		rn21.choose(p21)
+		rn21.advance()
+	_check(event_offered21, "F21 第一幕展示了事件卡（shown=%s）" % str(rn21.special_shown))
+
+	# ---- F22 非法内容移除且不伪造 / 3-2-1 退化 ----
+	var rn22 = RUN_NODES.new(_duel)
+	_check(not rn22._special_content_legal({"kind": "shop", "frozen": {}}),
+		"F22 空商店内容判为非法")
+	_check(rn22._special_content_legal({"kind": "shop", "frozen": {"offers": [{"path": "x"}]}}),
+		"F22 有货商店判为合法")
+	_check(rn22._special_content_legal({"kind": "chest", "frozen": {"act": 1}}),
+		"F22 宝箱内容判为合法")
+	rn22.begin_act(1)
+	rn22.special_queue.assign(["shop"])
+	rn22.used["shop"] = 1
+	_check(rn22._take_special_card("shop").is_empty(), "F22 used=1 的卡移除且不出候选")
+	_check(not rn22.special_queue.has("shop"), "F22 非法/已完成卡从队列移除")
+	# 无未用事件 → 事件卡不入队。
+	var rn22b = RUN_NODES.new(_duel)
+	rn22b.begin_act(1)
+	for ev in _duel.run_setup._event_pool(1):
+		var eid22 := String((ev as Dictionary).get("id", ""))
+		if not rn22b._events_used.has(eid22):
+			rn22b._events_used.append(eid22)
+	_check(not rn22b._has_fresh_event(), "F22 构造：第一幕事件全部用过")
+	_check(not rn22b._build_special_queue().has("event"), "F22 无 fresh 事件 → 事件卡不入队")
+	# 3/2/1：候选数随合法类型退化。
+	var rn22c = RUN_NODES.new(_duel)
+	rn22c.begin_act(1)
+	rn22c.advance()   # 节点 1 固定普通战
+	_check(rn22c.candidates().size() <= 3, "F22 常规屏 ≤3 张（%d）" % rn22c.candidates().size())
+	rn22c.special_queue.clear()
+	rn22c.used = {"normal": 0, "shop": 1, "chest": 1, "event": 1, "camp_candidate": 1}
+	rn22c.pending = []
+	rn22c.index = RUN_NODES.CHOICE_FIRST
+	rn22c.nodes[RUN_NODES.CHOICE_FIRST - 1]["frozen"] = false
+	_check(rn22c.candidates().size() == 1, "F22 只剩普通战 → 1 张（%d）" % rn22c.candidates().size())
+	rn22c.nodes[RUN_NODES.CHOICE_FIRST - 1]["frozen"] = false
+	rn22c.pending = ["res://dummy"]
+	_check(rn22c.candidates().size() == 2, "F22 普通+精英 → 2 张（%d）" % rn22c.candidates().size())
+	var rn22d = RUN_NODES.new(_duel)
+	rn22d.begin_act(1)
+	rn22d.index = 8
+	rn22d.pending = rn22d.act_elites.duplicate()
+	rn22d.nodes[7]["frozen"] = false
+	_check(rn22d.candidates().size() == 1, "F22 强制精英 → 1 张（%d）" % rn22d.candidates().size())
