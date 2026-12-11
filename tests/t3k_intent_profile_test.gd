@@ -52,7 +52,10 @@ const LOCK := "res://resources/intents/lock.tres"
 # 2026-12-09 W16：B2 数值离群落点 + A2 开场压力（5 只离群怪 HP 上调、11 只开场 ATK 下调），
 #   机制/意图/按幕/抗扰规则未改，但数值进入快照，故重钉一次（同一工作树两次运行一致）：
 #   旧 746713a3...f184 → 新 1a09d159...831c（rooms 61 / archetypes 21 不变）。
-const EXPECTED_SNAPSHOT := "1a09d159b182ffdb8c91d4a65f86cb737ebd808bd8fbb14524c751b0098d831c"
+# 2026-12-12 W12 目标带重定：3 只房 HP 下调（重锤蛮兵 0→120 / 寒铁精英 113→102 /
+#   圣盾守关 155→140；ria、机制、意图、按幕、抗扰规则均未改），数值进入快照，重钉一次：
+#   旧 1a09d159...831c → 新 ab60527b...f970（两次独立进程读数一致；rooms 61 / archetypes 21 不变）。
+const EXPECTED_SNAPSHOT := "ab60527bed6141dd73bde45b648fa8633448ce07026b86c734b038a5d86ef970"
 
 var _checks := 0
 var _fails := 0

@@ -30,11 +30,11 @@ const GOD_HP := 1000000
 const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
-const RUN_D_EXPECT_TOTAL_TURNS := 277   # 实测钉死（seed=404；漂移即红；W18 按 C 组选卡规则重定，原 307）
+const RUN_D_EXPECT_TOTAL_TURNS := 290   # 实测钉死（seed=404；2026-12-12 房间 HP 调整后；漂移即红）
 # 节点模式（2026-12-11 迁移收口）：三幕 × 10 节点 + 真·最终 = 31 房。
 # 回合数按节点路线实跑两次独立读数钉死。
 const RUN_D_EXPECT_ROOMS_NODE := 31
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 481   # 实测钉死（seed=404，2026-12-11 B 组改后；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 728   # 实测钉死（seed=404，2026-12-12 房间 HP 调整后；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -157,7 +157,14 @@ const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 # 同时新增 2 条 C4 反证（内容规则选卡 / 打乱卡序不改选择），断言类别未删、skipped 仍 13。
 # 重定证据：同一工作树两次独立进程（隔离 APPDATA）均为 checks=5192（total_checks=5194 /
 # fails=0 / skipped=13）；Run D 读数固定 rooms=25 / max_room=25 / total_turns=277。
-const EXPECTED_CHECKS := 5192  # 2026-12-10 C 组重定（两次独立运行一致；详见上方 W18 段）
+# 2026-12-12 W12 目标带重定（3 只房 HP 下调：重锤蛮兵 0→120 / 寒铁精英 113→102 /
+# 圣盾守关 155→140）第四次改道：两次独立进程（APPDATA 分别为 smoke_legacy_a/b）均为
+# checks=4667 / total_checks=4669 / fails=2（就是本条与 Run D 回合常量本身）/ skipped=13；
+# Run D 固定 rooms=25 / max_room=25 / total_turns=290。
+# 中途试过重锤蛮兵 hp=112（−20.0%）：Run D 在真·最终 BOSS P3 血锁前和解失败，卡到 400 回合
+# 预算（STUCK，checks 冲到 6768）。按「20% 是护栏、不为凑数破整局」改取 120（−14.3%），
+# Run D 恢复通关；这个 STUCK 是 bot 构筑轨迹差异（P3 无和解手段），不是数值死锁。
+const EXPECTED_CHECKS := 4667  # 2026-12-12 房间 HP 调整后重定（两次独立运行一致；详见上方段）
 # 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
 # rooms=31 / max_room=31 / total_turns=612。
@@ -170,7 +177,10 @@ const EXPECTED_CHECKS := 5192  # 2026-12-10 C 组重定（两次独立运行一�
 # 两次独立进程（APPDATA 分别为 sd_b_pin1 / sd_b_pin2）均为 checks=13961 /
 # total_checks=13963 / fails=2（同上，回合常量+本条自身）/ skipped=13；
 # Run D 固定 rooms=31 / max_room=31 / total_turns=481。
-const EXPECTED_CHECKS_NODE := 13961
+# 2026-12-12 W12 目标带重定第四次改道：两次独立进程（APPDATA 分别为 smoke_rel_1 / smoke_rel_2）
+# 均为 checks=13863 / total_checks=13865 / fails=2（同上）/ skipped=13；
+# Run D 固定 rooms=31 / max_room=31 / total_turns=728。
+const EXPECTED_CHECKS_NODE := 13863
 
 var _fails := 0
 var _checks := 0
