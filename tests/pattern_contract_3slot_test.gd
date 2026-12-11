@@ -17,6 +17,7 @@ extends Node
 # ============================================================================
 
 const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
+const TestRooms := preload("res://tests/helpers/test_rooms.gd")
 const PATTERN_DIR := "res://resources/patterns"
 const SYMBOL_DIR := "res://resources/symbols"
 
@@ -1270,6 +1271,8 @@ func _test_scene_unchanged() -> void:
 	duel.selected_loadout.append("res://resources/weapon_templates/fire_sword.tres")
 	duel.selected_loadout.append("res://resources/weapon_templates/flame_staff.tres")
 	duel._confirm_loadout()
+	# 节点模式确认配装不再自动开首房：D6 写 grid / 跑 _phase_symbols 前需要一间真实战斗房。
+	TestRooms.start_battle(duel)
 	duel._build_pool(duel.selected_loadout)
 	duel.frozen_cols.clear()
 	duel.pending_jam_reel = -1

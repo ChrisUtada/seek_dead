@@ -514,7 +514,26 @@ func _boot(s: int, confirm: bool = true) -> DuelController:
 	if confirm:
 		d._confirm_loadout()
 		await get_tree().process_frame
+		# 节点模式确认配装不再自动开首房：按真实节点路径进入本幕第一个节点房
+		# （等价线性口径的「房 0」，保留同一 RNG 流与房内容）。线性口径下本函数为空转。
+		await _enter_first_node(d)
+		await get_tree().process_frame
 	return d
+
+
+# 节点模式：章节头确认 → 岔路选第一项 → 进房；线性模式什么也不做（已自动开房）。
+func _enter_first_node(d: DuelController) -> void:
+	if d.run_nodes == null:
+		return
+	var ci = d._chapter_intro
+	if ci != null and ci.visible:
+		ci.auto_continue("power")
+	if d._chapter_pending_next_idx >= 0:
+		d._chapter_pending_next_idx = -1
+	if d.run_nodes.is_choice_node():
+		d.node_choose(0)
+	elif d.current_room == null:
+		d._node_enter_current()
 
 
 func _finish() -> void:
