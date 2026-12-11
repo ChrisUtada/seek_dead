@@ -37,7 +37,10 @@ const RUN_D_EXPECT_TOTAL_TURNS := 194   # 实测钉死（seed=404，2026-12-12 �
 const RUN_D_EXPECT_ROOMS_NODE := 31
 # 2026-12-12 P3 三连 bot：Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，
 # 改动怪物血量后需整段重测。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 166   # 实测钉死（seed=404，2026-12-12 每局独立基线后；漂移即红）
+# 2026-12-12 §13 特殊房曝光队列（第七次改道）：bot 不再能靠权重抽到特殊房，
+# 普通战由保底补到每幕上限 9 场，Run D 整局变长；两次独立进程（APPDATA 分别为
+# s13_node_1/2）均为 total_turns=238（rooms=31 / max_room=31）。
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 238   # 实测钉死（seed=404，2026-12-12 §13 后两次独立读数；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -179,6 +182,8 @@ const P3_TRIPLE_BOT := true
 # （_fresh_run_duel），消除「B 局解锁的 meta 改变 C/D 构筑」的夹具耦合；
 # 两次独立进程（APPDATA 分别为 smoke_iso_leg_1/2）均为 checks=3738 / total_checks=3740 /
 # fails=2（就是本条与 Run D 回合常量本身）/ skipped=13；Run D 固定 rooms=25 / total_turns=194。
+# 2026-12-12 §13 后复测（APPDATA 分别为 s13_leg_1/2）：仍为 checks=3738 / total_turns=194
+# （§13 只改节点模式候选；线性旧口径与生产 BUILD 配置未动）。
 const EXPECTED_CHECKS := 3738  # 2026-12-12 每局独立基线后重定（两次独立运行一致；详见上方段）
 # 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
@@ -202,8 +207,11 @@ const EXPECTED_CHECKS := 3738  # 2026-12-12 每局独立基线后重定（两次
 # 2026-12-12 跨局耦合收口（第六次改道）：每局前清大厅存档并重建 duel，四局互不依赖；
 # 两次独立进程（APPDATA 分别为 smoke_iso_node_1/2）均为 checks=3820 / total_checks=3822 /
 # fails=2（同上）/ skipped=13；Run D 固定 rooms=31 / max_room=31 / total_turns=166。
+# 2026-12-12 §13 特殊房曝光队列（第七次改道）：候选结构变化让 bot 多打普通战与战斗抽查，
+# 两次独立进程（APPDATA 分别为 s13_node_1/2）均为 checks=5689 / total_checks=5691 /
+# fails=2（同上）/ skipped=13；Run D 固定 rooms=31 / max_room=31 / total_turns=238。
 # 本条覆盖最终 BOSS P3：P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const EXPECTED_CHECKS_NODE := 3820
+const EXPECTED_CHECKS_NODE := 5689
 
 var _fails := 0
 var _checks := 0
