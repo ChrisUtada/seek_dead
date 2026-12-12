@@ -358,6 +358,8 @@ var battles_fought: int = 0
 # 本单只落数据层，不参与 ROOMS / 流程推进；存档经 run_save 的 nodes / pending_candidates 字段。
 var run_nodes = null
 const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
+# 事件系统段 2：EVENT_V2 控制器入口（默认 false；false 路径完全沿用旧 give/get）。
+const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
 # 测试/探针覆盖开关（null = 跟随 BALANCE.run_node_mode）。BALANCE 是 const 资源，
 # 运行期直接改它的属性在 GDScript 里不可靠（每次访问可能是副本），故提供显式覆盖位。
 var node_mode_override = null
@@ -2270,6 +2272,10 @@ func _linear_chest_open(_ignored = null) -> void:
 
 # 事件二选一：收益/代价/对象来自冻结选项；确认后只结算一次，进房间歇态。
 func _linear_event_choose(index: int) -> void:
+	if EventRuntimeScript.ENABLED:
+		# 段 2：只接控制器入口，不接 UI 面板；旧 give/get 回调在开关打开时不得结算。
+		hud._log("事件：请通过新版目标选择入口确认（UI 段 3 接入）")
+		return
 	if _linear_special_done:
 		return
 	var params: Dictionary = ROOMS[_linear_special_idx].gimmick_params
@@ -2300,11 +2306,106 @@ func _linear_event_choose(index: int) -> void:
 
 # T0-3：明确放弃事件——不获得、不支付，推进；只结算一次。
 func _linear_event_abandon(_ignored = null) -> void:
+	if EventRuntimeScript.ENABLED:
+		event_abandon()
+		return
 	if _linear_special_done:
 		return
 	_linear_special_done = true
 	hud._log("事件：放弃事件，无收益无代价")
 	_special_settle()
+
+
+# ---------------------------------------------------------------------------
+# 事件系统段 2（EVENT_V2）：控制器入口。只接状态机，不建 UI；UI 段 3 接入。
+# 冻结实例来自当前事件房 gimmick_params（候选生成时已冻结，进房/重开/读档都不重掷）。
+# ---------------------------------------------------------------------------
+
+# 当前事件实例（只读引用；调用方不得修改）。非事件房/空参数返回 {}。
+func event_instance() -> Dictionary:
+	if current_room == null or String(current_room.kind) != "event":
+		return {}
+	var params = current_room.gimmick_params
+	if not (params is Dictionary) or (params as Dictionary).is_empty():
+		return {}
+	return params
+
+
+# 选项 i 的合法目标（冻结快照，只读副本）。
+func event_targets(option_index: int) -> Array:
+	var inst := event_instance()
+	var tc = inst.get("target_candidates", [])
+	if option_index < 0 or option_index >= (tc as Array).size():
+		return []
+	return ((tc as Array)[option_index] as Array).duplicate(true)
+
+
+# 确认选项：目标必须命中冻结 target_candidates；支付 + apply 成功才推进并记 used。
+# 失败不推进、不扣费（runtime 失败会退款），可重新选择；重复调用由 settled 拒绝。
+func event_choose(option_index: int, target: Dictionary = {}) -> Dictionary:
+	if not EventRuntimeScript.ENABLED:
+		return {"ok": false, "reason": "event_v2_off"}
+	if _linear_special_done:
+		return {"ok": false, "reason": "already_settled"}
+	var inst := event_instance()
+	if inst.is_empty():
+		return {"ok": false, "reason": "no_instance"}
+	var res: Dictionary = EventRuntimeScript.new(self).apply(inst, option_index, target)
+	if not bool(res.get("ok", false)):
+		hud._log("事件：" + _event_fail_text(String(res.get("reason", ""))) + "（未推进，可重选）")
+		return res
+	_linear_special_done = true
+	var text := String(res.get("text", "事件已结算"))
+	hud._log(text)
+	if _journal != null:
+		_journal.note_special("event", text)
+	if run_nodes != null:
+		run_nodes.mark_event_used(String(inst.get("id", "")))
+	invalidate_state()
+	hud._refresh_meta()
+	_special_settle()
+	return res
+
+
+# 放弃：不支付、不获得、不记 events_used；标记已展示（本幕不再出现），推进并只结算一次。
+func event_abandon() -> Dictionary:
+	if not EventRuntimeScript.ENABLED:
+		return {"ok": false, "reason": "event_v2_off"}
+	if _linear_special_done:
+		return {"ok": false, "reason": "already_settled"}
+	var inst := event_instance()
+	if inst.is_empty():
+		return {"ok": false, "reason": "no_instance"}
+	var res: Dictionary = EventRuntimeScript.new(self).abandon(inst)
+	if not bool(res.get("ok", false)):
+		hud._log("事件：" + _event_fail_text(String(res.get("reason", ""))) + "（未推进）")
+		return res
+	_linear_special_done = true
+	if run_nodes != null:
+		run_nodes.mark_event_seen(String(inst.get("id", "")))
+	hud._log("事件：放弃事件，无收益无代价")
+	if _journal != null:
+		_journal.note_special("event", "放弃")
+	_special_settle()
+	return res
+
+
+func _event_fail_text(reason: String) -> String:
+	match reason:
+		"legacy_event":
+			return "旧事件仅支持放弃"
+		"already_settled":
+			return "事件已结算"
+		"invalid_target":
+			return "目标不合法"
+		"bad_option":
+			return "选项不合法"
+		"no_instance":
+			return "当前没有事件"
+		"hp", "gold":
+			return "支付不足"
+	return reason if reason != "" else "结算失败"
+
 
 func _apply_event_exchange(give: String, give_amt: int, get: String, get_amt: int) -> void:
 	var parts: Array[String] = []
