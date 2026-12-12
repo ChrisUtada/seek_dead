@@ -53,7 +53,7 @@ const SPECIAL_TYPES: Array[String] = ["shop", "chest", "event"]
 
 var _ctrl
 
-# 事件系统段 1：EVENT_V2 默认 false；true 时事件资格/冻结交给 EventRuntime。
+# 事件系统段 3：事件唯一走 EventRuntime（旧 3 事件/开关已删除）。
 const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
 
 var act := 1
@@ -253,11 +253,8 @@ func _consume_quota(kind: String) -> void:
 		"event":
 			used["event"] = int(used.get("event", 0)) + 1
 			var eid := String((candidate_frozen_for(kind) as Dictionary).get("id", ""))
-			if EventRuntimeScript.ENABLED:
-				# 段 2：进入事件房只算「已展示」，成功 apply 才记 used；放弃不记 used。
-				mark_event_seen(eid)
-			elif eid != "" and not _events_used.has(eid):
-				_events_used.append(eid)
+			# 进入事件房只算「已展示」，成功 apply 才记 used；放弃不记 used（seen 本幕有效）。
+			mark_event_seen(eid)
 		"camp":
 			used["camp_candidate"] = int(used.get("camp_candidate", 0)) + 1
 
@@ -733,20 +730,14 @@ func _chest_candidate() -> Dictionary:
 func _event_candidate() -> Dictionary:
 	if _ctrl == null or _ctrl.run_setup == null:
 		return {}
-	var r: RoomData = _ctrl.run_setup.make_event_room(act, _rng_special, event_ids_excluded())
-	return {"kind": "event", "room_path": "", "frozen": (r.gimmick_params as Dictionary).duplicate(true)}
+	var frozen: Dictionary = _ctrl.run_setup._freeze_event(act, _rng_special, event_ids_excluded())
+	return {"kind": "event", "room_path": "", "frozen": frozen.duplicate(true)}
 
 
 func _has_fresh_event() -> bool:
 	if _ctrl == null or _ctrl.run_setup == null:
 		return false
-	if EventRuntimeScript.ENABLED:
-		return not EventRuntimeScript.new(_ctrl).eligible(act, event_ids_excluded()).is_empty()
-	var pool: Array = _ctrl.run_setup._event_pool(act)
-	for ev in pool:
-		if not _events_used.has(String(ev.get("id", ""))):
-			return true
-	return false
+	return not EventRuntimeScript.new(_ctrl).eligible(act, event_ids_excluded()).is_empty()
 
 
 func _room_from_candidate(c: Dictionary) -> RoomData:

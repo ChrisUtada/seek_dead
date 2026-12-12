@@ -5,8 +5,7 @@ extends Resource
 # 随机事件数据（事件系统段 1，2026-12-12）
 #
 # 权威方案：docs/随机事件_完整策划与执行计划_2026-12-11.md §3–§5
-# 段 1 边界：只做数据、效果执行器、合法目标与资格过滤；不做 UI / 存档字段 /
-# 线上池切换（EVENT_V2 默认 false，见 EventRuntime）。
+# 段 1 边界：只做数据、效果执行器、合法目标与资格过滤；段 3 起为线上唯一事件池。
 #
 # 每个事件 exactly 两个内容选项；禁止“拒绝交易”作为选项。选项字段固定为
 # label / cost{type,amount} / effect_id / params / target_rule。加载期做完整
@@ -97,7 +96,7 @@ static func catalog_errors() -> Array[String]:
 	return _catalog_errors.duplicate()
 
 
-# 兼容旧 _event_pool 的字典视图（不含资格过滤；仅 EVENT_V2 隔离测试/调试用）。
+# EventRuntime.catalog_pool 的字典视图（不含资格过滤；供事件池与调试使用）。
 static func catalog_dicts(min_act: int = 1) -> Array:
 	var out: Array = []
 	for ev in load_catalog():

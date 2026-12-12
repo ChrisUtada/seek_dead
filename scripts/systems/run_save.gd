@@ -196,6 +196,8 @@ func _load_run(ctrl) -> bool:
 		clear_save()
 		last_error = "本局存档已过期，需重新开始"
 		return false
+	# 段 3：线性事件房实例写回（节点模式走 node_rooms，不动）。
+	_restore_linear_events(ctrl, d, target, node_mode)
 
 	# 3b) A 组：随机流位置必须在房序列重建之后恢复（build_run 会从种子重新播种）。
 	#     旧档没有 streams/state → 按种子重建，只提示一次，不阻断读档。
@@ -387,6 +389,9 @@ static func _build(ctrl, target: int) -> Dictionary:
 		"pending_perk_pick": String(ctrl.growth.pending_perk_pick) if ctrl.growth != null else "",
 		"pending_imprint_choices": pending_imprint_choices,
 		"pending_imprint_pick": pending_imprint_pick,
+		# 段 3：线性模式事件记账 + 当前事件房冻结实例（进入时冻结，读档不重掷）。
+		"linear_events_used": _str_array(ctrl._linear_events_used),
+		"linear_event": _linear_event_state(ctrl, target, node_mode),
 		"nodes": nodes_state,
 		"rng": rng,
 		"extras": _extras(ctrl),
@@ -453,6 +458,36 @@ static func _extras(ctrl) -> Dictionary:
 		# 避免重打该房时护盾被重复计算或丢失。
 		"player_shield": int(ctrl.player_shield),
 	}
+
+
+# 段 3：线性模式不保存整份 node_rooms，只保存「当前事件房」的冻结实例。
+# 读取时按 index 写回 build_run 重建的占位房；缺失的旧档标记为 legacy（只允许放弃）。
+static func _linear_event_state(ctrl, target: int, node_mode: bool) -> Dictionary:
+	if node_mode or target < 0 or target >= ctrl.ROOMS.size():
+		return {}
+	var r: RoomData = ctrl.ROOMS[target]
+	if r == null or String(r.kind) != "event":
+		return {}
+	return {"idx": target, "params": (r.gimmick_params as Dictionary).duplicate(true)}
+
+
+static func _restore_linear_events(ctrl, d: Dictionary, target: int, node_mode: bool) -> void:
+	ctrl._linear_events_used = _str_array(d.get("linear_events_used", []))
+	if node_mode:
+		return
+	if target < 0 or target >= ctrl.ROOMS.size():
+		return
+	var r: RoomData = ctrl.ROOMS[target]
+	if r == null or String(r.kind) != "event":
+		return
+	var le = d.get("linear_event", null)
+	if le is Dictionary and int((le as Dictionary).get("idx", -1)) == target \
+			and (le as Dictionary).get("params", null) is Dictionary:
+		r.gimmick_params = ((le as Dictionary)["params"] as Dictionary).duplicate(true)
+	else:
+		# 旧档停在旧事件：没有冻结实例可恢复，只给放弃入口（不补发、不迁移）。
+		r.gimmick_params = {"special_kind": "event", "id": "legacy", "pending": false,
+			"legacy": true, "options": [], "empty": true, "settled": false}
 
 
 # 体验单（2026-12-11）B 组：节点模式 ROOMS 逐步生成，存档只存「房描述」，

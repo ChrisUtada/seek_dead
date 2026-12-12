@@ -11,8 +11,7 @@ extends RefCounted
 
 var _ctrl  # DuelController
 
-# 事件系统段 1：EVENT_V2 开关（默认 false）。true 时事件池/冻结走 EventRuntime，
-# 旧 3 事件不进入新池；段 3 才翻线上开关、删旧池。
+# 事件系统段 3：线上唯一事件池/冻结入口（EventRuntime），旧 3 事件已退役。
 const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
 
 # 体验单（2026-12-10）A 组：房间生成专用流提升为实例字段（原为 build_run 内局部变量）。
@@ -56,7 +55,6 @@ func build_run() -> Array[RoomData]:
 	special_rng.seed = maxi(1, int(_ctrl.shop_run_seed) ^ 0x5A17)
 	# W12：房位职责抽怪专用流（与特殊房流互不消耗）。同一 forced_run_seed 下房序列逐字节一致。
 	duty_rng.seed = maxi(1, int(_ctrl.shop_run_seed) ^ DUTY_RNG_XOR)
-	var used_events: Array = []   # §5：同一事件一局内不重复
 	# M4-01：demo.act_only 时只跑 ACT1（ALL_ROOMS 已在 controller 侧收窄，这里再显式兜底）
 	var acts := int(_ctrl.BALANCE.run_acts)
 	if _ctrl.demo_active() and _ctrl.demo_config.act_only:
@@ -76,13 +74,11 @@ func build_run() -> Array[RoomData]:
 			if kind == "camp":
 				run.append(_make_camp_room(a))
 				continue
-			# 新版 M-02a §2：第 3 房是宝箱或事件（非战斗），生成时冻结类型，内容由步骤 3 填充。
+			# 新版 M-02a §2：第 3 房是宝箱或事件（非战斗）。
+			# 段 3：事件只建占位房，内容在玩家进入时按当前成长冻结（build_run 早于成长）。
 			if kind == "special":
-				var sp: RoomData = _make_special_room(a, special_rng, used_events)
+				var sp: RoomData = _make_special_room(a, special_rng)
 				run.append(sp)
-				var sp_eid: String = String(sp.gimmick_params.get("id", ""))
-				if sp_eid != "" and not used_events.has(sp_eid):
-					used_events.append(sp_eid)
 				continue
 			if not pools.has(kind) or pools[kind].is_empty():
 				continue
@@ -138,11 +134,11 @@ func _make_camp_room(act: int) -> RoomData:
 
 # 新版 M-02a §2/§3：第 3 房宝箱或事件哨兵（非战斗）。纯内存构造，不落 resources/rooms/。
 # 生成时冻结类型与具体内容到 gimmick_params（只读快照，展示/结算/日志共用），进入时才向玩家揭示。
-func _make_special_room(act: int, rng: RandomNumberGenerator, used_events: Array = []) -> RoomData:
+func _make_special_room(act: int, rng: RandomNumberGenerator) -> RoomData:
 	var is_chest: bool = rng.randi_range(0, 1) == 0
 	if is_chest:
 		return make_chest_room(act, rng)
-	return make_event_room(act, rng, used_events)
+	return make_event_room(act)
 
 
 # 体验单（2026-12-10）B 组：节点候选需要独立冻结宝箱/事件/商店内容。
@@ -164,7 +160,9 @@ func make_chest_room(act: int, rng: RandomNumberGenerator) -> RoomData:
 	return r
 
 
-func make_event_room(act: int, rng: RandomNumberGenerator, used_events: Array = []) -> RoomData:
+# 段 3：线性/节点共用的占位事件房。真正的冻结在「进入事件房」时做：
+# 线性模式 build_run 早于玩家成长，不能在 build 时 Roll；节点模式由 _event_candidate 直接冻结。
+func make_event_room(act: int) -> RoomData:
 	var r := RoomData.new()
 	r.name = "事件"
 	r.kind = "event"
@@ -177,7 +175,7 @@ func make_event_room(act: int, rng: RandomNumberGenerator, used_events: Array = 
 	r.intents = []
 	r.gimmick_script = null
 	r.mechanic_summary = "特殊房（进入时揭示内容）"
-	r.gimmick_params = _freeze_event(act, rng, used_events)
+	r.gimmick_params = {"special_kind": "event", "pending": true, "act": act}
 	return r
 
 
@@ -223,50 +221,18 @@ func _freeze_chest(act: int, rng: RandomNumberGenerator) -> Dictionary:
 		"fallback_gold": 15, "fallback": true}
 
 
-# §5：事件冻结一个二选一（收益/代价/对象明确）。内置小表按 RNG 取，按幕过滤不合法项。
-# 同一事件一局内不重复：由调用方在生成时按已用 id 过滤（见 build_run 的 used_events）。
+# §5：事件冻结一个完整二选一实例。节点模式在候选生成时调用；线性模式在进入事件房时调用。
+# 同一事件一局内不重复：调用方传入已结算 id（线性 _linear_events_used / 节点 events_used）。
 func _freeze_event(act: int, rng: RandomNumberGenerator, used_events: Array = []) -> Dictionary:
-	if EventRuntimeScript.ENABLED:
-		var inst: Dictionary = EventRuntimeScript.new(_ctrl).freeze(act, rng, used_events)
-		if inst.is_empty():
-			return {"special_kind": "event", "id": "none", "options": [], "empty": true}
-		return inst
-	var pool: Array = _event_pool(act)
-	var fresh: Array = []
-	for ev in pool:
-		if not used_events.has(String(ev.get("id", ""))):
-			fresh.append(ev)
-	pool = fresh
-	if pool.is_empty():
-		return {"special_kind": "event", "id": "none", "options": [], "empty": true}
-	var ev: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
-	return {"special_kind": "event", "id": String(ev.get("id", "")),
-		"options": (ev.get("options", []) as Array).duplicate(true), "empty": false}
+	var inst: Dictionary = EventRuntimeScript.new(_ctrl).freeze(act, rng, used_events)
+	if inst.is_empty():
+		return {"special_kind": "event", "id": "none", "options": [], "empty": true, "pending": false}
+	return inst
 
 
-# 事件定义（内置纯数据，不新增资源系统）。每个选项含收益/代价/对象，确认前可完整展示。
-# 只做 HP/金币之间的交易，不做随机扣血/给物，不做纯数值填充。
+# 事件静态池视图（14 个 EventData；真正的资格过滤在 EventRuntime.eligible）。
 func _event_pool(act: int) -> Array:
-	if EventRuntimeScript.ENABLED:
-		# 段 1/2：新池是 14 个 EventData（旧 3 事件不混入）；真正的资格过滤在
-		# EventRuntime.eligible()，这里只给 _has_fresh_event/调试用的静态视图。
-		return EventRuntimeScript.new(_ctrl).catalog_pool(act)
-	var all: Array = [
-		{"id": "blood_pact", "min_act": 1, "options": [
-			{"label": "献祭生命换金币", "give": "hp", "give_amount": 15, "get": "gold", "get_amount": 30},
-			{"label": "拒绝交易", "give": "", "give_amount": 0, "get": "", "get_amount": 0}]},
-		{"id": "coin_pact", "min_act": 1, "options": [
-			{"label": "付金币换最大生命", "give": "gold", "give_amount": 25, "get": "maxhp", "get_amount": 8},
-			{"label": "拒绝交易", "give": "", "give_amount": 0, "get": "", "get_amount": 0}]},
-		{"id": "ember_pact", "min_act": 2, "options": [
-			{"label": "献祭生命换护盾", "give": "hp", "give_amount": 20, "get": "shield", "get_amount": 18},
-			{"label": "拒绝交易", "give": "", "give_amount": 0, "get": "", "get_amount": 0}]},
-	]
-	var out: Array = []
-	for ev in all:
-		if act >= int(ev.get("min_act", 1)):
-			out.append(ev)
-	return out
+	return EventRuntimeScript.new(_ctrl).catalog_pool(act)
 
 
 # W12：按 resource_path 稳定排序（确定性顺序的基底；resource_path 唯一）。

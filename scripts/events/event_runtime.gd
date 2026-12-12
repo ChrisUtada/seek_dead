@@ -3,20 +3,15 @@ extends RefCounted
 # ============================================================================
 # EventRuntime — 事件资格 / 冻结 / 结算（事件系统段 1，2026-12-12）
 #
-# 权威方案：docs/随机事件_完整策划与执行计划_2026-12-11.md §5–§6
-# 段 1 只做数据、效果执行器、合法目标与资格过滤：
-#   - 不做 UI / 目标选择面板 / 取消-放弃 UI（段 2/3）；
-#   - 不新增存档字段（冻结实例只在本进程内传递，段 2 接存档）；
-#   - EVENT_V2 默认 false：false 走旧 3 事件，true 才走本 runtime。
+# 事件系统段 3（2026-12-12）：线上唯一事件 runtime；旧 3 事件与 give/get 路径已退役。
+#
+# 权威方案：docs/随机事件_完整策划与执行计划_2026-12-11.md §5–§9
 #
 # 冻结原则：freeze 只读玩家状态；目标候选 / 冻结的新物品 / 价格全部在生成时
 # 写入 instance，确认前可重选，不能重 Roll。结算幂等，只写一次现有运行时状态。
 # ============================================================================
 
 const EventDataScript = preload("res://scripts/events/event_data.gd")
-
-# 线上池开关：段 1 默认 false。段 3 接完 UI 再翻 true、删旧 3 事件。
-static var ENABLED := false
 
 const SYMBOL_CAP := 6
 
@@ -87,6 +82,7 @@ func prepare(event_id: String, act: int, rng: RandomNumberGenerator = null) -> D
 		"special_kind": "event",
 		"id": String(ev.id),
 		"name": String(ev.name),
+		"summary": String(ev.summary),
 		"act": int(act),
 		"options": options,
 		"target_candidates": targets,

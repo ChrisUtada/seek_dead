@@ -358,7 +358,7 @@ var battles_fought: int = 0
 # 本单只落数据层，不参与 ROOMS / 流程推进；存档经 run_save 的 nodes / pending_candidates 字段。
 var run_nodes = null
 const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
-# 事件系统段 2：EVENT_V2 控制器入口（默认 false；false 路径完全沿用旧 give/get）。
+# 事件系统段 3：唯一事件入口（EventRuntime）。旧 give/get 事件池已退役。
 const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
 # 测试/探针覆盖开关（null = 跟随 BALANCE.run_node_mode）。BALANCE 是 const 资源，
 # 运行期直接改它的属性在 GDScript 里不可靠（每次访问可能是副本），故提供显式覆盖位。
@@ -420,6 +420,7 @@ var _linear_camp_op_granted: bool = false
 # 新版 M-02a：宝箱/事件只结算一次的守卫。
 var _linear_special_idx: int = -1
 var _linear_special_done: bool = false
+var _linear_events_used: Array = []   # 段 3：线性模式已结算事件（跨幕；放弃不记）
 # 体验单（2026-12-11）D 组：商店房（进入开货架 → 离开推进节点；不进战斗）。
 var _linear_shop_idx: int = -1
 var _linear_shop_done: bool = false
@@ -1614,6 +1615,7 @@ func _reset_run_state() -> void:
 	_chapter_pending_next_idx = -1
 	_boon_banner_acts.clear()
 	battles_fought = 0   # 体验单（2026-12-10）：本局已结算战斗数随新局清零
+	_linear_events_used = []   # 段 3：线性事件记账随新局清零
 	_run_save_loading = false
 	run_nodes = null     # 体验单（2026-12-10）：节点状态机随新局重建（run_node_mode 关闭时恒为 null）
 	if _chapter_intro != null:
@@ -2120,12 +2122,17 @@ func _start_linear_special(idx: int) -> void:
 	room_index = idx
 	current_room = r
 	current_act = int(r.act)
-	# 体验单（2026-12-10）：宝箱/事件房入口存档点（内容已由房序列冻结，不重掷）。
+	var params: Dictionary = r.gimmick_params
+	# 段 3：线性 build_run 只建事件占位房；进入时按当前成长冻结一次，然后写回房间并立刻存档。
+	# 节点模式的房间在候选生成时已冻结（pending=false），不会走到这里重 Roll。
+	if r.kind == "event" and bool(params.get("pending", false)):
+		params = _freeze_linear_event(int(r.act))
+		r.gimmick_params = params
+	# 体验单（2026-12-10）：宝箱/事件房入口存档点（冻结后写档，读档不重掷）。
 	if not _run_save_loading:
 		RUN_SAVE.save_run(self, idx)
 	in_interroom = true
 	invalidate_state()
-	var params: Dictionary = r.gimmick_params
 	if r.kind == "chest":
 		# T0-2：开启前只显示宝箱与「开启」按钮，不泄露物品名/品质/效果。
 		# 内容已在生成时冻结（gimmick_params）；玩家主动开启后才揭示。
@@ -2134,15 +2141,28 @@ func _start_linear_special(idx: int) -> void:
 		hud._chest_reveal_path = ""
 		hud.request_special_room(r.kind, "宝箱：未开启，内容未知。点击开启揭示。", [], _linear_chest_reveal, Callable())
 	elif r.kind == "event":
-		var opts: Array = params.get("options", [])
-		if opts.is_empty():
+		if bool(params.get("settled", false)):
+			hud.request_special_room(r.kind, "事件：已结算，可直接继续", [], Callable(), _linear_event_skip)
+		elif bool(params.get("legacy", false)):
+			# 旧档停在旧事件：实例无法结算，只展示失效说明与「放弃事件」。
+			hud.show_event_v2(params, Callable(self, "event_choose"),
+				Callable(), Callable(self, "event_abandon"))
+		elif (params.get("options", []) as Array).is_empty():
 			# 无合法选项：明确空状态，给继续入口，不空屏不软锁。
 			hud.request_special_room(r.kind, "事件：没有合法选项，可直接继续", [], Callable(), _linear_event_skip)
 		else:
-			# T0-3：传入放弃回调，HUD 显示独立的「放弃事件」按钮（与取消语义相反）。
-			hud.request_special_room(r.kind, "事件：" + String(params.get("id", "")),
-				opts, _linear_event_choose, _linear_event_cancel, "", _linear_event_abandon)
+			hud.show_event_v2(params, Callable(self, "event_choose"),
+				Callable(), Callable(self, "event_abandon"))
 	_refresh_interroom_entry()   # ④：弹层已开 → 歇页入口统一收起
+
+
+# 段 3：线性模式按「当前玩家状态 + 特殊房随机流 + 本局已结算事件」冻结一次。
+# 随机流用 run_setup.special_rng（seed/state 已随档保存），不新增全局流。
+func _freeze_linear_event(act: int) -> Dictionary:
+	var inst: Dictionary = EventRuntimeScript.new(self).freeze(act, run_setup.special_rng, _linear_events_used)
+	if inst.is_empty():
+		return {"special_kind": "event", "id": "none", "options": [], "empty": true, "pending": false}
+	return inst
 
 # 体验单（2026-12-11）D 组：商店房入口。
 # 货架在候选生成时已冻结（gimmick_params.offers），进入不重掷、不改候选流。
@@ -2270,55 +2290,9 @@ func _linear_chest_open(_ignored = null) -> void:
 	hud._refresh_meta()
 	_special_advance()
 
-# 事件二选一：收益/代价/对象来自冻结选项；确认后只结算一次，进房间歇态。
-func _linear_event_choose(index: int) -> void:
-	if EventRuntimeScript.ENABLED:
-		# 段 2：只接控制器入口，不接 UI 面板；旧 give/get 回调在开关打开时不得结算。
-		hud._log("事件：请通过新版目标选择入口确认（UI 段 3 接入）")
-		return
-	if _linear_special_done:
-		return
-	var params: Dictionary = ROOMS[_linear_special_idx].gimmick_params
-	var opts: Array = params.get("options", [])
-	if index < 0 or index >= opts.size():
-		return
-	var o: Dictionary = opts[index]
-	var give: String = String(o.get("give", ""))
-	var give_amt: int = int(o.get("give_amount", 0))
-	var get: String = String(o.get("get", ""))
-	var get_amt: int = int(o.get("get_amount", 0))
-	# T0-3 二次守护：支付不足时不结算、不推进，留在事件页允许重选。
-	# UI 已禁用这类选项；此处防绕过 UI 的直接调用。
-	if give == "hp" and player_hp <= give_amt:
-		hud._log("事件：生命不足以支付代价，未推进，可重新选择")
-		return
-	if give == "gold" and gold < give_amt:
-		hud._log("事件：金币不足，未推进，可重新选择")
-		return
-	_linear_special_done = true
-	# 拒绝交易：无代价无收益，直接结算。
-	if give == "" and get == "":
-		hud._log("事件：拒绝交易，无变化")
-		_special_settle()
-		return
-	_apply_event_exchange(give, give_amt, get, get_amt)
-	_special_settle()
-
-# T0-3：明确放弃事件——不获得、不支付，推进；只结算一次。
-func _linear_event_abandon(_ignored = null) -> void:
-	if EventRuntimeScript.ENABLED:
-		event_abandon()
-		return
-	if _linear_special_done:
-		return
-	_linear_special_done = true
-	hud._log("事件：放弃事件，无收益无代价")
-	_special_settle()
-
-
 # ---------------------------------------------------------------------------
-# 事件系统段 2（EVENT_V2）：控制器入口。只接状态机，不建 UI；UI 段 3 接入。
-# 冻结实例来自当前事件房 gimmick_params（候选生成时已冻结，进房/重开/读档都不重掷）。
+# 事件系统段 3：控制器入口（唯一事件路径）。UI 通过 HUD.show_event_v2 回调进入。
+# 冻结实例来自当前事件房 gimmick_params；候选/进房/重开/读档都不重掷。
 # ---------------------------------------------------------------------------
 
 # 当前事件实例（只读引用；调用方不得修改）。非事件房/空参数返回 {}。
@@ -2343,8 +2317,6 @@ func event_targets(option_index: int) -> Array:
 # 确认选项：目标必须命中冻结 target_candidates；支付 + apply 成功才推进并记 used。
 # 失败不推进、不扣费（runtime 失败会退款），可重新选择；重复调用由 settled 拒绝。
 func event_choose(option_index: int, target: Dictionary = {}) -> Dictionary:
-	if not EventRuntimeScript.ENABLED:
-		return {"ok": false, "reason": "event_v2_off"}
 	if _linear_special_done:
 		return {"ok": false, "reason": "already_settled"}
 	var inst := event_instance()
@@ -2359,18 +2331,21 @@ func event_choose(option_index: int, target: Dictionary = {}) -> Dictionary:
 	hud._log(text)
 	if _journal != null:
 		_journal.note_special("event", text)
+	var eid := String(inst.get("id", ""))
 	if run_nodes != null:
-		run_nodes.mark_event_used(String(inst.get("id", "")))
+		run_nodes.mark_event_used(eid)
+	elif eid != "" and not _linear_events_used.has(eid):
+		_linear_events_used.append(eid)
 	invalidate_state()
 	hud._refresh_meta()
+	if not _run_save_loading:
+		RUN_SAVE.save_run(self, _linear_special_idx)   # 已结算状态入档，读档不重复结算
 	_special_settle()
 	return res
 
 
-# 放弃：不支付、不获得、不记 events_used；标记已展示（本幕不再出现），推进并只结算一次。
+# 放弃：不支付、不获得、不记 used；标记已展示（节点本幕不再出现），推进并只结算一次。
 func event_abandon() -> Dictionary:
-	if not EventRuntimeScript.ENABLED:
-		return {"ok": false, "reason": "event_v2_off"}
 	if _linear_special_done:
 		return {"ok": false, "reason": "already_settled"}
 	var inst := event_instance()
@@ -2386,6 +2361,8 @@ func event_abandon() -> Dictionary:
 	hud._log("事件：放弃事件，无收益无代价")
 	if _journal != null:
 		_journal.note_special("event", "放弃")
+	if not _run_save_loading:
+		RUN_SAVE.save_run(self, _linear_special_idx)   # 已放弃状态入档，读档不重复结算
 	_special_settle()
 	return res
 
@@ -2407,38 +2384,7 @@ func _event_fail_text(reason: String) -> String:
 	return reason if reason != "" else "结算失败"
 
 
-func _apply_event_exchange(give: String, give_amt: int, get: String, get_amt: int) -> void:
-	var parts: Array[String] = []
-	if give == "hp":
-		player_hp = maxi(0, player_hp - give_amt)
-		parts.append("生命 -%d" % give_amt)
-	elif give == "gold":
-		gold = maxi(0, gold - give_amt)
-		parts.append("金币 -%d" % give_amt)
-	if get == "gold":
-		gold += get_amt
-		parts.append("金币 +%d" % get_amt)
-	elif get == "maxhp":
-		player_hp_max += get_amt
-		player_hp += get_amt
-		parts.append("最大生命 +%d" % get_amt)
-	elif get == "shield":
-		_reward_system.run_shield_next += get_amt
-		parts.append("下战护盾 +%d" % get_amt)
-	hud._log("事件交易：" + "，".join(parts))
-	invalidate_state()
-	hud._refresh_meta()
-
-# 取消不推进：重开事件弹层（不结算）。
-# T0-3 审查修正：重建时必须保留放弃入口；冻结选项原样传回，支付禁用由 HUD 按当前资源重算。
-func _linear_event_cancel(_ignored = null) -> void:
-	if _linear_special_done:
-		return
-	var params: Dictionary = ROOMS[_linear_special_idx].gimmick_params
-	hud.request_special_room("event", "事件：" + String(params.get("id", "")),
-		params.get("options", []), _linear_event_choose, _linear_event_cancel, "", _linear_event_abandon)
-
-# 事件无可选项时直接继续。
+# 事件无可选项/已结算时直接继续。
 func _linear_event_skip(_ignored = null) -> void:
 	if _linear_special_done:
 		return
