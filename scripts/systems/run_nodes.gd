@@ -46,10 +46,10 @@ const OPENING_RNG_XOR := 0x0B47
 const REWARD_TAG_RNG_XOR := 0x7A61
 const REWARD_TAGS: Array[String] = ["symbol_mod", "rule_mod", "reel_control", "survival_resource"]
 const REWARD_TAG_LABELS := {
-	"symbol_mod": "符号强化",
-	"rule_mod": "规则回路",
+	"symbol_mod": "符号改造",
+	"rule_mod": "回路",
 	"reel_control": "转轮操控",
-	"survival_resource": "生存补给",
+	"survival_resource": "生存资源",
 }
 
 var _ctrl
@@ -227,7 +227,7 @@ func _public_view(kind: String, i: int) -> Dictionary:
 			if i >= 0 and i < cands2.size():
 				tag = String((cands2[i] as Dictionary).get("reward_tag", ""))
 			return {"index": i, "kind": "normal", "title": "普通战斗",
-				"desc": "方向：%s" % String(REWARD_TAG_LABELS.get(tag, tag)),
+				"desc": "方向：%s\n本次战后奖励偏向该方向" % String(REWARD_TAG_LABELS.get(tag, tag)),
 				"reward_tag": tag}
 		"normal":
 			return {"index": i, "kind": kind, "title": "普通战斗", "desc": "与敌人交战，胜利后获得战利品"}

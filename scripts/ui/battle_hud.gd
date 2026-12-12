@@ -235,6 +235,54 @@ func node_fork_visible() -> bool:
 	return node_fork_panel != null and node_fork_panel.visible
 
 
+# 方向/幕间卡键盘：1/2/3 直接确认对应卡；方向键移动焦点；回车确认焦点卡。
+# 越界或已锁定只吞键、不重复结算。
+func _handle_node_fork_key(event: InputEvent) -> bool:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return false
+	var idx := -1
+	match event.keycode:
+		KEY_1, KEY_KP_1:
+			idx = 0
+		KEY_2, KEY_KP_2:
+			idx = 1
+		KEY_3, KEY_KP_3:
+			idx = 2
+		KEY_LEFT, KEY_UP:
+			_move_node_fork_focus(-1)
+			return true
+		KEY_RIGHT, KEY_DOWN:
+			_move_node_fork_focus(1)
+			return true
+		KEY_ENTER, KEY_KP_ENTER:
+			if not _node_fork_locked:
+				for i in _node_fork_cards.size():
+					if (_node_fork_cards[i] as Button).has_focus():
+						idx = i
+						break
+		_:
+			return false
+	if _node_fork_locked or idx < 0 or idx >= _node_fork_cards.size():
+		return true
+	_on_node_fork_card_pressed(idx)
+	return true
+
+
+# 方向键在可见卡之间循环移动焦点（不推进、不锁定）。
+func _move_node_fork_focus(delta: int) -> void:
+	var n := _node_fork_cards.size()
+	if n == 0:
+		return
+	var cur := -1
+	for i in n:
+		if is_instance_valid(_node_fork_cards[i]) and (_node_fork_cards[i] as Button).has_focus():
+			cur = i
+			break
+	var nxt := 0 if cur < 0 else posmod(cur + delta, n)
+	if is_instance_valid(_node_fork_cards[nxt]):
+		(_node_fork_cards[nxt] as Button).grab_focus()
+
+
 func _on_node_fork_card_pressed(index: int) -> void:
 	if _node_fork_locked:
 		return   # 确认后锁定：同一批卡不重复进入
@@ -298,6 +346,9 @@ func _poll_pending_esc() -> void:
 		open_esc_menu()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if node_fork_visible() and _handle_node_fork_key(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _event_v2_handle_key(event):
 		get_viewport().set_input_as_handled()
 		return
