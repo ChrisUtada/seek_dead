@@ -298,6 +298,9 @@ func _poll_pending_esc() -> void:
 		open_esc_menu()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _event_v2_handle_key(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not (event is InputEventKey and event.pressed and not event.echo
 			and event.keycode == KEY_ESCAPE):
 		return
@@ -3324,34 +3327,57 @@ var _special_action_cb: Callable = Callable()
 var _special_cancel_cb: Callable = Callable()
 var _special_abandon_cb: Callable = Callable()   # T0-3：放弃事件回调（可选）
 
+# 段 3：事件 v2 面板状态（唯一事件 UI；不直连 controller 私有字段，只走传入回调）。
+var _event_v2_active := false
+var _event_v2_instance: Dictionary = {}
+var _event_v2_choose_cb: Callable = Callable()
+var _event_v2_cancel_cb: Callable = Callable()
+var _event_v2_abandon_cb: Callable = Callable()
+var _event_v2_legacy := false
+var _event_v2_option := -1
+var _event_v2_target_idx := -1
+var _event_v2_targets: Array = []
+var _event_v2_option_buttons: Array = []
+var _event_v2_target_buttons: Array = []
+var _event_v2_confirm_btn: Button = null
+var _event_v2_error_lbl: Label = null
+var _event_v2_targets_box: VBoxContainer = null
+var _event_v2_option_rows: Array = []
+
 # T0-2：action_label 仅用于宝箱揭示阶段的「确认继续」按钮；留空沿用原「开启宝箱」。
 # T0-3：abandon_cb 仅用于事件「放弃」按钮；留空不显示放弃入口。
+func _ensure_special_dialog() -> void:
+	if _special_dialog != null:
+		return
+	_special_dialog = PanelContainer.new()
+	_special_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_special_dialog.z_index = 95
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Palette.BG_OVERLAY
+	_special_dialog.add_theme_stylebox_override("panel", sb)
+	var center = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dlg = PanelContainer.new()
+	var sb2 = StyleBoxFlat.new()
+	sb2.bg_color = Palette.PANEL_BG
+	sb2.border_color = Palette.ACCENT_GOLD
+	sb2.set_border_width_all(2)
+	dlg.add_theme_stylebox_override("panel", sb2)
+	_special_vbox = VBoxContainer.new()
+	_special_vbox.add_theme_constant_override("separation", 6)
+	dlg.add_child(_special_vbox)
+	center.add_child(dlg)
+	_special_dialog.add_child(center)
+	get_parent().add_child(_special_dialog)
+
+
 func request_special_room(kind: String, desc: String, options: Array, action_cb: Callable, cancel_cb: Callable, action_label: String = "", abandon_cb: Callable = Callable()) -> void:
 	_special_action_cb = action_cb
 	_special_cancel_cb = cancel_cb
 	_special_abandon_cb = abandon_cb
 	_special_kind = kind
-	if _special_dialog == null:
-		_special_dialog = PanelContainer.new()
-		_special_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_special_dialog.z_index = 95
-		var sb = StyleBoxFlat.new()
-		sb.bg_color = Palette.BG_OVERLAY
-		_special_dialog.add_theme_stylebox_override("panel", sb)
-		var center = CenterContainer.new()
-		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var dlg = PanelContainer.new()
-		var sb2 = StyleBoxFlat.new()
-		sb2.bg_color = Palette.PANEL_BG
-		sb2.border_color = Palette.ACCENT_GOLD
-		sb2.set_border_width_all(2)
-		dlg.add_theme_stylebox_override("panel", sb2)
-		_special_vbox = VBoxContainer.new()
-		_special_vbox.add_theme_constant_override("separation", 6)
-		dlg.add_child(_special_vbox)
-		center.add_child(dlg)
-		_special_dialog.add_child(center)
-		get_parent().add_child(_special_dialog)
+	_event_v2_active = false
+	_ensure_special_dialog()
 	for c in _special_vbox.get_children():
 		_special_vbox.remove_child(c)
 		c.queue_free()
@@ -3393,21 +3419,8 @@ func request_special_room(kind: String, desc: String, options: Array, action_cb:
 		open_btn.custom_minimum_size = Vector2(280, 32)
 		open_btn.pressed.connect(_on_special_action.bind(0))
 		_special_vbox.add_child(open_btn)
-	else:
-		# T0-3：事件选项按当前支付能力禁用并说明原因，不展示到选择后才失败。
-		for i in options.size():
-			var o: Dictionary = options[i]
-			var btn = UI_BUTTON.instantiate()
-			var label: String = String(o.get("label", "选项 %d" % (i + 1)))
-			var reason: String = _event_option_shortage(o)
-			if reason != "":
-				btn.text = label + "（" + reason + "）"
-				btn.disabled = true
-			else:
-				btn.text = label
-			btn.custom_minimum_size = Vector2(320, 32)
-			btn.pressed.connect(_on_special_action.bind(i))
-			_special_vbox.add_child(btn)
+	# 段 3：事件选项一律走 show_event_v2；这里只剩已结算/无合法选项的空状态，
+	# 不再渲染旧 give/get 选项。
 	if cancel_cb.is_valid():
 		# T0-3：取消与放弃语义相反，不得共用文案。
 		# 取消 = 留在事件页继续比较；放弃 = 不获得不支付并推进。
@@ -3429,18 +3442,341 @@ func request_special_room(kind: String, desc: String, options: Array, action_cb:
 			_special_vbox.add_child(abandon_btn)
 	_special_dialog.visible = true
 
-# T0-3：事件选项支付能力判定。返回禁用原因（空串=可用）。
-# 与控制器 _linear_event_choose 的二次守护同口径：HP / 金币不足。
-func _event_option_shortage(o: Dictionary) -> String:
-	var give: String = String(o.get("give", ""))
-	var amt: int = int(o.get("give_amount", 0))
-	if give == "" or amt <= 0 or controller == null:
-		return ""
-	if give == "hp" and int(controller.player_hp) <= amt:
-		return "生命不足"
-	if give == "gold" and int(controller.gold) < amt:
-		return "金币不足"
-	return ""
+# ---------------------------------------------------------------------------
+# 段 3：事件 v2 面板（唯一事件 UI）。目标候选只读冻结实例；不消耗 RNG。
+# 回调：on_choose(option:int, target:Dictionary) -> Dictionary；on_cancel()；on_abandon()。
+# ---------------------------------------------------------------------------
+
+
+func show_event_v2(instance: Dictionary, on_choose: Callable, on_cancel: Callable, on_abandon: Callable) -> void:
+	_event_v2_instance = instance
+	_event_v2_choose_cb = on_choose
+	_event_v2_cancel_cb = on_cancel
+	_event_v2_abandon_cb = on_abandon
+	_event_v2_legacy = (not instance.has("target_candidates")) or bool(instance.get("legacy", false))
+	_event_v2_option = -1
+	_event_v2_target_idx = -1
+	_event_v2_targets = []
+	_event_v2_option_buttons = []
+	_event_v2_target_buttons = []
+	_event_v2_option_rows = []
+	_event_v2_confirm_btn = null
+	_event_v2_error_lbl = null
+	_event_v2_targets_box = null
+	_event_v2_active = true
+	_special_kind = "event"
+	_ensure_special_dialog()
+	for c in _special_vbox.get_children():
+		_special_vbox.remove_child(c)
+		c.queue_free()
+
+	var title := "事件"
+	if not _event_v2_legacy:
+		title = "事件 · " + String(instance.get("name", instance.get("id", "")))
+	var title_lbl = _label(title, TypeScale.OVERLAY)
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.custom_minimum_size = Vector2(430, 0)
+	_special_vbox.add_child(title_lbl)
+	var desc_text := "旧事件已失效，只能放弃。" if _event_v2_legacy else String(instance.get("summary", ""))
+	var desc_lbl = _label(desc_text, TypeScale.TINY)
+	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_lbl.custom_minimum_size = Vector2(430, 0)
+	desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_special_vbox.add_child(desc_lbl)
+
+	if not _event_v2_legacy:
+		var opts: Array = instance.get("options", [])
+		var selectable: Array = instance.get("selectable", [])
+		var reasons: Array = instance.get("disabled_reason", [])
+		var tc: Array = instance.get("target_candidates", [])
+		for i in opts.size():
+			var o: Dictionary = opts[i]
+			var can: bool = i < selectable.size() and bool(selectable[i])
+			var btn = UI_BUTTON.instantiate()
+			btn.text = "%d. %s" % [i + 1, String(o.get("label", "选项 %d" % (i + 1)))]
+			if not can:
+				var why := String(reasons[i]) if i < reasons.size() else ""
+				btn.text += "（%s）" % (why if why != "" else "不可用")
+				btn.disabled = true
+			btn.custom_minimum_size = Vector2(430, 28)
+			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			btn.pressed.connect(_on_event_v2_option.bind(i))
+			_special_vbox.add_child(btn)
+			_event_v2_option_buttons.append(btn)
+			var tlist: Array = tc[i] if i < tc.size() and tc[i] is Array else []
+			var pay_text := _event_pay_text(o.get("cost", {}))
+			if pay_text == "无支付" and not tlist.is_empty():
+				pay_text = "无支付（以目标为代价）"
+			if not tlist.is_empty():
+				pay_text += " · 需要选择目标"
+			var row_lbl = _label("   " + pay_text, TypeScale.TINY)
+			row_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row_lbl.custom_minimum_size = Vector2(430, 0)
+			_special_vbox.add_child(row_lbl)
+			_event_v2_option_rows.append(row_lbl)
+		var scroll := ScrollContainer.new()
+		scroll.custom_minimum_size = Vector2(430, 64)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_event_v2_targets_box = VBoxContainer.new()
+		_event_v2_targets_box.add_theme_constant_override("separation", 2)
+		_event_v2_targets_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(_event_v2_targets_box)
+		_special_vbox.add_child(scroll)
+		var hint = _label("未选择选项。键盘 1/2 选选项，↑/↓ 选目标，回车确认。", TypeScale.TINY)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.custom_minimum_size = Vector2(430, 0)
+		hint.name = "EventV2Hint"
+		_special_vbox.add_child(hint)
+		_event_v2_error_lbl = _label("", TypeScale.TINY)
+		_event_v2_error_lbl.modulate = Color(1.0, 0.55, 0.45)
+		_event_v2_error_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_event_v2_error_lbl.custom_minimum_size = Vector2(430, 0)
+		_special_vbox.add_child(_event_v2_error_lbl)
+
+	var btns := HBoxContainer.new()
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	btns.add_theme_constant_override("separation", 8)
+	_special_vbox.add_child(btns)
+	if not _event_v2_legacy:
+		var cancel_btn = UI_BUTTON.instantiate()
+		cancel_btn.text = "取消"
+		cancel_btn.custom_minimum_size = Vector2(100, 28)
+		cancel_btn.pressed.connect(_event_v2_press_cancel)
+		btns.add_child(cancel_btn)
+	var abandon_btn = UI_BUTTON.instantiate()
+	abandon_btn.text = "放弃事件"
+	abandon_btn.custom_minimum_size = Vector2(120, 28)
+	abandon_btn.pressed.connect(_event_v2_press_abandon)
+	btns.add_child(abandon_btn)
+	if not _event_v2_legacy:
+		_event_v2_confirm_btn = UI_BUTTON.instantiate()
+		_event_v2_confirm_btn.text = "确认"
+		_event_v2_confirm_btn.custom_minimum_size = Vector2(100, 28)
+		_event_v2_confirm_btn.disabled = true
+		_event_v2_confirm_btn.pressed.connect(_event_v2_press_confirm)
+		btns.add_child(_event_v2_confirm_btn)
+	_special_dialog.visible = true
+	_event_v2_update_controls()
+
+
+func _event_pay_text(cost) -> String:
+	if not (cost is Dictionary):
+		return "无支付"
+	var t := String((cost as Dictionary).get("type", "none"))
+	var n := int((cost as Dictionary).get("amount", 0))
+	match t:
+		"hp":
+			return "生命 -%d" % n
+		"gold":
+			return "金币 -%d" % n
+	return "无支付"
+
+
+func _on_event_v2_option(i: int) -> void:
+	if not _event_v2_active or _event_v2_legacy:
+		return
+	var sel: Array = _event_v2_instance.get("selectable", [])
+	if i < 0 or i >= sel.size() or not bool(sel[i]):
+		return
+	_event_v2_option = i
+	var tc: Array = _event_v2_instance.get("target_candidates", [])
+	_event_v2_targets = (tc[i] as Array).duplicate(true) if i < tc.size() and tc[i] is Array else []
+	_event_v2_target_idx = -1
+	_rebuild_event_v2_targets()
+	_event_v2_update_controls()
+
+
+func _rebuild_event_v2_targets() -> void:
+	if _event_v2_targets_box == null:
+		return
+	for c in _event_v2_targets_box.get_children():
+		_event_v2_targets_box.remove_child(c)
+		c.queue_free()
+	_event_v2_target_buttons = []
+	if _event_v2_targets.is_empty():
+		var none_lbl = _label("   本选项无需选择目标。", TypeScale.TINY)
+		_event_v2_targets_box.add_child(none_lbl)
+		return
+	var effect := ""
+	var opts: Array = _event_v2_instance.get("options", [])
+	if _event_v2_option >= 0 and _event_v2_option < opts.size():
+		effect = String((opts[_event_v2_option] as Dictionary).get("effect_id", ""))
+	for j in _event_v2_targets.size():
+		var btn = UI_BUTTON.instantiate()
+		btn.text = _event_v2_target_text(effect, _event_v2_targets[j])
+		if j == _event_v2_target_idx:
+			btn.text = "▶ " + btn.text
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.custom_minimum_size = Vector2(410, 24)
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.pressed.connect(_event_v2_select_target.bind(j))
+		_event_v2_targets_box.add_child(btn)
+		_event_v2_target_buttons.append(btn)
+
+
+func _event_v2_target_text(effect: String, t) -> String:
+	if t is int:
+		var slot := int(t)
+		var txt := "槽位 %d" % (slot + 1)
+		if controller != null and slot >= 0 and slot < controller.selected_loadout.size():
+			var wp = load(String(controller.selected_loadout[slot]))
+			if wp != null:
+				txt += " · " + String(wp.weapon_name)
+		if effect == "calibrate_slot" and controller != null:
+			txt += "（校准 %d）" % int(controller.weapon_slots.count(slot, "calibrate"))
+		return txt
+	if t is Dictionary:
+		var d: Dictionary = t
+		var nm := String(d.get("name", ""))
+		if nm == "":
+			nm = String(d.get("path", d.get("key", ""))).get_file().get_basename()
+		if d.has("cells"):
+			return "%s（%d → %d 格）" % [nm, int(d.get("cells", 0)), maxi(0, int(d.get("cells", 0)) - 1)]
+		if d.has("before") and d.has("after"):
+			return "%s（%d → %d 格）" % [nm, int(d.get("before", 0)), int(d.get("after", 0))]
+		return nm
+	var sid := String(t)
+	if effect == "circuit_draft" or effect == "circuit_replace":
+		var defs: Dictionary = CircuitSystem.DEFINITIONS
+		return "回路 · " + String((defs.get(sid, {}) as Dictionary).get("name", sid))
+	if effect == "skill_replace":
+		var sd = load(sid)
+		return "技能 · " + (String(sd.buff_name) if sd != null else sid.get_file().get_basename())
+	if effect == "charm_replace":
+		var cd = load(sid)
+		return "护符 · " + (String(cd.item_name) if cd != null else sid.get_file().get_basename())
+	return sid.get_file().get_basename()
+
+
+func _event_v2_select_target(j: int) -> void:
+	if j < 0 or j >= _event_v2_targets.size():
+		return
+	_event_v2_target_idx = j
+	_rebuild_event_v2_targets()
+	_event_v2_update_controls()
+
+
+func _event_v2_move_target(dir: int) -> void:
+	if _event_v2_targets.is_empty():
+		return
+	var n := _event_v2_targets.size()
+	var i := _event_v2_target_idx
+	if i < 0:
+		i = 0 if dir > 0 else n - 1
+	else:
+		i = (i + dir + n) % n
+	_event_v2_select_target(i)
+
+
+func _event_v2_update_controls() -> void:
+	if _event_v2_confirm_btn == null:
+		return
+	var ok := _event_v2_option >= 0
+	if ok:
+		var sel: Array = _event_v2_instance.get("selectable", [])
+		ok = _event_v2_option < sel.size() and bool(sel[_event_v2_option])
+	if ok and not _event_v2_targets.is_empty() and _event_v2_target_idx < 0:
+		ok = false
+	_event_v2_confirm_btn.disabled = not ok
+
+
+func _event_v2_selected_payload() -> Dictionary:
+	if _event_v2_option < 0 or _event_v2_target_idx < 0 \
+			or _event_v2_target_idx >= _event_v2_targets.size():
+		return {}
+	var t = _event_v2_targets[_event_v2_target_idx]
+	var opts: Array = _event_v2_instance.get("options", [])
+	var effect := String((opts[_event_v2_option] as Dictionary).get("effect_id", "")) \
+		if _event_v2_option < opts.size() else ""
+	if t is int:
+		return {"slot": int(t)}
+	if t is String:
+		if effect == "circuit_draft" or effect == "circuit_replace":
+			return {"replace_id": String(t)}
+		return {"path": String(t)}
+	if t is Dictionary:
+		if effect == "run_symbol_bonus":
+			return {"path": String((t as Dictionary).get("path", ""))}
+		var out := {}
+		for k in ["kind", "key", "path"]:
+			if (t as Dictionary).has(k):
+				out[k] = (t as Dictionary)[k]
+		if effect == "circuit_draft" or effect == "circuit_replace":
+			out = {"replace_id": String((t as Dictionary).get("id", t.get("replace_id", "")))}
+		return out
+	return {}
+
+
+func _event_v2_press_confirm() -> void:
+	if not _event_v2_active or _event_v2_confirm_btn == null or _event_v2_confirm_btn.disabled:
+		return
+	if not _event_v2_choose_cb.is_valid():
+		return
+	var res = _event_v2_choose_cb.call(_event_v2_option, _event_v2_selected_payload())
+	if res is Dictionary and not bool((res as Dictionary).get("ok", false)):
+		if _event_v2_error_lbl != null:
+			_event_v2_error_lbl.text = "未结算：" + String((res as Dictionary).get("reason", "失败"))
+		return
+	_event_v2_active = false
+	hide_special_room()
+
+
+func _event_v2_press_cancel() -> void:
+	if not _event_v2_active:
+		return
+	_event_v2_option = -1
+	_event_v2_target_idx = -1
+	_event_v2_targets = []
+	if _event_v2_targets_box != null:
+		for c in _event_v2_targets_box.get_children():
+			_event_v2_targets_box.remove_child(c)
+			c.queue_free()
+		_event_v2_target_buttons = []
+	if _event_v2_error_lbl != null:
+		_event_v2_error_lbl.text = ""
+	_event_v2_update_controls()
+	if _event_v2_cancel_cb.is_valid():
+		_event_v2_cancel_cb.call()
+
+
+func _event_v2_press_abandon() -> void:
+	if not _event_v2_active:
+		return
+	_event_v2_active = false
+	hide_special_room()
+	if _event_v2_abandon_cb.is_valid():
+		_event_v2_abandon_cb.call()
+
+
+func _event_v2_handle_key(event: InputEvent) -> bool:
+	if not _event_v2_active or _special_dialog == null or not _special_dialog.visible:
+		return false
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return false
+	match event.keycode:
+		KEY_1, KEY_KP_1:
+			_on_event_v2_option(0)
+			return true
+		KEY_2, KEY_KP_2:
+			_on_event_v2_option(1)
+			return true
+		KEY_UP:
+			_event_v2_move_target(-1)
+			return true
+		KEY_DOWN:
+			_event_v2_move_target(1)
+			return true
+		KEY_ENTER, KEY_KP_ENTER:
+			if _event_v2_confirm_btn != null and not _event_v2_confirm_btn.disabled:
+				_event_v2_press_confirm()
+				return true
+			return false
+		KEY_ESCAPE:
+			_event_v2_press_cancel()
+			return true
+	return false
+
 
 # T4.1 宝箱三格揭晓行：三格渲染同一个已冻结物品（路径完全一致）。
 # 只读 _chest_reveal_path；不重抽、不重新生成、不消耗 RNG。
@@ -3505,6 +3841,7 @@ func _on_special_abandon() -> void:
 		_special_abandon_cb.call()
 
 func hide_special_room() -> void:
+	_event_v2_active = false
 	if _special_dialog != null:
 		_special_dialog.visible = false
 
