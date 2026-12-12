@@ -495,11 +495,13 @@ func _execute(effect: String, params: Dictionary, instance: Dictionary, oi: int,
 				return _fail(String(res3.get("reason", "symbol_failed")))
 			return _ok("符号灌注 +%d（%d → %d 格）" % [amount3, int(res3.get("before", 0)), int(res3.get("after", 0))])
 		"trim_symbol":
-			var cand := _match_trim(target)
+			var cand := _match_trim(instance, oi, target)
 			if cand.is_empty():
 				return _fail("invalid_target")
-			_ctrl._trim.grant(1)
-			var msg: String = _ctrl._trim.apply(cand)
+			var pv: Dictionary = _ctrl._trim.preview(cand)
+			if pv.is_empty() or int(pv.get("after_damage", 0)) <= 0:
+				return _fail("invalid_target")
+			var msg: String = _ctrl._trim.apply_with_grant(cand)
 			if msg == "":
 				return _fail("trim_failed")
 			var extra: Array[String] = []
@@ -572,10 +574,21 @@ func _execute(effect: String, params: Dictionary, instance: Dictionary, oi: int,
 			var paths: Array = (instance.get("frozen", []) as Array)[oi].get("paths", [])
 			if paths.is_empty() or _free_belt_slots() < paths.size():
 				return _fail("槽位不足")
+			# 先完整预验：所有路径都必须存在且解析成 ItemData；任一失败整笔拒绝，不半发。
+			for p0 in paths:
+				if not ResourceLoader.exists(String(p0)):
+					return _fail("missing_resource")
+				var item0 = load(String(p0))
+				if item0 == null:
+					return _fail("missing_resource")
+			var belt_before: int = _ctrl.consumable_slots.size()
 			var names: Array[String] = []
 			for p in paths:
 				var gr: Dictionary = _ctrl._reward_system._grant_loot_item(String(p), "active")
 				if not bool(gr.get("ok", false)):
+					# 防御性回滚：正常情况下预验后不会走到这里。
+					while _ctrl.consumable_slots.size() > belt_before:
+						_ctrl.consumable_slots.pop_back()
 					return _fail(String(gr.get("reason", "belt_full")))
 				var cd2 = load(String(p))
 				names.append(String(cd2.item_name) if cd2 != null else String(p))
@@ -663,7 +676,8 @@ func _validate_target(instance: Dictionary, oi: int, target: Dictionary) -> Stri
 					return ""
 			return "invalid_target"
 		"trim_symbol":
-			return "" if not _match_trim(target).is_empty() else "invalid_target"
+			# 只认实例冻结的 target_candidates；不得在 apply 时重算候选（否则确认后目标会漂移）。
+			return "" if not _match_trim(instance, oi, target).is_empty() else "invalid_target"
 		"weapon_replace", "calibrate_slot":
 			var slot := int(target.get("slot", -1))
 			return "" if targets.has(slot) else "invalid_target"
@@ -684,9 +698,12 @@ func _validate_target(instance: Dictionary, oi: int, target: Dictionary) -> Stri
 	return "invalid_target"
 
 
-func _match_trim(target: Dictionary) -> Dictionary:
-	var cands := _trim_targets()
+func _match_trim(instance: Dictionary, oi: int, target: Dictionary) -> Dictionary:
+	# 段 2：目标必须命中冻结快照，不调用 _trim_targets() 重算（确认后不可换目标）。
+	var cands: Array = (instance.get("target_candidates", []) as Array)[oi]
 	for c in cands:
+		if not (c is Dictionary):
+			continue
 		if String(c.get("kind", "")) != String(target.get("kind", "")):
 			continue
 		if String(c.get("kind", "")) == "symbol":

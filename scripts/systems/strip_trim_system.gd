@@ -39,6 +39,17 @@ func grant(n: int = 1) -> void:
 	granted += maxi(0, n)
 
 
+# 原子入口：先授予 n 次，apply 拒绝时把授予回滚，避免「grant 成功、apply 失败」白送次数。
+# 事件确认只能走这里；grant() + apply() 两步仅保留给旧调用方。
+func apply_with_grant(cand: Dictionary, n: int = 1) -> String:
+	var add := maxi(0, n)
+	granted += add
+	var msg := apply(cand)
+	if msg == "":
+		granted = maxi(0, granted - add)
+	return msg
+
+
 # 当前幕：线性流程的全局精简次数按单本账记录，恒为 1。
 func current_act() -> int:
 	return 1
