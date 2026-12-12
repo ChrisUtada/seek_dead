@@ -46,6 +46,11 @@ var paid_reroll_cost: int = BASE_PAID_REROLL_COST
 # G1-D：最近一次重抽是否与上一组完全相同（权威 §6.5「重抽后相同组率」遥测）。
 var last_reroll_same_group: bool = false
 
+# 2026-12-12 奖励方向：最近一次生成使用的 tag 与是否实际生效。
+# tag 不保证必出；类别无合法候选时 applied=false（对应 reward_tag_unavailable）。
+var last_reward_tag: String = ""
+var last_reward_tag_applied: bool = false
+
 # 最近一次 Draft 的调试元数据
 var last_debug: Dictionary = {}
 var _last_filtered: Array[Dictionary] = []   # [{id, reason}]，仅 debug 时填充
@@ -81,7 +86,8 @@ func reseed_from_run(run_seed: int) -> void:
 # 生成一组 Draft（count 张）。extra_defs 为保底/外部注入的额外候选（如技艺卡）。
 # force_skill: 本次 Draft 是否强制包含至少一张技艺候选（一次性保底，V1.1 §21）。
 func compose(snap: RunSnapshot, count: int = 3, debug: bool = false,
-		extra_defs: Array = [], force_skill: bool = false) -> DraftResult:
+		extra_defs: Array = [], force_skill: bool = false,
+		reward_tag: String = "") -> DraftResult:
 	var pool := RewardRegistry.load_valid()
 	var eligible := _eligible(pool, snap)
 	# 额外候选（技艺卡）并入池
@@ -94,6 +100,13 @@ func compose(snap: RunSnapshot, count: int = 3, debug: bool = false,
 
 	var groups := CategoryResolver.group_by_category(eligible)
 	var weights := _resolver.normalized_weights(groups)
+	# 2026-12-12 奖励方向：在归一化之后、槽位 SLOT_BIAS 之前放大 tag 类别并重新归一化。
+	last_reward_tag = reward_tag
+	last_reward_tag_applied = false
+	if reward_tag != "":
+		var boosted: Dictionary = CategoryResolver.apply_tag_boost(weights, reward_tag)
+		weights = boosted.get("weights", weights)
+		last_reward_tag_applied = bool(boosted.get("applied", false))
 	_last_category_weights = weights.duplicate()
 
 	var picked := _compose_by_slots(groups, weights, count, extra_defs, force_skill)
@@ -131,6 +144,8 @@ func compose(snap: RunSnapshot, count: int = 3, debug: bool = false,
 		"purpose_shortfall_reason": String(purpose_info.get("shortfall_reason", "")),
 		"purpose_swapped": int(purpose_info.get("swapped", 0)),
 		"purpose_unfilled_ids": purpose_info.get("unfilled_ids", []),
+		"reward_tag": reward_tag,
+		"reward_tag_applied": last_reward_tag_applied,
 	}
 	draft.debug_metadata = purpose_meta.duplicate(true)
 	if debug:
@@ -139,6 +154,8 @@ func compose(snap: RunSnapshot, count: int = 3, debug: bool = false,
 			"pool_size": pool.size(),
 			"eligible_ids": eligible.map(func(d): return d.id),
 			"category_weights": weights,
+			"reward_tag": reward_tag,
+			"reward_tag_applied": last_reward_tag_applied,
 			"slot_trace": _last_slot_trace.duplicate(),
 			"scores": RewardEvaluator.score_all(eligible, snap, true),  # 信息性，不参与抽样
 			"filtered": _last_filtered.duplicate(true),
@@ -161,14 +178,15 @@ func compose(snap: RunSnapshot, count: int = 3, debug: bool = false,
 const REROLL_AVOID_LIMIT := 12
 
 func compose_reroll(snap: RunSnapshot, previous_ids: Array, count: int = 3,
-		debug: bool = false, extra_defs: Array = [], force_skill: bool = false) -> DraftResult:
+		debug: bool = false, extra_defs: Array = [], force_skill: bool = false,
+		reward_tag: String = "") -> DraftResult:
 	last_reroll_same_group = false
 	var prev_set := {}
 	for pid in previous_ids:
 		prev_set[String(pid)] = true
 	var result: DraftResult = null
 	for attempt in range(REROLL_AVOID_LIMIT):
-		result = compose(snap, count, debug, extra_defs, force_skill)
+		result = compose(snap, count, debug, extra_defs, force_skill, reward_tag)
 		if result == null or result.rewards.is_empty():
 			break
 		if not _same_id_set(result.rewards, prev_set, count):
@@ -532,6 +550,23 @@ func set_owned_ids(ids: Array) -> void:
 	_owned_ids = {}
 	for id in ids:
 		_owned_ids[String(id)] = true
+
+
+# 2026-12-12 奖励方向：只读查询某类别当前是否有合法候选。
+# 复用 compose 的正式合法性过滤（owned/disabled/invalid/eligibility/full_hp），
+# 不生成卡、不抽 RNG、不写 Draft 状态；只刷新 _last_filtered 供 debug 查看。
+func has_legal_category(snap: RunSnapshot, tag: String, extra_defs: Array = []) -> bool:
+	if not CategoryResolver.CATEGORY_WEIGHT.has(tag):
+		return false
+	var pool := RewardRegistry.load_valid()
+	var eligible := _eligible(pool, snap)
+	for ed in extra_defs:
+		if ed is RewardDefinition and ed.enabled and not eligible.has(ed):
+			eligible.append(ed)
+	for d in eligible:
+		if String(d.effective_category()) == tag:
+			return true
+	return false
 
 
 # 硬过滤：满级/无目标/未解锁/满血治疗无效。硬条件不放宽。

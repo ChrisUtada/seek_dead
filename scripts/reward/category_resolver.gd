@@ -84,6 +84,27 @@ func normalized_weights(groups: Dictionary) -> Dictionary:
 	return out
 
 
+# 2026-12-12 奖励方向：在归一化权重之后、槽位偏好之前放大一个类别。
+# 返回 {applied, weights}；applied=false 表示该类别当前没有合法候选（权重里不存在）。
+# 只改类别权重，之后按新总和重新归一化到 100；不触碰类别内 base_weight/稀有度/槽位偏好。
+const REWARD_TAG_MULT := 2.5
+
+
+static func apply_tag_boost(weights: Dictionary, tag: String) -> Dictionary:
+	if tag == "" or not weights.has(tag):
+		return {"applied": false, "weights": weights.duplicate()}
+	var out: Dictionary = weights.duplicate()
+	out[tag] = float(out[tag]) * REWARD_TAG_MULT
+	var total := 0.0
+	for w in out.values():
+		total += float(w)
+	if total <= 0.0:
+		return {"applied": false, "weights": weights.duplicate()}
+	for cat in out:
+		out[cat] = float(out[cat]) / total * 100.0
+	return {"applied": true, "weights": out}
+
+
 # 按权重抽一个类别。返回类别字符串；无可用类别返回空串。
 func draw_category(weights: Dictionary) -> String:
 	if weights.is_empty():

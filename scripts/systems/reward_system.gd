@@ -33,6 +33,8 @@ var _loot_offer: LootOffer              # Step 4：同层三选一（一次定�
 var _loot_settled := false              # Step 6：本组三选一是否已结算（同一奖励只发一次）
 var _loot_view: Dictionary = {}         # Step 7：最近一次生成/重抽的展示快照（品质冻结）
 var _loot_rerolls := 0                  # 本组已付费重抽次数，费用 = 5 + 5 × 次数
+# 2026-12-12 奖励方向：本组 Draft 的 reward_tag（生成时冻结，重抽沿用）。
+var _loot_reward_tag: String = ""
 
 # P2 新路径：普通/精英战后成长三选一走 Draft 引擎；BOSS/探索仍走旧 _loot_offer。
 var _draft_active := false              # 当前 view 是否由新引擎生成
@@ -271,6 +273,37 @@ func _draft_extra() -> Array:
 	extra.append_array(_make_weapon_swap_defs())
 	extra.append_array(_make_weapon_acquire_defs())
 	return extra
+
+
+# 2026-12-12 奖励方向：只读判断某方向类别当前是否有合法候选。
+# 复用 Draft 的正式过滤（owned/disabled/invalid/eligibility/full_hp），但**不**调用
+# growth.roll_choices()（它会 shuffle 全局 RNG）；四个方向类别的合法性由静态池 +
+# 符号/武器动态定义决定，技艺 offer 不属于这四个类别，故此处不生成技艺卡。
+func has_legal_category(tag: String) -> bool:
+	if _draft_composer == null:
+		return false
+	var snap = RunStateAnalyzer.capture(_ctrl)
+	_draft_composer.set_owned_ids(_owned_reward_ids())
+	return _draft_composer.has_legal_category(snap, tag, _draft_extra_no_rng())
+
+
+# 与 _draft_extra() 相同，去掉会消耗/扰动全局 RNG 的技艺 roll_choices()。
+func _draft_extra_no_rng() -> Array:
+	var extra: Array = []
+	extra.append_array(_make_mastery_defs())
+	extra.append_array(_make_symbol_weight_defs())
+	extra.append_array(_make_symbol_effect_defs())
+	extra.append_array(_make_weapon_swap_defs())
+	extra.append_array(_make_weapon_acquire_defs())
+	return extra
+
+
+# 当前节点的奖励方向（只对 reward_battle 节点有值；其他节点为空）。
+func current_reward_tag() -> String:
+	if _ctrl == null:
+		return ""
+	var v = _ctrl.get("node_reward_tag")
+	return String(v) if v != null else ""
 
 
 # 2026-11-19：本局已获得的"一次性奖励"id，传给 composer 在生成期过滤，
@@ -911,7 +944,8 @@ func build_loot_offer(source: String, act: int, opts: Dictionary = {}, forced_qu
 		var extra: Array = _draft_extra()
 		var force_skill: bool = should_force_skill()
 		_draft_composer.set_owned_ids(_owned_reward_ids())
-		_draft_result = _draft_composer.compose(snap, 3, draft_debug, extra, force_skill)
+		_loot_reward_tag = current_reward_tag()
+		_draft_result = _draft_composer.compose(snap, 3, draft_debug, extra, force_skill, _loot_reward_tag)
 		# 非保底房自然出现技艺即完成保底（V1.1 §21）；保底房则在玩家结算时才 mark，
 		# 以保证「保底 Draft 重抽后仍须含技艺」（mark 太早会让重抽丢失强制）。
 		if not force_skill and _draft_has_skill(_draft_result):
@@ -921,7 +955,11 @@ func build_loot_offer(source: String, act: int, opts: Dictionary = {}, forced_qu
 		# 重抽费用走 composer 的付费递增档（5 + 5×次数）
 		_loot_view["reroll_cost"] = _draft_composer.paid_reroll_cost
 		_loot_view["reroll_paid"] = 0
+		_loot_view["reward_tag"] = _loot_reward_tag
+		_loot_view["reward_tag_applied"] = _draft_composer.last_reward_tag_applied
 		_apply_reroll_state(_loot_view)
+		if _loot_reward_tag != "" and _ctrl._telemetry != null:
+			_ctrl._telemetry.on_reward_tag(_loot_reward_tag, _draft_composer.last_reward_tag_applied)
 		if _ctrl._telemetry != null:
 			var ids: Array = []
 			var candidates: Array = []
@@ -934,7 +972,7 @@ func build_loot_offer(source: String, act: int, opts: Dictionary = {}, forced_qu
 			var room_idx: int = int(_ctrl.room_index)
 			var act_idx: int = int(_ctrl.current_act)
 			_ctrl._telemetry.on_reward_draft_shown(_draft_result.draft_id, ids, snap.hp_ratio(),
-				[], room_idx, act_idx, String(source), candidates)
+				[], room_idx, act_idx, String(source), candidates, _loot_reward_tag)
 		return _loot_view
 
 	# 旧路径：BOSS / 探索 / 商店（本次不重构）
@@ -992,7 +1030,7 @@ func reroll_loot_offer() -> Dictionary:
 		var snap = RunStateAnalyzer.capture(_ctrl)
 		var force_skill: bool = should_force_skill()
 		_draft_composer.set_owned_ids(_owned_reward_ids())
-		var next_draft = _draft_composer.compose_reroll(snap, prev_ids, 3, draft_debug, _draft_extra(), force_skill)
+		var next_draft = _draft_composer.compose_reroll(snap, prev_ids, 3, draft_debug, _draft_extra(), force_skill, _loot_reward_tag)
 		# B9 E2：只有成功生成新候选才计次/扣费；失败时保留原候选与原计数。
 		if next_draft == null or next_draft.rewards.is_empty():
 			return {"ok": false, "reason": "reroll_failed", "rerolls_left": left,
@@ -1007,9 +1045,13 @@ func reroll_loot_offer() -> Dictionary:
 		_loot_view["reroll_cost"] = _draft_composer.paid_reroll_cost
 		_loot_view["reroll_paid"] = cost
 		_loot_view["reroll_same_group"] = same_group   # §6.5 相同组率遥测（展示侧亦可见）
+		_loot_view["reward_tag"] = _loot_reward_tag
+		_loot_view["reward_tag_applied"] = _draft_composer.last_reward_tag_applied
 		_apply_reroll_state(_loot_view)
 		if _ctrl._telemetry != null:
 			_ctrl._telemetry.on_reward_rerolled(_draft_result.draft_id, false, cost, same_group)
+			if _loot_reward_tag != "":
+				_ctrl._telemetry.on_reward_tag(_loot_reward_tag, _draft_composer.last_reward_tag_applied)
 			# S3-2a：重抽后的新组合也是一次展示，计入展示分母（跳过同样计展示不计选择）
 			var reroll_ids: Array = []
 			var reroll_candidates: Array = []
@@ -1018,7 +1060,8 @@ func reroll_loot_offer() -> Dictionary:
 				reroll_candidates.append({"id": String(d.id), "category": String(d.category),
 					"rarity": String(d.rarity), "target": String(d.effect_family)})
 			_ctrl._telemetry.on_reward_draft_shown(_draft_result.draft_id, reroll_ids, snap.hp_ratio(),
-				[], int(_ctrl.room_index), int(_ctrl.current_act), "reroll", reroll_candidates)
+				[], int(_ctrl.room_index), int(_ctrl.current_act), "reroll", reroll_candidates,
+				_loot_reward_tag)
 		_ctrl.hud._log("战利品重抽：金币 -%d（下次 %d，剩余 %d 次）" % [
 			cost, _draft_composer.paid_reroll_cost, _draft_composer.rerolls_left()])
 		_ctrl.invalidate_state()

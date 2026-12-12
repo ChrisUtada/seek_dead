@@ -394,9 +394,13 @@ var draft_waiting_replace := 0     # S3-4：needs_replace=等待玩家选旧武�
 var draft_already_settled := 0     # S3-4：重复点击守卫，另列不与无效奖励混算
 var draft_events: Array[Dictionary] = []   # 内存调试：最近 64 条（不落盘）
 var draft_events_all: Array[Dictionary] = [] # S3-2a：完整事件流，供局末 JSON 落盘（不受 64 条上限截断）
+# 2026-12-12 奖励方向：tag 实际生效次数 / 类别无合法候选而失效次数。
+var draft_reward_tag_applied := 0
+var draft_reward_tag_unavailable := 0
 
 func on_reward_draft_shown(draft_id: String, ids: Array, hp_ratio: float, tags: Array = [],
-		room: int = -1, act: int = -1, source: String = "normal", candidates: Array = []) -> void:
+		room: int = -1, act: int = -1, source: String = "normal", candidates: Array = [],
+		reward_tag: String = "") -> void:
 	draft_shown += 1
 	# S3-2a：展示率分母=每次展示的实际候选数；重抽新组合/跳过都计入展示。
 	draft_cards_shown += int(ids.size())
@@ -404,7 +408,16 @@ func on_reward_draft_shown(draft_id: String, ids: Array, hp_ratio: float, tags: 
 		"event": "reward_draft_generated", "draft_id": draft_id,
 		"reward_ids": ids, "hp_ratio": hp_ratio, "build_tags": tags,
 		"room": room, "act": act, "source": source, "candidates": candidates,
+		"reward_tag": reward_tag,
 	})
+
+func on_reward_tag(reward_tag: String, applied: bool) -> void:
+	if applied:
+		draft_reward_tag_applied += 1
+		_draft_event({"event": "reward_tag_applied", "reward_tag": reward_tag})
+	else:
+		draft_reward_tag_unavailable += 1
+		_draft_event({"event": "reward_tag_unavailable", "reward_tag": reward_tag})
 
 func on_reward_selected(draft_id: String, reward_id: String, effect_id: String, hp_ratio: float,
 		snapshot: Dictionary = {}) -> void:
