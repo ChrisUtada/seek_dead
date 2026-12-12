@@ -38,8 +38,11 @@ const RUN_D_EXPECT_ROOMS_NODE := 28
 # 2026-12-12 P3 三连 bot：Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，
 # 改动怪物血量后需整段重测。
 # 2026-12-12 九节点骨架：每幕固定 4 普通 + 2 精英 + 1 Boss（7 战），
-# Run D 整局缩短；实测（seed=404，rooms=28 / max_room=26）total_turns=188。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 188   # 实测钉死（seed=404，2026-12-12 九节点后两次独立读数；漂移即红）
+# Run D 整局缩短；实测（seed=404，rooms=28 / max_room=28）total_turns=188。
+# max_room = 驱动实际进入并采样的最大 1-based 房号（room_index+1）；终局 Boss 是房 28。
+# 2026-12-12 Stage 2 奖励方向：节点 2/3/6 的战后 Draft 按 reward_tag ×2.5，
+# 固定种子 bot 的构筑轨迹改变；重测（seed=404，rooms=28）total_turns=219。
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 219   # 实测钉死（seed=404，2026-12-12 Stage 2 后两次独立读数；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -209,8 +212,11 @@ const EXPECTED_CHECKS := 3738  # 2026-12-12 每局独立基线后重定（两次
 # 2026-12-12 九节点骨架（第八次改道）：每幕固定 9 节点 / 7 战，Run D 缩短；
 # 覆盖收敛读数 checks=4303 / total_checks=4305 / skipped=13，Run D
 # rooms=28 / max_room=26 / total_turns=188（两次独立进程一致后钉死）。
+# 2026-12-12 Stage 2 奖励方向（第九次改道）：reward_tag ×2.5 改变固定种子 bot 的
+# 构筑/回合轨迹；覆盖收敛读数 checks=4618 / total_checks=4620 / skipped=13，
+# Run D rooms=28 / max_room=26 / total_turns=219（两次独立进程一致后钉死）。
 # 本条覆盖最终 BOSS P3：P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const EXPECTED_CHECKS_NODE := 4303
+const EXPECTED_CHECKS_NODE := 4618
 
 var _fails := 0
 var _checks := 0

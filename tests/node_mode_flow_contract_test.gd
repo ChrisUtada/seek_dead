@@ -4,7 +4,7 @@ extends Node
 # 九节点流程契约（集成层，2026-12-12）
 #
 # B1 结构：开关打开后 ROOMS 逐步生成；每幕 9 节点：
-#   1 固定普通战 / 2,3 方向战（Stage 1 直接进入）/ 4 精英 / 5 幕间 /
+#   1 固定普通战 / 2,3 方向战（两方向同敌人）/ 4 精英 / 5 幕间 /
 #   6 方向战 / 7 精英 / 8 营地 / 9 Boss；三幕 + 最终 Boss。
 # B2 强度：平档 ria——普通 2 / 精英 4 / 幕底 Boss 5 / 最终 6；营地与特殊房不套 ante。
 # B3 顺序：进入新一幕 → 章节头（含幕间锻魂）→ 确认 → 该幕节点 1。
@@ -156,7 +156,63 @@ func _run() -> void:
 	await _frames(3)
 	_check(int(rn0b.index) == RUN_NODES.REWARD_BATTLE_NODES[2],
 		"P0 零合法幕间跳过到节点 6（%d）" % int(rn0b.index))
+	# 节点 6 本身是方向战：四方向合法时照常出两张方向卡（幕间跳过不补发、不改战斗）。
+	var rb6: Array = _duel.node_pending_candidates()
+	_check(rb6.size() == 2, "P0 幕间跳过后节点 6 仍是方向战（%d 张卡）" % rb6.size())
+	_duel.node_choose(0)
+	await _frames(3)
 	_check(String(_duel.current_room.kind) == "normal", "P0 零合法幕间不补发、不改成战斗（仍为普通战）")
+
+	# ---- P0b 单方向直接进入 / 零方向原始 Draft ----
+	var rn1d = RUN_NODES.new(_duel)
+	rn1d.begin_act(1)
+	rn1d.advance()   # 生成节点 2 方向战
+	var n2d: Dictionary = rn1d.current_node()
+	var c2d: Array = (n2d.get("candidates", []) as Array).duplicate(true)
+	_check(c2d.size() == 2, "P0b 节点 2 初始两方向（%d）" % c2d.size())
+	# 单方向：截断成一张卡 → 控制器自动选定、不弹卡。
+	n2d["candidates"] = [c2d[0]]
+	n2d["frozen"] = true
+	n2d["chosen"] = -1
+	_duel.run_nodes = rn1d
+	_duel.ROOMS.clear()
+	_duel.room_index = -1
+	_duel.current_room = null
+	_duel.current_act = 1
+	_duel._chapter_pending_next_idx = -1
+	_duel.in_interroom = false
+	_duel._node_present_current()
+	await _frames(3)
+	_check(int(rn1d.current_node().get("chosen", -1)) == 0, "P0b 单方向自动选定（不可取消）")
+	_check(not _duel.hud.node_fork_visible(), "P0b 单方向不弹方向卡")
+	_check(String(_duel.current_room.kind) == "normal", "P0b 单方向直接进入普通战")
+	_check(_duel.node_reward_tag == String(c2d[0].get("reward_tag", "")),
+		"P0b 单方向绑定 reward_tag（%s）" % _duel.node_reward_tag)
+	# 零方向：清空候选 → 控制器直接进同一敌人战斗，本次原始 Draft（无 tag）。
+	var rn0c = RUN_NODES.new(_duel)
+	rn0c.begin_act(1)
+	rn0c.advance()
+	var n2e: Dictionary = rn0c.current_node()
+	var ep_zero := String(n2e.get("enemy_path", ""))
+	n2e["candidates"] = []
+	n2e["frozen"] = true
+	n2e["chosen"] = -1
+	_duel.run_nodes = rn0c
+	_duel.ROOMS.clear()
+	_duel.room_index = -1
+	_duel.current_room = null
+	_duel.current_act = 1
+	_duel._chapter_pending_next_idx = -1
+	_duel.in_interroom = false
+	_duel._node_present_current()
+	await _frames(3)
+	_check(int(rn0c.current_node().get("chosen", -1)) == -1, "P0b 零方向不写入选择")
+	_check(not _duel.hud.node_fork_visible(), "P0b 零方向不弹方向卡")
+	_check(_duel.current_room != null and String(_duel.current_room.kind) == "normal",
+		"P0b 零方向直接进入普通战")
+	_check(String(_duel.current_room.resource_path) == ep_zero,
+		"P0b 零方向使用冻结的同一敌人（%s）" % ep_zero)
+	_check(_duel.node_reward_tag == "", "P0b 零方向原始 Draft（无 tag）")
 
 	# 重新开局，跑真实三幕流程。
 	if _duel != null:
@@ -199,11 +255,15 @@ func _run() -> void:
 			if rn.is_choice_node():
 				var auto: bool = int(rn.current_node().get("chosen", -1)) >= 0
 				var cands: Array = _duel.node_pending_candidates()
-				if auto:
+				var is_rb: bool = node in RUN_NODES.REWARD_BATTLE_NODES
+				if cands.is_empty():
+					# 零合法方向：控制器已直接进战斗（原始 Draft）。
+					_check(is_rb, "B1 幕 %d 节点 %d 空候选只允许出现在方向战" % [act, node])
+				elif auto:
 					_check(cands.size() == 1, "B1 幕 %d 节点 %d 单候选直接进入（%d）" % [act, node, cands.size()])
 				else:
-					_check(cands.size() >= 2 and cands.size() <= 3,
-						"B1 幕 %d 节点 %d 幕间候选 2..3（%d）" % [act, node, cands.size()])
+					var ok_n := (cands.size() == 2) if is_rb else (cands.size() >= 2 and cands.size() <= 3)
+					_check(ok_n, "B1 幕 %d 节点 %d 候选数合法（%d）" % [act, node, cands.size()])
 					if act == 1 and node == RUN_NODES.INTERLUDE_NODE:
 						# B4：幕间候选生成后自动存档；读档回到同一候选。
 						var before: Array = _duel.node_pending_candidates()
@@ -235,8 +295,8 @@ func _run() -> void:
 				"B1 幕 %d 节点 %d 只追加一间房（%d）" % [act, node, int(_duel.ROOMS.size())])
 			if kind == "normal" or kind == "elite":
 				if node in RUN_NODES.REWARD_BATTLE_NODES:
-					_check(not _duel.hud.node_fork_visible(),
-						"B1 幕 %d 节点 %d 方向战 Stage 1 不弹方向卡" % [act, node])
+					_check(String(rn.current_node().get("reward_tag", "")) in RUN_NODES.REWARD_TAGS,
+						"B1 幕 %d 节点 %d 方向战已绑定 reward_tag（%s）" % [act, node, rn.current_node().get("reward_tag", "")])
 				if kind == "normal":
 					var np := String(_duel.current_room.resource_path)
 					_check(not seen_normals.has(np), "V3 普通怪整局不重复（幕 %d 节点 %d：%s）" % [act, node, np])

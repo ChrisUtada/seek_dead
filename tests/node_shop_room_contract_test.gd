@@ -3,7 +3,7 @@ extends Node
 # ============================================================================
 # 商店房型契约（九节点骨架，2026-12-12）
 #
-# D1：幕间选中商店 → start_room_data 的 shop 分支即开商店屏 → 离开推进到节点 6；
+# D1：幕间选中商店 → start_room_data 的 shop 分支即开商店屏 → 离开推进到节点 6（方向战卡）；
 #    绝不进入战斗建池 / 敌人逻辑；货架取候选生成时冻结的 offers，不重掷。
 # D2：常驻商店按钮 / 信号 / 文本入口已删除（商店只经节点）。
 # E7：商店只经节点进入；离开后正常推进；无战斗分支；重复离开不二次推进。
@@ -117,8 +117,14 @@ func _run() -> void:
 	_check(not _duel.hud.shop_screen_is_open(), "E7 离开后商店屏关闭")
 	_check(int(_duel.run_nodes.index) == RUN_NODES.REWARD_BATTLE_NODES[2],
 		"E7 离开商店推进到节点 6（%d）" % int(_duel.run_nodes.index))
-	_check(int(_duel.ROOMS.size()) == 2, "E7 离开商店生成节点 6 的普通战房（%d）" % int(_duel.ROOMS.size()))
-	_check(String(_duel.current_room.kind) == "normal", "E7 离开商店进入节点 6 普通战")
+	_check(int(_duel.ROOMS.size()) == 1, "E7 离开商店推进到节点 6 方向卡（尚未建战斗房，%d）" % int(_duel.ROOMS.size()))
+	_check(_duel.hud.node_fork_visible(), "E7 节点 6 弹出两方向卡")
+	var rb_cands: Array = _duel.node_pending_candidates()
+	_check(rb_cands.size() == 2, "E7 节点 6 两方向候选（%d）" % rb_cands.size())
+	_duel.node_choose(0)
+	await _frames(3)
+	_check(int(_duel.ROOMS.size()) == 2, "E7 选定方向后生成节点 6 普通战房（%d）" % int(_duel.ROOMS.size()))
+	_check(String(_duel.current_room.kind) == "normal", "E7 选定方向进入节点 6 普通战")
 	_check(_duel.enemy_name != "", "E7 节点 6 正常进入战斗建池")
 	# 再触发一次离开：幂等，不重复推进。
 	var idx_after: int = int(_duel.run_nodes.index)

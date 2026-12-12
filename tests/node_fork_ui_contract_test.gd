@@ -9,6 +9,8 @@ extends Node
 #    单合法候选直接进入、不显示选择界面。
 # C4 固定节点：普通战 / 精英 / 营地 / Boss 直接推进，不生成单选项界面；
 #    营地按钮「挑战首领」，宝箱/事件「继续」，商店「离开商店」。
+# C5 方向战（节点 2/3/6）：两方向卡只公开「普通战斗 + 方向名」，不泄露敌人/奖励/
+#    品质/概率；两候选绑定同一敌人路径；选定后方向写入节点与 reward_tag。
 #
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/node_fork_ui_contract_test.tscn
 # 隔离 APPDATA 运行。
@@ -70,8 +72,14 @@ func _resolve_battle() -> void:
 
 
 func _walk_to_interlude() -> void:
-	# 节点 1 普通战 → 2/3 方向战 → 4 精英 → 节点 5 幕间。
-	for i in 4:
+	# 节点 1 普通战 → 2/3 方向战（两方向卡）→ 4 精英 → 节点 5 幕间。
+	for i in 8:
+		if int(_duel.run_nodes.index) == RUN_NODES.INTERLUDE_NODE and _duel.hud.node_fork_visible():
+			return
+		if _duel.hud.node_fork_visible():
+			_duel.node_choose(0)   # 方向战：固定选第一方向
+			await _frames(2)
+			continue
 		if String(_duel.current_room.kind) in ["normal", "elite"]:
 			await _resolve_battle()
 		await _frames(2)
@@ -82,7 +90,62 @@ func _run() -> void:
 	if _duel.run_nodes == null:
 		_check(false, "C 前置：节点状态机存在")
 		return
-	# 章节头已在 _boot 里确认，节点 1 已进入；直接推进到幕间。
+	# 章节头已在 _boot 里确认，节点 1 已进入；先打掉节点 1，检查节点 2 方向卡。
+	await _resolve_battle()
+	_check(int(_duel.run_nodes.index) == RUN_NODES.REWARD_BATTLE_NODES[0],
+		"C5 节点 1 战后进入方向战节点（%d）" % int(_duel.run_nodes.index))
+	var rb_cands: Array = _duel.node_pending_candidates()
+	_check(rb_cands.size() == 2, "C5 方向战生成 2 个候选（%d）" % rb_cands.size())
+	_check(_duel.hud.node_fork_visible(), "C5 两方向时显示方向卡面板")
+	if rb_cands.size() == 2:
+		var p0 := String((rb_cands[0] as Dictionary).get("room_path", ""))
+		var p1 := String((rb_cands[1] as Dictionary).get("room_path", ""))
+		_check(p0 == p1 and p0 != "", "C5 两候选绑定同一敌人路径（%s / %s）" % [p0, p1])
+	var rb_views: Array = _duel.run_nodes.public_candidates()
+	_check(rb_views.size() == rb_cands.size(), "C5 方向卡数量与候选一致")
+	var rb_allowed := ["desc", "index", "kind", "reward_tag", "title"]
+	rb_allowed.sort()
+	for v in rb_views:
+		var d: Dictionary = v
+		var keys: Array = d.keys()
+		keys.sort()
+		_check(keys == rb_allowed, "C5 方向卡字段仅五项（%s）" % str(keys))
+		_check(String(d.get("kind", "")) == "normal", "C5 方向卡房型 = 普通战斗")
+		_check(String(d.get("title", "")) == "普通战斗", "C5 方向卡标题 = 普通战斗（%s）" % d.get("title"))
+		_check(String(d.get("desc", "")).begins_with("方向："), "C5 方向卡描述只给方向名（%s）" % d.get("desc"))
+		var blob: String = JSON.stringify(d)
+		_check(not blob.contains("res://"), "C5 方向卡不泄露敌人路径")
+		_check(not blob.contains("奖励") and not blob.contains("品质") and not blob.contains("%"),
+			"C5 方向卡不泄露奖励/品质/概率（%s）" % blob)
+	var rb_tag := String((rb_cands[0] as Dictionary).get("reward_tag", ""))
+	_duel.node_choose(0)
+	await _frames(3)
+	_check(String(_duel.run_nodes.current_node().get("reward_tag", "")) == rb_tag,
+		"C5 选定方向写入节点 reward_tag（%s/%s）" % [_duel.run_nodes.current_node().get("reward_tag", ""), rb_tag])
+	_check(String(_duel.current_room.kind) == "normal", "C5 方向战进入普通战斗")
+	_check(_duel._reward_system.current_reward_tag() == rb_tag,
+		"C5 战力草稿拿到同一 reward_tag（%s）" % _duel._reward_system.current_reward_tag())
+
+	# ---- C5 战斗后 / 领取前：Draft 带 tag；读档不重掷、不丢方向 ----
+	_duel.enemy_hp = 0
+	_duel.game_state = DuelController.FlowState.PLAYING
+	await _duel.turn_flow._settle_kill_async("NODEFORKUI 方向战击杀")
+	await _frames(3)
+	var loot_view: Dictionary = _duel._reward_system._loot_view
+	_check(String(loot_view.get("reward_tag", "")) == rb_tag,
+		"C5 战后 Draft 带 reward_tag（%s/%s）" % [loot_view.get("reward_tag", ""), rb_tag])
+	_check(bool(loot_view.get("reward_tag_applied", false)), "C5 Draft 已应用 ×2.5（方向有合法候选）")
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "C5 领取前存档成功")
+	_check(RUN_SAVE.load_run(_duel), "C5 领取前读档成功")
+	await _frames(3)
+	_check(int(_duel.run_nodes.index) == RUN_NODES.REWARD_BATTLE_NODES[0],
+		"C5 读档回到节点 2（%d）" % int(_duel.run_nodes.index))
+	_check(_duel.node_reward_tag == rb_tag,
+		"C5 读档保留节点方向（%s/%s）" % [_duel.node_reward_tag, rb_tag])
+	_check(_duel._reward_system.current_reward_tag() == rb_tag,
+		"C5 读档不重掷、当前方向不丢（%s）" % _duel._reward_system.current_reward_tag())
+
+	# 继续：节点 2 战斗 → 节点 3 方向卡 → 节点 4 精英 → 幕间。
 	await _walk_to_interlude()
 	_check(int(_duel.run_nodes.index) == RUN_NODES.INTERLUDE_NODE,
 		"C 到达幕间节点 5（%d）" % int(_duel.run_nodes.index))

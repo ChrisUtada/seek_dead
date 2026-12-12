@@ -22,6 +22,7 @@ const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
 const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
 const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
 const TestRooms = preload("res://tests/helpers/test_rooms.gd")
+const RunTelemetryScript = preload("res://scripts/systems/run_telemetry.gd")
 
 const SEED := 20261210
 const CHILD_OUT := "user://nodes_child_candidates.json"
@@ -274,14 +275,26 @@ func _run() -> void:
 	_check(rn2.materialize_node() == open1, "N2 节点 1 重复取房仍是同一只")
 	_check(rn2.used_normals.has(String(open1.resource_path)), "N2 节点 1 的房已登记（不重复抽）")
 	_check(rn2.advance(), "N2 节点 1 直接推进")
-	_check(rn2.index == 2 and rn2.is_choice_node(), "N2 节点 2 是方向战候选节点（Stage 1 单候选）")
+	_check(rn2.index == 2 and rn2.is_choice_node(), "N2 节点 2 是方向战候选节点")
+	var legal_tags: Array = _legal_tags()
+	_check(legal_tags.size() >= 1, "N2 四方向至少一个合法（%d）" % legal_tags.size())
+	var want2: int = mini(2, legal_tags.size())
 	var c2: Array = rn2.candidates()
-	_check(c2.size() == 1 and String(c2[0].get("kind", "")) == "normal",
-		"N2 Stage 1 节点 2 只有 1 个普通战候选（%d）" % c2.size())
-	_check(not rn2.choose(0).is_empty(), "N2 节点 2 选择普通战")
+	_check(c2.size() == want2, "N2 节点 2 生成 %d 个方向候选（%d）" % [want2, c2.size()])
+	if c2.size() == 2:
+		_check(String(c2[0].get("room_path", "")) == String(c2[1].get("room_path", "")),
+			"N2 节点 2 两候选同一敌人路径")
+		_check(String(c2[0].get("reward_tag", "")) != String(c2[1].get("reward_tag", "")),
+			"N2 节点 2 两方向不同（%s/%s）" % [c2[0].get("reward_tag", ""), c2[1].get("reward_tag", "")])
+	for c in c2:
+		_check(RUN_NODES.REWARD_TAGS.has(String(c.get("reward_tag", ""))),
+			"N2 方向属于四类（%s）" % c.get("reward_tag", ""))
+	_check(not rn2.choose(0).is_empty(), "N2 节点 2 选择方向")
+	_check(String(rn2.current_node().get("reward_tag", "")) == String(c2[0].get("reward_tag", "")),
+		"N2 选择后节点写入 reward_tag")
 	_check(String((rn2.materialize_node() as RoomData).kind) == "normal", "N2 节点 2 材质化为普通战")
 	rn2.advance()
-	_check(rn2.index == 3 and rn2.candidates().size() == 1, "N2 节点 3 同口径单候选")
+	_check(rn2.index == 3 and rn2.candidates().size() == want2, "N2 节点 3 同口径方向候选")
 	rn2.choose(0)
 	rn2.advance()
 	_check(rn2.index == 4 and not rn2.is_choice_node(), "N2 节点 4 精英无候选")
@@ -299,7 +312,7 @@ func _run() -> void:
 		"N2 幕间候选只含 shop/event/chest 且顺序固定（%s）" % str(kinds5))
 	rn2.choose(0)
 	rn2.advance()
-	_check(rn2.index == 6 and rn2.candidates().size() == 1, "N2 节点 6 方向战单候选")
+	_check(rn2.index == 6 and rn2.candidates().size() == want2, "N2 节点 6 方向候选")
 	rn2.choose(0)
 	rn2.advance()
 	_check(rn2.index == 7 and not rn2.is_choice_node(), "N2 节点 7 精英无候选")
@@ -490,6 +503,166 @@ func _run() -> void:
 		"N8 legacy_only 只在旧口径返回 false（env=%s）" % OS.get_environment("SEEK_DEAD_LEGACY_NODES"))
 
 
+	# ---- N9 奖励方向（Stage 2）：合法查询 / ×2.5 / 同敌人 / 重抽 / 存档 ----
+	var rs = _duel._reward_system
+	var comp = rs._draft_composer
+	var snap = RunStateAnalyzer.capture(_duel)
+	comp.set_owned_ids([])
+	for tag in RUN_NODES.REWARD_TAGS:
+		_check(rs.has_legal_category(tag), "N9 四方向合法查询：%s" % tag)
+	_check(not rs.has_legal_category("bogus"), "N9 非方向类别返回 false")
+	var all_ids: Array = []
+	for d in RewardRegistry.load_valid():
+		all_ids.append(String(d.id))
+	comp.set_owned_ids(all_ids)
+	for tag in RUN_NODES.REWARD_TAGS:
+		_check(not comp.has_legal_category(snap, tag, []), "N9 无合法候选时 %s = false" % tag)
+	comp.set_owned_ids([])
+	_check(RewardRegistry.count() == 18, "N9 奖励定义数量未变（%d）" % RewardRegistry.count())
+
+	# ×2.5 只放大 tag 类别并在归一化前生效；槽位/品质/数量/上限不变。
+	var base_draft = comp.compose(snap, 3, false, [], false, "")
+	var w0: Dictionary = comp._last_category_weights.duplicate(true)
+	var tag_draft = comp.compose(snap, 3, false, [], false, "rule_mod")
+	var w1: Dictionary = comp._last_category_weights.duplicate(true)
+	print("N9|WEIGHTS|base=%s|tagged=%s" % [JSON.stringify(w0), JSON.stringify(w1)])
+	_check(comp.last_reward_tag == "rule_mod" and comp.last_reward_tag_applied,
+		"N9 compose 记录并应用 tag")
+	_check(base_draft.rewards.size() == 3 and tag_draft.rewards.size() == 3,
+		"N9 ×2.5 不改槽位数量（3/3）")
+	_check(abs(_sum_weights(w0) - 100.0) < 1e-6 and abs(_sum_weights(w1) - 100.0) < 1e-6,
+		"N9 tag 前后类别权重均归一化到 100")
+	var scale: float = float(w1["symbol_mod"]) / float(w0["symbol_mod"])
+	_check(abs(float(w1["rule_mod"]) - float(w0["rule_mod"]) * scale * 2.5) < 1e-6,
+		"N9 tag 类别 ×2.5（%.4f→%.4f）" % [float(w0["rule_mod"]), float(w1["rule_mod"])])
+	var only_tag := true
+	for c in w0:
+		if String(c) == "rule_mod":
+			continue
+		if abs(float(w1[c]) - float(w0[c]) * scale) > 1e-6:
+			only_tag = false
+	_check(only_tag, "N9 非 tag 类别同比例缩放（未改槽位/品质/上限）")
+	var bad_boost: Dictionary = CategoryResolver.apply_tag_boost(w0, "bogus")
+	_check(not bool(bad_boost.get("applied", true)), "N9 非方向 tag 不放大")
+	_check(_sum_weights(bad_boost.get("weights", {})) == _sum_weights(w0),
+		"N9 非方向 tag 权重不变")
+
+	# 重抽保留同一 tag；tag 无合法候选时移除类别、其余重归一化、遥测 unavailable。
+	var prev_ids: Array = []
+	for d in tag_draft.rewards:
+		prev_ids.append(String(d.id))
+	var rr_draft = comp.compose_reroll(snap, prev_ids, 3, false, [], false, "rule_mod")
+	_check(comp.last_reward_tag == "rule_mod" and comp.last_reward_tag_applied,
+		"N9 重抽保留同一 tag 并继续 ×2.5")
+	_check(rr_draft != null and rr_draft.rewards.size() == 3, "N9 重抽仍出 3 张")
+	var rule_ids: Array = []
+	for d in RewardRegistry.load_valid():
+		if String(d.effective_category()) == "rule_mod":
+			rule_ids.append(String(d.id))
+	comp.set_owned_ids(rule_ids)
+	var none_draft = comp.compose(snap, 3, false, [], false, "rule_mod")
+	var w_none: Dictionary = comp._last_category_weights.duplicate(true)
+	_check(not comp.last_reward_tag_applied, "N9 tag 无合法候选 → applied=false")
+	_check(none_draft.rewards.size() == 3, "N9 tag 失效仍出 3 张（其余类别）")
+	_check(not w_none.has("rule_mod"), "N9 tag 失效类别被移除")
+	_check(abs(_sum_weights(w_none) - 100.0) < 1e-6, "N9 移除后其余类别重新归一化")
+	comp.set_owned_ids([])
+	var tel = RunTelemetryScript.new()
+	tel.on_reward_tag("rule_mod", true)
+	tel.on_reward_tag("rule_mod", false)
+	_check(tel.draft_reward_tag_applied == 1 and tel.draft_reward_tag_unavailable == 1,
+		"N9 遥测 applied/unavailable 各 1")
+
+	# 固定种子可复现；方向流独立，不消费战斗（duty）流。
+	var rn9a = RUN_NODES.new(_duel)
+	rn9a.begin_act(1)
+	rn9a.advance()
+	var c9a: Array = rn9a.candidates()
+	_check(c9a.size() == 2, "N9 节点 2 两方向（%d）" % c9a.size())
+	var rn9b = RUN_NODES.new(_duel)
+	rn9b.begin_act(1)
+	rn9b._rng_reward_tag.seed = 777
+	rn9b.advance()
+	_check(String(rn9a.current_node().get("enemy_path", "")) == String(rn9b.current_node().get("enemy_path", "")),
+		"N9 改方向流种子不影响敌人（同一冻结路径）")
+	_check(rn9a._rng_duty.state == rn9b._rng_duty.state, "N9 方向流不消费战斗 RNG")
+	var rn9c = RUN_NODES.new(_duel)
+	rn9c.begin_act(1)
+	rn9c.advance()
+	_check(JSON.stringify(rn9c.candidates()) == JSON.stringify(c9a), "N9 固定种子方向可复现")
+
+	# 一方向直接 / 零方向原始 Draft（数据层；控制器侧见 NODEFLOW P0b）。
+	var rs_real = _duel._reward_system
+	_duel._reward_system = _StubTagReward.new(["rule_mod"])
+	var rn9one = RUN_NODES.new(_duel)
+	rn9one.begin_act(1)
+	rn9one.advance()
+	var c_one: Array = rn9one.candidates()
+	_check(c_one.size() == 1 and String(c_one[0].get("reward_tag", "")) == "rule_mod",
+		"N9 单合法方向 → 1 张卡")
+	rn9one.choose(0)
+	_check(String(rn9one.current_node().get("reward_tag", "")) == "rule_mod",
+		"N9 单方向选择写入 reward_tag")
+	var r_one: RoomData = rn9one.materialize_node()
+	_check(r_one != null and String(r_one.kind) == "normal", "N9 单方向材质化普通战")
+	_duel._reward_system = _StubTagReward.new([])
+	var rn9zero = RUN_NODES.new(_duel)
+	rn9zero.begin_act(1)
+	rn9zero.advance()
+	_check(rn9zero.candidates().is_empty(), "N9 零合法方向 → 无候选")
+	var r_zero: RoomData = rn9zero.materialize_node()
+	_check(r_zero != null and String(r_zero.kind) == "normal", "N9 零方向直接进战斗")
+	_check(String(r_zero.resource_path) == String(rn9zero.current_node().get("enemy_path", "")),
+		"N9 零方向使用冻结敌人")
+	_check(String(rn9zero.current_node().get("reward_tag", "")) == "",
+		"N9 零方向 reward_tag 为空（原始 Draft）")
+	_duel._reward_system = rs_real
+
+	# 战斗后、领取前读档：节点方向与 reward_tag 入档，from_dict 不重掷。
+	var rn9s = RUN_NODES.new(_duel)
+	rn9s.begin_act(1)
+	rn9s.advance()
+	var tag9 := String((rn9s.candidates()[0] as Dictionary).get("reward_tag", ""))
+	rn9s.choose(0)
+	_duel.run_nodes = rn9s
+	_duel.node_reward_tag = tag9
+	RUN_SAVE.clear_save()
+	_check(RUN_SAVE.save_run(_duel, -1), "N9 方向战存档成功")
+	var txt9 := ""
+	if FileAccess.file_exists(RUN_SAVE.SAVE_PATH):
+		var f9 := FileAccess.open(RUN_SAVE.SAVE_PATH, FileAccess.READ)
+		txt9 = f9.get_as_text()
+		f9.close()
+	var p9 = JSON.parse_string(txt9)
+	_check(p9 is Dictionary, "N9 存档可解析")
+	if p9 is Dictionary:
+		var d9: Dictionary = p9
+		_check(String(d9.get("node_reward_tag", "")) == tag9,
+			"N9 存档保留 node_reward_tag（%s）" % tag9)
+		var nd9 = d9.get("nodes", {})
+		var cur9 = (nd9 as Dictionary).get("current", {}) if nd9 is Dictionary else {}
+		_check(cur9 is Dictionary and int((cur9 as Dictionary).get("index", -1)) == 2,
+			"N9 存档含当前节点 2")
+		_check(cur9 is Dictionary and String((cur9 as Dictionary).get("reward_tag", "")) == tag9,
+			"N9 当前节点已选方向入档")
+		var fc9 = d9.get("pending_candidates", [])
+		var rn9r = RUN_NODES.new(null)
+		_check(rn9r.from_dict(nd9, fc9), "N9 from_dict 成功")
+		_check(int(rn9r.index) == 2 and String(rn9r.current_node().get("reward_tag", "")) == tag9,
+			"N9 读档恢复节点 2 与方向（不重掷）")
+		_check(_canon(JSON.stringify(rn9r.restored_candidates())) == _canon(JSON.stringify(rn9s.candidates())),
+			"N9 读档候选与冻结候选一致")
+	RUN_SAVE.clear_save()
+
+
+func _legal_tags() -> Array:
+	var out: Array = []
+	for tag in RUN_NODES.REWARD_TAGS:
+		if _duel._reward_system.has_legal_category(tag):
+			out.append(tag)
+	return out
+
+
 func _test_ria(rn, a: int) -> void:
 	# 平档 ria：普通 2 / 精英 4 / 幕底 Boss 5；最终 Boss 6。
 	var n = rn
@@ -519,6 +692,25 @@ class _StubReward:
 		return []
 	func pick_explore_loot(category: String, act: int, rng, exclude: Array = []) -> String:
 		return _real.pick_explore_loot(category, act, rng, exclude)
+
+
+static func _sum_weights(w: Dictionary) -> float:
+	var total := 0.0
+	for v in w.values():
+		total += float(v)
+	return total
+
+
+class _StubTagReward:
+	var _tags: Array = []
+	func _init(tags: Array) -> void:
+		_tags = tags.duplicate()
+	func has_legal_category(tag: String) -> bool:
+		return _tags.has(tag)
+	func roll_shop_ladder(_act: int, _opts: Dictionary = {}) -> Array:
+		return []
+	func pick_explore_loot(_category: String, _act: int, _rng, _exclude: Array = []) -> String:
+		return ""
 
 
 class _StubCtrl:
