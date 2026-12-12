@@ -131,6 +131,7 @@ func _run() -> void:
 	_test_event_v2_stage2_controller()
 	_test_event_v2_stage2_effects_via_controller()
 	_test_event_v2_stage2_atomicity()
+	_test_event_v2_stage2_seen_per_act()
 
 
 # 合法支付 + 拒绝交易 + 重复点击
@@ -1074,6 +1075,42 @@ func _test_event_v2_stage2_atomicity() -> void:
 		and String(fr2.get("reason", "")) == "invalid_target"
 		and not _duel._linear_special_done,
 		"EventV2 段2 反例C 非冻结新目标被拒（删冻结校验则红）")
+
+
+# 段 2 复核修正：events_seen 只按幕生效；放弃的事件下一幕可重新入池。
+func _test_event_v2_stage2_seen_per_act() -> void:
+	_reset_v2()
+	EventRuntimeScript.ENABLED = true
+	var rn = RunNodesScript.new(_duel)
+	rn.begin_act(1)
+	_duel.run_nodes = rn
+
+	# ACT1：展示后放弃 A → 本幕排除，但不写 used。
+	var ai := _prep("power_wager", 1, 11)
+	_enter_v2(ai)
+	var ab: Dictionary = _duel.event_abandon()
+	_check(bool(ab.get("ok", false)) and rn.event_ids_excluded().has("power_wager")
+		and not rn.event_used_ids().has("power_wager"),
+		"EventV2 段2 幕作用域 ACT1 放弃 A → 本幕排除、used 不含 A")
+
+	# 换幕：seen 清空，A 重新可入池；used 仍跨幕。
+	rn.begin_act(2)
+	_check(not rn.event_ids_excluded().has("power_wager"),
+		"EventV2 段2 幕作用域 begin_act(2) 后 seen 清空、A 不再被排除")
+	_check(_rt().eligible(2, rn.event_ids_excluded()).has("power_wager"),
+		"EventV2 段2 幕作用域 eligible(2) 可再含 A（min_act=1）")
+
+	# ACT2：成功结算 B → used 含 B；再次换幕仍排除 B。
+	var bi := _prep("shield_contract", 2, 12)
+	_enter_v2(bi)
+	var br: Dictionary = _duel.event_choose(0, {})
+	_check(bool(br.get("ok", false)) and rn.event_used_ids().has("shield_contract"),
+		"EventV2 段2 幕作用域 B 成功 apply → used 含 B")
+	rn.begin_act(3)
+	_check(rn.event_ids_excluded().has("shield_contract"),
+		"EventV2 段2 幕作用域 begin_act 后已结算 B 仍被排除（used 跨幕）")
+	_duel.run_nodes = null
+	EventRuntimeScript.ENABLED = false
 
 
 func _first_skill() -> String:

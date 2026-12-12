@@ -65,7 +65,7 @@ var pending: Array = []              # 尚未打完的精英（保留同一只�
 var used_elites: Array = []          # 整局已用精英（同一只整局只出现一次）
 var used_normals: Array = []         # 整局已打过的普通怪 room_path（② 不重复；只在真正打过时登记）
 var _events_used: Array = []         # 整局已结算事件 id（成功 apply 后才登记；同一事件不重复）
-var _events_seen: Array = []         # 已进入过的事件 id（放弃也算；本幕不再展示，但不记 used）
+var _events_seen: Array = []         # 本幕已进入过的事件 id（放弃也算；换幕清空，不记 used）
 var _normal_slot := 0                # 普通战职责槽序号（base→build→operation）
 
 # §13 曝光队列：本幕待展示的特殊房卡（shop/chest/event，每类至多 1 张）与已展示集合。
@@ -123,6 +123,8 @@ func begin_act(a: int) -> bool:
 	pending = act_elites.duplicate()
 	special_queue = _build_special_queue()
 	special_shown = {}
+	# 段 2 修正：seen 是本幕展示记账；换幕后放弃过的事件重新入池（used 仍跨幕）。
+	_events_seen = []
 	_generate_current()
 	return true
 
