@@ -142,6 +142,8 @@ SMOKE|RESULT PASS (checks=3738 total_checks=3740 fails=0 skipped=13)
 
 ### 5.3 legacy `--full` 121 步（exit 0，单条前台口径，隔离 APPDATA）
 
+跑数 HEAD：**`c691df70`**（含 `1847517d` feat(ui) 与 `7de7711f` test(ui)）。
+
 ```
 [121/121] 事件 UI 契约：选项/支付/禁用原因 / 目标选择 / 取消 / 放弃 / 旧事件 / 键盘鼠标 / 不耗 RNG ...
   ok
@@ -149,13 +151,19 @@ SMOKE|RESULT PASS (checks=3738 total_checks=3740 fails=0 skipped=13)
 [smoke] DEV: 0 (signature out-of-band + structural exceptions)
 [logcheck] whitelist scan: only this run's expected step logs, missing log = FAIL ...
 LOGCHECK: OK (120 suite logs + 1 assertion steps)
-[smoke] recorded last --full: 3bdd1cee at 2026-12-12T20:52:46
+[smoke] recorded last --full: c691df70 at 2026-12-12T22:28:13
 [smoke] RESULT: ALL GREEN
 SMOKE|RESULT PASS (checks=3738 total_checks=3740 fails=0 skipped=13)
 ```
 
 - 121/121 步 `ok`，0 FAIL。
 - release full 的 3 个 LOGCHECK 噪声未复跑；正式 full 仍走 legacy，沿用既有说明。
+
+### 5.4 作废读数
+
+首次 full 记录为 `3bdd1cee at 2026-12-12T20:52:46`：当时 Stage 3 变更只在工作树、尚未提交，
+`recorded last --full` 的哈希早于 `1847517d/7de7711f`，不能作为 Stage 3 收口证据。
+该读数已作废，以 §5.3 的 `c691df70` 重跑为准。
 
 ## 6. 常量（旧 → 新）
 
