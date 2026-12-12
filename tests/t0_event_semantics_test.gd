@@ -1,6 +1,8 @@
 extends Node
 const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
+const RunNodesScript = preload("res://scripts/systems/run_nodes.gd")
+const RunSaveScript = preload("res://scripts/systems/run_save.gd")
 
 # ============================================================================
 # T0-3 专项：事件取消、放弃与支付能力（docs/Seek_Dead_T0_当前缺陷返工与执行指令_2026-11-22.md §4）
@@ -125,6 +127,10 @@ func _run() -> void:
 	_test_event_v2_freeze_determinism()
 	_test_event_v2_pool_isolation()
 	_test_event_v2_legacy_instance()
+	_test_event_v2_stage2_frozen_flow()
+	_test_event_v2_stage2_controller()
+	_test_event_v2_stage2_effects_via_controller()
+	_test_event_v2_stage2_atomicity()
 
 
 # 合法支付 + 拒绝交易 + 重复点击
@@ -328,6 +334,10 @@ func _prep(event_id: String, act: int = 1, seed_value: int = 1) -> Dictionary:
 
 func _reset_v2() -> void:
 	EventRuntimeScript.ENABLED = false
+	_duel.run_nodes = null
+	_duel.current_room = null
+	_duel._linear_special_done = false
+	_duel.in_interroom = false
 	_duel.gold = 100
 	_duel.player_hp = 80
 	_duel.player_hp_max = 100
@@ -791,6 +801,281 @@ func _test_event_v2_legacy_instance() -> void:
 	EventRuntimeScript.ENABLED = false
 
 
+# ============================================================================
+# 事件系统段 2：冻结入房/候选、控制器 apply/abandon、目标冻结、原子性
+# ============================================================================
+
+func _enter_v2(inst: Dictionary, idx: int = 2) -> void:
+	EventRuntimeScript.ENABLED = true
+	var r: RoomData = TestRooms.special_room(_duel, "event", inst, idx)
+	_duel.room_index = idx
+	_duel._linear_special_idx = idx
+	_duel._linear_special_done = false
+	_duel.start_room_data(r, idx)
+
+
+func _json(d) -> String:
+	return JSON.stringify(d)
+
+
+func _test_event_v2_stage2_frozen_flow() -> void:
+	_reset_v2()
+	EventRuntimeScript.ENABLED = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	var room: RoomData = _duel.run_setup.make_event_room(1, rng, [])
+	var inst: Dictionary = room.gimmick_params
+	var keys := ["special_kind", "id", "name", "act", "options", "target_candidates",
+		"selectable", "disabled_reason", "frozen", "shared", "settled"]
+	var all_keys := true
+	for k in keys:
+		if not inst.has(k):
+			all_keys = false
+	_check(all_keys and String(inst.get("special_kind", "")) == "event"
+		and (inst["options"] as Array).size() == 2
+		and (inst["target_candidates"] as Array).size() == 2
+		and (inst["selectable"] as Array).size() == 2
+		and (inst["disabled_reason"] as Array).size() == 2
+		and (inst["frozen"] as Array).size() == 2
+		and not bool(inst.get("settled", true)),
+		"EventV2 段2 房内 gimmick_params = 完整 runtime 实例（11 字段/双选项）")
+
+	var rn = RunNodesScript.new(_duel)
+	rn.act = 1
+	rn._rng_special.seed = 77
+	var cand: Dictionary = rn._event_candidate()
+	var frozen: Dictionary = cand.get("frozen", {})
+	_check(String(cand.get("kind", "")) == "event" and String(frozen.get("special_kind", "")) == "event"
+		and String(frozen.get("id", "")) != "" and frozen.has("target_candidates"),
+		"EventV2 段2 候选 frozen = 完整实例")
+	var room1: RoomData = rn._room_from_candidate(cand)
+	var room2: RoomData = rn._room_from_candidate(cand)
+	_check(room1 != null and room2 != null
+		and _json(room1.gimmick_params) == _json(frozen)
+		and _json(room2.gimmick_params) == _json(frozen),
+		"EventV2 段2 候选进房/重开不重掷（两次同 frozen 逐字节一致）")
+
+	var saved: Dictionary = RunSaveScript._room_state(room1)
+	var back: RoomData = RunSaveScript._room_from_state(_duel, saved)
+	_check(back != null and _json(back.gimmick_params) == _json(frozen),
+		"EventV2 段2 存档/读档实例字段逐字节一致（不重冻结）")
+
+	var rn2 = RunNodesScript.new(_duel)
+	rn2.from_dict({"act": 1, "index": 1, "events_used": ["a"], "events_seen": ["b"]}, [])
+	var d2: Dictionary = rn2.to_dict()
+	_check((d2.get("events_used", []) as Array) == ["a"] and (d2.get("events_seen", []) as Array) == ["b"],
+		"EventV2 段2 events_used/events_seen 随档保存与恢复")
+	var legacy_nd = RunNodesScript.new(_duel)
+	legacy_nd.from_dict({"act": 1, "index": 1, "events_used": ["a"]}, [])
+	_check((legacy_nd.to_dict().get("events_seen", []) as Array).is_empty(),
+		"EventV2 段2 旧档无 events_seen → 空数组兼容")
+
+
+func _test_event_v2_stage2_controller() -> void:
+	# 成功结算：支付 + apply + 记 used + 进歇期；重复调用拒绝。
+	_reset_v2()
+	var inst := _prep("power_wager", 1, 11)
+	_enter_v2(inst)
+	var rn = RunNodesScript.new(_duel)
+	_duel.run_nodes = rn
+	_check(_duel.event_instance() == inst and String(_duel.event_instance().get("id", "")) == "power_wager",
+		"EventV2 段2 event_instance() 取自当前事件房")
+	_check(_json(_duel.event_targets(0)) == _json(inst["target_candidates"][0]),
+		"EventV2 段2 event_targets(0) 返回冻结目标副本")
+	var r: Dictionary = _duel.event_choose(0, {})
+	_check(bool(r.get("ok", false)) and _duel.gold == 85
+		and _duel._reward_system.run_power_bonus == 2 and _duel._linear_special_done
+		and _duel.in_interroom,
+		"EventV2 段2 event_choose 支付+apply+进歇期")
+	_check(rn.event_used_ids().has("power_wager") and rn.event_seen_ids().has("power_wager"),
+		"EventV2 段2 成功 apply 才写 events_used")
+	_check(String(_duel.event_choose(0, {}).get("reason", "")) == "already_settled"
+		and String(_duel.event_abandon().get("reason", "")) == "already_settled",
+		"EventV2 段2 已结算后 apply/abandon 均拒绝")
+	_duel.run_nodes = null
+
+	# 放弃：不支付、不获得、不记 used；记 seen；只结算一次。
+	_reset_v2()
+	var inst2 := _prep("shield_contract", 1, 12)
+	_enter_v2(inst2)
+	var rn2 = RunNodesScript.new(_duel)
+	_duel.run_nodes = rn2
+	var g0: int = _duel.gold
+	var ab: Dictionary = _duel.event_abandon()
+	_check(bool(ab.get("ok", false)) and _duel.gold == g0
+		and _duel._reward_system.run_shield_next == 0 and _duel._linear_special_done
+		and _duel.in_interroom,
+		"EventV2 段2 event_abandon 无收益无代价并推进")
+	_check(not rn2.event_used_ids().has("shield_contract") and rn2.event_seen_ids().has("shield_contract"),
+		"EventV2 段2 放弃不写 events_used、只写 seen（本幕不再展示）")
+	_check(String(_duel.event_choose(0, {}).get("reason", "")) == "already_settled"
+		and String(_duel.event_abandon().get("reason", "")) == "already_settled",
+		"EventV2 段2 放弃后 apply/abandon 均拒绝")
+	_duel.run_nodes = null
+
+	# 未选中候选不记 used/seen。
+	_reset_v2()
+	var rn3 = RunNodesScript.new(_duel)
+	rn3.act = 1
+	rn3._rng_special.seed = 9
+	rn3._event_candidate()
+	_check(rn3.event_used_ids().is_empty() and rn3.event_seen_ids().is_empty(),
+		"EventV2 段2 候选展示未选中 → used/seen 均为空")
+
+	# 旧事件实例：apply 拒绝，只有 abandon 可推进。
+	_reset_v2()
+	var legacy := BLOOD_PACT.duplicate(true)
+	legacy["special_kind"] = "event"
+	legacy["settled"] = false
+	_enter_v2(legacy)
+	var rn4 = RunNodesScript.new(_duel)
+	_duel.run_nodes = rn4
+	var lr: Dictionary = _duel.event_choose(0, {})
+	_check(not bool(lr.get("ok", true)) and String(lr.get("reason", "")) == "legacy_event"
+		and not _duel._linear_special_done,
+		"EventV2 段2 旧事件经控制器 apply → legacy_event、不推进")
+	var lab: Dictionary = _duel.event_abandon()
+	_check(bool(lab.get("ok", false)) and _duel._linear_special_done
+		and not rn4.event_used_ids().has("blood_pact") and rn4.event_seen_ids().has("blood_pact"),
+		"EventV2 段2 旧事件只允许放弃（不写 used）")
+	_duel.run_nodes = null
+
+	# 目标必须命中冻结列表：symbol 传非冻结目标拒绝，不推进、不扣费。
+	_reset_v2()
+	var si := _prep("symbol_infusion", 1, 13)
+	_enter_v2(si)
+	var good_path := String((si["target_candidates"][0] as Array)[0].get("path", ""))
+	var bad_path := "res://resources/symbols/trash.tres"
+	if bad_path == good_path:
+		bad_path = "res://resources/symbols/gold.tres"
+	var bad: Dictionary = _duel.event_choose(0, {"path": bad_path})
+	_check(not bool(bad.get("ok", true)) and String(bad.get("reason", "")) == "invalid_target"
+		and not _duel._linear_special_done and not bool(si.get("settled", true)),
+		"EventV2 段2 非冻结目标被拒（不推进、不结算）")
+	var okr: Dictionary = _duel.event_choose(0, {"path": good_path})
+	_check(bool(okr.get("ok", false)), "EventV2 段2 冻结目标可正常结算")
+
+
+func _test_event_v2_stage2_effects_via_controller() -> void:
+	var total := 0
+	var ok_all := true
+
+	_reset_v2()
+	var r1: Dictionary = _choose_case(_prep("power_wager", 1, 11), 0, {})
+	ok_all = ok_all and bool(r1.get("ok", false)); total += 1
+
+	_reset_v2()
+	var r2: Dictionary = _choose_case(_prep("shield_contract", 1, 12), 0, {})
+	ok_all = ok_all and bool(r2.get("ok", false)); total += 1
+
+	_reset_v2()
+	var si := _prep("symbol_infusion", 1, 13)
+	var r3: Dictionary = _choose_case(si, 0, {"path": String((si["target_candidates"][0] as Array)[0].get("path", ""))})
+	ok_all = ok_all and bool(r3.get("ok", false)); total += 1
+
+	_reset_v2()
+	var ti := _prep("trim_trade", 1, 19)
+	var tc: Dictionary = (ti["target_candidates"][0] as Array)[0]
+	var r4: Dictionary = _choose_case(ti, 0, {"kind": String(tc.get("kind", "")), "key": String(tc.get("key", "")), "path": String(tc.get("path", ""))})
+	ok_all = ok_all and bool(r4.get("ok", false)); total += 1
+
+	_reset_v2()
+	var r5: Dictionary = _choose_case(_prep("weapon_barter", 1, 14), 0, {"slot": 0})
+	ok_all = ok_all and bool(r5.get("ok", false)); total += 1
+
+	_reset_v2()
+	var skins := _two_skills()
+	_duel.selected_skills.assign([skins[0]])
+	_duel.meta["owned_skills"] = skins.duplicate()
+	_duel._build_pool(_duel.selected_loadout)
+	var r6: Dictionary = _choose_case(_prep("skill_barter", 1, 15), 0, {"path": skins[0]})
+	ok_all = ok_all and bool(r6.get("ok", false)); total += 1
+
+	_reset_v2()
+	var old_charm := _first_charm()
+	_duel.selected_charms.assign([old_charm])
+	_duel._apply_charms()
+	var r7: Dictionary = _choose_case(_prep("charm_barter", 2, 16), 0, {"path": old_charm})
+	ok_all = ok_all and bool(r7.get("ok", false)); total += 1
+
+	_reset_v2()
+	var r8: Dictionary = _choose_case(_prep("supply_barter", 1, 17), 0, {})
+	ok_all = ok_all and bool(r8.get("ok", false)); total += 1
+
+	_reset_v2()
+	var r9: Dictionary = _choose_case(_prep("precision_trade", 1, 20), 0, {"slot": 0})
+	ok_all = ok_all and bool(r9.get("ok", false)); total += 1
+
+	_reset_v2()
+	var r10: Dictionary = _choose_case(_prep("circuit_draft", 2, 21), 0, {})
+	ok_all = ok_all and bool(r10.get("ok", false)); total += 1
+
+	_reset_v2()
+	_duel.circuit_system.inventory.append("circuit_pair")
+	_duel.circuit_system.equipped.append("circuit_pair")
+	var r11: Dictionary = _choose_case(_prep("circuit_exchange", 2, 22), 0, {"replace_id": "circuit_pair"})
+	ok_all = ok_all and bool(r11.get("ok", false)); total += 1
+
+	_reset_v2()
+	var r12: Dictionary = _choose_case(_prep("boss_wager", 3, 23), 0, {"slot": 0})
+	ok_all = ok_all and bool(r12.get("ok", false)); total += 1
+
+	_check(ok_all and total == 12,
+		"EventV2 段2 11 effect（含双 circuit / boss 克制）全经控制器入口正向结算")
+
+
+func _choose_case(inst: Dictionary, oi: int, target: Dictionary) -> Dictionary:
+	_enter_v2(inst)
+	return _duel.event_choose(oi, target)
+
+
+func _test_event_v2_stage2_atomicity() -> void:
+	# 反例 A：trim 冻结目标命中后 apply 失败 → 授予次数必须回滚（不能白送精简次数）。
+	_reset_v2()
+	var ti := _prep("trim_trade", 1, 19)
+	var bad_c: Dictionary = ((ti["target_candidates"][0] as Array)[0] as Dictionary).duplicate(true)
+	bad_c["kind"] = "bogus"
+	(ti["target_candidates"][0] as Array)[0] = bad_c
+	_enter_v2(ti)
+	var granted0: int = _duel._trim.granted
+	var left0: int = _duel._trim.trims_left()
+	var gold0: int = _duel.gold
+	var tr: Dictionary = _duel.event_choose(0, {"kind": "bogus", "path": String(bad_c.get("path", ""))})
+	_check(not bool(tr.get("ok", true)) and _duel._trim.granted == granted0
+		and _duel._trim.trims_left() == left0 and _duel.gold == gold0
+		and not _duel._linear_special_done,
+		"EventV2 段2 反例A trim 失败后授予次数/支付不变（删回滚则红）")
+
+	# 反例 B：consumable 多路径任一失效 → 整笔拒绝，腰带不得半发。
+	_reset_v2()
+	var ei := _prep("element_barter", 2, 18)
+	var fr: Dictionary = ((ei["frozen"] as Array)[1] as Dictionary).duplicate(true)
+	var hp := _rt()._consumable_path("heal_potion")
+	fr["paths"] = [hp, "res://resources/items/__missing_item__.tres"]
+	(ei["frozen"] as Array)[1] = fr
+	_enter_v2(ei)
+	var belt0: int = _duel.consumable_slots.size()
+	var cg0: int = _duel.gold
+	var cr: Dictionary = _duel.event_choose(1, {})
+	_check(not bool(cr.get("ok", true)) and _duel.consumable_slots.size() == belt0
+		and _duel.gold == cg0 and not _duel._linear_special_done,
+		"EventV2 段2 反例B consumable 失败后腰带不变（删预验/回滚则红）")
+
+	# 反例 C：trim 目标只能在冻结列表内；冻结后新增的合法技能不得被重算接受。
+	_reset_v2()
+	var new_skill := _skill_not_in(_base_skills)
+	var fi := _prep("trim_trade", 1, 19)
+	_enter_v2(fi)
+	_duel.selected_skills.append(new_skill)
+	_duel.meta["owned_skills"].append(new_skill)
+	_duel._build_pool(_duel.selected_loadout)
+	var fr2: Dictionary = _duel.event_choose(0, {"kind": "skill", "path": new_skill})
+	_check(new_skill != "" and not bool(fr2.get("ok", true))
+		and String(fr2.get("reason", "")) == "invalid_target"
+		and not _duel._linear_special_done,
+		"EventV2 段2 反例C 非冻结新目标被拒（删冻结校验则红）")
+
+
 func _first_skill() -> String:
 	for p in _duel.SKILL_POOL:
 		var sd = load(String(p))
@@ -809,6 +1094,17 @@ func _two_skills() -> Array[String]:
 			continue
 		out.append(String(p))
 	return out
+
+
+func _skill_not_in(paths: Array) -> String:
+	for p in _duel.SKILL_POOL:
+		if paths.has(String(p)):
+			continue
+		var sd = load(String(p))
+		if sd == null or bool(sd.get("archived")) or int(sd.get("act_min")) > 1 or int(sd.get("act_max")) < 1:
+			continue
+		return String(p)
+	return ""
 
 
 func _first_charm() -> String:
