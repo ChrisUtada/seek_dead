@@ -62,6 +62,8 @@ signal boss_reward_chosen(cand: Dictionary)  # BOSS 战利品三选一
 signal reward_skip_requested                 # 跳过房奖励
 signal next_room_requested                     # ▶ 下一房（房间歇态）
 @warning_ignore("unused_signal")
+signal shop_requested                          # 🛒 常驻商店入口（节点模式歇页）
+@warning_ignore("unused_signal")
 signal node_choice_confirmed(index: int)        # 体验单（2026-12-11）C 组：歇期岔路卡确认（锁定后只发一次）
 @warning_ignore("unused_signal")
 signal card_toggled(card: Dictionary)         # 整备卡片勾选
@@ -99,6 +101,14 @@ func build_all() -> void:
 func set_reel_enabled(reel: int, enabled: bool) -> void:
 	if cells.size() > reel and cells[reel].size() > 0:
 		cells[reel][0].disabled = not enabled
+
+
+# 常驻商店按钮显隐：只在节点歇页且无覆盖层时出现。
+func set_node_shop_available(on: bool) -> void:
+	if node_shop_btn == null:
+		return
+	node_shop_btn.visible = on
+	node_shop_btn.disabled = not on
 
 
 func set_interroom_enabled(on: bool) -> void:
@@ -346,6 +356,12 @@ func _poll_pending_esc() -> void:
 		open_esc_menu()
 
 func _unhandled_input(event: InputEvent) -> void:
+	# 常驻商店：ESC 只关商店回歇页，不推进、不重掷。
+	if shop_screen_is_open() and controller != null and bool(controller._node_shop_overlay):
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			controller._close_node_shop_overlay()
+			get_viewport().set_input_as_handled()
+			return
 	if node_fork_visible() and _handle_node_fork_key(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -410,6 +426,7 @@ var shop_screen                         # 商店覆盖层（shop_screen.tscn 实
 # 房间歇态按钮（▶ 下一房）：静态节点在 battle_hud.tscn TopBar，默认禁用，间歇态由 controller 点亮。
 # 体验单（2026-12-11）D 组：常驻商店按钮已删除（商店只经商店房进入）。
 @onready var interroom_next_btn = $Margin/Content/TopBar/NextRoomBtn
+var node_shop_btn: Button = null
 # G7-B B3：主动减带入口（线性间歇态）。代码内建在 TopBar 上，与棋盘屏按钮共用同一弹层。
 var interroom_trim_btn = null
 var _interroom_on := false
@@ -762,6 +779,17 @@ func _build_ui() -> void:
 	var info_bar = $Margin/Content/TopBar
 	info_bar.add_child(interroom_trim_btn)
 	info_bar.move_child(interroom_trim_btn, interroom_next_btn.get_index())
+
+	# 节点模式常驻商店入口：歇页可见；与下一房/岔路卡并列，不遮挡卡片。
+	node_shop_btn = UI_BUTTON.instantiate()
+	node_shop_btn.name = "ShopBtn"
+	node_shop_btn.text = "商店"
+	node_shop_btn.custom_minimum_size = Vector2(46, 18)
+	node_shop_btn.add_theme_font_size_override("font_size", 9)
+	node_shop_btn.visible = false
+	node_shop_btn.pressed.connect(shop_requested.emit)
+	info_bar.add_child(node_shop_btn)
+	info_bar.move_child(node_shop_btn, interroom_next_btn.get_index())
 
 	# 体验单（2026-12-09）：ESC 单覆盖菜单。挂在 HUD 下，默认隐藏；打开时暂停树。
 	esc_menu = ESC_MENU_SCENE.instantiate()

@@ -16,6 +16,7 @@ extends RefCounted
 
 const SHOP_CONFIG = preload("res://resources/config/shop_config.tres")   # 商店经济配置（.tres，可 Inspector 编辑）
 const BALANCE = preload("res://resources/config/balance_config.tres")    # T22：平衡常量（slot_init / loadout_min 等）
+const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")          # 节点 4 = 精英 1（库存刷新点）
 
 var _ctrl: DuelController          # DuelController 实例（类型标注，编译期检查）
 var shop_offers: Array[Dictionary] = []            # 当前商店货架（随机刷新）
@@ -30,6 +31,13 @@ var quota_act: int = -1             # 当前计数所属的幕（-1=未初始化
 var quota_room: int = -1            # 上次计入配额的房间（同房重复 roll/reroll 不重复计数）
 var quota_room_start: int = 0       # 进入 quota_room 时的武器配额基线（同房重复 roll 复用它）
 var weapon_quota_used: int = 0      # 本幕已生成的武器候选数
+
+# 节点模式常驻商店：每幕 2 次库存（本幕开始 / 精英 1 结算后），生成即冻结。
+# legacy 线性模式不使用这些字段（node_stock_act 保持 0）。
+var node_stock_act: int = 0         # 当前库存所属幕（0=尚未生成）
+var node_stock_gen: int = 0         # 1/2；0=无库存
+var node_stock_refreshed: bool = false   # 本幕是否已刷新到库存 2
+var _node_stock_rebuilt: bool = false    # v2 旧档重建只做一次（本次运行内）
 
 func _init(ctrl: DuelController) -> void:
 	_ctrl = ctrl
@@ -46,6 +54,10 @@ func reset_run() -> void:
 	quota_room = -1
 	quota_room_start = 0
 	weapon_quota_used = 0
+	node_stock_act = 0
+	node_stock_gen = 0
+	node_stock_refreshed = false
+	_node_stock_rebuilt = false
 
 
 # ---------------------------------------------------------------------------
@@ -208,6 +220,95 @@ func shop_name(path: String, kind: String) -> String:
 		"weapon": return (d as WeaponData).weapon_name if d is WeaponData else path.get_file().get_basename()
 		"skill":  return (d as SkillData).buff_name if d is SkillData else path.get_file().get_basename()
 		_:        return (d as ItemData).item_name if d is ItemData else path.get_file().get_basename()
+
+
+# ---------------------------------------------------------------------------
+# 节点模式常驻商店：每幕 2 次库存
+# ---------------------------------------------------------------------------
+
+# 本幕开始（进入节点 1 前）生成库存 1；同幕重复调用不重掷。
+func ensure_node_stock(act: int) -> void:
+	if _ctrl == null or _ctrl.run_nodes == null:
+		return
+	var a: int = maxi(1, act if act > 0 else int(_ctrl.run_nodes.act))
+	if node_stock_act == a and node_stock_gen > 0:
+		return
+	node_stock_act = a
+	node_stock_gen = 1
+	node_stock_refreshed = false
+	reroll_used = 0
+	_ctrl.current_act = a
+	roll_shop()
+	_ctrl.invalidate_state()
+
+
+# 精英 1（节点 4）战斗与 Draft 完全结算后刷新为库存 2；本幕只刷新一次。
+func refresh_node_stock_after_elite1(act: int) -> void:
+	if _ctrl == null or _ctrl.run_nodes == null:
+		return
+	var a: int = maxi(1, act if act > 0 else int(_ctrl.run_nodes.act))
+	if node_stock_act != a or node_stock_gen <= 0:
+		ensure_node_stock(a)
+	if node_stock_refreshed:
+		return
+	node_stock_refreshed = true
+	node_stock_gen = 2
+	reroll_used = 0
+	_ctrl.current_act = a
+	roll_shop()
+	_ctrl.invalidate_state()
+
+
+func node_stock_sold_out() -> bool:
+	if shop_offers.is_empty():
+		return true
+	for o in shop_offers:
+		if not bool((o as Dictionary).get("sold", false)):
+			return false
+	return true
+
+
+func node_stock_to_dict() -> Dictionary:
+	return {
+		"act": node_stock_act,
+		"gen": node_stock_gen,
+		"refreshed": node_stock_refreshed,
+		"reroll_used": reroll_used,
+		"offers": shop_offers.duplicate(true),
+	}
+
+
+# 读档恢复；返回 true 表示用了存档库存。
+# v2 旧档无字段：按当前幕与节点位置重建一次（节点 4 之后 → 库存 2），之后不再重洗。
+func restore_node_stock(data: Dictionary, node_mode: bool) -> bool:
+	if not node_mode:
+		return false
+	if data is Dictionary and int(data.get("act", 0)) > 0:
+		node_stock_act = int(data.get("act", 0))
+		node_stock_gen = maxi(1, int(data.get("gen", 1)))
+		node_stock_refreshed = bool(data.get("refreshed", false))
+		reroll_used = maxi(0, int(data.get("reroll_used", 0)))
+		shop_offers.clear()
+		var arr: Array = data.get("offers", [])
+		for o in arr:
+			if o is Dictionary:
+				shop_offers.append((o as Dictionary).duplicate(true))
+		_node_stock_rebuilt = false
+		return true
+	if _node_stock_rebuilt or _ctrl == null or _ctrl.run_nodes == null:
+		return false
+	# 旧档重建：只做一次；当前节点已过精英 1（index > 4）即库存 2。
+	var act: int = maxi(1, int(_ctrl.run_nodes.act))
+	var passed_elite1: bool = int(_ctrl.run_nodes.index) > RUN_NODES.ELITE_NODES[0]
+	node_stock_act = act
+	node_stock_gen = 2 if passed_elite1 else 1
+	node_stock_refreshed = passed_elite1
+	reroll_used = 0
+	_ctrl.current_act = act
+	roll_shop()
+	_node_stock_rebuilt = true
+	_ctrl.invalidate_state()
+	return false
 
 
 func roll_shop(keep_weapons: bool = false) -> void:

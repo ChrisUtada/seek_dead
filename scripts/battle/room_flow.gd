@@ -436,12 +436,13 @@ func log_telemetry() -> void:
 
 func enter_interroom(roll_shop: bool = true) -> void:
 	_ctrl.in_interroom = true
-	_ctrl._shop_system.reroll_used = 0   # 2026-08-09：刷新次数随房间歇期清零（价格重新从 reroll_base 起）
 	# 体验单（2026-12-11）④：战斗房结算后直接推进到下一节点——
 	# 岔路下一帧就出候选卡（不再经过「下一房」按钮），固定节点直接进房。
+	# 常驻商店：重抽次数按“库存”重置，不随每场战斗清零。
 	if _ctrl.run_nodes != null:
 		_ctrl._node_advance_and_present()
 		return
+	_ctrl._shop_system.reroll_used = 0   # 2026-08-09：刷新次数随房间歇期清零（价格重新从 reroll_base 起）
 	_ctrl.hud._hide_overlay()    # 防御性：确保胜利弹层已关闭，避免其遮挡/重触发
 	_ctrl._refresh_interroom_entry()
 	if roll_shop:
@@ -470,6 +471,10 @@ func on_next_room_pressed() -> void:
 
 
 func on_shop_leave_pressed() -> void:
+	# 节点常驻商店：离开只回歇页，不推进节点。
+	if _ctrl._node_shop_overlay:
+		_ctrl._close_node_shop_overlay()
+		return
 	# 体验单（2026-12-11）D 组：商店房离开 = 结算本节点并推进（不进战斗）。
 	if _ctrl.run_nodes != null and _ctrl.current_room != null \
 			and String(_ctrl.current_room.kind) == "shop":
