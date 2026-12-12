@@ -1,5 +1,7 @@
 extends Node
 
+const EventChoice = preload("res://tools/event_choice.gd")
+
 # ============================================================================
 # T1.4 专用 ACT2 安全门探针（2026-11-22）
 # 基于 tools/full_run_probe.gd 驱动骨架，修正 T0 后特殊房（chest/event/camp）推进，
@@ -129,27 +131,7 @@ func _run_one(strategy: String, run_seed: int) -> Dictionary:
 						duel._linear_chest_open()   # 内部 _special_advance 自动进下一房
 				"event":
 					if not duel._linear_special_done:
-						# T1.4 边界修正：T0-3 后支付不足会留在事件页不推进，
-						# 探针必须选「实际可支付」的选项；一个都付不起则明确放弃事件。
-						# 不能反复调 _linear_event_choose(0) 制造假超时。
-						var opts: Array = (duel.current_room.gimmick_params.get("options", []) as Array)
-						var chosen: int = -1
-						for i in range(opts.size()):
-							var o: Dictionary = opts[i]
-							var give: String = String(o.get("give", ""))
-							var give_amt: int = int(o.get("give_amount", 0))
-							var payable: bool = (give == "") \
-								or (give == "hp" and duel.player_hp > give_amt) \
-								or (give == "gold" and duel.gold >= give_amt)
-							if payable:
-								chosen = i
-								break
-						if chosen >= 0:
-							duel._linear_event_choose(chosen)
-						elif opts.is_empty():
-							duel._linear_event_skip()
-						else:
-							duel._linear_event_abandon()   # 无可支付项 → 明确放弃，不假超时
+						EventChoice.choose(duel)
 					else:
 						duel._on_next_room_pressed()
 				"camp":

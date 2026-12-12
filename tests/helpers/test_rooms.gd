@@ -33,14 +33,11 @@ static func by_name(ctrl, room_name: String) -> RoomData:
 # 按「幕 + 本幕节点序号」返回房：用固定种子把节点状态机走一遍（只读，不碰全局 ROOMS）。
 # 说明：节点 9/10 是营地/Boss，用同一 ALL_ROOMS 池的确定性选择兜底。
 static func scenario(ctrl, act: int, index: int) -> RoomData:
-	var stub = _StubCtrl.new()
-	stub.ALL_ROOMS = ctrl.ALL_ROOMS if ctrl != null else []
-	stub.shop_run_seed = int(ctrl.shop_run_seed) if ctrl != null else 20261210
-	# 复用控制器的真实 RunSetup：宝箱/事件/商店生成依赖奖励池与已拥有内容，
-	# 旧 _StubSetup 缺 make_chest_room/_event_pool 等方法，会在 begin_act 时报 SCRIPT ERROR
-	# （LOGCHECK 判 BAD）。这里只调用其只读构造方法，随机源由 RunNodes 传入，不消费全局 RNG。
-	stub.run_setup = ctrl.run_setup if ctrl != null else null
-	var rn = load("res://scripts/systems/run_nodes.gd").new(stub)
+	# 段 3：事件候选冻结会读玩家成长状态，旧 _StubCtrl 缺字段会 SCRIPT ERROR。
+	# 直接用真实 controller：RunNodes 只读它，不写 ROOMS / 不接管当前局流程。
+	if ctrl == null:
+		return null
+	var rn = load("res://scripts/systems/run_nodes.gd").new(ctrl)
 	rn.begin_act(act)
 	for step in range(1, index):
 		var n: Dictionary = rn.current_node()
@@ -131,11 +128,11 @@ static func focus_room(duel, act: int, kind: String) -> RoomData:
 # 合成特殊房（宝箱/事件没有独立资源文件），放到 ROOMS[idx]，供 _start_linear_special 读取。
 # 前置空位用真实普通房填充，不用 null：线性时代的 ROOMS 不会有空槽，存档点（save_run）会
 # 逐房读 kind，null 槽会抛 「Invalid access ... on Nil」（2026-12-11 收口修掉的日志噪声）。
-static func special_room(duel, kind: String, params: Dictionary, idx: int = 2) -> RoomData:
+static func special_room(duel, kind: String, params: Dictionary, idx: int = 2, act: int = 1) -> RoomData:
 	var r := RoomData.new()
 	r.name = "测试宝箱" if kind == "chest" else "测试事件"
 	r.kind = kind
-	r.act = 1
+	r.act = act
 	r.gimmick_params = params
 	duel.ROOMS.clear()
 	var filler: RoomData = _normal_filler(duel)

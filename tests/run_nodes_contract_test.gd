@@ -51,7 +51,7 @@ const ROOM_SNAPSHOT: Array = [
 	"res://resources/rooms/manic_elementalist.tres",
 	"res://resources/rooms/a3_brute_none.tres",
 	"res://resources/rooms/collapsing_core.tres",
-	"synthetic:event:3",
+	"synthetic:chest:3",
 	"res://resources/rooms/annihilation_lord.tres",
 	"res://resources/rooms/void_echo.tres",
 	"res://resources/rooms/final_watcher.tres",
@@ -907,8 +907,12 @@ func _run() -> void:
 				"F21 事件出卡时未登记 id（%s）" % chosen_ev_id21)
 			rn21.choose(pe21)
 			_check(int(rn21.used.get("event", 0)) == 1, "F21 选中事件记 used=1")
-			_check(rn21._events_used.has(chosen_ev_id21),
-				"F21 选择并结算后登记 id（%s）" % chosen_ev_id21)
+			_check(rn21.event_seen_ids().has(chosen_ev_id21)
+				and not rn21.event_used_ids().has(chosen_ev_id21),
+				"F21 选中事件只记 seen，不记 used（成功 apply 才记 used）")
+			rn21.mark_event_used(chosen_ev_id21)
+			_check(rn21.event_used_ids().has(chosen_ev_id21),
+				"F21 成功结算后登记 used id（%s）" % chosen_ev_id21)
 			rn21.advance()
 			continue
 		var p21 := _pick_kind(cs21, "normal")

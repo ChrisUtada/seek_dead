@@ -5,29 +5,11 @@ const RunNodesScript = preload("res://scripts/systems/run_nodes.gd")
 const RunSaveScript = preload("res://scripts/systems/run_save.gd")
 
 # ============================================================================
-# T0-3 专项：事件取消、放弃与支付能力（docs/Seek_Dead_T0_当前缺陷返工与执行指令_2026-11-22.md §4）
+# T0-3 专项：事件系统收口（段 3）。旧 give/get 事件池已退役，唯一入口 EventRuntime。
 #
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/t0_event_semantics_test.tscn
 # 隔离：必须由外部覆盖 APPDATA 到临时目录后再运行，绝不触碰真实存档。
-#
-# 目标语义：
-#   取消 = 留在事件页、不结算、不推进，之后仍可选择；
-#   放弃 = 不获得、不支付、推进；
-#   合法选项 = 应用一次收益/代价后推进；
-#   支付不足 = 选项禁用并说明原因（不展示到点击才失败）；
-#   无合法选项 = 明确空状态并允许继续；
-#   取消与放弃不得共用含义相反的按钮文案。
-#
-# 本测试只用 HUD 真实按钮 + 控制器公开状态驱动，不引用尚不存在的方法名，
-# 以便修改前可编译运行、真实暴露缺陷。
 # ============================================================================
-
-const COIN_PACT := {"special_kind": "event", "id": "coin_pact", "options": [
-	{"label": "付金币换最大生命", "give": "gold", "give_amount": 25, "get": "maxhp", "get_amount": 8},
-	{"label": "拒绝交易", "give": "", "give_amount": 0, "get": "", "get_amount": 0}]}
-const BLOOD_PACT := {"special_kind": "event", "id": "blood_pact", "options": [
-	{"label": "献祭生命换金币", "give": "hp", "give_amount": 15, "get": "gold", "get_amount": 30},
-	{"label": "拒绝交易", "give": "", "give_amount": 0, "get": "", "get_amount": 0}]}
 
 var _fails := 0
 var _checks := 0
@@ -71,9 +53,6 @@ func _enter_event(params: Dictionary) -> void:
 	_duel._linear_special_done = false
 	var r: RoomData = TestRooms.special_room(_duel, "event", params, 2)
 	_duel.start_room_data(r, 2)
-
-
-# 收集事件弹层所有按钮 [{text, disabled, btn}]
 func _special_buttons() -> Array:
 	var out: Array = []
 	var hud = _duel.hud
@@ -109,17 +88,6 @@ func _labels_text() -> String:
 
 
 func _run() -> void:
-	_test_legal_and_refuse()
-	_test_gold_shortage()
-	_test_hp_shortage()
-	_test_exact_boundary()
-	_test_cancel_then_choose()
-	_test_cancel_then_abandon()
-	_test_hp_boundary()
-	_test_abandon()
-	_test_empty_options()
-	_test_shortage_guard_no_advance()
-	_test_no_battle_reward()
 	_test_event_v2_catalog()
 	_test_event_v2_eligibility()
 	_test_event_v2_payment()
@@ -132,191 +100,9 @@ func _run() -> void:
 	_test_event_v2_stage2_effects_via_controller()
 	_test_event_v2_stage2_atomicity()
 	_test_event_v2_stage2_seen_per_act()
-
-
-# 合法支付 + 拒绝交易 + 重复点击
-func _test_legal_and_refuse() -> void:
-	_duel.gold = 100
-	var hp_max0: int = _duel.player_hp_max
-	_enter_event(COIN_PACT)
-	var pay: Dictionary = _button_by_keyword("付金币换最大生命")
-	_check(not pay.is_empty() and not bool(pay.get("disabled", true)), "合法 支付选项可用")
-	_press_button(pay)
-	_check(_duel.gold == 75, "合法 金币 -25（实测 %d）" % (_duel.gold - 100))
-	_check(_duel.player_hp_max == hp_max0 + 8, "合法 最大生命 +8（实测 %d）" % (_duel.player_hp_max - hp_max0))
-	_check(_duel._linear_special_done, "合法 结算一次后置守卫")
-	var g_once: int = _duel.gold
-	_duel._linear_event_choose(0)   # 重复点击
-	_check(_duel.gold == g_once, "合法 重复点击不重复扣款（实测 %d）" % (_duel.gold - 100))
-
-
-# 金币不足：选项禁用并说明，拒绝交易仍可用
-func _test_gold_shortage() -> void:
-	_duel.gold = 10
-	_enter_event(COIN_PACT)
-	var pay: Dictionary = _button_by_keyword("付金币换最大生命")
-	_check(not pay.is_empty(), "金币不足 支付选项仍显示")
-	_check(bool(pay.get("disabled", false)), "金币不足 支付选项被禁用")
-	_check(String(pay.get("text", "")).contains("不足"), "金币不足 选项说明原因（实测：%s）" % String(pay.get("text", "")))
-	var refuse: Dictionary = _button_by_keyword("拒绝交易")
-	_check(not refuse.is_empty() and not bool(refuse.get("disabled", true)), "金币不足 拒绝交易仍可用")
-	var g0: int = _duel.gold
-	_press_button(refuse)
-	_check(_duel.gold == g0, "金币不足 拒绝交易不扣款")
-	_check(_duel._linear_special_done, "金币不足 拒绝交易推进")
-
-
-# 生命不足：支付选项禁用并说明
-func _test_hp_shortage() -> void:
-	_duel.player_hp = 10
-	_duel.player_hp_max = 100
-	_enter_event(BLOOD_PACT)
-	var pay: Dictionary = _button_by_keyword("献祭生命换金币")
-	_check(not pay.is_empty(), "生命不足 支付选项仍显示")
-	_check(bool(pay.get("disabled", false)), "生命不足 支付选项被禁用")
-	_check(String(pay.get("text", "")).contains("不足"), "生命不足 选项说明原因（实测：%s）" % String(pay.get("text", "")))
-
-
-# 边界：金币恰好等于代价应允许；金币少 1 点应禁用
-func _test_exact_boundary() -> void:
-	_duel.gold = 25
-	_enter_event(COIN_PACT)
-	var pay: Dictionary = _button_by_keyword("付金币换最大生命")
-	_check(not pay.is_empty() and not bool(pay.get("disabled", true)), "金币恰好等于代价 选项可用")
-	_press_button(pay)
-	_check(_duel.gold == 0, "金币恰好等于代价 支付后为 0（实测 %d）" % _duel.gold)
-	_duel.gold = 24
-	_enter_event(COIN_PACT)
-	var pay2: Dictionary = _button_by_keyword("付金币换最大生命")
-	_check(bool(pay2.get("disabled", false)), "金币少 1 点 选项禁用")
-
-
-# 取消：留在事件页、不结算、不推进，之后仍可选择
-func _test_cancel_then_choose() -> void:
-	_duel.gold = 100
-	_enter_event(COIN_PACT)
-	var cancel: Dictionary = _button_by_keyword("取消")
-	_check(not cancel.is_empty(), "取消 找到取消按钮")
-	_check(not String(cancel.get("text", "")).contains("继续"), "取消 按钮文案不含「继续」（避免语义混淆，实测：%s）" % String(cancel.get("text", "")))
-	var g0: int = _duel.gold
-	_press_button(cancel)
-	_check(not _duel._linear_special_done, "取消 不推进（守卫未置位）")
-	_check(_duel.gold == g0, "取消 不扣款")
-	_check(_duel.hud._special_dialog.visible, "取消 事件弹层仍可见（留在事件页）")
-	# 取消后仍可选择
-	var pay: Dictionary = _button_by_keyword("付金币换最大生命")
-	_check(not pay.is_empty() and not bool(pay.get("disabled", true)), "取消后 支付选项仍可选择")
-	_press_button(pay)
-	_check(_duel._linear_special_done, "取消后选择 正常结算推进")
-
-
-# 审查修正②：取消后放弃入口仍存在、可用；点击后不扣资源、不发收益、推进且不重复领取
-func _test_cancel_then_abandon() -> void:
-	_duel.gold = 100
-	var hp_max0: int = _duel.player_hp_max
-	_enter_event(COIN_PACT)
-	var cancel: Dictionary = _button_by_keyword("取消")
-	_press_button(cancel)
-	_check(_duel.hud._special_dialog.visible, "取消后放弃 仍在事件页")
-	var abandon: Dictionary = _button_by_keyword("放弃")
-	_check(not abandon.is_empty(), "取消后放弃 放弃按钮仍存在")
-	_check(not bool(abandon.get("disabled", true)), "取消后放弃 放弃按钮可用")
-	var g0: int = _duel.gold
-	_press_button(abandon)
-	_check(_duel.gold == g0, "取消后放弃 不扣资源（金币不变）")
-	_check(_duel.player_hp_max == hp_max0, "取消后放弃 不发收益（最大生命不变）")
-	_check(_duel._linear_special_done, "取消后放弃 正常推进（守卫置位）")
-	_duel._linear_event_choose(0)
-	_check(_duel.gold == g0, "取消后放弃 不能再次领取（不重复扣款/发放）")
-
-
-# 审查修正③：HP 边界（BLOOD_PACT 代价 15 HP，收益 30 金币）
-# HP=16 可用→支付后 HP=1、金币+30；HP=15 禁用（非致死支付）；HP=14 禁用。全走 HUD 按钮。
-func _test_hp_boundary() -> void:
-	# HP=16，代价 15：可用
-	_duel.player_hp = 16
-	_duel.player_hp_max = 100
-	_duel.gold = 0
-	_enter_event(BLOOD_PACT)
-	var pay16: Dictionary = _button_by_keyword("献祭生命换金币")
-	_check(not pay16.is_empty() and not bool(pay16.get("disabled", true)), "HP边界 HP=16 选项可用")
-	_press_button(pay16)
-	_check(_duel.player_hp == 1, "HP边界 HP=16 支付后 HP=1（实测 %d）" % _duel.player_hp)
-	_check(_duel.gold == 30, "HP边界 HP=16 支付后金币 +30（实测 %d）" % _duel.gold)
-
-	# HP=15，代价 15：恰好等于代价，按非致死支付规则禁用
-	_duel.player_hp = 15
-	_duel.player_hp_max = 100
-	_duel.gold = 0
-	_enter_event(BLOOD_PACT)
-	var pay15: Dictionary = _button_by_keyword("献祭生命换金币")
-	_check(not pay15.is_empty(), "HP边界 HP=15 选项仍显示")
-	_check(bool(pay15.get("disabled", false)), "HP边界 HP=15 恰好等于代价 选项禁用")
-	_check(String(pay15.get("text", "")).contains("不足"), "HP边界 HP=15 说明不足原因（实测：%s）" % String(pay15.get("text", "")))
-
-	# HP=14，代价 15：禁用
-	_duel.player_hp = 14
-	_duel.player_hp_max = 100
-	_enter_event(BLOOD_PACT)
-	var pay14: Dictionary = _button_by_keyword("献祭生命换金币")
-	_check(bool(pay14.get("disabled", false)), "HP边界 HP=14 选项禁用")
-
-
-# 放弃：不获得、不支付、推进；有独立按钮且文案不混淆
-func _test_abandon() -> void:
-	_duel.gold = 100
-	var hp_max0: int = _duel.player_hp_max
-	_enter_event(COIN_PACT)
-	var abandon: Dictionary = _button_by_keyword("放弃")
-	_check(not abandon.is_empty(), "放弃 找到独立的放弃按钮")
-	_check(String(abandon.get("text", "")).contains("放弃"), "放弃 按钮文案明确（实测：%s）" % String(abandon.get("text", "")))
-	var g0: int = _duel.gold
-	_press_button(abandon)
-	_check(_duel.gold == g0, "放弃 不支付（金币不变）")
-	_check(_duel.player_hp_max == hp_max0, "放弃 不获得（最大生命不变）")
-	_check(_duel._linear_special_done, "放弃 推进（守卫置位）")
-	# 放弃后不能再次领取
-	_duel._linear_event_choose(0)
-	_check(_duel.gold == g0, "放弃后 不能再次领取（不重复扣款/发放）")
-
-
-# 无合法选项：明确空状态并允许继续
-func _test_empty_options() -> void:
-	_enter_event({"special_kind": "event", "id": "none", "options": [], "empty": true})
-	var txt: String = _labels_text() + " "
-	for b in _special_buttons():
-		txt += String(b["text"]) + " "
-	_check(txt.contains("没有合法选项") or txt.contains("空") or txt.contains("继续"), "无选项 显示明确空状态/继续入口（实测：%s）" % txt.replace("\n", " | "))
-	var cont: Dictionary = _button_by_keyword("继续")
-	if cont.is_empty():
-		cont = _button_by_keyword("跳过")
-	_check(not cont.is_empty(), "无选项 存在继续/跳过入口")
-	_press_button(cont)
-	_check(_duel._linear_special_done, "无选项 继续后推进")
-
-
-# 支付不足的二次守护：不得白白推进（应留下让玩家重选）
-func _test_shortage_guard_no_advance() -> void:
-	_duel.gold = 10
-	_enter_event(COIN_PACT)
-	_duel._linear_event_choose(0)   # 绕过 UI 直接触发不足选项
-	_check(not _duel._linear_special_done, "支付不足 二次守护不推进（守卫未置位）")
-	var g: int = _duel.gold
-	_check(g == 10, "支付不足 二次守护不扣款（实测 %d）" % g)
-	_check(_duel.hud._special_dialog.visible, "支付不足 事件弹层仍可见（允许重选）")
-
-
-# 事件不触发战斗结算
-func _test_no_battle_reward() -> void:
-	_duel.gold = 100
-	_enter_event(COIN_PACT)
-	var owned0: int = (_duel.meta.get("owned_weapons", []) as Array).size()
-	var belt0: int = _duel.consumable_slots.size()
-	var g0: int = _duel.gold
-	_duel._linear_event_choose(0)
-	_check((_duel.meta.get("owned_weapons", []) as Array).size() == owned0, "事件不写 owned/weapons")
-	_check(_duel.consumable_slots.size() == belt0, "事件不发掉落/腰带")
-	_check(_duel.gold == g0 - 25, "事件金币变化只来自代价（实测 %d）" % (_duel.gold - g0))
+	_test_event_dual_mode_linear()
+	_test_event_dual_mode_linear_persistence()
+	_test_event_old_save_legacy()
 
 
 # ============================================================================
@@ -334,10 +120,10 @@ func _prep(event_id: String, act: int = 1, seed_value: int = 1) -> Dictionary:
 
 
 func _reset_v2() -> void:
-	EventRuntimeScript.ENABLED = false
 	_duel.run_nodes = null
 	_duel.current_room = null
 	_duel._linear_special_done = false
+	_duel._linear_events_used = []
 	_duel.in_interroom = false
 	_duel.gold = 100
 	_duel.player_hp = 80
@@ -758,48 +544,41 @@ func _test_event_v2_freeze_determinism() -> void:
 
 func _test_event_v2_pool_isolation() -> void:
 	_reset_v2()
-	EventRuntimeScript.ENABLED = false
-	var old_pool: Array = _duel.run_setup._event_pool(1)
-	var old_ids: Array = []
-	for ev in old_pool:
-		old_ids.append(String(ev.get("id", "")))
-	_check(old_ids.has("blood_pact") and not old_ids.has("power_wager"),
-		"EventV2 隔离 开关 false → 旧 3 事件池")
+	var pool: Array = _duel.run_setup._event_pool(1)
+	var ids: Array = []
+	for ev in pool:
+		ids.append(String(ev.get("id", "")))
+	_check(ids.size() == 9 and ids.has("power_wager") and ids.has("symbol_infusion")
+		and not ids.has("blood_pact") and not ids.has("coin_pact") and not ids.has("ember_pact"),
+		"EventV2 池 唯一池：act1 = 9 个 EventData、旧 3 事件不在池（实测 %s）" % str(ids))
+	var all_pool: Array = _duel.run_setup._event_pool(3)
+	_check(all_pool.size() == 14, "EventV2 池 act3 覆盖全部 14 个 EventData（实测 %d）" % all_pool.size())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31
-	var old_frozen: Dictionary = _duel.run_setup._freeze_event(1, rng, [])
-	_check(old_ids.has(String(old_frozen.get("id", ""))), "EventV2 隔离 false 路径冻结仍出旧事件")
-	EventRuntimeScript.ENABLED = true
-	var new_pool: Array = _duel.run_setup._event_pool(1)
-	var new_ids: Array = []
-	for ev in new_pool:
-		new_ids.append(String(ev.get("id", "")))
-	_check(new_ids.size() == 9 and new_ids.has("power_wager")
-		and not new_ids.has("blood_pact") and not new_ids.has("coin_pact") and not new_ids.has("ember_pact"),
-		"EventV2 隔离 开关 true → 14 事件池、旧 3 不在池")
-	var rng2 := RandomNumberGenerator.new()
-	rng2.seed = 32
-	var new_frozen: Dictionary = _duel.run_setup._freeze_event(1, rng2, [])
-	_check(new_ids.has(String(new_frozen.get("id", ""))), "EventV2 隔离 true 路径冻结出 EventData 事件")
-	var rn = preload("res://scripts/systems/run_nodes.gd").new(_duel)
+	var frozen: Dictionary = _duel.run_setup._freeze_event(1, rng, [])
+	_check(ids.has(String(frozen.get("id", ""))), "EventV2 池 冻结结果只能来自 14 事件池")
+	var rn = RunNodesScript.new(_duel)
 	rn.act = 1
-	_check(rn._has_fresh_event(), "EventV2 隔离 run_nodes true 路径有新鲜事件")
+	_check(rn._has_fresh_event(), "EventV2 池 run_nodes 有新鲜事件")
 	rn._events_used.assign(_rt().eligible(1, []))
-	_check(not rn._has_fresh_event(), "EventV2 隔离 run_nodes true 路径 events_used 全用尽后无事件")
-	EventRuntimeScript.ENABLED = false
+	_check(not rn._has_fresh_event(), "EventV2 池 run_nodes events_used 全用尽后无事件")
+	_check(ResourceLoader.exists("res://resources/charms/blood_pact.tres"),
+		"EventV2 池 旧事件退役但 blood_pact 护符仍存在")
+	_check(not ResourceLoader.exists("res://resources/events/blood_pact.tres")
+		and not ResourceLoader.exists("res://resources/events/coin_pact.tres")
+		and not ResourceLoader.exists("res://resources/events/ember_pact.tres"),
+		"EventV2 池 旧 3 事件资源不存在（无并行池）")
 
 
 func _test_event_v2_legacy_instance() -> void:
 	_reset_v2()
-	EventRuntimeScript.ENABLED = true
 	var legacy := {"id": "blood_pact", "settled": false}
 	var r := _rt().apply(legacy, 0, {})
 	_check(not bool(r.get("ok", true)) and String(r.get("reason", "")) == "legacy_event",
-		"EventV2 旧档 开关 true 时旧事件实例不可结算（只允许放弃）")
+		"EventV2 旧档 旧事件实例不可结算（只允许放弃）")
 	var ab := _rt().abandon(legacy)
 	_check(bool(ab.get("ok", false)) and bool(legacy.get("settled", false)),
 		"EventV2 旧档 旧事件实例可放弃并推进")
-	EventRuntimeScript.ENABLED = false
 
 
 # ============================================================================
@@ -807,7 +586,6 @@ func _test_event_v2_legacy_instance() -> void:
 # ============================================================================
 
 func _enter_v2(inst: Dictionary, idx: int = 2) -> void:
-	EventRuntimeScript.ENABLED = true
 	var r: RoomData = TestRooms.special_room(_duel, "event", inst, idx)
 	_duel.room_index = idx
 	_duel._linear_special_idx = idx
@@ -819,27 +597,18 @@ func _json(d) -> String:
 	return JSON.stringify(d)
 
 
+# 存档往返后数字会变 float；用 JSON 再解析一次做语义比较（内容相同即相等）。
+func _json_semantic_equal(a, b) -> bool:
+	return JSON.parse_string(_json(a)) == JSON.parse_string(_json(b))
+
+
 func _test_event_v2_stage2_frozen_flow() -> void:
 	_reset_v2()
-	EventRuntimeScript.ENABLED = true
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5150
-	var room: RoomData = _duel.run_setup.make_event_room(1, rng, [])
-	var inst: Dictionary = room.gimmick_params
-	var keys := ["special_kind", "id", "name", "act", "options", "target_candidates",
-		"selectable", "disabled_reason", "frozen", "shared", "settled"]
-	var all_keys := true
-	for k in keys:
-		if not inst.has(k):
-			all_keys = false
-	_check(all_keys and String(inst.get("special_kind", "")) == "event"
-		and (inst["options"] as Array).size() == 2
-		and (inst["target_candidates"] as Array).size() == 2
-		and (inst["selectable"] as Array).size() == 2
-		and (inst["disabled_reason"] as Array).size() == 2
-		and (inst["frozen"] as Array).size() == 2
-		and not bool(inst.get("settled", true)),
-		"EventV2 段2 房内 gimmick_params = 完整 runtime 实例（11 字段/双选项）")
+	var ph: RoomData = _duel.run_setup.make_event_room(1)
+	var pp: Dictionary = ph.gimmick_params
+	_check(ph.kind == "event" and bool(pp.get("pending", false)) and int(pp.get("act", 0)) == 1
+		and not pp.has("id"),
+		"EventV2 段2 线性 build 的 event 房只是占位（pending=true，无 id，不冻结）")
 
 	var rn = RunNodesScript.new(_duel)
 	rn.act = 1
@@ -848,7 +617,21 @@ func _test_event_v2_stage2_frozen_flow() -> void:
 	var frozen: Dictionary = cand.get("frozen", {})
 	_check(String(cand.get("kind", "")) == "event" and String(frozen.get("special_kind", "")) == "event"
 		and String(frozen.get("id", "")) != "" and frozen.has("target_candidates"),
-		"EventV2 段2 候选 frozen = 完整实例")
+		"EventV2 段2 节点候选 frozen = 完整实例")
+	var keys := ["special_kind", "id", "name", "summary", "act", "options", "target_candidates",
+		"selectable", "disabled_reason", "frozen", "shared", "settled"]
+	var all_keys := true
+	for k in keys:
+		if not frozen.has(k):
+			all_keys = false
+	_check(all_keys and (frozen["options"] as Array).size() == 2
+		and (frozen["target_candidates"] as Array).size() == 2
+		and (frozen["selectable"] as Array).size() == 2
+		and (frozen["disabled_reason"] as Array).size() == 2
+		and (frozen["frozen"] as Array).size() == 2
+		and not bool(frozen.get("settled", true)),
+		"EventV2 段2 冻结实例 = 12 字段/双选项（含 name/summary）")
+
 	var room1: RoomData = rn._room_from_candidate(cand)
 	var room2: RoomData = rn._room_from_candidate(cand)
 	_check(room1 != null and room2 != null
@@ -925,9 +708,7 @@ func _test_event_v2_stage2_controller() -> void:
 
 	# 旧事件实例：apply 拒绝，只有 abandon 可推进。
 	_reset_v2()
-	var legacy := BLOOD_PACT.duplicate(true)
-	legacy["special_kind"] = "event"
-	legacy["settled"] = false
+	var legacy := {"special_kind": "event", "id": "blood_pact", "settled": false, "options": []}
 	_enter_v2(legacy)
 	var rn4 = RunNodesScript.new(_duel)
 	_duel.run_nodes = rn4
@@ -1080,7 +861,6 @@ func _test_event_v2_stage2_atomicity() -> void:
 # 段 2 复核修正：events_seen 只按幕生效；放弃的事件下一幕可重新入池。
 func _test_event_v2_stage2_seen_per_act() -> void:
 	_reset_v2()
-	EventRuntimeScript.ENABLED = true
 	var rn = RunNodesScript.new(_duel)
 	rn.begin_act(1)
 	_duel.run_nodes = rn
@@ -1110,7 +890,198 @@ func _test_event_v2_stage2_seen_per_act() -> void:
 	_check(rn.event_ids_excluded().has("shield_contract"),
 		"EventV2 段2 幕作用域 begin_act 后已结算 B 仍被排除（used 跨幕）")
 	_duel.run_nodes = null
-	EventRuntimeScript.ENABLED = false
+
+
+# 段 3：线性模式占位 → 进入冻结；special_rng 只消费一次；apply 跨幕记账 / abandon 不记。
+func _test_event_dual_mode_linear() -> void:
+	_reset_v2()
+	_duel.run_nodes = null
+	_duel.run_setup.special_rng.seed = 9001
+	var ref_rng := RandomNumberGenerator.new()
+	ref_rng.seed = 9001
+	var ref: Dictionary = _rt().freeze(1, ref_rng, [])
+	var ph: RoomData = _duel.run_setup.make_event_room(1)
+	var room: RoomData = TestRooms.special_room(_duel, "event", ph.gimmick_params, 0)
+	_duel.start_room_data(room, 0)
+	var inst: Dictionary = _duel.ROOMS[0].gimmick_params
+	if _json(inst) != _json(ref):
+		print("DIFF inst=", _json(inst))
+		print("DIFF ref =", _json(ref))
+	_check(not bool(inst.get("pending", false)) and String(inst.get("id", "")) != ""
+		and _json(inst) == _json(ref),
+		"线性 进入事件房按当前成长 + special_rng 冻结一次（与参考实例逐字节一致）")
+	_check(_duel.run_setup.special_rng.state == ref_rng.state,
+		"线性 进入冻结只消费 special_rng 一次（state 与参考一致）")
+	_check(_duel.hud._event_v2_active, "线性 进入后打开事件 v2 面板")
+
+	# 取消：不结算、不推进、不记 used。
+	_duel.hud._event_v2_press_cancel()
+	_check(not _duel._linear_special_done and _duel._linear_events_used.is_empty()
+		and _duel.hud._event_v2_active,
+		"线性 取消留在事件页：不结算/不推进/不记 used")
+
+	# 确认：成功结算后写入本局线性 used（跨幕）。
+	var oi := _pick_selectable(inst)
+	var r: Dictionary = _duel.event_choose(oi, _target_payload_for(inst, oi))
+	var eid := String(inst.get("id", ""))
+	_check(oi >= 0 and bool(r.get("ok", false)) and _duel._linear_special_done
+		and _duel._linear_events_used.has(eid),
+		"线性 确认成功 → 推进并写 linear_events_used（%s）" % eid)
+
+	# 下一幕事件房：冻结排除本局已结算事件。
+	var ph2: RoomData = _duel.run_setup.make_event_room(2)
+	var room2: RoomData = TestRooms.special_room(_duel, "event", ph2.gimmick_params, 1, 2)
+	_duel.start_room_data(room2, 1)
+	var inst2: Dictionary = _duel.ROOMS[1].gimmick_params
+	_check(String(inst2.get("id", "")) != "" and String(inst2.get("id", "")) != eid,
+		"线性 下一幕冻结排除本局已结算事件（used 跨幕）")
+
+	# 放弃：不写 used，仍推进。
+	var used0: Array = _duel._linear_events_used.duplicate()
+	var ab: Dictionary = _duel.event_abandon()
+	_check(bool(ab.get("ok", false)) and _duel._linear_special_done
+		and _json(_duel._linear_events_used) == _json(used0),
+		"线性 放弃不写 linear_events_used（仍推进）")
+
+
+# 段 3：事件房冻结实例与 special_rng 随档保存；读档不重掷、已结算不重复结算。
+func _test_event_dual_mode_linear_persistence() -> void:
+	_reset_v2()
+	_duel.run_nodes = null
+	var prev_mode = _duel.node_mode_override
+	_duel.node_mode_override = false
+	_duel.shop_run_seed = 20261212
+	_duel.ROOMS = _duel.run_setup.build_run()
+	var eidx := _first_event_idx()
+	_check(eidx >= 0, "线性 参考房序列含事件房")
+	if eidx < 0:
+		_duel.node_mode_override = prev_mode
+		return
+	var inst: Dictionary = (_duel.ROOMS[eidx].gimmick_params as Dictionary).duplicate(true)
+	_check(bool(inst.get("pending", false)), "线性 build_run 的事件房仍是占位")
+	_duel.start_room_data(_duel.ROOMS[eidx], eidx)
+	inst = (_duel.ROOMS[eidx].gimmick_params as Dictionary).duplicate(true)
+	var state_after: int = _duel.run_setup.special_rng.state
+	_check(RunSaveScript.save_run(_duel, eidx), "线性 事件房入口可存档")
+
+	# 改玩家状态：若读档重冻结，实例必然不同。
+	_duel.player_hp = 7
+	_duel.player_hp_max = 9
+	_duel.gold = 3
+	var loaded: bool = RunSaveScript.load_run(_duel)
+	_check(loaded, "线性 读档成功（%s）" % RunSaveScript.last_error)
+	if not loaded:
+		_duel.node_mode_override = prev_mode
+		return
+	_check(_json_semantic_equal(_duel.ROOMS[eidx].gimmick_params, inst),
+		"线性 读档还原冻结事件实例（不重掷）")
+	_check(_duel.run_setup.special_rng.state == state_after,
+		"线性 读档还原 special_rng state（不额外消费）")
+
+	var oi := _pick_selectable(inst)
+	var r: Dictionary = _duel.event_choose(oi, _target_payload_for(inst, oi))
+	_check(bool(r.get("ok", false)) and _duel._linear_events_used.has(String(inst.get("id", ""))),
+		"线性 读档后可正常结算并写 used")
+	_check(RunSaveScript.save_run(_duel, eidx), "线性 已结算状态可再存档")
+
+	# 已结算实例读档：不重复结算。
+	_check(RunSaveScript.load_run(_duel), "线性 已结算档读档成功")
+	_check(bool((_duel.ROOMS[eidx].gimmick_params as Dictionary).get("settled", false)),
+		"线性 已结算状态入档（读档后仍 settled）")
+	var again: Dictionary = _duel.event_choose(oi, _target_payload_for(inst, oi))
+	_check(not bool(again.get("ok", true)) and String(again.get("reason", "")) == "already_settled",
+		"线性 已结算事件读档后拒绝再次结算")
+	_check(not bool(_duel.event_abandon().get("ok", true)),
+		"线性 已结算事件读档后拒绝再次放弃")
+	_duel.node_mode_override = prev_mode
+
+
+# 段 3：旧档缺 linear_event/linear_events_used → 事件房降级 legacy，只能放弃且无收支。
+func _test_event_old_save_legacy() -> void:
+	_reset_v2()
+	_duel.run_nodes = null
+	var prev_mode = _duel.node_mode_override
+	_duel.node_mode_override = false
+	_duel.shop_run_seed = 20261212
+	_duel.ROOMS = _duel.run_setup.build_run()
+	var eidx := _first_event_idx()
+	_check(eidx >= 0, "旧档 参考房序列含事件房")
+	if eidx < 0:
+		_duel.node_mode_override = prev_mode
+		return
+	_duel.start_room_data(_duel.ROOMS[eidx], eidx)
+	var d: Dictionary = RunSaveScript._build(_duel, eidx)
+	d.erase("linear_event")
+	d.erase("linear_events_used")
+	var f := FileAccess.open(RunSaveScript.SAVE_PATH, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	var loaded: bool = RunSaveScript.load_run(_duel)
+	_check(loaded, "旧档 缺线性事件字段仍可读档（%s）" % RunSaveScript.last_error)
+	if not loaded:
+		_duel.node_mode_override = prev_mode
+		return
+	var p: Dictionary = _duel.ROOMS[eidx].gimmick_params
+	_check(bool(p.get("legacy", false)) and (p.get("options", []) as Array).is_empty(),
+		"旧档 事件房降级 legacy（无选项、不可结算）")
+	_check(_duel.hud._event_v2_active and _duel.hud._event_v2_legacy
+		and _duel.hud._event_v2_confirm_btn == null,
+		"旧档 UI 只显示失效说明 + 放弃事件（无确认）")
+	var g0: int = _duel.gold
+	var hp0: int = _duel.player_hp
+	_duel.hud._event_v2_press_abandon()
+	_check(_duel._linear_special_done and _duel.gold == g0 and _duel.player_hp == hp0,
+		"旧档 放弃只推进：无支付、无收益")
+	_check(not _duel._linear_events_used.has("blood_pact")
+		and not _duel._linear_events_used.has(String(p.get("id", ""))),
+		"旧档 放弃不写 used（无补偿/无迁移）")
+	_duel.node_mode_override = prev_mode
+
+
+func _pick_selectable(inst: Dictionary) -> int:
+	var sel: Array = inst.get("selectable", [])
+	for i in sel.size():
+		if bool(sel[i]):
+			return i
+	return -1
+
+
+func _target_payload_for(inst: Dictionary, oi: int) -> Dictionary:
+	if oi < 0:
+		return {}
+	var tc: Array = inst.get("target_candidates", [])
+	if oi >= tc.size() or not (tc[oi] is Array) or (tc[oi] as Array).is_empty():
+		return {}
+	var effect := ""
+	var opts: Array = inst.get("options", [])
+	if oi < opts.size():
+		effect = String((opts[oi] as Dictionary).get("effect_id", ""))
+	var t = (tc[oi] as Array)[0]
+	if t is int:
+		return {"slot": int(t)}
+	if t is String:
+		if effect == "circuit_draft" or effect == "circuit_replace":
+			return {"replace_id": String(t)}
+		return {"path": String(t)}
+	if t is Dictionary:
+		if effect == "run_symbol_bonus":
+			return {"path": String((t as Dictionary).get("path", ""))}
+		if effect == "circuit_draft" or effect == "circuit_replace":
+			return {"replace_id": String((t as Dictionary).get("id",
+				(t as Dictionary).get("replace_id", "")))}
+		var out := {}
+		for k in ["kind", "key", "path"]:
+			if (t as Dictionary).has(k):
+				out[k] = (t as Dictionary)[k]
+		return out
+	return {}
+
+
+func _first_event_idx() -> int:
+	for i in _duel.ROOMS.size():
+		if _duel.ROOMS[i] != null and String(_duel.ROOMS[i].kind) == "event":
+			return i
+	return -1
 
 
 func _first_skill() -> String:
@@ -1156,7 +1127,6 @@ func _first_charm() -> String:
 
 
 func _finish() -> void:
-	EventRuntimeScript.ENABLED = false
 	print("---")
 	print("T0-3 RESULT: %d checks, %d fails" % [_checks, _fails])
 	SaveSystem.reset_lobby_data()

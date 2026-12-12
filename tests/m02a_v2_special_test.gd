@@ -1,5 +1,7 @@
 extends Node
 
+const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
+
 # 新版 M-02a 步骤 4：宝箱 / 事件结算 · 专项回归。
 # 覆盖 §4/§5/§7：宝箱只发一件合法物品无额外 Draft、武器入仓库不强制换装、
 # 事件收益/代价一致且取消不推进、所有特殊房只结算一次、不触发战斗奖励。
@@ -99,38 +101,42 @@ func _test_chest_charm_slot_and_effect() -> void:
 			in_breakdown = true
 	_ok(in_breakdown, "宝箱护符：进入被动归因 breakdown")
 
-# 事件：收益/代价一致（付金币换最大 HP）。
+# 事件：收益/代价一致（power_wager 付 15 金币换 +2 本局伤害）。
 func _test_event_exchange() -> void:
 	_duel.room_index = 2
 	_duel._linear_special_done = false
 	_duel.gold = 100
-	var hp_max0: int = _duel.player_hp_max
-	var hp0: int = _duel.player_hp
 	var g0: int = _duel.gold
+	var pw0: int = _duel._reward_system.run_power_bonus
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var inst: Dictionary = EventRuntimeScript.new(_duel).prepare("power_wager", 1, rng)
 	var r: RoomData = _duel.ROOMS[2]
 	r.kind = "event"
-	r.gimmick_params = {"special_kind": "event", "id": "coin_pact", "options": [
-		{"label": "付金币换最大生命", "give": "gold", "give_amount": 25, "get": "maxhp", "get_amount": 8},
-		{"label": "拒绝交易", "give": "", "give_amount": 0, "get": "", "get_amount": 0}]}
+	r.gimmick_params = inst
 	_duel.start_room_data(r, 2)
-	_duel._linear_event_choose(0)
-	_ok(_duel.gold == g0 - 25, "事件代价：金币 -25（实测 %d）" % (g0 - _duel.gold))
-	_ok(_duel.player_hp_max == hp_max0 + 8, "事件收益：最大生命 +8（实测 %d）" % (_duel.player_hp_max - hp_max0))
-	_ok(_duel.player_hp == hp0 + 8, "事件收益：当前 HP 同步 +8")
+	var res: Dictionary = _duel.event_choose(0, {})
+	_ok(bool(res.get("ok", false)), "事件结算成功")
+	_ok(_duel.gold == g0 - 15, "事件代价：金币 -15（实测 %d）" % (g0 - _duel.gold))
+	_ok(_duel._reward_system.run_power_bonus == pw0 + 2,
+		"事件收益：本局伤害 +2（实测 %d）" % (_duel._reward_system.run_power_bonus - pw0))
 	_ok(_duel._linear_special_done, "事件结算一次后置守卫")
 
-# 取消不推进：cancel 后守卫未置位，可再次选择。
+# 取消不推进：取消后面板仍在、守卫未置位，可再次选择。
 func _test_event_cancel() -> void:
 	_duel.room_index = 2
 	_duel._linear_special_done = false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4343
+	var inst: Dictionary = EventRuntimeScript.new(_duel).prepare("shield_contract", 1, rng)
 	var r: RoomData = _duel.ROOMS[2]
 	r.kind = "event"
-	r.gimmick_params = {"special_kind": "event", "id": "blood_pact", "options": [
-		{"label": "献祭生命换金币", "give": "hp", "give_amount": 15, "get": "gold", "get_amount": 30},
-		{"label": "拒绝交易", "give": "", "give_amount": 0, "get": "", "get_amount": 0}]}
+	r.gimmick_params = inst
 	_duel.start_room_data(r, 2)
-	_duel._linear_event_cancel()
+	_duel.hud._event_v2_press_cancel()
 	_ok(not _duel._linear_special_done, "事件取消不推进（守卫未置位）")
+	_ok(_duel.hud._event_v2_active and _duel.hud._special_dialog.visible,
+		"事件取消后仍留在事件页")
 
 # 特殊房不触发战斗奖励：无清房金币/熟练/掉落/Draft。
 func _test_no_battle_reward() -> void:

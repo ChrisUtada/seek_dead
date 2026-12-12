@@ -1,5 +1,7 @@
 extends Node
 
+const EventChoice = preload("res://tools/event_choice.gd")
+
 # ============================================================================
 # W15 · A2 含成长存活探针（只测不改值）
 # 运行：
@@ -516,27 +518,16 @@ func _run_event(seed_v: int, act: int, idx: int, room: RoomData) -> Dictionary:
 	await get_tree().process_frame
 	var params: Dictionary = room.gimmick_params
 	var opts: Array = params.get("options", [])
+	var sel: Array = params.get("selectable", [])
 	var pick := "abandon"
-	var opt_index := -1
-	if not opts.is_empty():
-		var o: Dictionary = opts[0]
-		var give := String(o.get("give", ""))
-		var give_amt := int(o.get("give_amount", 0))
-		var ok := true
-		if give == "hp" and int(duel.player_hp) <= give_amt:
-			ok = false
-		if give == "gold" and int(duel.gold) < give_amt:
-			ok = false
-		if ok:
-			opt_index = 0
-			pick = String(o.get("label", "option0"))
-			duel._linear_event_choose(0)
-		else:
-			# 支付不起：策略规定改为放弃，不选“拒绝交易”路径。
-			pick = "abandon"
-			duel._linear_event_abandon()
-	else:
-		duel._linear_event_skip()
+	var chosen: int = -1
+	for i in sel.size():
+		if bool(sel[i]):
+			chosen = i
+			break
+	if chosen >= 0:
+		pick = String((opts[chosen] as Dictionary).get("label", "option%d" % chosen))
+	EventChoice.choose(duel)
 	await get_tree().process_frame
 	# 事件结算后是房间歇态；补一次货架，保证后续商店策略有货。
 	if duel._shop_system.shop_offers.is_empty():
