@@ -19,7 +19,7 @@ extends RefCounted
 
 const SAVE_PATH := "user://run_save.json"
 const SAVE_TMP_PATH := "user://run_save.json.tmp"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 # 体验单（2026-12-10）：节点状态机（run_node_mode 打开时随档保存/恢复）。
 const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
 const DRAFT_COMPOSER = preload("res://scripts/reward/draft_composer.gd")

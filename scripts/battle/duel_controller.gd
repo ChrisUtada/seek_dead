@@ -1784,12 +1784,17 @@ func _node_present_current() -> void:
 	var n: Dictionary = run_nodes.current_node()
 	if n.is_empty():
 		return
-	if String(n.get("kind", "")) == "choice":
+	if run_nodes.is_choice_node():
 		in_interroom = true
 		_shop_system.reroll_used = 0
 		hud._hide_overlay()
 		var cands: Array = run_nodes.candidates()
-		# C2：候选只有 1 个（强制精英 / 配额兜底）→ 直接进入，不弹选择界面。
+		# 幕间 0 合法内容：直接跳过，不补发、不改成战斗（进入下一节点）。
+		if cands.is_empty():
+			run_nodes.advance()
+			_node_present_current()
+			return
+		# C2：候选只有 1 个（单合法幕间 / 方向战 Stage 1）→ 直接进入，不弹选择界面。
 		if cands.size() == 1:
 			node_choose(0)
 			return
@@ -1847,9 +1852,9 @@ func _node_advance_and_present() -> void:
 	if _chapter_pending_next_idx >= 0:
 		return   # 章节头未确认：不许绕过
 	var n: Dictionary = run_nodes.current_node()
-	if not n.is_empty() and String(n.get("kind", "")) == "choice" \
+	if not n.is_empty() and run_nodes.is_choice_node() \
 			and int(n.get("chosen", -1)) < 0:
-		_node_present_current()   # 尚未选择：回到三选一，不推进
+		_node_present_current()   # 尚未选择：回到岔路，不推进
 		return
 	run_nodes.advance()
 	_node_present_current()
@@ -1890,12 +1895,16 @@ func _node_resume_after_load() -> void:
 	if not ROOMS.is_empty() and int(room_index) >= 0 and int(room_index) < ROOMS.size():
 		current_room = ROOMS[int(room_index)]
 	var n: Dictionary = run_nodes.current_node()
-	if not n.is_empty() and String(n.get("kind", "")) == "choice" \
+	if not n.is_empty() and run_nodes.is_choice_node() \
 			and int(n.get("chosen", -1)) < 0:
 		in_interroom = true
 		_shop_system.reroll_used = 0
 		hud._hide_overlay()
 		var cands: Array = run_nodes.candidates()
+		if cands.is_empty():
+			run_nodes.advance()
+			_node_present_current()
+			return
 		if cands.size() == 1:
 			node_choose(0)
 			return
@@ -1920,11 +1929,11 @@ func _refresh_interroom_entry() -> void:
 		hud.apply_interroom_entry("button", "下一房")   # 旧线性模式保持原样
 		return
 	var n: Dictionary = run_nodes.current_node()
-	if not n.is_empty() and String(n.get("kind", "")) == "choice" \
+	if not n.is_empty() and run_nodes.is_choice_node() \
 			and int(n.get("chosen", -1)) < 0:
 		hud.apply_interroom_entry("cards", "", run_nodes.public_candidates())
 		return
-	# 已选定的 choice 节点（宝箱/事件）不能在这里直接返回 none：宝箱/事件房本身
+	# 已选定的 choice 节点（宝箱/事件/方向战）不能在这里直接返回 none：宝箱/事件房本身
 	# 就是 choice 节点，chosen >= 0 后若直接收起入口，下面按 current_room.kind
 	# 给出的「继续」分支永远走不到 → 事件结算后卡死。
 	var ck := String(current_room.kind) if current_room != null else ""
