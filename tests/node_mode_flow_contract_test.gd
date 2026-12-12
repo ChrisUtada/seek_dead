@@ -308,6 +308,18 @@ func _run() -> void:
 			var want_kind := RUN_NODES.kind_for_node(node)
 			_check(String(rn.current_node().get("kind", "")) == want_kind,
 				"B1 幕 %d 节点 %d 类型 %s（实为 %s）" % [act, node, want_kind, String(rn.current_node().get("kind", ""))])
+			# 常驻商店库存：本幕开始库存 1；精英 1 结算后库存 2。
+			if node == RUN_NODES.OPENING_NODE and act > 1:
+				_check(int(_duel._shop_system.node_stock_act) == act
+					and int(_duel._shop_system.node_stock_gen) == 1,
+					"S 幕 %d 开始库存 1（act=%d gen=%d）" % [act,
+						int(_duel._shop_system.node_stock_act), int(_duel._shop_system.node_stock_gen)])
+			if node == RUN_NODES.INTERLUDE_NODE and act == 1:
+				_check(int(_duel._shop_system.node_stock_gen) == 2,
+					"S 精英 1 结算后库存 2（gen=%d）" % int(_duel._shop_system.node_stock_gen))
+				for c in _duel.node_pending_candidates():
+					_check(String((c as Dictionary).get("kind", "")) != "shop",
+						"N 节点 5 不含 shop 卡")
 			if rn.is_choice_node():
 				var auto: bool = int(rn.current_node().get("chosen", -1)) >= 0
 				var cands: Array = _duel.node_pending_candidates()

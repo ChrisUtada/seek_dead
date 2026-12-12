@@ -352,16 +352,16 @@ func _run() -> void:
 	var rn4 = RUN_NODES.new(_duel)
 	rn4.begin_act(1)
 	var i3 := _interlude(rn4)
-	_check(i3.size() == 3 and _kinds(i3) == ["shop", "event", "chest"],
-		"N4 三类合法 → 商店/事件/宝箱三项（%s）" % str(_kinds(i3)))
-	# 2 类：把本幕全部事件标记 used → 事件卡消失，剩商店 + 宝箱。
+	_check(i3.size() == 2 and _kinds(i3) == ["event", "chest"],
+		"N4 两类合法 → 事件/宝箱二选一（%s）" % str(_kinds(i3)))
+	# 1 类：把本幕全部事件标记 used → 只剩宝箱。
 	var rn4b = RUN_NODES.new(_duel)
 	rn4b.begin_act(1)
 	rn4b._events_used = _all_event_ids(1)
 	var i2 := _interlude(rn4b)
-	_check(i2.size() == 2 and _kinds(i2) == ["shop", "chest"],
-		"N4 两类合法 → 商店/宝箱二选一（%s）" % str(_kinds(i2)))
-	# 1 类：商店无合法内容（奖励层返回空货架）+ 事件已用完 → 只剩宝箱。
+	_check(i2.size() == 1 and _kinds(i2) == ["chest"],
+		"N4 单类合法 → 只剩宝箱（%s）" % str(_kinds(i2)))
+	# 1 类（空奖励层）：商店已不占卡位；事件已用完 → 仍只剩宝箱。
 	var real_rs = _duel._reward_system
 	_duel._reward_system = _StubReward.new(real_rs)
 	var rn4c = RUN_NODES.new(_duel)
@@ -395,15 +395,15 @@ func _run() -> void:
 		_check(not rn5.event_used_ids().has(ev_id), "N5 进入事件未结算 → 不写 used")
 		rn5.mark_event_used(ev_id)
 		_check(rn5.event_used_ids().has(ev_id), "N5 成功结算 → 写 used（%s）" % ev_id)
-	# 改选商店：事件卡只是被展示，不写 seen/used。
+	# 改选宝箱：事件卡只是被展示，不写 seen/used。
 	var rn5b = RUN_NODES.new(_duel)
 	rn5b.begin_act(1)
 	var i5c := _interlude(rn5b)
-	var shop_i := _pick_kind(i5c, "shop")
-	_check(shop_i >= 0, "N5 幕间存在商店卡")
-	rn5b.choose(shop_i)
+	var chest_i := _pick_kind(i5c, "chest")
+	_check(chest_i >= 0, "N5 幕间存在宝箱卡")
+	rn5b.choose(chest_i)
 	_check(rn5b.event_seen_ids().is_empty() and rn5b.event_used_ids().is_empty(),
-		"N5 改选商店 → 事件 seen/used 均不写")
+		"N5 改选宝箱 → 事件 seen/used 均不写")
 	# 换幕：seen 清空；used 跨幕保留。
 	var rn5c = RUN_NODES.new(_duel)
 	rn5c.begin_act(1)

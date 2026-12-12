@@ -260,9 +260,9 @@ func _run() -> void:
 	_check(int(_duel.run_nodes.index) == RUN_NODES.INTERLUDE_NODE,
 		"C 到达幕间节点 5（%d）" % int(_duel.run_nodes.index))
 
-	# ---- E6 形态 3：三张幕间卡 ----
+	# ---- E6 形态 2：事件/宝箱两张幕间卡（商店改常驻入口） ----
 	var cands: Array = _duel.node_pending_candidates()
-	_check(cands.size() == 3, "E6 幕间 3 个候选（%d）" % cands.size())
+	_check(cands.size() == 2, "E6 幕间 2 个候选（%d）" % cands.size())
 	_check(_duel.hud.node_fork_visible(), "C1 幕间叉路面板可见")
 	_check(_duel.hud._node_fork_cards.size() == cands.size(),
 		"C1 卡片数与候选数一致（%d/%d）" % [_duel.hud._node_fork_cards.size(), cands.size()])

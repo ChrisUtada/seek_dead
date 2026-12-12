@@ -216,7 +216,12 @@ const EXPECTED_CHECKS := 3738  # 2026-12-12 每局独立基线后重定（两次
 # 构筑/回合轨迹；覆盖收敛读数 checks=4618 / total_checks=4620 / skipped=13，
 # Run D rooms=28 / max_room=26 / total_turns=219（两次独立进程一致后钉死）。
 # 本条覆盖最终 BOSS P3：P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const EXPECTED_CHECKS_NODE := 4618
+# 2026-12-13 常驻商店库存（第十次改道）：每战歇页常驻入口 + 每幕 2 次库存，
+# 开/关/读档不重掷、精英 1 后刷新库存 2；节点 5 去掉 shop 候选（只 event/chest）。
+# 库存 roll 消耗奖励随机流，固定种子轨迹随之改变；两次独立进程
+# （APPDATA 分别为 smoke_iso_node_1/2）均为 checks=4681 / total_checks=4683 /
+# fails=1（就是本条常量）/ skipped=13；Run D 仍 rooms=28 / total_turns=219。
+const EXPECTED_CHECKS_NODE := 4681
 
 var _fails := 0
 var _checks := 0
