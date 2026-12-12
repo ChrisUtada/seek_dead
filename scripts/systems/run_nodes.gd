@@ -64,7 +64,8 @@ var act_elites: Array = []           # 本幕 2 只精英（room_path，顺序 =
 var pending: Array = []              # 尚未打完的精英（保留同一只，不重掷）
 var used_elites: Array = []          # 整局已用精英（同一只整局只出现一次）
 var used_normals: Array = []         # 整局已打过的普通怪 room_path（② 不重复；只在真正打过时登记）
-var _events_used: Array = []         # 整局已用事件 id（同一事件不重复）
+var _events_used: Array = []         # 整局已结算事件 id（成功 apply 后才登记；同一事件不重复）
+var _events_seen: Array = []         # 已进入过的事件 id（放弃也算；本幕不再展示，但不记 used）
 var _normal_slot := 0                # 普通战职责槽序号（base→build→operation）
 
 # §13 曝光队列：本幕待展示的特殊房卡（shop/chest/event，每类至多 1 张）与已展示集合。
@@ -100,6 +101,7 @@ func reset_run() -> void:
 	used_elites = []
 	used_normals = []
 	_events_used = []
+	_events_seen = []
 	_normal_slot = 0
 	special_queue.clear()
 	special_shown.clear()
@@ -249,10 +251,43 @@ func _consume_quota(kind: String) -> void:
 		"event":
 			used["event"] = int(used.get("event", 0)) + 1
 			var eid := String((candidate_frozen_for(kind) as Dictionary).get("id", ""))
-			if eid != "" and not _events_used.has(eid):
+			if EventRuntimeScript.ENABLED:
+				# 段 2：进入事件房只算「已展示」，成功 apply 才记 used；放弃不记 used。
+				mark_event_seen(eid)
+			elif eid != "" and not _events_used.has(eid):
 				_events_used.append(eid)
 		"camp":
 			used["camp_candidate"] = int(used.get("camp_candidate", 0)) + 1
+
+
+# 段 2：事件记账。used = 成功结算（apply）后才写；seen = 进入过（放弃也写，本幕不再展示）。
+func mark_event_used(id: String) -> void:
+	mark_event_seen(id)
+	if id != "" and not _events_used.has(id):
+		_events_used.append(id)
+
+
+func mark_event_seen(id: String) -> void:
+	if id != "" and not _events_seen.has(id):
+		_events_seen.append(id)
+
+
+# 候选冻结/资格过滤用：已结算 + 已展示（放弃过）都不再出现。
+func event_ids_excluded() -> Array:
+	var out: Array = []
+	out.append_array(_events_used)
+	for eid in _events_seen:
+		if not out.has(eid):
+			out.append(eid)
+	return out
+
+
+func event_used_ids() -> Array:
+	return _events_used.duplicate()
+
+
+func event_seen_ids() -> Array:
+	return _events_seen.duplicate()
 
 
 # 当前冻结候选里选中的一项（供 _consume_quota 读事件 id）。
@@ -696,7 +731,7 @@ func _chest_candidate() -> Dictionary:
 func _event_candidate() -> Dictionary:
 	if _ctrl == null or _ctrl.run_setup == null:
 		return {}
-	var r: RoomData = _ctrl.run_setup.make_event_room(act, _rng_special, _events_used)
+	var r: RoomData = _ctrl.run_setup.make_event_room(act, _rng_special, event_ids_excluded())
 	return {"kind": "event", "room_path": "", "frozen": (r.gimmick_params as Dictionary).duplicate(true)}
 
 
@@ -704,7 +739,7 @@ func _has_fresh_event() -> bool:
 	if _ctrl == null or _ctrl.run_setup == null:
 		return false
 	if EventRuntimeScript.ENABLED:
-		return not EventRuntimeScript.new(_ctrl).eligible(act, _events_used).is_empty()
+		return not EventRuntimeScript.new(_ctrl).eligible(act, event_ids_excluded()).is_empty()
 	var pool: Array = _ctrl.run_setup._event_pool(act)
 	for ev in pool:
 		if not _events_used.has(String(ev.get("id", ""))):
@@ -758,6 +793,7 @@ func to_dict() -> Dictionary:
 		"used_elites": used_elites.duplicate(),
 		"used_normals": used_normals.duplicate(),
 		"events_used": _events_used.duplicate(),
+		"events_seen": _events_seen.duplicate(),
 		"normal_slot": _normal_slot,
 		# §13 曝光队列：读档不重洗；shown 保证「展示过（含未选）」本幕不再出现。
 		"special_queue": special_queue.duplicate(),
@@ -784,6 +820,8 @@ func from_dict(state: Dictionary, frozen_candidates: Array) -> bool:
 	used_elites = _str_array(state.get("used_elites", []))
 	used_normals = _str_array(state.get("used_normals", []))
 	_events_used = _str_array(state.get("events_used", []))
+	# 段 2 新字段；旧档没有 → []，旧口径 events_used 已含「已展示」，行为不变。
+	_events_seen = _str_array(state.get("events_seen", []))
 	_normal_slot = int(state.get("normal_slot", 0))
 	# A 组：随机流位置。先设 seed 再设 state；旧档无 rng → 按种子重建并提示。
 	var rngd = state.get("rng", null)
