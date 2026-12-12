@@ -42,6 +42,15 @@ const ELITE_DUTY_BY_NODE := {4: "output", 7: "operation"}
 const DUTY_RNG_XOR := 0x0D07
 const SPECIAL_RNG_XOR := 0x5A17
 const OPENING_RNG_XOR := 0x0B47
+# 2026-12-12 奖励方向：节点 2/3/6 的方向流，独立于战斗/候选流。
+const REWARD_TAG_RNG_XOR := 0x7A61
+const REWARD_TAGS: Array[String] = ["symbol_mod", "rule_mod", "reel_control", "survival_resource"]
+const REWARD_TAG_LABELS := {
+	"symbol_mod": "符号强化",
+	"rule_mod": "规则回路",
+	"reel_control": "转轮操控",
+	"survival_resource": "生存补给",
+}
 
 var _ctrl
 
@@ -60,8 +69,10 @@ var _events_seen: Array = []         # 本幕已进入过的事件 id（放弃�
 
 var _rng_duty := RandomNumberGenerator.new()
 var _rng_special := RandomNumberGenerator.new()
+var _rng_reward_tag := RandomNumberGenerator.new()
 var _rng_duty_seed := 1
 var _rng_special_seed := 1
+var _rng_reward_tag_seed := 1
 
 
 func _init(ctrl) -> void:
@@ -71,8 +82,10 @@ func _init(ctrl) -> void:
 		seed_v = maxi(1, int(_ctrl.shop_run_seed))
 	_rng_duty_seed = maxi(1, seed_v ^ DUTY_RNG_XOR)
 	_rng_special_seed = maxi(1, seed_v ^ SPECIAL_RNG_XOR)
+	_rng_reward_tag_seed = maxi(1, seed_v ^ REWARD_TAG_RNG_XOR)
 	_rng_duty.seed = _rng_duty_seed
 	_rng_special.seed = _rng_special_seed
+	_rng_reward_tag.seed = _rng_reward_tag_seed
 
 
 func reset_run() -> void:
@@ -195,14 +208,27 @@ func pending_candidates() -> Array:
 func public_candidates() -> Array:
 	var out: Array = []
 	var cands := candidates()
+	var n := current_node()
+	var node_kind := String(n.get("kind", "")) if not n.is_empty() else ""
 	for i in cands.size():
 		var c: Dictionary = cands[i]
-		out.append(_public_view(String(c.get("kind", "")), i))
+		var view_kind := "reward_battle" if node_kind == "reward_battle" else String(c.get("kind", ""))
+		out.append(_public_view(view_kind, i))
 	return out
 
 
 func _public_view(kind: String, i: int) -> Dictionary:
 	match kind:
+		"reward_battle":
+			# 最小方向卡：只显示“普通战斗 + 方向名”，不泄露敌人/奖励/品质/概率。
+			var n2 := current_node()
+			var cands2: Array = n2.get("candidates", []) if not n2.is_empty() else []
+			var tag := ""
+			if i >= 0 and i < cands2.size():
+				tag = String((cands2[i] as Dictionary).get("reward_tag", ""))
+			return {"index": i, "kind": "normal", "title": "普通战斗",
+				"desc": "方向：%s" % String(REWARD_TAG_LABELS.get(tag, tag)),
+				"reward_tag": tag}
 		"normal":
 			return {"index": i, "kind": kind, "title": "普通战斗", "desc": "与敌人交战，胜利后获得战利品"}
 		"elite":
@@ -234,6 +260,7 @@ func choose(i: int) -> Dictionary:
 		return (cands[int(n["chosen"])] as Dictionary).duplicate(true)
 	n["chosen"] = i
 	var c: Dictionary = (cands[i] as Dictionary).duplicate(true)
+	n["reward_tag"] = String(c.get("reward_tag", ""))
 	_consume_quota(String(c.get("kind", "")))
 	return c
 
@@ -306,8 +333,11 @@ func advance() -> bool:
 	if needs_choice(String(n.get("kind", ""))):
 		var cands: Array = candidates()
 		if cands.is_empty():
-			# 幕间 0 合法内容：没有可选项，自动跳过（不补发、不改房）。
-			pass
+			# 零合法候选：幕间自动跳过；方向战照样进战斗（原始 Draft，不带 tag）。
+			if String(n.get("kind", "")) == "reward_battle":
+				var ep := String(n.get("enemy_path", ""))
+				if ep != "":
+					n["resolved_room"] = ep
 		else:
 			var idx := int(n.get("chosen", -1))
 			if idx < 0:
@@ -348,6 +378,13 @@ func materialize_node() -> RoomData:
 	if n.is_empty():
 		return null
 	var kind := String(n.get("kind", ""))
+	if kind == "reward_battle" and (n.get("candidates", []) as Array).is_empty():
+		# 零合法方向：用已冻结的同一敌人进战斗，reward_tag 为空（原始 Draft）。
+		n["reward_tag"] = ""
+		var ep := String(n.get("enemy_path", ""))
+		if ep == "":
+			return null
+		return _room_from_candidate({"kind": "normal", "room_path": ep})
 	if needs_choice(kind):
 		return materialize_current()
 	match kind:
@@ -414,13 +451,57 @@ func _generate_current() -> void:
 	if bool(n.get("frozen", false)):
 		return
 	if kind == "reward_battle":
-		# Stage 1：暂无方向卡，直接生成唯一普通战候选（控制器按单候选直接进入）。
-		var duty := String(NORMAL_DUTY_BY_NODE.get(int(n.get("index", index)), ""))
-		var c := _normal_candidate(duty)
-		n["candidates"] = [c] if not c.is_empty() else []
+		_generate_reward_battle(n)
 	else:
 		n["candidates"] = _interlude_candidates()
 	n["frozen"] = true
+
+
+# 节点 2/3/6：先冻结一场普通战（同一敌人），再从四个方向的无合法项里
+# 无放回抽两个不同方向；两候选绑定同一 room_path。方向流独立，不消费 duty/战斗 RNG。
+func _generate_reward_battle(n: Dictionary) -> void:
+	var duty := String(NORMAL_DUTY_BY_NODE.get(int(n.get("index", index)), ""))
+	var base := _normal_candidate(duty)
+	var path := String(base.get("room_path", ""))
+	n["enemy_path"] = path
+	var legal := _legal_reward_tags()
+	var picked: Array = []
+	var pool: Array = legal.duplicate()
+	var take := mini(2, pool.size())
+	for i in take:
+		var k := _rng_reward_tag.randi_range(0, pool.size() - 1)
+		picked.append(String(pool[k]))
+		pool.remove_at(k)
+	n["reward_tags"] = picked.duplicate()
+	var cands: Array = []
+	if path != "":
+		for tag in picked:
+			cands.append({"kind": "normal", "room_path": path, "reward_tag": tag, "frozen": {}})
+	n["candidates"] = cands
+	if picked.is_empty():
+		# 零合法方向：节点照样进战斗，但本次 Draft 不加 tag（原始 Draft）。
+		n["reward_tag"] = ""
+	elif int(n.get("chosen", -1)) >= 0:
+		var idx := int(n["chosen"])
+		if idx < cands.size():
+			n["reward_tag"] = String((cands[idx] as Dictionary).get("reward_tag", ""))
+
+
+# 只读查询四个方向；不生成卡、不消耗 RNG（奖励系统复用 Draft 合法性过滤）。
+func _legal_reward_tags() -> Array:
+	var out: Array = []
+	for tag in REWARD_TAGS:
+		if _reward_tag_legal(tag):
+			out.append(tag)
+	return out
+
+
+func _reward_tag_legal(tag: String) -> bool:
+	if _ctrl == null or _ctrl._reward_system == null:
+		return false
+	if not _ctrl._reward_system.has_method("has_legal_category"):
+		return false
+	return bool(_ctrl._reward_system.has_legal_category(tag))
 
 
 # 幕间：商店 / 事件 / 宝箱按合法内容 3/2/1/0 生成；顺序固定为 商店→事件→宝箱。
@@ -607,12 +688,27 @@ func to_dict() -> Dictionary:
 		"used_normals": used_normals.duplicate(),
 		"events_used": _events_used.duplicate(),
 		"events_seen": _events_seen.duplicate(),
+		# 当前节点完整现场：候选/已选下标/敌人路径/方向/tag/结算状态。
+		"current": _serialize_node(current_node()),
 		# 候选生成流的 {seed, state}。state 存十进制字符串（JSON double 会丢 64 位精度）。
 		"rng": {
 			"duty": {"seed": _rng_duty_seed, "state": str(_rng_duty.state)},
 			"special": {"seed": _rng_special_seed, "state": str(_rng_special.state)},
+			"reward_tag": {"seed": _rng_reward_tag_seed, "state": str(_rng_reward_tag.state)},
 		},
 	}
+
+
+func _serialize_node(n: Dictionary) -> Dictionary:
+	if n.is_empty():
+		return {}
+	var out: Dictionary = {}
+	for k in ["index", "act", "kind", "duty", "resolved_room", "chosen", "frozen",
+			"enemy_path", "reward_tag"]:
+		out[k] = n.get(k)
+	out["candidates"] = _deep(n.get("candidates", []))
+	out["reward_tags"] = _deep(n.get("reward_tags", []))
+	return out
 
 
 func from_dict(state: Dictionary, frozen_candidates: Array) -> bool:
@@ -634,19 +730,33 @@ func from_dict(state: Dictionary, frozen_candidates: Array) -> bool:
 	var rngd = state.get("rng", null)
 	var sd := -1
 	var ss := -1
+	var sr := -1
 	if rngd is Dictionary:
 		sd = _restore_stream(_rng_duty, rngd.get("duty", null), _rng_duty_seed)
 		ss = _restore_stream(_rng_special, rngd.get("special", null), _rng_special_seed)
+		sr = _restore_stream(_rng_reward_tag, rngd.get("reward_tag", null), _rng_reward_tag_seed)
 	if sd <= 0 or ss <= 0:
 		Debug.warn("本档不含随机流位置，未来路径可能与未中断局不同")
 	else:
 		_rng_duty_seed = sd
 		_rng_special_seed = ss
+	if sr > 0:
+		_rng_reward_tag_seed = sr
 	nodes = _make_nodes(act)
 	var n := current_node()
 	if not n.is_empty() and needs_choice(String(n.get("kind", ""))):
 		n["candidates"] = _deep(frozen_candidates)
 		n["frozen"] = true
+		# 2026-12-12：恢复当前节点现场（方向/敌人/已选下标/结算状态），读档不重掷。
+		var cur = state.get("current", null)
+		if cur is Dictionary and int((cur as Dictionary).get("index", -1)) == index:
+			for k in ["resolved_room", "chosen", "enemy_path", "reward_tag"]:
+				if (cur as Dictionary).has(k):
+					n[k] = cur[k]
+			if (cur as Dictionary).has("candidates"):
+				n["candidates"] = _deep((cur as Dictionary).get("candidates", []))
+			if (cur as Dictionary).has("reward_tags"):
+				n["reward_tags"] = _deep((cur as Dictionary).get("reward_tags", []))
 	return true
 
 

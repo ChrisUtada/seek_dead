@@ -217,6 +217,7 @@ func _load_run(ctrl) -> bool:
 	else:
 		ctrl.current_act = int((ctrl.ROOMS[target] as RoomData).act)
 	ctrl.battles_fought = maxi(0, int(d.get("battles_fought", 0)))
+	ctrl.node_reward_tag = String(d.get("node_reward_tag", ""))
 	ctrl.in_interroom = false
 	ctrl._chapter_pending_next_idx = -1
 
@@ -378,6 +379,8 @@ static func _build(ctrl, target: int) -> Dictionary:
 		"imprints": imprints,
 		"boons": {"choices": choices, "granted": granted},
 		"battles_fought": int(ctrl.battles_fought),
+		# 2026-12-12 奖励方向：当前 reward_battle 方向随之入档；领取前读档不丢 tag。
+		"node_reward_tag": String(ctrl.node_reward_tag) if ctrl.get("node_reward_tag") != null else "",
 		# 本单占位：局内 Journal 是诊断产物（导出包才落盘），不参与读档；奖励队列本单不跨房保存。
 		"journal": {},
 		"circuit": circuit,

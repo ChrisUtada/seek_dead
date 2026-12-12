@@ -358,6 +358,9 @@ var battles_fought: int = 0
 # 本单只落数据层，不参与 ROOMS / 流程推进；存档经 run_save 的 nodes / pending_candidates 字段。
 var run_nodes = null
 const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
+# 2026-12-12 奖励方向：当前 reward_battle 节点选中的方向（拼写 tag）；其他节点为空。
+# 战后 Draft 读取本字段；随存档恢复，保证“战斗后、领取前”读档不丢方向。
+var node_reward_tag: String = ""
 # 事件系统段 3：唯一事件入口（EventRuntime）。旧 give/get 事件池已退役。
 const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
 # 测试/探针覆盖开关（null = 跟随 BALANCE.run_node_mode）。BALANCE 是 const 资源，
@@ -1618,6 +1621,7 @@ func _reset_run_state() -> void:
 	_linear_events_used = []   # 段 3：线性事件记账随新局清零
 	_run_save_loading = false
 	run_nodes = null     # 体验单（2026-12-10）：节点状态机随新局重建（run_node_mode 关闭时恒为 null）
+	node_reward_tag = ""
 	if _chapter_intro != null:
 		_chapter_intro.reset_shown()
 		_chapter_intro.hide()
@@ -1791,8 +1795,11 @@ func _node_present_current() -> void:
 		var cands: Array = run_nodes.candidates()
 		# 幕间 0 合法内容：直接跳过，不补发、不改成战斗（进入下一节点）。
 		if cands.is_empty():
-			run_nodes.advance()
-			_node_present_current()
+			if String(n.get("kind", "")) == "reward_battle":
+				_node_enter_current()   # 零合法方向：直接进战斗，本次原始 Draft
+			else:
+				run_nodes.advance()
+				_node_present_current()
 			return
 		# C2：候选只有 1 个（单合法幕间 / 方向战 Stage 1）→ 直接进入，不弹选择界面。
 		if cands.size() == 1:
@@ -1838,6 +1845,8 @@ func _node_enter_current() -> void:
 	if r == null:
 		Debug.warn("节点模式：节点 %d 无法生成房间" % int(run_nodes.index))
 		return
+	var nn: Dictionary = run_nodes.current_node()
+	node_reward_tag = String(nn.get("reward_tag", "")) if not nn.is_empty() else ""
 	ROOMS.append(r)
 	var idx: int = ROOMS.size() - 1
 	in_interroom = false
@@ -1902,8 +1911,11 @@ func _node_resume_after_load() -> void:
 		hud._hide_overlay()
 		var cands: Array = run_nodes.candidates()
 		if cands.is_empty():
-			run_nodes.advance()
-			_node_present_current()
+			if String(n.get("kind", "")) == "reward_battle":
+				_node_enter_current()   # 零合法方向：读档后仍直接进战斗
+			else:
+				run_nodes.advance()
+				_node_present_current()
 			return
 		if cands.size() == 1:
 			node_choose(0)
@@ -1911,6 +1923,7 @@ func _node_resume_after_load() -> void:
 		_refresh_interroom_entry()
 		invalidate_state()
 		return
+	node_reward_tag = String(n.get("reward_tag", "")) if not n.is_empty() else ""
 	if int(room_index) >= 0 and int(room_index) < ROOMS.size():
 		_start_room(int(room_index))
 		return
