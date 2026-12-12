@@ -772,7 +772,7 @@ func _node_bot_step(duel: DuelController) -> bool:
 				return true
 		"event":
 			if not duel._linear_special_done:
-				duel._linear_event_abandon()   # 放弃必然合法；事件内容由 t0_event 套件覆盖
+				duel.event_abandon()   # 放弃必然合法；事件内容由 t0_event 套件覆盖
 				await get_tree().process_frame
 				return true
 		"shop":
