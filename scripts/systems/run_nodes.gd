@@ -504,12 +504,10 @@ func _reward_tag_legal(tag: String) -> bool:
 	return bool(_ctrl._reward_system.has_legal_category(tag))
 
 
-# 幕间：商店 / 事件 / 宝箱按合法内容 3/2/1/0 生成；顺序固定为 商店→事件→宝箱。
+# 幕间：事件 / 宝箱按合法内容 2/1/0 生成；商店改走每战歇页常驻入口，不再占卡位。
+# 顺序固定为 事件→宝箱；两者都非法时返回空，控制器直接跳过节点 5。
 func _interlude_candidates() -> Array:
 	var picks: Array = []
-	var shop := _shop_candidate()
-	if _shop_legal(shop):
-		picks.append(shop)
 	var ev := _event_candidate()
 	if not _event_empty(ev):
 		picks.append(ev)

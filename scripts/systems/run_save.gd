@@ -233,6 +233,11 @@ func _load_run(ctrl) -> bool:
 		var fc = d.get("pending_candidates", [])
 		ctrl.run_nodes.from_dict(nd, fc if fc is Array else [])
 		ctrl.current_act = maxi(1, int(ctrl.run_nodes.act))
+		# 常驻商店库存：有字段原样恢复；v2 旧档按当前幕/节点位置重建一次。
+		if ctrl._shop_system != null:
+			var shop_blob = d.get("node_shop", {})
+			ctrl._shop_system.restore_node_stock(
+				shop_blob if shop_blob is Dictionary else {}, true)
 
 	var loadout: Dictionary = d.get("loadout", {}) if d.get("loadout", {}) is Dictionary else {}
 	_restore_belt(ctrl, loadout.get("consumables", []))
@@ -381,6 +386,7 @@ static func _build(ctrl, target: int) -> Dictionary:
 		"battles_fought": int(ctrl.battles_fought),
 		# 2026-12-12 奖励方向：当前 reward_battle 方向随之入档；领取前读档不丢 tag。
 		"node_reward_tag": String(ctrl.node_reward_tag) if ctrl.get("node_reward_tag") != null else "",
+		"node_shop": ctrl._shop_system.node_stock_to_dict() if ctrl._shop_system != null else {},
 		# 本单占位：局内 Journal 是诊断产物（导出包才落盘），不参与读档；奖励队列本单不跨房保存。
 		"journal": {},
 		"circuit": circuit,
@@ -822,7 +828,8 @@ func _restore_extras(ctrl, ex: Dictionary) -> void:
 		var pp: Dictionary = shop.get("paid_price", {}) if shop.get("paid_price", {}) is Dictionary else {}
 		for k in pp:
 			ctrl._shop_system.paid_price[String(k)] = int(pp[k])
-		ctrl._shop_system.reroll_used = int(shop.get("reroll_used", 0))
+		ctrl._shop_system.reroll_used = 0 if ctrl._shop_system._node_stock_rebuilt \
+			else int(shop.get("reroll_used", 0))
 		ctrl._shop_system.quota_act = int(shop.get("quota_act", -1))
 		ctrl._shop_system.quota_room = int(shop.get("quota_room", -1))
 		ctrl._shop_system.quota_room_start = int(shop.get("quota_room_start", 0))

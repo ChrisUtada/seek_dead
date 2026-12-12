@@ -427,6 +427,7 @@ var _linear_events_used: Array = []   # 段 3：线性模式已结算事件（�
 # 体验单（2026-12-11）D 组：商店房（进入开货架 → 离开推进节点；不进战斗）。
 var _linear_shop_idx: int = -1
 var _linear_shop_done: bool = false
+var _node_shop_overlay: bool = false   # 常驻商店覆盖层：打开=歇页入口收起，离开回歇页不推进
 var _reward_system                     # 奖励子系统 RewardSystem（步骤4抽出；_ready 实例化并注入 self）
 var _post_battle                       # M1 战后成长三槽 PostBattleSystem（补给/构筑/成长队列）
 var _loadout_system                    # 整备子系统 LoadoutSystem（步骤5抽出；_ready 实例化并注入 self）
@@ -589,6 +590,7 @@ func _ready() -> void:
 	hud.overlay_button_pressed.connect(_on_overlay_button_pressed)
 	hud.consumable_used.connect(_on_consumable_pressed)
 	hud.shop_leave_requested.connect(_on_shop_leave_pressed)
+	hud.shop_requested.connect(_on_node_shop_pressed)
 	hud.meta_screen.back_to_loadout_requested.connect(_on_anvil_back_pressed)
 
 
@@ -1359,6 +1361,9 @@ func _roll_shop() -> void:
 func _after_shop_change() -> void:
 	hud._refresh_shop()
 	hud._refresh_meta()
+	# 节点常驻商店：购买/重抽后立即入档（同一库存的 sold/reroll 不因读档回退）。
+	if run_nodes != null and not _run_save_loading:
+		RUN_SAVE.save_run(self, int(room_index))
 
 
 func _on_shop_buy_replace_pressed(offer: Dictionary, old_path: String) -> void:
@@ -1388,6 +1393,36 @@ func _on_shop_reroll_pressed() -> void:
 
 func _on_shop_leave_pressed() -> void:
 	room_flow.on_shop_leave_pressed()
+
+
+# 常驻商店：从歇页打开当前库存；打开不推进、不重掷。
+func _on_node_shop_pressed() -> void:
+	if run_nodes == null or not in_interroom or hud.shop_screen_is_open():
+		return
+	if hud.interroom_ui_blocked():
+		return   # 事件/宝箱/营地等覆盖层期间不准从常驻入口开店
+	if _chapter_pending_next_idx >= 0:
+		return
+	_shop_system.ensure_node_stock(int(run_nodes.act))
+	_node_shop_overlay = true
+	if not _run_save_loading:
+		RUN_SAVE.save_run(self, int(room_index))
+	hud._hide_overlay()
+	hud._show_shop_screen()
+	_refresh_interroom_entry()
+	invalidate_state()
+
+
+# ESC/离开：只关常驻商店，回歇页；不推进、不重掷、不结算。
+func _close_node_shop_overlay() -> void:
+	if not _node_shop_overlay:
+		return
+	_node_shop_overlay = false
+	hud.hide_shop_screen()
+	_refresh_interroom_entry()
+	if not _run_save_loading:
+		RUN_SAVE.save_run(self, int(room_index))
+	invalidate_state()
 
 
 # 间歇态 / 下一房 / 铁砧入口：已迁 RoomFlow（P2 架构还债，2026-08-24）——单行转发。
@@ -1782,6 +1817,8 @@ func _node_show_chapter(act: int) -> bool:
 func _node_present_current() -> void:
 	if run_nodes == null:
 		return
+	# 常驻商店库存 1：本幕开始（进入节点 1 前）生成一次；同幕重复调用不重掷。
+	_shop_system.ensure_node_stock(int(run_nodes.act))
 	if run_nodes.act_done():
 		_node_begin_next_act()
 		return
@@ -1790,7 +1827,6 @@ func _node_present_current() -> void:
 		return
 	if run_nodes.is_choice_node():
 		in_interroom = true
-		_shop_system.reroll_used = 0
 		hud._hide_overlay()
 		var cands: Array = run_nodes.candidates()
 		# 幕间 0 合法内容：直接跳过，不补发、不改成战斗（进入下一节点）。
@@ -1865,6 +1901,9 @@ func _node_advance_and_present() -> void:
 			and int(n.get("chosen", -1)) < 0:
 		_node_present_current()   # 尚未选择：回到岔路，不推进
 		return
+	# 精英 1（节点 4）战斗与 Draft 完全结算后，本幕库存刷新为 2（一次性）。
+	if int(run_nodes.index) == int(RUN_NODES.ELITE_NODES[0]):
+		_shop_system.refresh_node_stock_after_elite1(int(run_nodes.act))
 	run_nodes.advance()
 	_node_present_current()
 
@@ -1907,7 +1946,6 @@ func _node_resume_after_load() -> void:
 	if not n.is_empty() and run_nodes.is_choice_node() \
 			and int(n.get("chosen", -1)) < 0:
 		in_interroom = true
-		_shop_system.reroll_used = 0
 		hud._hide_overlay()
 		var cands: Array = run_nodes.candidates()
 		if cands.is_empty():
@@ -1935,6 +1973,10 @@ func _node_resume_after_load() -> void:
 func _refresh_interroom_entry() -> void:
 	if hud == null:
 		return
+	# 常驻商店按钮：仅在节点模式歇页、无覆盖层、无章节头挂起时可见。
+	var can_shop: bool = run_nodes != null and in_interroom \
+		and _chapter_pending_next_idx < 0 and not hud.interroom_ui_blocked()
+	hud.set_node_shop_available(can_shop)
 	if _chapter_pending_next_idx >= 0 or not in_interroom or hud.interroom_ui_blocked():
 		hud.apply_interroom_entry("none")
 		return
