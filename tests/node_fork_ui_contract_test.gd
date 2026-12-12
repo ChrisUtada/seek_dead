@@ -1,13 +1,14 @@
 extends Node
 
 # ============================================================================
-# 体验单（2026-12-11）C 组：歇期三选一 UI 契约
+# 幕间 / 固定节点 UI 契约（九节点骨架，2026-12-12）
 #
-# C1 公开卡面：候选 ≤3 自适应；只给类型 + 允许公开的摘要；不泄露精英身份 /
-#    元素 / 弱点 / 掉落、宝箱内容、商店货架、事件选项；不出现「下一个节点」提示。
+# C1 公开卡面：幕间候选 3/2 自适应；只给类型 + 允许公开的摘要；不泄露商店货架、
+#    事件名/选项、宝箱内容；不出现后续节点提示。
 # C2 交互：鼠标点击 / 键盘焦点 + 确认；确认后锁定防重复；取消（ESC）不推进；
-#    单候选直接进入、不显示选择界面；强制精英不可取消。
-# E6 验收：3/2/1 三种形态 / 强制精英 / 不泄露。
+#    单合法候选直接进入、不显示选择界面。
+# C4 固定节点：普通战 / 精英 / 营地 / Boss 直接推进，不生成单选项界面；
+#    营地按钮「挑战首领」，宝箱/事件「继续」，商店「离开商店」。
 #
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/node_fork_ui_contract_test.tscn
 # 隔离 APPDATA 运行。
@@ -59,28 +60,42 @@ func _boot() -> void:
 	await _frames(3)
 
 
+func _resolve_battle() -> void:
+	_duel.enemy_hp = 0
+	_duel.game_state = DuelController.FlowState.PLAYING
+	await _duel.turn_flow._settle_kill_async("NODEFORKUI 测试强制击杀")
+	await _frames(3)
+	_duel._on_reward_skip_pressed()
+	await _frames(4)
+
+
+func _walk_to_interlude() -> void:
+	# 节点 1 普通战 → 2/3 方向战 → 4 精英 → 节点 5 幕间。
+	for i in 4:
+		if String(_duel.current_room.kind) in ["normal", "elite"]:
+			await _resolve_battle()
+		await _frames(2)
+
+
 func _run() -> void:
 	await _boot()
 	if _duel.run_nodes == null:
 		_check(false, "C 前置：节点状态机存在")
 		return
+	# 章节头已在 _boot 里确认，节点 1 已进入；直接推进到幕间。
+	await _walk_to_interlude()
+	_check(int(_duel.run_nodes.index) == RUN_NODES.INTERLUDE_NODE,
+		"C 到达幕间节点 5（%d）" % int(_duel.run_nodes.index))
 
-	# A1：节点 1 是固定普通战（无卡片、直接进房）。先把它推进过去，
-	# 让 UI 契约在节点 2 的真实岔路上验证。
-	_check(_duel.node_pending_candidates().is_empty(), "A4① 节点 1 无候选（不出卡）")
-	_check(_duel.run_nodes.advance(), "A1 节点 1 可直接推进")
-	_duel._node_present_current()
-	await _frames(3)
-
-	# ---- E6 形态 3：三张卡 ----
+	# ---- E6 形态 3：三张幕间卡 ----
 	var cands: Array = _duel.node_pending_candidates()
-	_check(cands.size() == 3, "E6 常规岔路 3 个候选（%d）" % cands.size())
-	_check(_duel.hud.node_fork_visible(), "C1 歇期叉路面板可见")
+	_check(cands.size() == 3, "E6 幕间 3 个候选（%d）" % cands.size())
+	_check(_duel.hud.node_fork_visible(), "C1 幕间叉路面板可见")
 	_check(_duel.hud._node_fork_cards.size() == cands.size(),
 		"C1 卡片数与候选数一致（%d/%d）" % [_duel.hud._node_fork_cards.size(), cands.size()])
 	_check(_duel.hud.node_fork_row.get_child_count() == cands.size(), "C1 卡片已挂到歇页行内")
 
-	# ---- ④ 歇页单入口：岔路逐帧只出卡，绝不同帧出现「下一房」 ----
+	# ---- ④ 歇页单入口：逐帧只出卡，不同帧出现「下一房」 ----
 	var both_frames := 0
 	var cards_only := true
 	for i in 8:
@@ -92,10 +107,10 @@ func _run() -> void:
 		if not fv or bv:
 			cards_only = false
 	_check(both_frames == 0, "④ 逐帧无「卡片 + 下一房按钮」同帧（%d 帧）" % both_frames)
-	_check(cards_only, "④ 岔路帧只显示候选卡（无按钮）")
-	_check(not _duel.hud.interroom_next_btn.visible, "④ 岔路不暴露按钮")
+	_check(cards_only, "④ 幕间帧只显示候选卡（无按钮）")
+	_check(not _duel.hud.interroom_next_btn.visible, "④ 幕间不暴露按钮")
 
-	# ---- C1 公开摘要：只有 index/kind/title/desc，无内部字段与泄露 ----
+	# ---- C1 公开摘要 ----
 	var views: Array = _duel.run_nodes.public_candidates()
 	_check(views.size() == cands.size(), "C1 公开卡面数量与候选一致")
 	var allowed := ["index", "kind", "title", "desc"]
@@ -110,28 +125,25 @@ func _run() -> void:
 		_check(not blob.contains("下一个") and not blob.contains("下一间"),
 			"C4 卡面不提示下一个节点（%s）" % blob)
 		var k := String(d.get("kind", ""))
-		if k == "elite":
-			_check(String(d.get("title", "")) == "精英战斗", "C1 精英只写「精英战斗」（%s）" % d.get("title"))
-			for r in _duel.ALL_ROOMS:
-				if r != null and String(r.kind) == "elite" and String(r.name) != "":
-					_check(not String(d.get("desc", "")).contains(String(r.name)),
-						"C1 精英卡不泄露身份（%s）" % r.name)
-		if k == "chest":
-			_check(String(d.get("desc", "")).contains("未知"), "C1 宝箱不写内容")
-		if k == "shop":
-			_check(not String(d.get("desc", "")).contains("金"), "C1 商店不展示货架")
-		if k == "event":
-			_check(not String(d.get("desc", "")).contains("选项"), "C1 事件不展示选项")
+		match k:
+			"shop":
+				_check(String(d.get("title", "")) == "购买补给", "C1 商店卡文案「购买补给」（%s）" % d.get("title"))
+				_check(not String(d.get("desc", "")).contains("金"), "C1 商店不展示货架")
+			"event":
+				_check(String(d.get("title", "")) == "未知遭遇", "C1 事件卡文案「未知遭遇」（%s）" % d.get("title"))
+				_check(not String(d.get("desc", "")).contains("选项"), "C1 事件不展示选项")
+			"chest":
+				_check(String(d.get("title", "")) == "一件未知物品", "C1 宝箱卡文案「一件未知物品」（%s）" % d.get("title"))
 
 	# ---- C2 取消（ESC）不推进 ----
 	var idx_before: int = int(_duel.run_nodes.index)
 	var rooms_before: int = int(_duel.ROOMS.size())
-	_check(_duel.hud.open_esc_menu(), "C2 叉路期可打开 ESC 菜单（取消入口）")
+	_check(_duel.hud.open_esc_menu(), "C2 幕间期可打开 ESC 菜单（取消入口）")
 	_duel.hud.esc_menu.close()
 	await _frames(2)
 	_check(int(_duel.run_nodes.index) == idx_before, "C2 取消不推进节点")
 	_check(int(_duel.ROOMS.size()) == rooms_before, "C2 取消不生成房间")
-	_check(_duel.hud.node_fork_visible(), "C2 取消后仍停留在三选一")
+	_check(_duel.hud.node_fork_visible(), "C2 取消后仍停留在幕间选择")
 
 	# ---- C2 键盘焦点 + 确认锁定 ----
 	_check(_duel.hud._node_fork_cards.size() > 0
@@ -139,16 +151,11 @@ func _run() -> void:
 		"C2 卡片可获键盘焦点")
 	_check(_duel.hud._node_fork_cards[0].has_focus(), "C2 首张卡默认获得焦点")
 	var cand_list: Array = _duel.node_pending_candidates()
-	# §13 特殊房曝光队列每屏最多放 1 张特殊卡；这里选第一张非特殊卡，
-	# 避免打开商店/宝箱/事件弹层挡住后面的固定节点检查。
-	var chosen_idx := -1
+	var chosen_idx := 0
 	for i in cand_list.size():
-		var k0 := String((cand_list[i] as Dictionary).get("kind", ""))
-		if k0 == "normal" or k0 == "elite":
+		if String((cand_list[i] as Dictionary).get("kind", "")) == "shop":
 			chosen_idx = i
 			break
-	if chosen_idx < 0:
-		chosen_idx = 0
 	var chosen_kind := String((cand_list[chosen_idx] as Dictionary).get("kind", ""))
 	_duel.hud._on_node_fork_card_pressed(chosen_idx)
 	await _frames(3)
@@ -158,7 +165,6 @@ func _run() -> void:
 	_check(int(_duel.ROOMS.size()) == rooms_before + 1, "C2 确认只生成一间房")
 	var n_after: Dictionary = _duel.run_nodes.current_node()
 	var rooms_after: int = int(_duel.ROOMS.size())
-	# 锁定后重复点击 / 重复确认：不新增房、不换房。
 	_duel.hud._on_node_fork_card_pressed(chosen_idx)
 	_duel._on_node_choice_confirmed(chosen_idx)
 	await _frames(2)
@@ -166,48 +172,45 @@ func _run() -> void:
 	_check(int(_duel.run_nodes.current_node().get("chosen", -1)) == int(n_after.get("chosen", -1)),
 		"C2 锁定后选择不变")
 	_check(not _duel.node_choose(chosen_idx), "C2 已确认节点再次选择被拒")
-	_check(String(_duel.current_room.kind) == chosen_kind or chosen_kind == "camp",
+	_check(String(_duel.current_room.kind) == chosen_kind,
 		"C2 进入的是选中的房型（%s/%s）" % [_duel.current_room.kind, chosen_kind])
+	# 选中商店会打开商店屏；后续固定节点检查前先收起，避免遮挡歇页入口。
+	_duel.hud.hide_shop_screen()
+	await _frames(1)
 
 	# ---- E6 形态 2：二张卡（同一展示路径，数量自适应） ----
 	_duel.hud.show_node_fork([
-		{"index": 0, "kind": "normal", "title": "普通战斗", "desc": "与敌人交战，胜利后获得战利品"},
-		{"index": 1, "kind": "event", "title": "事件", "desc": "遭遇未知事件"},
+		{"index": 0, "kind": "shop", "title": "购买补给", "desc": "进入商店购买补给"},
+		{"index": 1, "kind": "chest", "title": "一件未知物品", "desc": "内容未知，进入后揭示"},
 	])
 	await _frames(2)
 	_check(_duel.hud._node_fork_cards.size() == 2, "E6 二候选展示 2 张卡")
 	_check(_duel.hud.node_fork_panel.position.y > 0, "C3 复用歇页区域（非全屏弹窗）")
 
-	# ---- E6 形态 1 + 强制精英不可取消：单候选直接进入，不弹选择界面 ----
+	# ---- E6 形态 1：单合法候选直接进入，不弹选择界面 ----
 	var rn = RUN_NODES.new(_duel)
 	rn.begin_act(1)
-	rn.index = 7
-	var nd: Dictionary = rn.nodes[6]
-	nd["frozen"] = false
-	nd["candidates"] = []
+	rn.index = RUN_NODES.INTERLUDE_NODE
+	var nd: Dictionary = rn.current_node()
+	nd["frozen"] = true
+	nd["candidates"] = [rn._chest_candidate()]
 	nd["chosen"] = -1
-	rn.pending = rn.act_elites.duplicate()
-	_check(rn.candidates().size() == 1 and String((rn.candidates()[0] as Dictionary).get("kind", "")) == "elite",
-		"E6 强制精英叉路只有 1 个候选（精英）")
 	_duel.run_nodes = rn
 	_duel.ROOMS.clear()
-	for i in 6:
-		_duel.ROOMS.append(RoomData.new())   # 幕1前 6 个节点已生成（只为节点序号/ria 定位）
-	_duel.room_index = 5
-	_duel.current_room = _duel.ROOMS[5]
+	_duel.room_index = -1
+	_duel.current_room = null
 	_duel.current_act = 1
 	_duel._chapter_pending_next_idx = -1
+	_duel.in_interroom = false
 	_duel._node_present_current()
 	await _frames(3)
 	_check(int(rn.current_node().get("chosen", -1)) == 0, "C2 单候选自动选定（不可取消）")
 	_check(not _duel.hud.node_fork_visible(), "C2 单候选不显示选择界面")
-	_check(String(_duel.current_room.kind) == "elite", "C2 单候选直接进入精英房")
-	_check(int(_duel.ROOMS.size()) == 7, "C2 单候选只生成一间房")
-	_check(int(_duel.current_room_ria) == DuelController.NODE_RIA_ELITE,
-		"B2 幕1节点7 精英 ria=4（%d）" % int(_duel.current_room_ria))
+	_check(String(_duel.current_room.kind) == "chest", "C2 单候选直接进入宝箱")
+	_check(int(_duel.ROOMS.size()) == 1, "C2 单候选只生成一间房")
 
-	# ---- ④ 固定节点：只出按钮，文案按类型 ----
-	_duel.run_nodes.index = 9   # 营地固定节点
+	# ---- ④ 固定节点：不生成单选项界面，按钮文案按类型 ----
+	_duel.run_nodes.index = RUN_NODES.CAMP_NODE
 	_duel.in_interroom = true
 	_duel.current_room = _duel.run_setup.make_camp_room(1)
 	_duel._chapter_pending_next_idx = -1

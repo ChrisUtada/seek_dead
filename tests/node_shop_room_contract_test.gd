@@ -1,12 +1,12 @@
 extends Node
 
 # ============================================================================
-# 体验单（2026-12-11）D 组：商店房型契约
+# 商店房型契约（九节点骨架，2026-12-12）
 #
-# D1：start_room_data 的 shop 分支 → 进入即开商店屏 → 离开推进节点；
-#    绝不进入战斗建池/敌人逻辑；货架取候选生成时冻结的 offers，不重掷。
-# D2：常驻商店按钮/信号/文本入口已删除（商店只经房间）；留给 t3c 与全仓 grep。
-# E7：商店只经房间进入；离开后正常推进；无战斗分支。
+# D1：幕间选中商店 → start_room_data 的 shop 分支即开商店屏 → 离开推进到节点 6；
+#    绝不进入战斗建池 / 敌人逻辑；货架取候选生成时冻结的 offers，不重掷。
+# D2：常驻商店按钮 / 信号 / 文本入口已删除（商店只经节点）。
+# E7：商店只经节点进入；离开后正常推进；无战斗分支；重复离开不二次推进。
 #
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/node_shop_room_contract_test.tscn
 # 隔离 APPDATA 运行。
@@ -68,19 +68,18 @@ func _run() -> void:
 	_check(not _duel.hud.has_method("set_shop_button_text"), "D2 商店按钮文本入口已删除")
 	_check(not _duel.hud.has_signal("shop_requested"), "D2 shop_requested 信号已删除")
 
-	# 构造一个「已选定商店」的岔路节点，带候选生成时冻结的 offers。
+	# 构造「幕间已选定商店」的节点，带候选生成时冻结的 offers。
 	var rn = RUN_NODES.new(_duel)
 	rn.begin_act(1)
 	var shop = rn._shop_candidate()
 	_check(not shop.is_empty(), "D1 商店候选可生成")
 	var frozen_offers: Array = (shop.get("frozen", {}) as Dictionary).get("offers", [])
 	_check(not frozen_offers.is_empty(), "D1 商店候选冻结了货架（%d 格）" % frozen_offers.size())
-	# 节点 1 固定为普通战（无候选），商店岔路放在节点 2。
-	var nd: Dictionary = rn.nodes[RUN_NODES.CHOICE_FIRST - 1]
+	rn.index = RUN_NODES.INTERLUDE_NODE
+	var nd: Dictionary = rn.current_node()
 	nd["candidates"] = [shop]
 	nd["chosen"] = 0
 	nd["frozen"] = true
-	rn.index = RUN_NODES.CHOICE_FIRST
 	_duel.run_nodes = rn
 	_duel.ROOMS.clear()
 	_duel.room_index = -1
@@ -100,7 +99,7 @@ func _run() -> void:
 	_check(_duel.in_interroom, "E7 商店房属于非战斗节点")
 	_check(int(_duel.ROOMS.size()) == 1, "E7 商店房只追加一间房")
 	_check(not _duel.hud.interroom_next_btn.visible, "D2 商店房内不暴露下一房按钮（先离开商店）")
-	_check(int(_duel.run_nodes.index) == RUN_NODES.CHOICE_FIRST, "D1 进店时仍未推进节点")
+	_check(int(_duel.run_nodes.index) == RUN_NODES.INTERLUDE_NODE, "D1 进店时仍未推进节点")
 	_check(RUN_SAVE.has_save(), "B4 进入商店房前已自动存档")
 
 	# ---- 冻结货架：进入不重掷（路径与候选一致）----
@@ -112,15 +111,19 @@ func _run() -> void:
 		_check(String((shelf[i] as Dictionary).get("tier", "")) == String((frozen_offers[i] as Dictionary).get("quality", "")),
 			"D1 货架第 %d 格品质与冻结候选一致" % i)
 
-	# ---- 离开（走真实信号）→ 推进节点，不进战斗 ----
+	# ---- 离开（走真实信号）→ 推进到节点 6，不进商店重复结算 ----
 	_duel.hud.shop_leave_requested.emit()
 	await _frames(3)
 	_check(not _duel.hud.shop_screen_is_open(), "E7 离开后商店屏关闭")
-	_check(int(_duel.run_nodes.index) == RUN_NODES.CHOICE_FIRST + 1, "E7 离开商店推进到下一节点（%d）" % int(_duel.run_nodes.index))
-	_check(int(_duel.ROOMS.size()) == 1, "E7 离开商店不生成战斗房")
-	_check(_duel.in_interroom and _duel.hud.node_fork_visible(), "E7 离开商店后回到歇期三选一")
-	_check(_duel.enemy_name == "", "E7 离开商店后仍未进入战斗")
+	_check(int(_duel.run_nodes.index) == RUN_NODES.REWARD_BATTLE_NODES[2],
+		"E7 离开商店推进到节点 6（%d）" % int(_duel.run_nodes.index))
+	_check(int(_duel.ROOMS.size()) == 2, "E7 离开商店生成节点 6 的普通战房（%d）" % int(_duel.ROOMS.size()))
+	_check(String(_duel.current_room.kind) == "normal", "E7 离开商店进入节点 6 普通战")
+	_check(_duel.enemy_name != "", "E7 节点 6 正常进入战斗建池")
 	# 再触发一次离开：幂等，不重复推进。
-	_duel._on_shop_leave_pressed()
+	var idx_after: int = int(_duel.run_nodes.index)
+	var rooms_after: int = int(_duel.ROOMS.size())
+	_duel._linear_shop_leave()
 	await _frames(2)
-	_check(int(_duel.run_nodes.index) == RUN_NODES.CHOICE_FIRST + 1, "D1 重复离开不会二次推进")
+	_check(int(_duel.run_nodes.index) == idx_after, "D1 重复离开不会二次推进")
+	_check(int(_duel.ROOMS.size()) == rooms_after, "D1 重复离开不会新增房间")

@@ -43,8 +43,7 @@ static func scenario(ctrl, act: int, index: int) -> RoomData:
 		var n: Dictionary = rn.current_node()
 		if n.is_empty():
 			return null
-		var kind := String(n.get("kind", ""))
-		if kind == "choice":
+		if rn.is_choice_node():
 			var cands: Array = rn.candidates()
 			var pick := -1
 			for i in cands.size():
@@ -59,7 +58,7 @@ static func scenario(ctrl, act: int, index: int) -> RoomData:
 	var cur: Dictionary = rn.current_node()
 	if cur.is_empty():
 		return null
-	if String(cur.get("kind", "")) == "choice":
+	if rn.is_choice_node():
 		var cs: Array = rn.candidates()
 		var p := -1
 		for i in cs.size():

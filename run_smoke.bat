@@ -1,7 +1,9 @@
 @echo off
 REM ============================================================================
 REM One-click smoke entry: run all regression suites after changes.
-REM Usage: run_smoke.bat [--full|--quick|--core|--since <ref>] [godot console exe]   (argument order does not matter)
+REM Usage: run_smoke.bat [--full|--quick|--core|--since <ref>] [--release] [godot console exe]   (argument order does not matter)
+REM   --release: clear SEEK_DEAD_LEGACY_NODES and run the node-mode profile.
+REM              Without it the gate pins the legacy linear profile.
 REM   default: FAST tier (contract suites + smoke_root + steps measured <= 45s).
 REM   --full:  all 121 steps. Use it before/after touching protected paths.
 REM   --core:  only CORE_STEPS (smoke_root + key contracts + ACT1M/ACT2M; ~2 min).
@@ -78,6 +80,11 @@ REM 节点模式由专门套件（step 118/119/120）以 node_mode_override=true
 set "SEEK_DEAD_LEGACY_NODES=1"
 :parse_args
 if "%~1"=="" goto args_done
+if /i "%~1"=="--release" (
+  set "RELEASE_PROFILE=1"
+  shift
+  goto parse_args
+)
 if /i "%~1"=="--since" goto parse_since
 if /i "%~1"=="--full" (
   set "TIER=FULL"
@@ -102,6 +109,8 @@ if /i "%TIER%"=="SINCE" if not defined SINCE_REF (
   echo [smoke] --since requires a git ref, e.g. run_smoke.bat --since HEAD~1
   exit /b 2
 )
+REM 双口径：默认 legacy（SEEK_DEAD_LEGACY_NODES=1）；--release 清空该变量走节点口径。
+if defined RELEASE_PROFILE set "SEEK_DEAD_LEGACY_NODES="
 
 REM Measured 2026-12-01 on a full 70-step run: 4=108s 6=92s 44=99s 50=223s 64=57s.
 REM Step 51 is fast but shares step 50's log (same-tier rule). Step 4 is slow but

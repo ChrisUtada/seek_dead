@@ -59,6 +59,9 @@ var HP_OVERRIDE := 0   # W17-D4：只读扫描用——覆盖玩家起幕 HP（0
 # 体验单（2026-12-10）：幕间锻魂路线。power=两次全选淬锋（A2 正式口径）；
 # hp=两次全选磐岩（E2 生存参考，只记录不设红绿）。
 var BOON_KIND := "power"
+# 2026-12-12 九节点骨架复测：--node=1 时按 run_nodes 预生成 9 节点房序逐房驱动，
+# ria 走 duel.node_ria_for（普通 2 / 精英 4 / Boss 5）；默认仍为旧线性 ROOMS 口径。
+var NODE_MODE := false
 
 var duel: DuelController
 var rows: Array = []
@@ -101,6 +104,8 @@ func _ready() -> void:
 			HP_OVERRIDE = int(arg.substr(5))
 		elif arg.begins_with("--boon="):
 			BOON_KIND = String(arg.substr(7))
+		elif arg.begins_with("--node="):
+			NODE_MODE = int(arg.substr(7)) != 0
 	Engine.time_scale = TIME_SCALE
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	SaveSystem.reset_lobby_data()
@@ -148,6 +153,8 @@ func _run_all() -> void:
 
 
 func _run_act(seed_v: int, act: int) -> Dictionary:
+	if NODE_MODE:
+		return await _run_act_node(seed_v, act)
 	var ruler: Dictionary = RULER_B.get(str(clampi(act, 1, 3)), RULER_B["1"])
 	_apply_ruler(ruler)
 	seed(seed_v)
@@ -155,29 +162,83 @@ func _run_act(seed_v: int, act: int) -> Dictionary:
 	# 与 W12/W13 同一初始化入口：full_reset 建 ROOMS / 重置局内状态 / 真实 HP=base。
 	duel._confirm_loadout()
 	await get_tree().process_frame
+	_prepare_act_hp()
+
+	var entries: Array = []
+	for i in duel.ROOMS.size():
+		var r: RoomData = duel.ROOMS[i]
+		if int(r.act) == act:
+			entries.append({"idx": i, "room": r})
+	return await _drive_rooms(seed_v, act, entries)
+
+
+# 2026-12-12 九节点复测：按 run_nodes 预生成本幕 9 节点房序（固定节点 + 幕间选中内容），
+# 再沿用同一逐房驱动。幕间内容按「宝箱 > 事件 > 商店」取第一合法项（跑前冻结）。
+func _run_act_node(seed_v: int, act: int) -> Dictionary:
+	var ruler: Dictionary = RULER_B.get(str(clampi(act, 1, 3)), RULER_B["1"])
+	_apply_ruler(ruler)
+	seed(seed_v)
+	duel.forced_run_seed = seed_v
+	duel.node_mode_override = true
+	duel._confirm_loadout()
+	await get_tree().process_frame
+	_prepare_act_hp()
+	# 探针不驱动章节头，也不让战后自动推进节点：锁定 pending 哨兵，由探针按预生成房序逐房驱动。
+	if duel._chapter_intro != null:
+		duel._chapter_intro.hide()
+	duel._chapter_pending_next_idx = 0
+	duel.in_interroom = false
+
+	var rn = duel.run_nodes
+	if rn == null:
+		return {"rooms": [], "summary": {}}
+	rn.reset_run()
+	rn.begin_act(act)
+	var entries: Array = []
+	duel.ROOMS.clear()
+	while not rn.act_done():
+		if rn.is_choice_node():
+			var cands: Array = rn.candidates()
+			if not cands.is_empty():
+				rn.choose(_interlude_pick(cands))
+		var r: RoomData = rn.materialize_node()
+		if r == null:
+			break
+		var idx := entries.size()
+		entries.append({"idx": idx, "room": r})
+		duel.ROOMS.append(r)
+		rn.advance()
+	duel.current_act = act
+	return await _drive_rooms(seed_v, act, entries)
+
+
+func _prepare_act_hp() -> void:
 	var base_hp: int = HP_OVERRIDE if HP_OVERRIDE > 0 else int(duel.BALANCE.player_hp_base)
 	duel.player_hp_max = base_hp
 	duel.player_hp = duel.player_hp_max
 	duel.readability.apply_preset("readable")
-
 	_reward_picks = []
 	_shop_spend = 0
 	_shop_buys = 0
 	_consumable_uses = 0
 
-	var room_idx: Array[int] = []
-	for i in duel.ROOMS.size():
-		var r: RoomData = duel.ROOMS[i]
-		if int(r.act) == act:
-			room_idx.append(i)
 
+func _interlude_pick(cands: Array) -> int:
+	for want in ["chest", "event", "shop"]:
+		for i in cands.size():
+			if String((cands[i] as Dictionary).get("kind", "")) == want:
+				return i
+	return 0
+
+
+func _drive_rooms(seed_v: int, act: int, entries: Array) -> Dictionary:
 	var out_rooms: Array = []
 	var dead := false
 	var heal_total := 0
 	var killed_at := -1
-	for pos in room_idx.size():
-		var idx: int = room_idx[pos]
-		var room: RoomData = duel.ROOMS[idx]
+	for pos in entries.size():
+		var idx: int = int(entries[pos]["idx"])
+		var room: RoomData = entries[pos]["room"]
 		var kind := String(room.kind)
 		if kind == "chest":
 			out_rooms.append(await _run_chest(seed_v, act, idx, room))
@@ -190,6 +251,8 @@ func _run_act(seed_v: int, act: int) -> Dictionary:
 			heal_total += int(camp_row["heal_total"])
 			out_rooms.append(camp_row)
 			continue
+		if kind == "shop":
+			continue   # 商店候选不做房内驱动（shop 策略在战后/歇期统一执行）
 		if kind != "normal" and kind != "elite" and kind != "boss":
 			continue
 
@@ -269,15 +332,14 @@ func _run_act(seed_v: int, act: int) -> Dictionary:
 		if row_dead:
 			dead = true
 			killed_at = idx
-			for rest in range(pos + 1, room_idx.size()):
-				var ridx: int = room_idx[rest]
-				var rr: RoomData = duel.ROOMS[ridx]
+			for rest in range(pos + 1, entries.size()):
+				var rr: RoomData = entries[rest]["room"]
 				var rk := String(rr.kind)
 				if rk != "normal" and rk != "elite" and rk != "boss":
 					continue
 				out_rooms.append({
 					"name": String(rr.name), "act": act, "kind": rk,
-					"duty": String(rr.duty), "ria": _ria_for(rr), "idx": ridx, "seed": seed_v,
+					"duty": String(rr.duty), "ria": _ria_for(rr), "idx": int(entries[rest]["idx"]), "seed": seed_v,
 					"turns": 0, "terminal": "SKIP_DEAD",
 					"hp_start": 0, "hp_end": 0, "hp_max": max0,
 					"damage_taken": 0, "heal_total": 0, "dead": true,
@@ -701,6 +763,9 @@ func _shop_strategy(seed_v: int, act: int, idx: int) -> void:
 
 
 func _ria_for(room: RoomData) -> int:
+	if NODE_MODE:
+		# 九节点平档：普通 2 / 精英 4 / 幕底 Boss 5 / 最终 6；营地与特殊房 -1。
+		return int(duel.node_ria_for(room))
 	var kind := String(room.kind)
 	var duty := String(room.duty)
 	if kind == "normal":
@@ -922,6 +987,7 @@ func _write_outputs() -> void:
 		"seeds": SEEDS,
 		"only_act": ONLY_ACT,
 		"carry": CARRY,
+		"node_mode": NODE_MODE,
 		"hp_override": HP_OVERRIDE,
 		"boon_kind": BOON_KIND,
 		"time_scale": TIME_SCALE,
