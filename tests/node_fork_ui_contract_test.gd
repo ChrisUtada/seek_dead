@@ -62,6 +62,27 @@ func _boot() -> void:
 	await _frames(3)
 
 
+func _key_event(code: int) -> InputEventKey:
+	var ev := InputEventKey.new()
+	ev.pressed = true
+	ev.keycode = code
+	return ev
+
+
+func _panel_text(root: Control) -> String:
+	var out := ""
+	if root == null:
+		return out
+	if root is Label:
+		out += (root as Label).text
+	elif root is Button:
+		out += (root as Button).text
+	for c in root.get_children():
+		if c is Control:
+			out += _panel_text(c) + " "
+	return out
+
+
 func _resolve_battle() -> void:
 	_duel.enemy_hp = 0
 	_duel.game_state = DuelController.FlowState.PLAYING
@@ -105,18 +126,31 @@ func _run() -> void:
 	_check(rb_views.size() == rb_cands.size(), "C5 方向卡数量与候选一致")
 	var rb_allowed := ["desc", "index", "kind", "reward_tag", "title"]
 	rb_allowed.sort()
+	var tag_labels := {
+		"symbol_mod": "符号改造", "rule_mod": "回路",
+		"reel_control": "转轮操控", "survival_resource": "生存资源",
+	}
 	for v in rb_views:
 		var d: Dictionary = v
 		var keys: Array = d.keys()
 		keys.sort()
 		_check(keys == rb_allowed, "C5 方向卡字段仅五项（%s）" % str(keys))
+		var tag := String(d.get("reward_tag", ""))
 		_check(String(d.get("kind", "")) == "normal", "C5 方向卡房型 = 普通战斗")
 		_check(String(d.get("title", "")) == "普通战斗", "C5 方向卡标题 = 普通战斗（%s）" % d.get("title"))
-		_check(String(d.get("desc", "")).begins_with("方向："), "C5 方向卡描述只给方向名（%s）" % d.get("desc"))
+		_check(String(d.get("desc", "")) == "方向：%s\n本次战后奖励偏向该方向" % String(tag_labels.get(tag, tag)),
+			"C5 方向卡只给方向名与战后偏向（%s）" % d.get("desc"))
 		var blob: String = JSON.stringify(d)
 		_check(not blob.contains("res://"), "C5 方向卡不泄露敌人路径")
-		_check(not blob.contains("奖励") and not blob.contains("品质") and not blob.contains("%"),
-			"C5 方向卡不泄露奖励/品质/概率（%s）" % blob)
+		_check(not blob.contains("品质") and not blob.contains("%") and not blob.contains("概率")
+			and not blob.contains("敌人") and not blob.contains("血") and not blob.contains("攻"),
+			"C5 方向卡不泄露敌人/品质/概率（%s）" % blob)
+	# 两卡外观同一套，不做颜色暗示。
+	if _duel.hud._node_fork_cards.size() == 2:
+		var c0 = _duel.hud._node_fork_cards[0]
+		var c1 = _duel.hud._node_fork_cards[1]
+		_check(c0.modulate == c1.modulate and c0.get_theme_color("font_color") == c1.get_theme_color("font_color"),
+			"C5 两方向卡不使用颜色暗示优劣")
 	var rb_tag := String((rb_cands[0] as Dictionary).get("reward_tag", ""))
 	_duel.node_choose(0)
 	await _frames(3)
@@ -144,6 +178,82 @@ func _run() -> void:
 		"C5 读档保留节点方向（%s/%s）" % [_duel.node_reward_tag, rb_tag])
 	_check(_duel._reward_system.current_reward_tag() == rb_tag,
 		"C5 读档不重掷、当前方向不丢（%s）" % _duel._reward_system.current_reward_tag())
+
+	# ---- C6 三分辨率 / 数字键 / 无跳过 / UI 不消耗 RNG ----
+	var fork_views := [
+		{"index": 0, "kind": "normal", "title": "普通战斗",
+			"desc": "方向：符号改造\n本次战后奖励偏向该方向", "reward_tag": "symbol_mod"},
+		{"index": 1, "kind": "normal", "title": "普通战斗",
+			"desc": "方向：回路\n本次战后奖励偏向该方向", "reward_tag": "rule_mod"},
+	]
+	_duel.hud.show_node_fork(fork_views)
+	await _frames(2)
+	for res in [Vector2i(480, 270), Vector2i(960, 540), Vector2i(1440, 810)]:
+		get_window().size = res
+		await _frames(2)
+		var vr: Rect2 = get_viewport().get_visible_rect()
+		var pr: Rect2 = _duel.hud.node_fork_panel.get_global_rect()
+		_check(pr.position.x >= -0.5 and pr.position.y >= -0.5
+			and pr.end.x <= vr.size.x + 0.5 and pr.end.y <= vr.size.y + 0.5,
+			"C6 %dx%d 方向面板不越界（%s / %s）" % [res.x, res.y, str(pr), str(vr.size)])
+		var row: Control = _duel.hud.node_fork_row
+		for card in _duel.hud._node_fork_cards:
+			var cr: Rect2 = card.get_global_rect()
+			_check(row.get_global_rect().encloses(cr),
+				"C6 %dx%d 卡片在行内（%s / %s）" % [res.x, res.y, str(cr), str(row.get_global_rect())])
+			for lp in ["Center/VBox/TitleLabel", "Center/VBox/DescLabel"]:
+				var lbl: Label = card.get_node(lp)
+				_check(lbl.size.x + 0.5 >= lbl.get_minimum_size().x
+					and lbl.size.y + 0.5 >= lbl.get_minimum_size().y,
+					"C6 %dx%d 文字不裁切（%s：%s / %s）" % [res.x, res.y, lp, str(lbl.size), str(lbl.get_minimum_size())])
+	get_window().size = Vector2i(480, 270)
+	await _frames(2)
+	_check(not _panel_text(_duel.hud.node_fork_panel).contains("跳过"), "C6 方向卡不提供跳过")
+	var hits: Array = []
+	var spy := func(i: int): hits.append(i)
+	_duel.hud.node_choice_confirmed.connect(spy)
+	_duel.hud._unhandled_input(_key_event(KEY_2))
+	await _frames(1)
+	_check(hits == [1], "C6 数字键 2 确认第二张（%s）" % str(hits))
+	_duel.hud._unhandled_input(_key_event(KEY_1))
+	_check(hits == [1], "C6 锁定后数字键不重复结算")
+	# 方向键 + 回车：焦点移动后确认当前卡。
+	_duel.hud.hide_node_fork()
+	_duel.hud.show_node_fork(fork_views)
+	await _frames(2)
+	var hits_focus: Array = []
+	var spy_focus := func(i: int): hits_focus.append(i)
+	_duel.hud.node_choice_confirmed.connect(spy_focus)
+	_duel.hud._node_fork_cards[0].grab_focus()
+	await _frames(1)
+	_duel.hud._unhandled_input(_key_event(KEY_RIGHT))
+	await _frames(1)
+	_check(_duel.hud._node_fork_cards[1].has_focus(),
+		"C6 方向键移动焦点（%s）" % str(_duel.hud._node_fork_cards[1].has_focus()))
+	_duel.hud._unhandled_input(_key_event(KEY_ENTER))
+	await _frames(2)
+	_check(hits_focus == [1], "C6 方向键+回车确认第二张（%s）" % str(hits_focus))
+	_duel.hud.node_choice_confirmed.disconnect(spy_focus)
+	_duel.hud.node_choice_confirmed.disconnect(spy)
+	var dstate: int = int(_duel.run_nodes._rng_duty.state) if _duel.run_nodes != null else 0
+	var sstate: int = int(_duel.run_nodes._rng_special.state) if _duel.run_nodes != null else 0
+	var tstate: int = int(_duel.run_nodes._rng_reward_tag.state) if _duel.run_nodes != null else 0
+	_duel.hud.hide_node_fork()
+	_duel.hud.show_node_fork(fork_views)
+	await _frames(1)
+	_duel.hud.hide_node_fork()
+	_check(int(_duel.run_nodes._rng_duty.state) == dstate
+		and int(_duel.run_nodes._rng_special.state) == sstate
+		and int(_duel.run_nodes._rng_reward_tag.state) == tstate,
+		"C6 打开/取消方向卡不消耗节点 RNG")
+	seed(24680)
+	var g1 := randi()
+	seed(24680)
+	_duel.hud.show_node_fork(fork_views)
+	await _frames(1)
+	_duel.hud.hide_node_fork()
+	var g2 := randi()
+	_check(g1 == g2, "C6 UI 不消耗全局 RNG")
 
 	# 继续：节点 2 战斗 → 节点 3 方向卡 → 节点 4 精英 → 幕间。
 	await _walk_to_interlude()
@@ -178,13 +288,21 @@ func _run() -> void:
 	_check(views.size() == cands.size(), "C1 公开卡面数量与候选一致")
 	var allowed := ["index", "kind", "title", "desc"]
 	allowed.sort()
-	for v in views:
-		var d: Dictionary = v
+	for vi in views.size():
+		var d: Dictionary = views[vi]
 		var keys: Array = d.keys()
 		keys.sort()
 		_check(keys == allowed, "C1 卡面字段仅公开四项（%s）" % str(keys))
 		var blob: String = JSON.stringify(d)
 		_check(not blob.contains("res://"), "C1 卡面不含房资源路径或不泄露内部内容")
+		var frozen: Dictionary = (cands[vi] as Dictionary).get("frozen", {}) if (cands[vi] as Dictionary).get("frozen", {}) is Dictionary else {}
+		var secrets: Array = []
+		if String(frozen.get("id", "")) not in ["", "none"]:
+			secrets.append(String(frozen.get("id", "")))
+		if String(frozen.get("item_path", "")) != "":
+			secrets.append(String(frozen.get("item_path", "")).get_file().get_basename())
+		for sec in secrets:
+			_check(not blob.contains(String(sec)), "C1 卡面不泄露冻结事件名/物品（%s）" % sec)
 		_check(not blob.contains("下一个") and not blob.contains("下一间"),
 			"C4 卡面不提示下一个节点（%s）" % blob)
 		var k := String(d.get("kind", ""))
@@ -197,6 +315,13 @@ func _run() -> void:
 				_check(not String(d.get("desc", "")).contains("选项"), "C1 事件不展示选项")
 			"chest":
 				_check(String(d.get("title", "")) == "一件未知物品", "C1 宝箱卡文案「一件未知物品」（%s）" % d.get("title"))
+
+	# ---- C2 有合法候选必须选：任何推进入口都回到岔路，不跳过 ----
+	var idx_forced: int = int(_duel.run_nodes.index)
+	_duel._node_advance_and_present()
+	await _frames(2)
+	_check(int(_duel.run_nodes.index) == idx_forced and _duel.hud.node_fork_visible(),
+		"C2 有合法候选时必须选择，不能跳过推进")
 
 	# ---- C2 取消（ESC）不推进 ----
 	var idx_before: int = int(_duel.run_nodes.index)

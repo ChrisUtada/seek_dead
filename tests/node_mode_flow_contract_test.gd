@@ -25,6 +25,9 @@ const NODES_PER_ACT := 9
 var _checks := 0
 var _fails := 0
 var _duel = null
+var _last_loot_tag := ""
+var _rt_after_battle := ""
+var _rt_camp_after := false
 
 
 func _ready() -> void:
@@ -75,6 +78,18 @@ func _resolve_and_next() -> void:
 		_duel.game_state = DuelController.FlowState.PLAYING
 		await _duel.turn_flow._settle_kill_async("NODEFLOW 测试强制击杀")
 		await _frames(3)
+		var lv: Dictionary = _duel._reward_system._loot_view
+		_last_loot_tag = String(lv.get("reward_tag", ""))
+		if _rt_after_battle != "":
+			var fp0 := _room_fingerprint()
+			await _roundtrip(_rt_after_battle)
+			var fp1 := _room_fingerprint()
+			_check(fp0["path"] == fp1["path"] and fp0["kind"] == fp1["kind"]
+				and fp0["enemy"] == fp1["enemy"] and fp0["hp_max"] == fp1["hp_max"]
+				and fp0["tag"] == fp1["tag"] and fp0["rooms"] == fp1["rooms"]
+				and fp0["node"] == fp1["node"],
+				"L %s 读档逐字段一致（%s / %s）" % [_rt_after_battle, str(fp0), str(fp1)])
+			_rt_after_battle = ""
 		_duel._on_reward_skip_pressed()
 		await _frames(4)
 	elif kind == "chest":
@@ -82,19 +97,60 @@ func _resolve_and_next() -> void:
 		_duel._linear_chest_open()
 		await _frames(3)
 	elif kind == "event":
+		var eid := String((_duel.run_nodes.candidate_frozen_for("event") as Dictionary).get("id", ""))
 		_duel._linear_event_skip()
 		await _frames(2)
+		_check(_duel.run_nodes.event_seen_ids().has(eid), "L 事件放弃写 seen（%s）" % eid)
+		_check(not _duel.run_nodes.event_used_ids().has(eid), "L 事件放弃不写 used（%s）" % eid)
 		if _duel.hud.interroom_next_btn.visible:
 			_duel.hud.interroom_next_btn.pressed.emit()
 		await _frames(3)
 	elif kind == "camp":
 		_duel._linear_camp_continue()
 		await _frames(2)
+		if _rt_camp_after:
+			var cf0 := _room_fingerprint()
+			await _roundtrip("营地休整后")
+			var cf1 := _room_fingerprint()
+			_check(cf0["path"] == cf1["path"] and cf0["kind"] == cf1["kind"]
+				and cf0["rooms"] == cf1["rooms"] and cf0["node"] == cf1["node"],
+				"L 营地休整后读档逐字段一致（%s / %s）" % [str(cf0), str(cf1)])
+			_rt_camp_after = false
 		_duel._on_next_room_pressed()
 		await _frames(3)
 	elif kind == "shop":
 		_duel._linear_shop_leave()
 		await _frames(3)
+
+
+func _room_fingerprint() -> Dictionary:
+	var r: RoomData = _duel.current_room
+	return {
+		"rooms": int(_duel.ROOMS.size()),
+		"index": int(_duel.room_index),
+		"node": int(_duel.run_nodes.index) if _duel.run_nodes != null else -1,
+		"path": String(r.resource_path) if r != null else "",
+		"kind": String(r.kind) if r != null else "",
+		"enemy": String(_duel.enemy_name),
+		"hp_max": int(_duel.enemy_hp_max),
+		"tag": String(_duel.node_reward_tag),
+	}
+
+
+func _room_frozen() -> Dictionary:
+	var r: RoomData = _duel.current_room
+	if r == null:
+		return {}
+	var out := {"kind": String(r.kind), "params": (r.gimmick_params as Dictionary).duplicate(true)}
+	if String(r.kind) == "shop":
+		out["offers"] = _duel._shop_system.shop_offers.duplicate(true)
+	return out
+
+
+func _roundtrip(label: String) -> void:
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "L %s 存档成功" % label)
+	_check(RUN_SAVE.load_run(_duel), "L %s 读档成功" % label)
+	await _frames(3)
 
 
 func _cmp(v) -> String:
@@ -288,6 +344,16 @@ func _run() -> void:
 							pick = i
 							break
 					_check(_duel.node_choose(pick), "B1 幕 %d 节点 %d 选择幕间 %d" % [act, node, pick])
+					if act == 1:
+						var frozen_before := _room_frozen()
+						var cands_before := _cmp(_duel.node_pending_candidates())
+						var tag_before: String = String(_duel.node_reward_tag)
+						await _roundtrip("幕间选择后")
+						_check(_cmp(_room_frozen()) == _cmp(frozen_before),
+							"L 幕间选择后特殊房内容不重掷（%s / %s）" % [str(_room_frozen()), str(frozen_before)])
+						_check(_cmp(_duel.node_pending_candidates()) == cands_before,
+							"L 幕间选择后候选逐项一致")
+						_check(_duel.node_reward_tag == tag_before, "L 幕间选择后方向字段一致")
 			var kind := String(_duel.current_room.kind)
 			act_kinds.append(kind)
 			expected_rooms += 1
@@ -322,7 +388,41 @@ func _run() -> void:
 					"B1 幕 %d Boss 不是整局末尾（还有下一幕/最终 Boss）" % act)
 			elif kind == "camp":
 				_check(node == RUN_NODES.CAMP_NODE, "B1 幕 %d 节点 %d 是营地" % [act, node])
+			# 固定节点（1/4/7/8/9）不出单选项界面。
+			if want_kind in ["battle", "elite", "camp", "boss"]:
+				_check(not _duel.hud.node_fork_visible(),
+					"B1 幕 %d 节点 %d 固定节点不弹单选项（%s）" % [act, node, want_kind])
+			var node_tag := String(rn.current_node().get("reward_tag", ""))
+			if act == 1 and node in [1, 4, 8, 9]:
+				var label: String = String({1: "节点 1 战前", 4: "精英战前", 8: "营地前", 9: "幕底 Boss 前"}[node])
+				var b0 := _room_fingerprint()
+				await _roundtrip(label)
+				var b1 := _room_fingerprint()
+				_check(b0["path"] == b1["path"] and b0["kind"] == b1["kind"]
+					and b0["enemy"] == b1["enemy"] and b0["rooms"] == b1["rooms"]
+					and b0["node"] == b1["node"] and b0["tag"] == b1["tag"],
+					"L %s 读档逐字段一致（%s / %s）" % [label, str(b0), str(b1)])
+			_rt_after_battle = ""
+			_rt_camp_after = false
+			if act == 1 and node == 4:
+				_rt_after_battle = "精英战后"
+			elif act == 1 and node == 9:
+				_rt_after_battle = "幕底 Boss 战后"
+			elif act == 3 and node == 9:
+				_rt_after_battle = "第三幕 Boss 战后"
+			elif act == 1 and node == 8:
+				_rt_camp_after = true
 			await _resolve_and_next()
+			if kind in ["normal", "elite", "boss"]:
+				if node in RUN_NODES.REWARD_BATTLE_NODES and kind == "normal":
+					_check(_last_loot_tag == node_tag and _last_loot_tag in RUN_NODES.REWARD_TAGS,
+						"B1 幕 %d 节点 %d 方向战战后 Draft 带同 tag（%s/%s）" % [act, node, _last_loot_tag, node_tag])
+				else:
+					_check(_last_loot_tag == "",
+						"B1 幕 %d 节点 %d %s 战后奖励不带 tag（%s）" % [act, node, kind, _last_loot_tag])
+			elif kind in ["shop", "event", "chest"]:
+				_check(_duel.node_reward_tag == "" and String(rn.current_node().get("reward_tag", "")) == "",
+					"B1 幕 %d 节点 %d %s 奖励不带 tag" % [act, node, kind])
 			if node == NODES_PER_ACT and act < 3:
 				_check(_duel._chapter_pending_next_idx >= 0, "B3 幕 %d 结束后先挂起章节头" % (act + 1))
 				_check(_duel._chapter_intro != null and _duel._chapter_intro.visible,
@@ -392,5 +492,13 @@ func _run() -> void:
 			_check(got_ratio >= want_ratio - 1e-9,
 				"B4 幕 %d 精英/普通 hp_scale 比 %.6f ≥ %.6f（≥2 档）" % [a, got_ratio, want_ratio])
 
+	var fb0 := _room_fingerprint()
+	_check(bool(_duel.current_room.final_boss), "L 终局 Boss 前已在最终房")
+	await _roundtrip("终局 Boss 前")
+	var fb1 := _room_fingerprint()
+	_check(fb0["path"] == fb1["path"] and fb0["kind"] == fb1["kind"]
+		and fb0["enemy"] == fb1["enemy"] and fb0["rooms"] == fb1["rooms"]
+		and fb0["tag"] == fb1["tag"] and bool(_duel.current_room.final_boss),
+		"L 终局 Boss 前读档逐字段一致（%s / %s）" % [str(fb0), str(fb1)])
 	await _resolve_and_next()
 	_check(not RUN_SAVE.has_save(), "E1 通关最终 Boss 后无存档")

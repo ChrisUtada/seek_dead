@@ -388,6 +388,8 @@ func _run() -> void:
 	_check(ev_i >= 0, "N5 幕间存在事件卡")
 	if ev_i >= 0:
 		var ev_id := String(((i5b[ev_i] as Dictionary).get("frozen", {}) as Dictionary).get("id", ""))
+		_check(rn5.event_seen_ids().is_empty() and rn5.event_used_ids().is_empty(),
+			"N5 未进入事件前不写 seen/used")
 		rn5.choose(ev_i)
 		_check(rn5.event_seen_ids().has(ev_id), "N5 进入事件 → 写本幕 seen（%s）" % ev_id)
 		_check(not rn5.event_used_ids().has(ev_id), "N5 进入事件未结算 → 不写 used")
@@ -546,6 +548,23 @@ func _run() -> void:
 	_check(not bool(bad_boost.get("applied", true)), "N9 非方向 tag 不放大")
 	_check(_sum_weights(bad_boost.get("weights", {})) == _sum_weights(w0),
 		"N9 非方向 tag 权重不变")
+	# tag 作用于三个槽（不是只 Slot C）：同一随机种子跑 80 对，逐槽比较 tag 类别出现率。
+	var base_hits := [0, 0, 0]
+	var tag_hits := [0, 0, 0]
+	for i in 80:
+		comp._rng.seed = 9000 + i
+		comp.compose(snap, 3, false, [], false, "")
+		for slot in 3:
+			if slot < comp._last_slot_trace.size() and String(comp._last_slot_trace[slot]).contains(":rule_mod/"):
+				base_hits[slot] += 1
+		comp._rng.seed = 9000 + i
+		comp.compose(snap, 3, false, [], false, "rule_mod")
+		for slot in 3:
+			if slot < comp._last_slot_trace.size() and String(comp._last_slot_trace[slot]).contains(":rule_mod/"):
+				tag_hits[slot] += 1
+	for slot in 3:
+		_check(int(tag_hits[slot]) > int(base_hits[slot]),
+			"N9 ×2.5 作用于槽 %d（%d→%d/80）" % [slot, int(base_hits[slot]), int(tag_hits[slot])])
 
 	# 重抽保留同一 tag；tag 无合法候选时移除类别、其余重归一化、遥测 unavailable。
 	var prev_ids: Array = []
@@ -590,6 +609,29 @@ func _run() -> void:
 	rn9c.begin_act(1)
 	rn9c.advance()
 	_check(JSON.stringify(rn9c.candidates()) == JSON.stringify(c9a), "N9 固定种子方向可复现")
+
+	# 固定节点（1/4/7/8/9）不生成卡、不带 reward_tag。
+	var rn9f = RUN_NODES.new(_duel)
+	rn9f.begin_act(1)
+	for fixed_idx in [1, 4, 7, 8, 9]:
+		rn9f.index = fixed_idx
+		_check(rn9f.public_candidates().is_empty(),
+			"N9 固定节点 %d 无公开卡面（不出单选项）" % fixed_idx)
+		_check(String(rn9f.current_node().get("reward_tag", "")) == "",
+			"N9 固定节点 %d 无 reward_tag" % fixed_idx)
+	# 方向卡公开面不泄露敌人/奖励定义。
+	var leak_blob := ""
+	for v in rn9a.public_candidates():
+		leak_blob += JSON.stringify(v) + "|"
+	var leaked := false
+	for r in _duel.ALL_ROOMS:
+		var rn_name := String(r.name)
+		if rn_name != "" and leak_blob.contains(rn_name):
+			leaked = true
+	for d in RewardRegistry.load_valid():
+		if leak_blob.contains(String(d.id)) or leak_blob.contains(String(d.name)):
+			leaked = true
+	_check(not leaked, "N9 方向卡不泄露敌人名/奖励定义（%s）" % leak_blob)
 
 	# 一方向直接 / 零方向原始 Draft（数据层；控制器侧见 NODEFLOW P0b）。
 	var rs_real = _duel._reward_system

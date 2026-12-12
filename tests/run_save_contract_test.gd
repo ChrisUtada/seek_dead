@@ -350,6 +350,7 @@ func _run() -> void:
 
 	# ---- C5b 版本 1 旧局按过期处理（SAVE_VERSION=2，不迁移）----
 	RUN_SAVE.clear_save()
+	var meta_before: Dictionary = _duel.meta.duplicate(true)
 	var v1 := txt.replace("\"save_version\": 2", "\"save_version\": 1")
 	var vf := FileAccess.open(RUN_SAVE.SAVE_PATH, FileAccess.WRITE)
 	vf.store_string(v1)
@@ -358,6 +359,7 @@ func _run() -> void:
 	_check(not RUN_SAVE.load_run(_duel), "C5b 版本 1 旧局读档被拒（不静默错载）")
 	_check(RUN_SAVE.last_error.contains("过期"), "C5b 版本 1 给出过期提示（%s）" % RUN_SAVE.last_error)
 	_check(not RUN_SAVE.has_save(), "C5b 版本 1 存档已清理")
+	_check(_duel.meta == meta_before, "C5b 过期回整备保留大厅/元进度")
 
 	# ---- C6 局末清理 ----
 	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "C6 前置：重新写入存档")
