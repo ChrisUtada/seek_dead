@@ -1,0 +1,121 @@
+{
+  "forced_ruler": "",
+  "generated_by": "tools/w12_band_measure.gd",
+  "only": [],
+  "ria_boss": 5,
+  "ria_elite": {
+    "operation": 4,
+    "output": 2
+  },
+  "ria_normal": {
+    "base": 0,
+    "build": 1,
+    "operation": 3
+  },
+  "ria_rule": "node",
+  "rows": [
+    {
+      "act": 1,
+      "damage_taken": 42,
+      "duty": "base",
+      "enemy_armor_max": 0,
+      "enemy_hp_max": 140,
+      "gimmick": "normal_trait_gimmick",
+      "heal_total": 0,
+      "hp_ratio": 0.58,
+      "intent_hist": {
+        "attack": 2,
+        "heavy": 1
+      },
+      "kind": "normal",
+      "monster": "重锤蛮兵",
+      "path": "res://resources/rooms/a1_brute_none.tres",
+      "phases": {},
+      "ria": 2,
+      "ruler": "B1",
+      "seed": 2001,
+      "terminal": "WON",
+      "trait_done": false,
+      "turns": 3,
+      "window_hist": {}
+    }
+  ],
+  "ruler_b": {
+    "1": {
+      "charms": [],
+      "consumables": [
+        "heal_potion",
+        "purify_potion"
+      ],
+      "id": "B1",
+      "skills": [
+        "guard"
+      ],
+      "weapons": [
+        "iron_sword",
+        "fire_sword"
+      ]
+    },
+    "2": {
+      "charms": [
+        "guard_charm"
+      ],
+      "consumables": [
+        "heal_potion",
+        "purify_potion"
+      ],
+      "id": "B2",
+      "skills": [
+        "guard"
+      ],
+      "weapons": [
+        "iron_sword",
+        "fire_sword"
+      ]
+    },
+    "3": {
+      "charms": [
+        "sharp_charm"
+      ],
+      "consumables": [
+        "heal_potion",
+        "purify_potion"
+      ],
+      "id": "B3",
+      "skills": [
+        "holy_verdict",
+        "aegis"
+      ],
+      "weapons": [
+        "fire_sword",
+        "holy_sword"
+      ]
+    }
+  },
+  "ruler_c": {
+    "charms": [
+      "sharp_charm",
+      "rage_charm",
+      "element_charm"
+    ],
+    "consumables": [
+      "heal_potion",
+      "greater_heal_potion",
+      "purify_potion",
+      "holy_burst"
+    ],
+    "id": "C",
+    "skills": [
+      "holy_verdict",
+      "meteor_judgment"
+    ],
+    "weapons": [
+      "fire_sword",
+      "holy_sword"
+    ]
+  },
+  "seeds": [
+    2001
+  ],
+  "time_scale": 20.0
+}
