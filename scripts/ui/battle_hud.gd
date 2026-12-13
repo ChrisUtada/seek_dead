@@ -66,6 +66,8 @@ signal shop_requested                          # 🛒 常驻商店入口（节�
 @warning_ignore("unused_signal")
 signal node_choice_confirmed(index: int)        # 体验单（2026-12-11）C 组：歇期岔路卡确认（锁定后只发一次）
 @warning_ignore("unused_signal")
+signal node_fixed_confirmed                     # 2026-12-13：固定节点单张确认卡（点击才进入，不发 index）
+@warning_ignore("unused_signal")
 signal card_toggled(card: Dictionary)         # 整备卡片勾选
 @warning_ignore("unused_signal")
 signal meta_choice_chosen(opt: Dictionary)    # 局末元进度结算（当前仅铁砧点单结果，GAME+ 后恢复多选）
@@ -132,10 +134,10 @@ func set_interroom_enabled(on: bool) -> void:
 # ④ 歇页单一入口：原子地决定「卡片 / 按钮 / 都不显示」。
 # mode = "cards"（只显示岔路卡）/ "button"（只显示按钮）/ "none"。
 # 同一帧内先收起另一种入口，杜绝「卡片 + 下一房」同时出现。
-func apply_interroom_entry(mode: String, text: String = "", views: Array = []) -> void:
+func apply_interroom_entry(mode: String, text: String = "", views: Array = [], fixed: bool = false, title_text: String = "岔路") -> void:
 	if mode == "cards":
 		set_interroom_enabled(false)
-		show_node_fork(views)
+		show_node_fork(views, fixed, title_text)
 		_interroom_on = true   # 歇期精简按钮仍可用；下一房按钮保持隐藏
 		_refresh_trim_entry()
 		return
@@ -201,6 +203,7 @@ func _build_node_fork() -> void:
 	node_fork_panel.add_child(vb)
 	var title := _label("岔路", TypeScale.TITLE)
 	title.add_theme_color_override("font_color", Palette.TITLE)
+	node_fork_title = title
 	vb.add_child(title)
 	node_fork_row = HBoxContainer.new()
 	node_fork_row.name = "ForkRow"
@@ -209,11 +212,14 @@ func _build_node_fork() -> void:
 	vb.add_child(node_fork_row)
 
 
-func show_node_fork(views: Array) -> void:
+func show_node_fork(views: Array, fixed: bool = false, title_text: String = "岔路") -> void:
 	if node_fork_panel == null:
 		return
 	hide_node_fork()
 	_node_fork_locked = false
+	_node_fork_fixed = fixed
+	if node_fork_title != null:
+		node_fork_title.text = title_text
 	for i in views.size():
 		if not (views[i] is Dictionary):
 			continue
@@ -227,8 +233,8 @@ func show_node_fork(views: Array) -> void:
 	node_fork_panel.position = Vector2(90, 58)
 	node_fork_panel.visible = true
 	# 键盘焦点落在第一张卡；左右方向键由同一 HBox 的焦点链接管。
-	if _node_fork_cards.size() > 1:
-		(_node_fork_cards[0] as Button).call_deferred("grab_focus")
+	# 2026-12-13：单张固定/单候选卡也抓焦点，回车即可确认。
+	(_node_fork_cards[0] as Button).call_deferred("grab_focus")
 
 
 func hide_node_fork() -> void:
@@ -237,6 +243,9 @@ func hide_node_fork() -> void:
 			card.queue_free()
 	_node_fork_cards.clear()
 	_node_fork_locked = false
+	_node_fork_fixed = false
+	if node_fork_title != null:
+		node_fork_title.text = "岔路"
 	if node_fork_panel != null:
 		node_fork_panel.visible = false
 
@@ -300,7 +309,10 @@ func _on_node_fork_card_pressed(index: int) -> void:
 	for card in _node_fork_cards:
 		if is_instance_valid(card):
 			(card as Button).disabled = true
-	node_choice_confirmed.emit(index)
+	if _node_fork_fixed:
+		node_fixed_confirmed.emit()
+	else:
+		node_choice_confirmed.emit(index)
 
 
 
@@ -433,8 +445,10 @@ var _interroom_on := false
 # 体验单（2026-12-11）C 组：歇期岔路候选卡（复用现有卡面；不是全屏弹窗）。
 var node_fork_panel: PanelContainer = null
 var node_fork_row: HBoxContainer = null
+var node_fork_title: Label = null
 var _node_fork_cards: Array = []
 var _node_fork_locked := false
+var _node_fork_fixed := false
 # 下一房预告为根节点浮层：不参与 Content 高度计算，避免间歇态把 HUD 顶出 480×270
 
 # ---- 主 HUD 静态节点（P3b-1）：battle_hud.tscn 编辑器提供，脚本按节点路径引用 ----

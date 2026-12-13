@@ -584,6 +584,7 @@ func _ready() -> void:
 	hud.reward_skip_requested.connect(_on_reward_skip_pressed)
 	hud.next_room_requested.connect(_on_next_room_pressed)
 	hud.node_choice_confirmed.connect(_on_node_choice_confirmed)
+	hud.node_fixed_confirmed.connect(_on_node_fixed_confirmed)
 	hud.card_toggled.connect(_loadout_system.on_card_toggled)
 	hud.meta_choice_chosen.connect(_on_meta_choice_chosen)
 	hud.career_unlock_chosen.connect(_on_career_unlock_chosen)
@@ -1812,8 +1813,10 @@ func _node_show_chapter(act: int) -> bool:
 	return true
 
 
-# 展示/推进到当前节点：岔路只展示候选（等 C 组三选一界面调用 node_choose），
-# 营地 / Boss 直接生成并进入。
+# 展示/推进到当前节点（2026-12-13 战前单卡确认）：
+# - 节点 1（含每幕开局固定普通战）：章节头确认后直接进入，不进歇页、不出商店。
+# - 固定节点（精英/营地/Boss/固定普通）：歇页出一张确认卡，点击才进入。
+# - 单候选/多候选：都出卡（1/2/3 张），点击才进入，不再自动 node_choose(0)。
 func _node_present_current() -> void:
 	if run_nodes == null:
 		return
@@ -1825,30 +1828,37 @@ func _node_present_current() -> void:
 	var n: Dictionary = run_nodes.current_node()
 	if n.is_empty():
 		return
+	var node_idx: int = int(run_nodes.index)
+	var node_kind := String(n.get("kind", ""))
+	# 节点 1：章节头确认后直接开打；没有战前商店/歇页。
+	if node_idx == int(RUN_NODES.OPENING_NODE):
+		_node_enter_current()
+		return
 	if run_nodes.is_choice_node():
 		in_interroom = true
 		hud._hide_overlay()
 		var cands: Array = run_nodes.candidates()
-		# 幕间 0 合法内容：直接跳过，不补发、不改成战斗（进入下一节点）。
 		if cands.is_empty():
-			if String(n.get("kind", "")) == "reward_battle":
-				_node_enter_current()   # 零合法方向：直接进战斗，本次原始 Draft
-			else:
+			# 幕间 0 合法内容：直接跳过，不补发、不改成战斗（进入下一节点）。
+			if node_kind != "reward_battle":
 				run_nodes.advance()
 				_node_present_current()
-			return
-		# C2：候选只有 1 个（单合法幕间 / 方向战 Stage 1）→ 直接进入，不弹选择界面。
-		if cands.size() == 1:
-			node_choose(0)
-			return
-		# B4：岔路候选生成后、玩家选择前存一次（target = 最近一间已生成房，首岔路 -1）。
+				return
+			# 零合法方向：仍出单张确认卡（普通战斗），点击后进冻结敌人的原始 Draft。
+		# 候选生成后、玩家选择前存一次（target = 最近一间已生成房，首个岔路 -1）。
 		if not _run_save_loading:
 			RUN_SAVE.save_run(self, int(room_index))
-		# C1/④：歇期只展示公开候选卡（最多 3 张，按合法数自适应），不显示「下一房」。
+		# 单/多候选统一出卡；点击后走 node_choose。
 		_refresh_interroom_entry()
 		invalidate_state()
 		return
-	_node_enter_current()
+	# 固定节点：歇页出单张确认卡，点击才进入。
+	in_interroom = true
+	hud._hide_overlay()
+	if not _run_save_loading:
+		RUN_SAVE.save_run(self, int(room_index))
+	_refresh_interroom_entry()
+	invalidate_state()
 
 
 # 玩家在歇期选定当前岔路候选（C 组三选一 UI 的唯一入口）：选中即生成该房并进入。
@@ -1869,6 +1879,36 @@ func _on_node_choice_confirmed(index: int) -> void:
 	node_choose(index)
 
 
+# 2026-12-13：固定节点单张确认卡（不发 index）。点击才生成并进入该节点。
+func _on_node_fixed_confirmed() -> void:
+	if run_nodes == null or not in_interroom or _run_save_loading:
+		return
+	if _node_entered(run_nodes.current_node()):
+		return   # 已进入：防重复
+	_node_enter_current()
+
+
+# 当前节点是否已生成/进入。新档读 `entered`；旧档无该字段时按「本幕已生成房数」推断。
+func _node_entered(n: Dictionary) -> bool:
+	if n.is_empty():
+		return false
+	if n.has("entered"):
+		return bool(n["entered"])
+	return int(run_nodes.index) <= _node_act_room_count()
+
+
+# 当前幕已生成的房数（不含真·最终 Boss）：仅用于旧档兼容推断。
+func _node_act_room_count() -> int:
+	if run_nodes == null:
+		return 0
+	var a := int(run_nodes.act)
+	var c := 0
+	for r in ROOMS:
+		if int(r.act) == a and not bool(r.final_boss):
+			c += 1
+	return c
+
+
 func node_pending_candidates() -> Array:
 	return run_nodes.candidates() if run_nodes != null else []
 
@@ -1877,10 +1917,13 @@ func node_pending_candidates() -> Array:
 func _node_enter_current() -> void:
 	if run_nodes == null:
 		return
+	if _node_entered(run_nodes.current_node()):
+		return   # 本节点已生成/已进入：防重复（固定节点卡双击、读档重入）
 	var r: RoomData = run_nodes.materialize_node()
 	if r == null:
 		Debug.warn("节点模式：节点 %d 无法生成房间" % int(run_nodes.index))
 		return
+	run_nodes.current_node()["entered"] = true
 	var nn: Dictionary = run_nodes.current_node()
 	node_reward_tag = String(nn.get("reward_tag", "")) if not nn.is_empty() else ""
 	ROOMS.append(r)
@@ -1897,6 +1940,11 @@ func _node_advance_and_present() -> void:
 	if _chapter_pending_next_idx >= 0:
 		return   # 章节头未确认：不许绕过
 	var n: Dictionary = run_nodes.current_node()
+	# 2026-12-13：固定节点尚未点卡进入时，任何「推进」都只回到那张确认卡，不跳节点。
+	if not n.is_empty() and not run_nodes.is_choice_node() and not _node_entered(n):
+		in_interroom = true
+		_refresh_interroom_entry()
+		return
 	if not n.is_empty() and run_nodes.is_choice_node() \
 			and int(n.get("chosen", -1)) < 0:
 		_node_present_current()   # 尚未选择：回到岔路，不推进
@@ -1936,28 +1984,37 @@ func _node_begin_next_act() -> void:
 	_reward_system.show_meta_choice()
 
 
-# 读档后恢复节点模式现场：岔路未选 → 歇期展示同一批候选；否则重进目标房。
+# 读档后恢复节点模式现场（2026-12-13 单卡确认）：
+# - 岔路未选 → 歇期展示同一批候选（1/2/3 张），点击才进；
+# - 固定节点尚未进入 → 回到同一张确认卡，不自动进战斗；
+# - 已进入 → 重进目标房。
 func _node_resume_after_load() -> void:
 	if run_nodes == null:
 		return
 	if not ROOMS.is_empty() and int(room_index) >= 0 and int(room_index) < ROOMS.size():
 		current_room = ROOMS[int(room_index)]
 	var n: Dictionary = run_nodes.current_node()
+	var node_idx: int = int(run_nodes.index)
+	var node_kind := String(n.get("kind", ""))
 	if not n.is_empty() and run_nodes.is_choice_node() \
 			and int(n.get("chosen", -1)) < 0:
 		in_interroom = true
 		hud._hide_overlay()
 		var cands: Array = run_nodes.candidates()
 		if cands.is_empty():
-			if String(n.get("kind", "")) == "reward_battle":
-				_node_enter_current()   # 零合法方向：读档后仍直接进战斗
-			else:
+			if node_kind != "reward_battle":
 				run_nodes.advance()
 				_node_present_current()
-			return
-		if cands.size() == 1:
-			node_choose(0)
-			return
+				return
+			# 零合法方向：回到单张普通战斗确认卡。
+		_refresh_interroom_entry()
+		invalidate_state()
+		return
+	# 固定节点歇页存档：回到同一张卡，不自动进战斗（节点 1 不产生这种存档）。
+	if not n.is_empty() and node_idx != int(RUN_NODES.OPENING_NODE) \
+			and not _node_entered(n):
+		in_interroom = true
+		hud._hide_overlay()
 		_refresh_interroom_entry()
 		invalidate_state()
 		return
@@ -1968,8 +2025,9 @@ func _node_resume_after_load() -> void:
 	_node_present_current()
 
 
-# ④ 歇页单一入口：只有这里决定「岔路卡片 / 固定节点按钮 / 都不显示」。
-# 岔路只出卡（无「下一房」）；固定节点只出按钮且文案按类型；两者永远不会同帧出现。
+# ④ 歇页单一入口：只有这里决定「卡片 / 按钮 / 都不显示」。
+# 2026-12-13：固定节点与单/多候选都出卡，点击才进入；固定节点是单张确认卡，
+# 不是假三选一。宝箱/事件结算后的「继续」仍用按钮。
 func _refresh_interroom_entry() -> void:
 	if hud == null:
 		return
@@ -1984,9 +2042,24 @@ func _refresh_interroom_entry() -> void:
 		hud.apply_interroom_entry("button", "下一房")   # 旧线性模式保持原样
 		return
 	var n: Dictionary = run_nodes.current_node()
+	var node_idx: int = int(run_nodes.index)
 	if not n.is_empty() and run_nodes.is_choice_node() \
 			and int(n.get("chosen", -1)) < 0:
-		hud.apply_interroom_entry("cards", "", run_nodes.public_candidates())
+		var cands: Array = run_nodes.candidates()
+		if not cands.is_empty():
+			hud.apply_interroom_entry("cards", "", run_nodes.public_candidates())
+			return
+		# 方向战 0 合法：单张普通战斗确认卡（固定节点同款，不进假选择）。
+		if String(n.get("kind", "")) == "reward_battle":
+			hud.apply_interroom_entry("cards", "", [run_nodes.fixed_node_view()], true, "确认")
+			return
+		hud.apply_interroom_entry("none")
+		return
+	# 固定节点尚未进入：单张确认卡（精英/营地/首领/固定普通），不泄露敌人身份。
+	# 已选定的 choice 节点（宝箱/事件/方向战）走下面的「继续」按钮，不出固定卡。
+	if not n.is_empty() and not run_nodes.is_choice_node() \
+			and node_idx != int(RUN_NODES.OPENING_NODE) and not _node_entered(n):
+		hud.apply_interroom_entry("cards", "", [run_nodes.fixed_node_view()], true, "确认")
 		return
 	# 已选定的 choice 节点（宝箱/事件/方向战）不能在这里直接返回 none：宝箱/事件房本身
 	# 就是 choice 节点，chosen >= 0 后若直接收起入口，下面按 current_room.kind
@@ -2574,6 +2647,7 @@ func _linear_camp_settle() -> void:
 	if _linear_camp_done:
 		return
 	_linear_camp_done = true
+	hud.hide_linear_camp()             # 结算即收起营地弹层，后面的确认卡/商店不被遮挡
 	# T0-1：本次营地机会若未被整理消耗（休整/继续，含取消后休整/继续），回收这一份。
 	# 只减 granted 一份、不碰 used：玩家自有来源的剩余次数保持不变。
 	if _linear_camp_op_granted:
@@ -2582,7 +2656,13 @@ func _linear_camp_settle() -> void:
 	invalidate_state()
 	hud._refresh_meta()
 	_roll_shop()                       # 营地后可开现有商店（每房一次货架）
-	_refresh_interroom_entry()         # ④：固定节点只出按钮；营地后固定是 Boss →「挑战首领」
+	# 2026-12-13：营地结算后直接推进到节点 9，出「挑战首领」确认卡；点击才进 Boss。
+	# 商店按钮仍随歇页出现，打开不推进。
+	if run_nodes != null:
+		_node_advance_and_present()
+		hud._log("营地结束：可开商店，或点击「挑战首领」进入本幕 Boss")
+		return
+	_refresh_interroom_entry()         # 旧线性模式保持按钮
 	hud._log("营地结束：可开商店，或进入本幕 Boss")
 
 

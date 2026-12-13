@@ -155,6 +155,7 @@ func _make_nodes(a: int) -> Array:
 			"resolved_room": "",
 			"candidates": [],
 			"chosen": -1,
+			"entered": false,   # 2026-12-13：固定节点确认卡点击后才置 true（存档随节点保存）
 			"frozen": not needs_choice(kind),
 		})
 	return out
@@ -223,16 +224,20 @@ func _public_view(kind: String, i: int) -> Dictionary:
 			# 最小方向卡：只显示“普通战斗 + 方向名”，不泄露敌人/奖励/品质/概率。
 			var n2 := current_node()
 			var cands2: Array = n2.get("candidates", []) if not n2.is_empty() else []
-			var tag := ""
-			if i >= 0 and i < cands2.size():
-				tag = String((cands2[i] as Dictionary).get("reward_tag", ""))
+			if i < 0 or i >= cands2.size():
+				# 零合法方向：固定确认卡，只说是普通战斗。
+				return {"index": i, "kind": "normal", "title": "普通战斗",
+					"desc": "与敌人交战，胜利后获得战利品"}
+			var tag := String((cands2[i] as Dictionary).get("reward_tag", ""))
 			return {"index": i, "kind": "normal", "title": "普通战斗",
 				"desc": "方向：%s\n本次战后奖励偏向该方向" % String(REWARD_TAG_LABELS.get(tag, tag)),
 				"reward_tag": tag}
-		"normal":
-			return {"index": i, "kind": kind, "title": "普通战斗", "desc": "与敌人交战，胜利后获得战利品"}
+		"battle", "normal":
+			return {"index": i, "kind": "normal", "title": "普通战斗", "desc": "与敌人交战，胜利后获得战利品"}
 		"elite":
 			return {"index": i, "kind": kind, "title": "精英战斗", "desc": "强敌挡路，击败后获得强化"}
+		"boss":
+			return {"index": i, "kind": kind, "title": "挑战首领", "desc": "迎战本幕首领"}
 		"shop":
 			return {"index": i, "kind": kind, "title": "购买补给", "desc": "进入商店购买补给"}
 		"chest":
@@ -242,6 +247,16 @@ func _public_view(kind: String, i: int) -> Dictionary:
 		"camp":
 			return {"index": i, "kind": kind, "title": "营地", "desc": "休整恢复"}
 	return {"index": i, "kind": kind, "title": "未知", "desc": ""}
+
+
+# 固定节点（精英 / 营地 / Boss / 固定普通战）的确认卡：只公开类型与通用说明，
+# 不泄露敌人身份、属性、机制。点击后由控制器直接进入，不走 node_choose。
+func fixed_node_view() -> Dictionary:
+	var n := current_node()
+	if n.is_empty():
+		return {}
+	return _public_view(String(n.get("kind", "")), -1)
+
 
 
 # ---------------------------------------------------------------------------
@@ -708,7 +723,7 @@ func _serialize_node(n: Dictionary) -> Dictionary:
 	if n.is_empty():
 		return {}
 	var out: Dictionary = {}
-	for k in ["index", "act", "kind", "duty", "resolved_room", "chosen", "frozen",
+	for k in ["index", "act", "kind", "duty", "resolved_room", "chosen", "entered", "frozen",
 			"enemy_path", "reward_tag"]:
 		out[k] = n.get(k)
 	out["candidates"] = _deep(n.get("candidates", []))
@@ -749,12 +764,15 @@ func from_dict(state: Dictionary, frozen_candidates: Array) -> bool:
 		_rng_reward_tag_seed = sr
 	nodes = _make_nodes(act)
 	var n := current_node()
+	var cur = state.get("current", null)
+	var cur_ok: bool = cur is Dictionary and int((cur as Dictionary).get("index", -1)) == index
+	if not n.is_empty() and cur_ok and (cur as Dictionary).has("entered"):
+		n["entered"] = bool((cur as Dictionary)["entered"])
 	if not n.is_empty() and needs_choice(String(n.get("kind", ""))):
 		n["candidates"] = _deep(frozen_candidates)
 		n["frozen"] = true
 		# 2026-12-12：恢复当前节点现场（方向/敌人/已选下标/结算状态），读档不重掷。
-		var cur = state.get("current", null)
-		if cur is Dictionary and int((cur as Dictionary).get("index", -1)) == index:
+		if cur_ok:
 			for k in ["resolved_room", "chosen", "enemy_path", "reward_tag"]:
 				if (cur as Dictionary).has(k):
 					n[k] = cur[k]
