@@ -6,6 +6,7 @@ extends Node
 #   Godot --headless --fixed-fps 60 --path <项目> res://tools/w12_band_measure.tscn -- \
 #       --out=res://docs/baseline/w12_band_2026-12-08 [--seeds=2001,...] [--only=normal,elite,boss]
 #       [--monster=余烬傀儡] [--stem=a3_swarm_poison] [--act=1|2|3] [--ruler=1|2|3|C] [--speed=20] [--turncap=120]
+#       [--riarule=old|flat|node --node=N]  # node=按幕×节点中档表；0=最终 Boss
 #
 # 口径：
 #   · 真实房间资源 + start_room_data 真实回合链路；每怪 N 场、固定种子集、单进程串行。
@@ -49,7 +50,8 @@ const RIA_ELITE := {"output": 2, "operation": 4}
 const RIA_BOSS := 5
 
 var OUT := OUT_DEFAULT
-var RIA_RULE := "old"   # old = 旧斜率（按 duty 房位）；flat = B1 节点模式固定档
+var RIA_RULE := "old"   # old = 旧斜率（按 duty 房位）；flat = 节点模式平档；node = 按幕×节点中档表
+var NODE_NO := 0        # --riarule=node 时使用的节点号（1..9；0 = 最终 Boss）
 var APPEND := false     # 分幕/分类分段跑：把新行并到已有 results.json
 var SEEDS: Array = SEEDS_DEFAULT
 var ONLY: Array = []
@@ -88,6 +90,8 @@ func _ready() -> void:
 			TIME_SCALE = float(arg.substr(8))
 		elif arg.begins_with("--riarule="):
 			RIA_RULE = arg.substr(10)
+		elif arg.begins_with("--node="):
+			NODE_NO = int(arg.substr(7))
 		elif arg == "--append":
 			APPEND = true
 		elif arg == "--debug":
@@ -136,10 +140,18 @@ func _measure_all() -> void:
 
 func _ria_for(room: RoomData) -> int:
 	var kind := String(room.kind)
-	# B3（2026-12-11）复核口径：flat = 节点模式固定档（普通 2 / 精英 4 / Boss 5 / 最终 6）。
-	if RIA_RULE == "flat":
+	# 2026-12-13 中档爬坡：node = 按幕×节点表取值（--node=N；0=最终 Boss）。
+	if RIA_RULE == "node":
 		if bool(room.final_boss):
 			return DuelController.NODE_RIA_FINAL
+		var act: int = clampi(int(room.act), 1, 3)
+		var row: Dictionary = DuelController.NODE_RIA_TABLE.get(act, {})
+		return int(row.get(NODE_NO, 0))
+	# B3（2026-12-11）复核口径：flat = 节点模式平档（普通 2 / 精英 4 / Boss 5 / 最终 6）。
+	# W12BAND 的固定参考值不随 2026-12-13 中档表改动：最终仍按 6 记录单场基线。
+	if RIA_RULE == "flat":
+		if bool(room.final_boss):
+			return 6
 		match kind:
 			"normal":
 				return DuelController.NODE_RIA_NORMAL

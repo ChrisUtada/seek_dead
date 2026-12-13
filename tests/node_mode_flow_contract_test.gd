@@ -6,7 +6,8 @@ extends Node
 # B1 结构：开关打开后 ROOMS 逐步生成；每幕 9 节点：
 #   1 固定普通战 / 2,3 方向战（两方向同敌人）/ 4 精英 / 5 幕间 /
 #   6 方向战 / 7 精英 / 8 营地 / 9 Boss；三幕 + 最终 Boss。
-# B2 强度：平档 ria——普通 2 / 精英 4 / 幕底 Boss 5 / 最终 6；营地与特殊房不套 ante。
+# B2 强度：中档爬坡 ria——按幕 × 节点（普通 2/2/3/4 → 4/4/5/6；精英 4→6；
+#   幕底 Boss 5/6/7；最终 8）；营地与特殊房不套 ante。
 # B3 顺序：进入新一幕 → 章节头（含幕间锻魂）→ 确认 → 该幕节点 1。
 # B4 存档：幕间候选生成后、选择前自动存档；读档回到同一幕间。
 # E1/E2：每幕 4 普通 + 2 精英 + 1 Boss；幕间只结算一种特殊房。
@@ -383,7 +384,7 @@ func _run() -> void:
 					var ep := String(_duel.current_room.resource_path)
 					_check(not seen_elites.has(ep), "V3 精英整局不重复（幕 %d 节点 %d：%s）" % [act, node, ep])
 					seen_elites[ep] = true
-				var want_ria: int = DuelController.NODE_RIA_NORMAL if kind == "normal" else DuelController.NODE_RIA_ELITE
+				var want_ria: int = int(DuelController.NODE_RIA_TABLE[act][node])
 				_check(int(_duel.current_room_ria) == want_ria,
 					"B2 幕 %d 节点 %d %s ria=%d（实为 %d）" % [act, node, kind, want_ria, int(_duel.current_room_ria)])
 				var s: Dictionary = _duel._ante_scale(_duel.current_room, int(_duel.room_index))
@@ -391,8 +392,9 @@ func _run() -> void:
 				total_battles += 1
 			elif kind == "boss":
 				_check(node == RUN_NODES.BOSS_NODE, "B1 幕 %d 节点 %d 是幕底 Boss" % [act, node])
-				_check(int(_duel.current_room_ria) == DuelController.NODE_RIA_BOSS,
-					"B2 幕 %d Boss ria=5（实为 %d）" % [act, int(_duel.current_room_ria)])
+				var want_boss_ria: int = int(DuelController.NODE_RIA_TABLE[act][RUN_NODES.BOSS_NODE])
+				_check(int(_duel.current_room_ria) == want_boss_ria,
+					"B2 幕 %d Boss ria=%d（实为 %d）" % [act, want_boss_ria, int(_duel.current_room_ria)])
 				var sb: Dictionary = _duel._ante_scale(_duel.current_room, int(_duel.room_index))
 				act_scales.append([float(sb["hp_scale"]), float(sb["atk_scale"]), int(_duel.current_room_ria), "boss"])
 				total_battles += 1
@@ -473,36 +475,48 @@ func _run() -> void:
 	_check(int(_duel.ROOMS.size()) == 28, "E1 三幕 27 节点 + 最终 Boss = 28 间房（%d）" % int(_duel.ROOMS.size()))
 	_check(bool(_duel.current_room.final_boss), "E1 最终 Boss 已进入")
 	_check(int(_duel.current_room_ria) == DuelController.NODE_RIA_FINAL,
-		"B2 最终 Boss ria=6（实为 %d）" % int(_duel.current_room_ria))
+		"B2 最终 Boss ria=8（实为 %d）" % int(_duel.current_room_ria))
 	_check(int(_duel._run_room_total()) == 28, "E1 概览总房数 = 28（%d）" % int(_duel._run_room_total()))
 
-	# ---- B4：平档契约 ----
+	# ---- B4：中档爬坡契约（按幕 × 节点）----
 	var step_hp: float = float(_duel.BALANCE.ante_room_step_hp)
 	for a in range(1, 4):
 		var rows: Array = node_scales[a]
-		var normals_hp: Array = []
-		var elites_hp: Array = []
+		var normals: Array = []
+		var elites: Array = []
 		for row in rows:
 			var kind := String(row[3])
 			print("NODEFLOW|NODESCALE|act=%d|kind=%s|ria=%d|hp=%.8f|atk=%.8f" % [
 				a, kind, int(row[2]), float(row[0]), float(row[1])])
 			if kind == "normal":
-				normals_hp.append(float(row[0]))
+				normals.append([int(row[2]), float(row[0])])
 			elif kind == "elite":
-				elites_hp.append(float(row[0]))
-		_check(normals_hp.size() == 4, "B4 幕 %d 普通战 4 场（%d）" % [a, normals_hp.size()])
-		_check(elites_hp.size() == 2, "B4 幕 %d 精英 2 场（%d）" % [a, elites_hp.size()])
-		for i in range(1, normals_hp.size()):
-			_check(is_equal_approx(float(normals_hp[i]), float(normals_hp[0])),
-				"B4 幕 %d 普通战 hp_scale 同值（%.8f vs %.8f）" % [a, float(normals_hp[i]), float(normals_hp[0])])
-		for i in range(1, elites_hp.size()):
-			_check(is_equal_approx(float(elites_hp[i]), float(elites_hp[0])),
-				"B4 幕 %d 精英 hp_scale 同值（%.8f vs %.8f）" % [a, float(elites_hp[i]), float(elites_hp[0])])
-		if not normals_hp.is_empty() and not elites_hp.is_empty():
-			var want_ratio: float = pow(step_hp, float(DuelController.NODE_RIA_ELITE - DuelController.NODE_RIA_NORMAL))
-			var got_ratio: float = float(elites_hp[0]) / float(normals_hp[0])
+				elites.append([int(row[2]), float(row[0])])
+		_check(normals.size() == 4, "B4 幕 %d 普通战 4 场（%d）" % [a, normals.size()])
+		_check(elites.size() == 2, "B4 幕 %d 精英 2 场（%d）" % [a, elites.size()])
+		var row_t: Dictionary = DuelController.NODE_RIA_TABLE[a]
+		# 普通节点顺序 1 → 2 → 3 → 6；逐项对表。
+		var want_by_slot: Array = [int(row_t[1]), int(row_t[2]), int(row_t[3]), int(row_t[6])]
+		for i in normals.size():
+			_check(int(normals[i][0]) == int(want_by_slot[i]),
+				"B4 幕 %d 普通第 %d 场 ria=%d（实为 %d）" % [a, i + 1, int(want_by_slot[i]), int(normals[i][0])])
+		for i in range(1, normals.size()):
+			var want_ratio_n: float = pow(step_hp, float(int(normals[i][0]) - int(normals[0][0])))
+			var got_ratio_n: float = float(normals[i][1]) / float(normals[0][1])
+			_check(is_equal_approx(got_ratio_n, want_ratio_n),
+				"B4 幕 %d 普通 hp_scale 随 ria 递增（第 %d 场 %.6f vs %.6f）" % [a, i + 1, got_ratio_n, want_ratio_n])
+		_check(int(row_t[6]) == int(row_t[1]) + 2,
+			"B4 幕 %d 节点 6 比节点 1 高 2 档（%d vs %d）" % [a, int(row_t[6]), int(row_t[1])])
+		if elites.size() == 2:
+			_check(int(elites[0][0]) == int(row_t[4]) and int(elites[1][0]) == int(row_t[7]),
+				"B4 幕 %d 精英 4/7 ria 对表（%d/%d）" % [a, int(elites[0][0]), int(elites[1][0])])
+			_check(is_equal_approx(float(elites[1][1]), float(elites[0][1])),
+				"B4 幕 %d 两个精英 hp_scale 同值（%.8f vs %.8f）" % [a, float(elites[1][1]), float(elites[0][1])])
+		if not normals.is_empty() and not elites.is_empty():
+			var want_ratio: float = pow(step_hp, float(int(row_t[4]) - int(row_t[1])))
+			var got_ratio: float = float(elites[0][1]) / float(normals[0][1])
 			_check(got_ratio >= want_ratio - 1e-9,
-				"B4 幕 %d 精英/普通 hp_scale 比 %.6f ≥ %.6f（≥2 档）" % [a, got_ratio, want_ratio])
+				"B4 幕 %d 精英/普通 hp_scale 比 %.6f ≥ %.6f（按新表档差）" % [a, got_ratio, want_ratio])
 
 	var fb0 := _room_fingerprint()
 	_check(bool(_duel.current_room.final_boss), "L 终局 Boss 前已在最终房")

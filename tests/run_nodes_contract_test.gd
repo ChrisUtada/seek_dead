@@ -706,23 +706,58 @@ func _legal_tags() -> Array:
 
 
 func _test_ria(rn, a: int) -> void:
-	# 平档 ria：普通 2 / 精英 4 / 幕底 Boss 5；最终 Boss 6。
+	# 2026-12-13 中档爬坡：按幕 × 节点取值（普通 2/2/3/4 → 3/3/4/5 → 4/4/5/6）。
 	var n = rn
+	var normal_by_act := {1: 2, 2: 3, 3: 4}
+	var elite_by_act := {1: 4, 2: 5, 3: 6}
+	var boss_by_act := {1: 5, 2: 6, 3: 7}
 	n.index = 1
 	var r1: RoomData = n.materialize_node()
-	_check(_duel.node_ria_for(r1) == 2, "N1 幕 %d 节点 1 普通 ria=2（%d）" % [a, _duel.node_ria_for(r1)])
+	_check(_duel.node_ria_for(r1) == int(normal_by_act[a]),
+		"N1 幕 %d 节点 1 普通 ria=%d（%d）" % [a, int(normal_by_act[a]), _duel.node_ria_for(r1)])
+	n.index = 2
+	n._generate_current()
+	n.current_node()["chosen"] = 0
+	var r2: RoomData = n.materialize_node()
+	_check(_duel.node_ria_for(r2) == int(normal_by_act[a]),
+		"N1 幕 %d 节点 2 普通 ria=%d（%d）" % [a, int(normal_by_act[a]), _duel.node_ria_for(r2)])
+	n.index = 3
+	n._generate_current()
+	n.current_node()["chosen"] = 0
+	var r3: RoomData = n.materialize_node()
+	_check(_duel.node_ria_for(r3) == int(normal_by_act[a]) + 1,
+		"N1 幕 %d 节点 3 普通 ria=%d（%d）" % [a, int(normal_by_act[a]) + 1, _duel.node_ria_for(r3)])
+	n.index = 6
+	n._generate_current()
+	n.current_node()["chosen"] = 0
+	var r6: RoomData = n.materialize_node()
+	_check(_duel.node_ria_for(r6) == int(normal_by_act[a]) + 2,
+		"N1 幕 %d 节点 6 普通 ria=%d（%d）" % [a, int(normal_by_act[a]) + 2, _duel.node_ria_for(r6)])
 	n.index = 4
 	var r4: RoomData = n.materialize_node()
-	_check(_duel.node_ria_for(r4) == 4, "N1 幕 %d 节点 4 精英 ria=4（%d）" % [a, _duel.node_ria_for(r4)])
+	_check(_duel.node_ria_for(r4) == int(elite_by_act[a]),
+		"N1 幕 %d 节点 4 精英 ria=%d（%d）" % [a, int(elite_by_act[a]), _duel.node_ria_for(r4)])
 	n.index = 7
 	var r7: RoomData = n.materialize_node()
-	_check(_duel.node_ria_for(r7) == 4, "N1 幕 %d 节点 7 精英 ria=4（%d）" % [a, _duel.node_ria_for(r7)])
+	_check(_duel.node_ria_for(r7) == int(elite_by_act[a]),
+		"N1 幕 %d 节点 7 精英 ria=%d（%d）" % [a, int(elite_by_act[a]), _duel.node_ria_for(r7)])
 	n.index = 9
 	var rb: RoomData = n.materialize_node()
-	_check(_duel.node_ria_for(rb) == 5, "N1 幕 %d 节点 9 Boss ria=5（%d）" % [a, _duel.node_ria_for(rb)])
+	_check(_duel.node_ria_for(rb) == int(boss_by_act[a]),
+		"N1 幕 %d 节点 9 Boss ria=%d（%d）" % [a, int(boss_by_act[a]), _duel.node_ria_for(rb)])
+	n.index = 5
+	n._generate_current()
+	n.current_node()["chosen"] = 0
+	var ri: RoomData = n.materialize_node()
+	_check(_duel.node_ria_for(ri) == -1, "N1 幕 %d 节点 5 幕间 ria=-1（%d）" % [a, _duel.node_ria_for(ri)])
+	n.index = 8
+	var rc: RoomData = n.materialize_node()
+	_check(_duel.node_ria_for(rc) == -1, "N1 幕 %d 节点 8 营地 ria=-1（%d）" % [a, _duel.node_ria_for(rc)])
 	var fb := TestRooms.final_boss(_duel)
-	_check(_duel.node_ria_for(fb) == 6, "N1 最终 Boss ria=6（%d）" % _duel.node_ria_for(fb))
-	# 物理节点号不驱动：普通战在不同节点同值，Boss 不改成 10。
+	_check(_duel.node_ria_for(fb) == 8, "N1 最终 Boss ria=8（%d）" % _duel.node_ria_for(fb))
+	# 上限：普通/精英 6、Boss 7、最终 8，不上 10。
+	_check(int(normal_by_act[a]) + 2 <= 6 and int(elite_by_act[a]) <= 6 and int(boss_by_act[a]) <= 7,
+		"N1 幕 %d ria 未超过中档上限（普通 6 / 精英 6 / Boss 7）" % a)
 	_check(n.NODES_PER_ACT == 9, "N1 节点总数为 9（不是 10）")
 
 

@@ -60,7 +60,7 @@ var HP_OVERRIDE := 0   # W17-D4：只读扫描用——覆盖玩家起幕 HP（0
 # hp=两次全选磐岩（E2 生存参考，只记录不设红绿）。
 var BOON_KIND := "power"
 # 2026-12-12 九节点骨架复测：--node=1 时按 run_nodes 预生成 9 节点房序逐房驱动，
-# ria 走 duel.node_ria_for（普通 2 / 精英 4 / Boss 5）；默认仍为旧线性 ROOMS 口径。
+# ria 走 duel.node_ria_for（2026-12-13 起按幕×节点表）；默认仍为旧线性 ROOMS 口径。
 var NODE_MODE := false
 
 var duel: DuelController
@@ -764,7 +764,8 @@ func _shop_strategy(seed_v: int, act: int, idx: int) -> void:
 
 func _ria_for(room: RoomData) -> int:
 	if NODE_MODE:
-		# 九节点平档：普通 2 / 精英 4 / 幕底 Boss 5 / 最终 6；营地与特殊房 -1。
+		# 2026-12-13 中档爬坡：ria 按幕×节点表（普通 2/3/4 起 … 精英 4/5/6、幕底 5/6/7、最终 8）；
+		# 营地与特殊房仍为 -1。取值真源在 DuelController.node_ria_for。
 		return int(duel.node_ria_for(room))
 	var kind := String(room.kind)
 	var duty := String(room.duty)

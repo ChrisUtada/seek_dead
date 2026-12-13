@@ -42,7 +42,8 @@ const RUN_D_EXPECT_ROOMS_NODE := 28
 # max_room = 驱动实际进入并采样的最大 1-based 房号（room_index+1）；终局 Boss 是房 28。
 # 2026-12-12 Stage 2 奖励方向：节点 2/3/6 的战后 Draft 按 reward_tag ×2.5，
 # 固定种子 bot 的构筑轨迹改变；重测（seed=404，rooms=28）total_turns=219。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 219   # 实测钉死（seed=404，2026-12-12 Stage 2 后两次独立读数；漂移即红）
+# 2026-12-13 难度中档爬坡：ria 按幕×节点抬高，同种子整局多 1 回合到 215。
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 215   # 实测钉死（seed=404，2026-12-13 中档 ria 后两次独立读数；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -221,7 +222,11 @@ const EXPECTED_CHECKS := 3738  # 2026-12-12 每局独立基线后重定（两次
 # 库存 roll 消耗奖励随机流，固定种子轨迹随之改变；两次独立进程
 # （APPDATA 分别为 smoke_iso_node_1/2）均为 checks=4681 / total_checks=4683 /
 # fails=1（就是本条常量）/ skipped=13；Run D 仍 rooms=28 / total_turns=219。
-const EXPECTED_CHECKS_NODE := 4681
+# 2026-12-13 难度中档爬坡（第十一次改道）：节点 ria 改按幕×节点（普通 2/2/3/4 起、
+# 精英 4/5/6、幕底 5/6/7、最终 8），固定种子 bot 的战斗轨迹随之改变；
+# 两次独立 node quick（日志 .tmp_q_node_ria1/2）均为 checks=4933 / total_checks=4935 /
+# fails=2（本条 + Run D 回合常量）/ skipped=13；Run D rooms=28 / max_room=28 / total_turns=215。
+const EXPECTED_CHECKS_NODE := 4933
 
 var _fails := 0
 var _checks := 0
