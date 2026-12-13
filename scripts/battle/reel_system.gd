@@ -118,9 +118,7 @@ var _pending_stops: Dictionary = {}    # P1 输入缓冲：reel -> true（最多
 # 2026-11-12 Step 2：停轮先记录、再吸附、最后落子。
 # reel -> {idx, reason, progress, tween}；吸附中拒绝重复停轮，网格与结算只在完成时更新。
 var _absorb: Dictionary = {}
-# T3-J2：敌方废铁改判弹窗挂起。非空期间该列不推进、不再吸附/落子，等玩家二选一。
-# {reel, idx, reason, jam}；同一时刻最多一条。
-var _trash_choice: Dictionary = {}
+# 2026-12-13 组合 B：废铁改判改为自动使用，不再有转轮弹窗/挂起状态。
 # 2026-11-12 Step 3：逐列自动停轮节奏与本次旋转的模型耗时（秒）。
 var _auto_stop_index := 0
 var _auto_stop_left := AUTO_STOP_BASE_WAIT
@@ -391,7 +389,6 @@ func scramble_active() -> bool:
 # 开始一次旋转：构建转轮带、随机起点、启动节拍器。结果在 spin_finished 后结算。
 # 冻结列已在回合一开始（_begin_player_turn）声明——此处仅让冻结列不转、其余正常转。
 func begin_spin() -> void:
-	_clear_trash_choice()
 	_clear_absorbs()
 	reel_cursor = []
 	reel_stopped = []
@@ -621,8 +618,6 @@ func on_spin_tick() -> void:
 		any_active = true
 		if is_absorbing(r):
 			continue   # 停轮吸附中：结果已记录，不再推进/改写该列
-		if r == int(_trash_choice.get("reel", -1)):
-			continue   # T3-J2：改判二选一挂起，该列冻结在落点画面
 		var strip_len = reel_strips[r].size() if reel_strips.size() > r and not reel_strips[r].is_empty() else 1
 		reel_cursor[r] = (reel_cursor[r] + 1) % strip_len
 		write_reel_cell(r)
@@ -706,9 +701,6 @@ func next_symbols(r: int, count: int, base_index: int = -1) -> Array:
 func lock_reel(r: int, use_visual: bool = true, reason: String = "player") -> void:
 	if r < 0 or r >= DuelController.REELS or reel_stopped[r] or is_absorbing(r):
 		return
-	# 改判弹窗未决：整轮输入锁定，避免玩家在二选一期间停下一列或重复落子。
-	if not _trash_choice.is_empty():
-		return
 	# 2026-11-12 Step 1：缠绕——本回合只能按指定方向逐列停止。
 	# 只约束玩家手动按停；自动停轮（reason="forced"）不受限，避免与夺轮/冻结叠加时软锁。
 	if reason == "player" and _ctrl.debuffs != null and _ctrl.debuffs.entangle_active():
@@ -719,8 +711,9 @@ func lock_reel(r: int, use_visual: bool = true, reason: String = "player") -> vo
 			return
 	# 注废/锁轮列的结果是机制决定的，不进入视觉解析或输入缓冲。
 	if r == _ctrl.pending_jam_reel or r == _ctrl.pending_lock_reel:
-		# T3-J2：注废列同样是敌方 trash.tres，且在吸附前给玩家一次主动改判机会。
-		if r == _ctrl.pending_jam_reel and _maybe_offer_trash_reroll(r, _jam_landing_index(r, use_visual), reason, true):
+		# 2026-12-13：注废列同样自动改判（本房 1 次），不再暂停等二选一。
+		if r == _ctrl.pending_jam_reel \
+				and _try_auto_trash_reroll(r, _jam_landing_index(r, use_visual), reason, true):
 			return
 		_lock_at(r, 0, reason)
 		return
@@ -752,14 +745,12 @@ func lock_reel(r: int, use_visual: bool = true, reason: String = "player") -> vo
 		# 2026-11-17 命中确定性三技艺：只改玩家按停的落点，不动伤害与速度。
 		if reason == "player" and strip != null and not strip.is_empty() and _ctrl.readability != null:
 			# 废铁处理（两张独立操控卡，各有频率上限）：
-			# ① 废铁改判（trash_reroll，T3-J2）：仅敌方 trash.tres；主动确认，每房1次。
+			# ① 废铁改判（trash_reroll）：仅敌方 trash.tres；本房首次符合即自动使用。
 			# ② 废铁转化（mercy）：只把无效格换 +2 金，不改落点、不参与改判。
 			var sym_now = strip[idx][0] if strip[idx] is Array else strip[idx]
 			if sym_now != null and String(sym_now.kind) == "trash":
 				if _is_enemy_trash(sym_now) and _ctrl.readability.trash_reroll_ready():
-					# 吸附前暂停：有最近有效符号才弹二选一；全带无有效符号直接接受。
-					if _nearest_non_trash(strip, idx) >= 0:
-						_offer_trash_choice(r, idx, reason, false)
+					if _try_auto_trash_reroll(r, idx, reason, false):
 						return
 				if _ctrl.readability.mercy_ready() and _mercy_source_allowed(sym_now):
 					_apply_trash_mercy(r, sym_now)
@@ -817,69 +808,31 @@ func _jam_landing_index(r: int, use_visual: bool) -> int:
 	return cur % n
 
 
-# T3-J2：敌方废铁 + 本房改判权 + 最近有效符号存在时，才在吸附前暂停并弹二选一。
-# 返回 true 表示已挂起（调用方必须直接 return，不得继续吸附）。
-func _maybe_offer_trash_reroll(r: int, idx: int, reason: String, jam: bool) -> bool:
+# 2026-12-13 组合 B：废铁改判自动使用。条件满足时消耗本房 1 次，落到环形带最近有效符号；
+# 返回 true 表示已处理（调用方必须直接 return，不得继续吸附/落子）。
+# false = 接受原废铁：全带无有效符号、次数已用、或非敌方废铁（精度 MISS 永不触发）。
+func _try_auto_trash_reroll(r: int, idx: int, reason: String, jam: bool) -> bool:
 	if _ctrl.readability == null or not _ctrl.readability.trash_reroll_ready():
 		return false
 	var strip = reel_strips[r] if reel_strips.size() > r else null
-	if strip == null or strip.is_empty():
+	if strip == null or strip.is_empty() or idx < 0 or idx >= strip.size():
 		return false
-	if _nearest_non_trash(strip, idx) < 0:
-		return false   # 全带无有效符号：不弹窗，直接接受
-	return _offer_trash_choice(r, idx, reason, jam)
-
-
-func _offer_trash_choice(r: int, idx: int, reason: String, jam: bool) -> bool:
-	if _ctrl.hud == null or not _ctrl.hud.has_method("request_special_room"):
-		return false
-	_trash_choice = {"reel": r, "idx": idx, "reason": reason, "jam": jam}
-	_ctrl.hud.set_reel_enabled(r, false)
-	_ctrl.hud.request_special_room("trash",
-		"第 %d 列落入敌方废铁。改判会换成环形带上最近的有效符号；接受则本格空转。" % (r + 1),
-		[{"label": "使用改判（本房 1 次）"}, {"label": "接受废铁"}],
-		Callable(self, "_on_trash_choice_index"), Callable())
-	return true
-
-
-func _on_trash_choice_index(index: int) -> void:
-	resolve_trash_choice(index == 0)
-
-
-# 玩家二选一：true=使用改判（消耗本房唯一一次），false=接受废铁（不消耗次数）。
-# 供 HUD 回调与契约测试直接调用；重复调用在挂起清空后自然无效。
-func resolve_trash_choice(use_reroll: bool) -> void:
-	if _trash_choice.is_empty():
-		return
-	var rec: Dictionary = _trash_choice
-	_trash_choice = {}
-	if _ctrl.hud != null and _ctrl.hud.has_method("hide_special_room"):
-		_ctrl.hud.hide_special_room()
-	var r: int = int(rec.get("reel", -1))
-	var idx: int = int(rec.get("idx", 0))
-	var reason: String = String(rec.get("reason", "player"))
-	var jam: bool = bool(rec.get("jam", false))
-	var strip = reel_strips[r] if r >= 0 and reel_strips.size() > r else null
-	if use_reroll:
-		var good: int = _nearest_non_trash(strip, idx) if strip != null else -1
-		if good >= 0:
-			if _ctrl.readability != null:
-				_ctrl.readability.consume_trash_reroll()
-			if _ctrl.hud != null:
-				_ctrl.hud._log("🔁 废铁改判：第 %d 列（敌方废铁） → 环形带最近有效符号（本房已用）" % (r + 1))
-			if jam:
-				_ctrl.pending_jam_reel = -1
-				_lock_at(r, good, "player")
-			else:
-				_begin_absorb(r, good, reason)
-			return
-	# 接受废铁：不改落点、不消耗次数；mercy 若可用仍只提供金币。
+	if not jam:
+		var sym = strip[idx][0] if strip[idx] is Array else strip[idx]
+		if not _is_enemy_trash(sym):
+			return false
+	var good: int = _nearest_non_trash(strip, idx)
+	if good < 0:
+		return false   # 全带无有效符号：不改判、不消耗
+	_ctrl.readability.consume_trash_reroll()
+	if _ctrl.hud != null:
+		_ctrl.hud._log("🔁 废铁改判（自动）：第 %d 列 → 环形带最近有效符号（本房已用）" % (r + 1))
 	if jam:
-		_lock_at(r, 0, reason)
-		return
-	if strip != null and not strip.is_empty():
-		_apply_trash_mercy(r, strip[idx][0])
-	_begin_absorb(r, idx, reason)
+		_ctrl.pending_jam_reel = -1
+		_lock_at(r, good, "player")
+	else:
+		_begin_absorb(r, good, reason)
+	return true
 
 
 func _apply_trash_mercy(r: int, sym) -> void:
@@ -892,15 +845,6 @@ func _apply_trash_mercy(r: int, sym) -> void:
 	if _ctrl.hud != null:
 		var src_name := String(sym.name) if sym != null else "无效格"
 		_ctrl.hud._log("♻️ 废铁转化：第 %d 列%s（无效格） → +%d 金（不抵消空转）" % [r + 1, src_name, TRASH_TO_GOLD])
-
-
-# 清掉未决改判弹窗（新回合/新房间/收尾兜底）。
-func _clear_trash_choice() -> void:
-	if _trash_choice.is_empty():
-		return
-	_trash_choice = {}
-	if _ctrl.hud != null and _ctrl.hud.has_method("hide_special_room"):
-		_ctrl.hud.hide_special_room()
 
 
 # Step 2：停轮请求先记录，不立即写格子；0.16–0.20s 减速吸附结束才落子并进入结算
@@ -1051,9 +995,6 @@ func compute_ward_element() -> String:
 # 停止下一列（空格）：依次锁定尚未停下的列，时机由玩家掌握。
 # 输入缓冲中的列不会重复入队；敌人 auto_stop 传 use_visual=false / reason="forced"。
 func stop_next_reel(use_visual: bool = true, reason: String = "player") -> void:
-	# T3-J2：改判弹窗未决时冻结整轮输入，避免绕开二选一继续停列。
-	if not _trash_choice.is_empty():
-		return
 	# 2026-11-12 Step 3：缠绕时「下一列」必须按指定方向——否则空格键会反复点被拒绝的列导致软锁。
 	# 自动停轮（forced）不受此约束，仍按普通顺序。
 	if reason == "player" and _ctrl.debuffs != null and _ctrl.debuffs.entangle_active():
@@ -1074,7 +1015,6 @@ func finish_spin() -> void:
 	_last_spin_seconds = maxf(_spin_model_seconds, _spin_end_model)
 	_spinning = false
 	_clear_startup_tween()
-	_clear_trash_choice()   # 兜底：正常流程不会带着未决弹窗收尾
 	_clear_absorbs()   # 防御性清理：所有列都已停，不应再有吸附中的记录
 	_timer.stop()
 	_pending_stops.clear()

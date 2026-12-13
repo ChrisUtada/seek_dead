@@ -2594,6 +2594,10 @@ func _refresh_meta() -> void:
 	player_level_label.tooltip_text = growth_tip
 	player_title.tooltip_text = growth_tip
 	player_buff_label.text = "技能: " + controller._buff_summary()
+	# 废铁改判：只读状态（自动使用，不交互、不弹窗）。
+	if controller.reel_controls.has("trash_reroll"):
+		var rr_ready: bool = controller.readability != null and controller.readability.trash_reroll_ready()
+		player_buff_label.text += " · 🔁改判就绪（自动）" if rr_ready else " · 🔁改判已用"
 	# T30 玩家 frost 状态（冻结转轮列数）
 	if controller.state.player_frost > 0:
 		player_buff_label.text += " · ❄霜冻×%d" % controller.state.player_frost
