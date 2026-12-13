@@ -51,6 +51,7 @@ const TURN_BUDGET_NODE_FINAL := 1200
 const BossPhaseExempt := preload("res://tests/boss_phase_exempt.gd")
 const TripleRuleRef := preload("res://scripts/battle/triple_rule.gd")
 const RUN_SAVE := preload("res://scripts/systems/run_save.gd")
+const RUN_NODES := preload("res://scripts/systems/run_nodes.gd")
 # 真·最终 BOSS P3 有效三连策略开关（反证用：置 false 即回到旧的「逐帧停列」）。
 const P3_TRIPLE_BOT := true
 # 特殊房（宝箱/事件）与 Draft 内容都由 DuelController.forced_run_seed 在每局重置时派生：
@@ -765,12 +766,24 @@ func _node_bot_step(duel: DuelController) -> bool:
 		duel._chapter_intro.auto_continue("power")
 		await get_tree().process_frame
 		return true
+	# 固定节点（4/7/8/9 等）：一张确认卡，点击才进入（节点 1 已由章节头直接开打）。
+	if duel.run_nodes != null and not duel.run_nodes.is_choice_node() \
+			and int(duel.run_nodes.index) != int(RUN_NODES.OPENING_NODE) \
+			and duel.hud.node_fork_visible() and not duel._node_entered(duel.run_nodes.current_node()):
+		duel.hud._on_node_fork_card_pressed(0)
+		await get_tree().process_frame
+		return true
 	# 岔路：bot 走唯一入口 node_choose（不模拟鼠标/键盘）。
 	if duel.run_nodes != null and duel.run_nodes.is_choice_node():
 		var n: Dictionary = duel.run_nodes.current_node()
 		if int(n.get("chosen", -1)) < 0:
 			var cands: Array = duel.run_nodes.candidates()
 			if cands.is_empty():
+				# 零合法方向：单张普通战斗确认卡，点击后进冻结敌人（原始 Draft）。
+				if duel.hud.node_fork_visible():
+					duel.hud._on_node_fork_card_pressed(0)
+					await get_tree().process_frame
+					return true
 				return false
 			if not duel.node_choose(_node_bot_pick(cands)):
 				return false

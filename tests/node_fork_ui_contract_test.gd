@@ -1,14 +1,15 @@
 extends Node
 
 # ============================================================================
-# 幕间 / 固定节点 UI 契约（九节点骨架，2026-12-12）
+# 幕间 / 固定节点 UI 契约（九节点骨架，2026-12-13 战前单卡确认）
 #
 # C1 公开卡面：幕间候选 3/2 自适应；只给类型 + 允许公开的摘要；不泄露商店货架、
 #    事件名/选项、宝箱内容；不出现后续节点提示。
 # C2 交互：鼠标点击 / 键盘焦点 + 确认；确认后锁定防重复；取消（ESC）不推进；
-#    单合法候选直接进入、不显示选择界面。
-# C4 固定节点：普通战 / 精英 / 营地 / Boss 直接推进，不生成单选项界面；
-#    营地按钮「挑战首领」，宝箱/事件「继续」，商店「离开商店」。
+#    单合法候选只出一张卡，点击才进入（不再自动选择）。
+# C4 固定节点：普通战 / 精英 / 营地 / Boss 进入前只出一张确认卡（只公开类型，
+#    不泄露敌人身份/属性）；点击才进入，不自动推进；营地结算后出「挑战首领」卡；
+#    宝箱/事件「继续」，商店「离开商店」。
 # C5 方向战（节点 2/3/6）：两方向卡只公开「普通战斗 + 方向名」，不泄露敌人/奖励/
 #    品质/概率；两候选绑定同一敌人路径；选定后方向写入节点与 reward_tag。
 #
@@ -93,15 +94,16 @@ func _resolve_battle() -> void:
 
 
 func _walk_to_interlude() -> void:
-	# 节点 1 普通战 → 2/3 方向战（两方向卡）→ 4 精英 → 节点 5 幕间。
-	for i in 8:
+	# 节点 1 普通战 → 2/3 方向战 → 4 精英（确认卡）→ 节点 5 幕间。
+	for i in 12:
 		if int(_duel.run_nodes.index) == RUN_NODES.INTERLUDE_NODE and _duel.hud.node_fork_visible():
 			return
 		if _duel.hud.node_fork_visible():
-			_duel.node_choose(0)   # 方向战：固定选第一方向
+			# 单候选/方向卡走选择；固定节点单卡走专用回调，点击即进入。
+			_duel.hud._on_node_fork_card_pressed(0)
 			await _frames(2)
 			continue
-		if String(_duel.current_room.kind) in ["normal", "elite"]:
+		if _duel.current_room != null and String(_duel.current_room.kind) in ["normal", "elite"]:
 			await _resolve_battle()
 		await _frames(2)
 
@@ -375,7 +377,11 @@ func _run() -> void:
 	_check(_duel.hud._node_fork_cards.size() == 2, "E6 二候选展示 2 张卡")
 	_check(_duel.hud.node_fork_panel.position.y > 0, "C3 复用歇页区域（非全屏弹窗）")
 
-	# ---- E6 形态 1：单合法候选直接进入，不弹选择界面 ----
+	# ---- 单合法候选：一张卡，点击才进（2026-12-13） ----
+	# 上一段选中了特殊房，弹层仍开着；本节替换为合成状态，先把覆盖层收干净。
+	_duel.hud.hide_special_room()
+	_duel.hud.hide_linear_camp()
+	_duel.hud.hide_shop_screen()
 	var rn = RUN_NODES.new(_duel)
 	rn.begin_act(1)
 	rn.index = RUN_NODES.INTERLUDE_NODE
@@ -392,33 +398,108 @@ func _run() -> void:
 	_duel.in_interroom = false
 	_duel._node_present_current()
 	await _frames(3)
-	_check(int(rn.current_node().get("chosen", -1)) == 0, "C2 单候选自动选定（不可取消）")
-	_check(not _duel.hud.node_fork_visible(), "C2 单候选不显示选择界面")
-	_check(String(_duel.current_room.kind) == "chest", "C2 单候选直接进入宝箱")
+	_check(int(rn.current_node().get("chosen", -1)) == -1, "C2 单候选点击前不选定")
+	_check(_duel.hud.node_fork_visible(), "C2 单候选显示一张确认卡")
+	_check(_duel.hud._node_fork_cards.size() == 1, "C2 单候选只有一张卡")
+	_check(int(_duel.ROOMS.size()) == 0, "C2 单候选点击前不生成房间")
+	_check(_duel.in_interroom, "C2 单候选停在歇页")
+	_duel.hud._on_node_fork_card_pressed(0)
+	await _frames(3)
+	_check(int(rn.current_node().get("chosen", -1)) == 0, "C2 点击后才选定单候选")
+	_check(not _duel.hud.node_fork_visible(), "C2 点击后卡片收起")
+	_check(_duel.current_room != null and String(_duel.current_room.kind) == "chest",
+		"C2 单候选点击后进入宝箱")
 	_check(int(_duel.ROOMS.size()) == 1, "C2 单候选只生成一间房")
 
-	# ---- ④ 固定节点：不生成单选项界面，按钮文案按类型 ----
-	_duel.run_nodes.index = RUN_NODES.CAMP_NODE
-	_duel.in_interroom = true
-	_duel.current_room = _duel.run_setup.make_camp_room(1)
+	# ---- 固定节点：单张确认卡，只公开类型，不泄露敌人 ----
+	var rn_f = RUN_NODES.new(_duel)
+	rn_f.begin_act(1)
+	_duel.run_nodes = rn_f
 	_duel._chapter_pending_next_idx = -1
+	_duel.in_interroom = true
 	_duel.hud.hide_linear_camp()
 	_duel.hud.hide_special_room()
+	var fixed_expect := {
+		RUN_NODES.ELITE_NODES[0]: "精英战斗",
+		RUN_NODES.ELITE_NODES[1]: "精英战斗",
+		RUN_NODES.CAMP_NODE: "营地",
+		RUN_NODES.BOSS_NODE: "挑战首领",
+	}
+	for node_i in fixed_expect.keys():
+		rn_f.index = int(node_i)
+		_duel._refresh_interroom_entry()
+		await _frames(2)
+		_check(_duel.hud.node_fork_visible(), "C4 固定节点 %d 显示确认卡" % int(node_i))
+		_check(_duel.hud._node_fork_cards.size() == 1, "C4 固定节点 %d 只有一张卡" % int(node_i))
+		var want_title := String(fixed_expect[node_i])
+		var card_text := _panel_text(_duel.hud.node_fork_panel)
+		_check(card_text.contains(want_title), "C4 固定节点 %d 卡面「%s」（%s）" % [int(node_i), want_title, card_text])
+		_check(not _duel.hud.interroom_next_btn.visible, "C4 固定节点 %d 不显示「下一房」按钮" % int(node_i))
+		# 不泄露敌人身份/属性/机制：卡面不含房间资源、不出现当前怪物名。
+		_check(not card_text.contains("res://"), "C4 固定节点 %d 不泄露房资源" % int(node_i))
+		_check(not card_text.contains("血") and not card_text.contains("攻") and not card_text.contains("机制"),
+			"C4 固定节点 %d 不泄露属性/机制（%s）" % [int(node_i), card_text])
+		if int(node_i) == RUN_NODES.BOSS_NODE:
+			_check(not card_text.contains(String(rn_f.act_boss().name)),
+				"C4 首领卡不出现敌人名（%s）" % String(rn_f.act_boss().name))
+
+	# 营地：点卡才进；结算后推进到节点 9 的「挑战首领」确认卡。
+	rn_f.index = RUN_NODES.CAMP_NODE
 	_duel._refresh_interroom_entry()
 	await _frames(2)
-	_check(_duel.hud.interroom_next_btn.visible, "④ 固定节点（营地后）显示按钮")
-	_check(_duel.hud.interroom_next_btn.text == "挑战首领",
-		"④ Boss 前按钮文案 = 挑战首领（%s）" % _duel.hud.interroom_next_btn.text)
-	_check(not _duel.hud.node_fork_visible(), "④ 固定节点不显示岔路卡片")
-	var both_fixed := 0
-	for i in 5:
-		await get_tree().process_frame
-		if _duel.hud.node_fork_visible() and _duel.hud.interroom_next_btn.visible:
-			both_fixed += 1
-	_check(both_fixed == 0, "④ 固定节点逐帧无「卡片 + 按钮」同帧（%d 帧）" % both_fixed)
-	_check(_duel.hud.interroom_next_btn.text != "下一房", "④ 固定节点不出现通用「下一房」")
+	_check(_duel.hud.node_shop_btn.visible, "C4 固定节点歇页商店按钮可见")
+	_duel.hud._on_node_fork_card_pressed(0)
+	await _frames(3)
+	_check(String(_duel.current_room.kind) == "camp", "C4 点击「营地」才进入营地")
+	_check(_duel._linear_camp_idx >= 0, "C4 营地入口已建立")
+	_check(_duel.hud._linear_camp_vbox != null and _duel.hud._linear_camp_vbox.visible,
+		"C4 进入营地后出现休整/整理弹层")
+	var rooms_before_boss := int(_duel.ROOMS.size())
+	_duel._linear_camp_continue()
+	await _frames(3)
+	_check(int(rn_f.index) == RUN_NODES.BOSS_NODE, "C4 营地结算后推进到节点 9（%d）" % int(rn_f.index))
+	_check(_duel.hud.node_fork_visible() and _duel.hud._node_fork_cards.size() == 1,
+		"C4 营地后显示「挑战首领」确认卡")
+	_check(_panel_text(_duel.hud.node_fork_panel).contains("挑战首领"), "C4 营地后卡片文案 = 挑战首领")
+	_check(int(_duel.ROOMS.size()) == rooms_before_boss, "C4 营地后尚未点卡，不生成 Boss 房")
+	_check(_duel.hud.node_shop_btn.visible, "C4 首领确认卡时商店按钮可见")
 
-	# 宝箱 / 事件：按钮文案「继续」。
+	# 固定节点歇页存档：读档回到同一张卡，不自动进战斗。
+	var boss_card_rooms := int(_duel.ROOMS.size())
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "C4 首领确认卡存档成功")
+	_check(RUN_SAVE.load_run(_duel), "C4 首领确认卡读档成功")
+	await _frames(3)
+	_check(int(_duel.run_nodes.index) == RUN_NODES.BOSS_NODE, "C4 读档后仍在节点 9")
+	_check(int(_duel.ROOMS.size()) == boss_card_rooms, "C4 读档不自动生成 Boss 房")
+	_check(_duel.hud.node_fork_visible() and _duel.hud._node_fork_cards.size() == 1,
+		"C4 读档回到同一张「挑战首领」卡")
+	_check(_panel_text(_duel.hud.node_fork_panel).contains("挑战首领"), "C4 读档卡面仍是挑战首领")
+
+	# 商店：打开不推进节点，离开后卡片恢复。
+	var idx_before_shop := int(_duel.run_nodes.index)
+	_duel._on_node_shop_pressed()
+	await _frames(2)
+	_check(_duel.hud.shop_screen_is_open(), "C4 首领卡时可打开商店")
+	_check(int(_duel.run_nodes.index) == idx_before_shop and int(_duel.ROOMS.size()) == boss_card_rooms,
+		"C4 打开商店不推进节点/不生成房")
+	_duel._close_node_shop_overlay()
+	await _frames(2)
+	_check(_duel.hud.node_fork_visible(), "C4 离开商店后确认卡恢复")
+
+	# 点击确认卡才进入 Boss。
+	_duel.hud._on_node_fork_card_pressed(0)
+	await _frames(3)
+	_check(int(_duel.ROOMS.size()) == boss_card_rooms + 1, "C4 点击确认卡才生成 Boss 房")
+	_check(String(_duel.current_room.kind) == "boss", "C4 点击后进入 Boss 战")
+
+	# ---- 宝箱 / 事件结算后：按钮文案「继续」（已选定的 choice 节点） ----
+	var rn_ev = RUN_NODES.new(_duel)
+	rn_ev.begin_act(1)
+	rn_ev.index = RUN_NODES.INTERLUDE_NODE
+	rn_ev.current_node()["chosen"] = 0
+	_duel.run_nodes = rn_ev
+	_duel.in_interroom = true
+	_duel._chapter_pending_next_idx = -1
 	var ev_room := RoomData.new()
 	ev_room.name = "事件"
 	ev_room.kind = "event"

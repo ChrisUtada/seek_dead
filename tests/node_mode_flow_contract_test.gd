@@ -93,6 +93,9 @@ func _resolve_and_next() -> void:
 			_rt_after_battle = ""
 		_duel._on_reward_skip_pressed()
 		await _frames(4)
+		# Boss 遗物用特殊弹层展示；测试直接跳奖励，需替玩家收起，否则会遮挡后续歇页入口。
+		if _duel.hud._special_dialog != null and _duel.hud._special_dialog.visible:
+			_duel.hud.hide_special_room()
 	elif kind == "chest":
 		_duel._linear_chest_reveal()
 		_duel._linear_chest_open()
@@ -182,6 +185,10 @@ func _force_present(rn, cands: Array) -> void:
 	n["frozen"] = true
 	n["candidates"] = cands
 	n["chosen"] = -1
+	# 合成状态：先清掉上一段可能残留的覆盖层，避免歇页入口被判定遮挡。
+	_duel.hud.hide_special_room()
+	_duel.hud.hide_linear_camp()
+	_duel.hud.hide_shop_screen()
 	_duel.run_nodes = rn
 	_duel.ROOMS.clear()
 	_duel.room_index = -1
@@ -198,14 +205,19 @@ func _run() -> void:
 		_check(false, "B 前置：开关打开后节点状态机存在")
 		return
 
-	# ---- P0 单合法幕间直接进入 / 零合法幕间跳过 ----
+	# ---- P0 单合法幕间：一张确认卡，点击才进 / 零合法幕间跳过 ----
 	var rn0 = RUN_NODES.new(_duel)
 	rn0.begin_act(1)
 	_force_present(rn0, [rn0._chest_candidate()])
 	await _frames(3)
-	_check(int(rn0.current_node().get("chosen", -1)) == 0, "P0 单合法幕间自动选定（不可取消）")
-	_check(not _duel.hud.node_fork_visible(), "P0 单合法幕间不显示选择界面")
-	_check(String(_duel.current_room.kind) == "chest", "P0 单合法幕间直接进入宝箱")
+	_check(int(rn0.current_node().get("chosen", -1)) == -1, "P0 单合法幕间点击前不选定")
+	_check(_duel.hud.node_fork_visible() and _duel.hud._node_fork_cards.size() == 1,
+		"P0 单合法幕间显示一张确认卡")
+	_check(_duel.ROOMS.is_empty(), "P0 单合法幕间点击前不生成房")
+	_duel.hud._on_node_fork_card_pressed(0)
+	await _frames(3)
+	_check(int(rn0.current_node().get("chosen", -1)) == 0, "P0 单合法幕间点击后选定（不可取消）")
+	_check(String(_duel.current_room.kind) == "chest", "P0 单合法幕间点击后进入宝箱")
 	_check(int(rn0.index) == RUN_NODES.INTERLUDE_NODE, "P0 单合法幕间仍停在节点 5")
 	var rn0b = RUN_NODES.new(_duel)
 	rn0b.begin_act(1)
@@ -220,17 +232,20 @@ func _run() -> void:
 	await _frames(3)
 	_check(String(_duel.current_room.kind) == "normal", "P0 零合法幕间不补发、不改成战斗（仍为普通战）")
 
-	# ---- P0b 单方向直接进入 / 零方向原始 Draft ----
+	# ---- P0b 单方向：一张确认卡，点击才进 / 零方向：单张普通战斗确认卡 ----
 	var rn1d = RUN_NODES.new(_duel)
 	rn1d.begin_act(1)
 	rn1d.advance()   # 生成节点 2 方向战
 	var n2d: Dictionary = rn1d.current_node()
 	var c2d: Array = (n2d.get("candidates", []) as Array).duplicate(true)
 	_check(c2d.size() == 2, "P0b 节点 2 初始两方向（%d）" % c2d.size())
-	# 单方向：截断成一张卡 → 控制器自动选定、不弹卡。
+	# 单方向：截断成一张卡 → 控制器出卡，点击才进入。
 	n2d["candidates"] = [c2d[0]]
 	n2d["frozen"] = true
 	n2d["chosen"] = -1
+	_duel.hud.hide_special_room()
+	_duel.hud.hide_linear_camp()
+	_duel.hud.hide_shop_screen()
 	_duel.run_nodes = rn1d
 	_duel.ROOMS.clear()
 	_duel.room_index = -1
@@ -240,12 +255,16 @@ func _run() -> void:
 	_duel.in_interroom = false
 	_duel._node_present_current()
 	await _frames(3)
-	_check(int(rn1d.current_node().get("chosen", -1)) == 0, "P0b 单方向自动选定（不可取消）")
-	_check(not _duel.hud.node_fork_visible(), "P0b 单方向不弹方向卡")
-	_check(String(_duel.current_room.kind) == "normal", "P0b 单方向直接进入普通战")
+	_check(int(rn1d.current_node().get("chosen", -1)) == -1, "P0b 单方向点击前不选定")
+	_check(_duel.hud.node_fork_visible() and _duel.hud._node_fork_cards.size() == 1,
+		"P0b 单方向显示一张方向卡")
+	_duel.hud._on_node_fork_card_pressed(0)
+	await _frames(3)
+	_check(int(rn1d.current_node().get("chosen", -1)) == 0, "P0b 单方向点击后选定（不可取消）")
+	_check(String(_duel.current_room.kind) == "normal", "P0b 单方向点击后进入普通战")
 	_check(_duel.node_reward_tag == String(c2d[0].get("reward_tag", "")),
 		"P0b 单方向绑定 reward_tag（%s）" % _duel.node_reward_tag)
-	# 零方向：清空候选 → 控制器直接进同一敌人战斗，本次原始 Draft（无 tag）。
+	# 零方向：清空候选 → 单张普通战斗确认卡，点击后进同一敌人战斗，本次原始 Draft（无 tag）。
 	var rn0c = RUN_NODES.new(_duel)
 	rn0c.begin_act(1)
 	rn0c.advance()
@@ -254,6 +273,9 @@ func _run() -> void:
 	n2e["candidates"] = []
 	n2e["frozen"] = true
 	n2e["chosen"] = -1
+	_duel.hud.hide_special_room()
+	_duel.hud.hide_linear_camp()
+	_duel.hud.hide_shop_screen()
 	_duel.run_nodes = rn0c
 	_duel.ROOMS.clear()
 	_duel.room_index = -1
@@ -264,9 +286,12 @@ func _run() -> void:
 	_duel._node_present_current()
 	await _frames(3)
 	_check(int(rn0c.current_node().get("chosen", -1)) == -1, "P0b 零方向不写入选择")
-	_check(not _duel.hud.node_fork_visible(), "P0b 零方向不弹方向卡")
+	_check(_duel.hud.node_fork_visible() and _duel.hud._node_fork_cards.size() == 1,
+		"P0b 零方向显示一张普通战斗确认卡")
+	_duel.hud._on_node_fork_card_pressed(0)
+	await _frames(3)
 	_check(_duel.current_room != null and String(_duel.current_room.kind) == "normal",
-		"P0b 零方向直接进入普通战")
+		"P0b 零方向点击后进入普通战")
 	_check(String(_duel.current_room.resource_path) == ep_zero,
 		"P0b 零方向使用冻结的同一敌人（%s）" % ep_zero)
 	_check(_duel.node_reward_tag == "", "P0b 零方向原始 Draft（无 tag）")
@@ -288,6 +313,7 @@ func _run() -> void:
 	await _confirm_chapter()
 	_check(_duel._chapter_pending_next_idx < 0, "B3 章节头确认后解除挂起")
 	_check(not _duel.in_interroom, "B1 确认后直接进节点 1 普通战")
+	_check(not _duel.hud.node_shop_btn.visible, "B1 节点 1 战前不显示商店按钮")
 	_check(String(_duel.current_room.kind) == "normal", "B1 节点 1 直接进入普通战房")
 	_check(int(_duel.ROOMS.size()) == 1, "B1 节点 1 只追加一间房（%d）" % int(_duel.ROOMS.size()))
 
@@ -321,18 +347,31 @@ func _run() -> void:
 				for c in _duel.node_pending_candidates():
 					_check(String((c as Dictionary).get("kind", "")) != "shop",
 						"N 节点 5 不含 shop 卡")
+			# 固定节点（4/7/8/9；节点 1 章节头确认后直接进）：先出一张确认卡，点击才进。
+			if not rn.is_choice_node() and node != RUN_NODES.OPENING_NODE:
+				_check(_duel.hud.node_fork_visible() and _duel.hud._node_fork_cards.size() == 1,
+					"B1 幕 %d 节点 %d 进入前一张确认卡" % [act, node])
+				_duel.hud._on_node_fork_card_pressed(0)
+				await _frames(3)
 			if rn.is_choice_node():
 				var auto: bool = int(rn.current_node().get("chosen", -1)) >= 0
 				var cands: Array = _duel.node_pending_candidates()
 				var is_rb: bool = node in RUN_NODES.REWARD_BATTLE_NODES
 				if cands.is_empty():
-					# 零合法方向：控制器已直接进战斗（原始 Draft）。
+					# 零合法方向：单张普通战斗确认卡，点击后进冻结敌人（原始 Draft）。
 					_check(is_rb, "B1 幕 %d 节点 %d 空候选只允许出现在方向战" % [act, node])
+					_check(_duel.hud.node_fork_visible() and _duel.hud._node_fork_cards.size() == 1,
+						"B1 幕 %d 节点 %d 零方向显示确认卡" % [act, node])
+					_duel.hud._on_node_fork_card_pressed(0)
+					await _frames(3)
 				elif auto:
 					_check(cands.size() == 1, "B1 幕 %d 节点 %d 单候选直接进入（%d）" % [act, node, cands.size()])
 				else:
-					var ok_n := (cands.size() == 2) if is_rb else (cands.size() >= 2 and cands.size() <= 3)
+					var ok_n := (cands.size() <= 2) if is_rb else (cands.size() >= 1 and cands.size() <= 3)
 					_check(ok_n, "B1 幕 %d 节点 %d 候选数合法（%d）" % [act, node, cands.size()])
+					if cands.size() == 1:
+						_check(_duel.hud.node_fork_visible() and _duel.hud._node_fork_cards.size() == 1,
+							"B1 幕 %d 节点 %d 单候选显示一张卡" % [act, node])
 					if act == 1 and node == RUN_NODES.INTERLUDE_NODE:
 						# B4：幕间候选生成后自动存档；读档回到同一候选。
 						var before: Array = _duel.node_pending_candidates()
@@ -402,10 +441,10 @@ func _run() -> void:
 					"B1 幕 %d Boss 不是整局末尾（还有下一幕/最终 Boss）" % act)
 			elif kind == "camp":
 				_check(node == RUN_NODES.CAMP_NODE, "B1 幕 %d 节点 %d 是营地" % [act, node])
-			# 固定节点（1/4/7/8/9）不出单选项界面。
+			# 固定节点（1/4/7/8/9）点卡进入后不再残留确认卡。
 			if want_kind in ["battle", "elite", "camp", "boss"]:
 				_check(not _duel.hud.node_fork_visible(),
-					"B1 幕 %d 节点 %d 固定节点不弹单选项（%s）" % [act, node, want_kind])
+					"B1 幕 %d 节点 %d 固定节点进入后收起确认卡（%s）" % [act, node, want_kind])
 			var node_tag := String(rn.current_node().get("reward_tag", ""))
 			if act == 1 and node in [1, 4, 8, 9]:
 				var label: String = String({1: "节点 1 战前", 4: "精英战前", 8: "营地前", 9: "幕底 Boss 前"}[node])
