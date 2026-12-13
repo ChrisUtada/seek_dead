@@ -4,7 +4,8 @@ const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 # T3-J 挑战性与补救收敛契约（J2 / J3 / J4，2026-11-28）
 # 覆盖：
 #   A1 精度 MISS 永不改判；
-#   A2 敌方废铁主动二选一、接受不消耗、改判消耗本房唯一一次、同房第二次不再弹窗；
+#   A2 敌方废铁自动改判（本房 1 次）：按停即吸附、不弹窗、不暂停、输入不锁，
+#      同房第二次不再改判，全带无有效符号不消耗；
 #   A3 三件免费重转道具共享本局预算 2；
 #   A4 治疗消耗品每房最多一次，第二次拒绝且不扣次数。
 # 只测规则与提示，不改任何资源数值。
@@ -121,6 +122,9 @@ func _run() -> void:
 	duel.reel_controls["trash_reroll"] = true
 	duel.readability.trash_reroll_used = 0
 	duel.readability.mercy_used = 0
+	duel.hud._refresh_meta()
+	_check(String(duel.hud.player_buff_label.text).contains("改判就绪（自动）"),
+		"A0 HUD 只读状态显示「改判就绪（自动）」")
 
 	# A1 精度 MISS：永不改判、不弹窗。
 	_set_band(duel, [MISS_PATH, FIRE_PATH])
@@ -135,54 +139,33 @@ func _run() -> void:
 	_check(duel.readability.trash_reroll_used == 0,
 		"A1 精度 MISS 不消耗改判次数（实际 %d）" % duel.readability.trash_reroll_used)
 
-	# A2a 敌方废铁 + 有改判权：先弹窗并暂停吸附。
+	# A2a 敌方废铁 + 有改判权：自动改判、立即吸附，不弹窗、不暂停。
 	duel.readability.trash_reroll_used = 0
 	_set_band(duel, [TRASH_PATH, FIRE_PATH])
 	duel.reel_system.stop_next_reel(false, "player")
 	var trash_absorb_immediate: bool = duel.reel_system.is_absorbing(0)
 	await get_tree().create_timer(0.30).timeout
-	var shown_accept := _dialog_visible(duel)
-	_check(shown_accept, "A2 敌方废铁弹出二选一（实际弹窗 %s）" % str(shown_accept))
-	_check(not trash_absorb_immediate,
-		"A2 弹窗路径按停不进入吸附（实际 absorbing=%s）" % str(trash_absorb_immediate))
-	_check(not bool(duel.reel_system.reel_stopped[0]),
-		"A2 弹窗期间未落子（elapsed stopped=%s）" % str(duel.reel_system.reel_stopped[0]))
-
-	# A2b 选「接受废铁」：不改落点、不消耗次数。
-	if shown_accept:
-		duel.reel_system.resolve_trash_choice(false)
-		await get_tree().create_timer(0.30).timeout
-	var accept_path := _grid_path(duel)
-	_check(accept_path == TRASH_PATH,
-		"A2 接受废铁不改落点（实际 %s）" % accept_path)
-	_check(duel.readability.trash_reroll_used == 0,
-		"A2 接受不消耗改判次数（实际 %d）" % duel.readability.trash_reroll_used)
-
-	# A2c 选「使用改判」：改到最近有效符号并消耗本房唯一一次。
-	_set_band(duel, [TRASH_PATH, FIRE_PATH])
-	await _press(duel)
-	var shown_reroll := _dialog_visible(duel)
-	_check(shown_reroll, "A2 第二次落废铁仍弹出二选一（本房次数尚未消耗）")
-	if shown_reroll:
-		duel.reel_system.resolve_trash_choice(true)
-		await get_tree().create_timer(0.35).timeout
-	var reroll_path := _grid_path(duel)
-	_check(reroll_path == FIRE_PATH,
-		"A2 使用改判改到最近有效符号（实际 %s）" % reroll_path)
+	_check(trash_absorb_immediate, "A2 自动改判按停即进入吸附（无暂停）")
+	_check(not _dialog_visible(duel) and duel.readability.trash_reroll_used == 1,
+		"A2 自动改判全程无弹窗（且确实自动使用）")
 	_check(duel.readability.trash_reroll_used == 1,
-		"A2 使用改判消耗本房唯一一次（实际 %d）" % duel.readability.trash_reroll_used)
+		"A2 自动改判消耗本房唯一一次（实际 %d）" % duel.readability.trash_reroll_used)
+	_check(_grid_path(duel) == FIRE_PATH,
+		"A2 自动改判到最近有效符号（实际 %s）" % _grid_path(duel))
+	duel.hud._refresh_meta()
+	_check(String(duel.hud.player_buff_label.text).contains("改判已用"),
+		"A2 HUD 只读状态显示「改判已用」")
 
-	# A2d 同房第二次废铁：次数已用，不再弹窗，直接接受。
+	# A2b 同房第二次废铁：次数已用，不再改判，直接接受。
 	_set_band(duel, [TRASH_PATH, FIRE_PATH])
 	await _press(duel)
-	var shown_again := _dialog_visible(duel)
-	_check(not shown_again, "A2 同房第二次废铁不再弹窗")
+	_check(not _dialog_visible(duel), "A2 同房第二次废铁不弹窗")
 	_check(_grid_path(duel) == TRASH_PATH,
 		"A2 次数用完后落点保持废铁（实际 %s）" % _grid_path(duel))
 	_check(duel.readability.trash_reroll_used == 1,
 		"A2 次数不再增加（实际 %d）" % duel.readability.trash_reroll_used)
 
-	# A2e 全带无有效符号：不弹窗，直接接受。
+	# A2c 全带无有效符号：不改判、不消耗。
 	duel.readability.trash_reroll_used = 0
 	_set_band(duel, [TRASH_PATH, TRASH_PATH])
 	await _press(duel)
@@ -191,6 +174,33 @@ func _run() -> void:
 		"A2 全废铁带落点保持废铁（实际 %s）" % _grid_path(duel))
 	_check(duel.readability.trash_reroll_used == 0,
 		"A2 全废铁带不消耗改判次数（实际 %d）" % duel.readability.trash_reroll_used)
+
+	# A2d 自动改判后输入不锁：下一列仍可按停。
+	duel.readability.trash_reroll_used = 0
+	_set_band(duel, [TRASH_PATH, FIRE_PATH])
+	duel.reel_system.stop_next_reel(false, "player")
+	await get_tree().create_timer(0.30).timeout
+	var rs_after := duel.reel_system
+	rs_after.reel_stopped.assign([true, false, true])
+	rs_after._pending_stops.clear()
+	rs_after.reel_strips[1] = [[load(FIRE_PATH), "fire", ""], [load(FIRE_PATH), "fire", ""]]
+	rs_after.reel_cursor[1] = 0
+	rs_after.stop_next_reel(false, "player")
+	_check(rs_after.reel_stopped[1] or rs_after.is_absorbing(1),
+		"A2 自动改判后输入未锁（下一列可停）")
+
+	# A2e 注废列：同样自动改判，不暂停等二选一。
+	duel.readability.trash_reroll_used = 0
+	_set_band(duel, [TRASH_PATH, FIRE_PATH])
+	duel.pending_jam_reel = 0
+	duel.reel_system.lock_reel(0, false, "jam")
+	_check(duel.reel_system.reel_stopped[0], "A2 注废列自动改判后立即落子（未暂停）")
+	_check(duel.readability.trash_reroll_used == 1,
+		"A2 注废列自动改判消耗本房 1 次（实际 %d）" % duel.readability.trash_reroll_used)
+	_check(int(duel.pending_jam_reel) == -1, "A2 注废列改判后 pending 已清")
+	_check(_grid_path(duel) == FIRE_PATH,
+		"A2 注废列改判到最近有效符号（实际 %s）" % _grid_path(duel))
+	_check(not _dialog_visible(duel), "A2 注废列不弹窗")
 
 	# A3 三件重转道具共享预算 2。
 	var fake := FakeCtrl.new()

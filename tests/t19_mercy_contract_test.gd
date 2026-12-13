@@ -163,17 +163,17 @@ func _run() -> void:
 	duel.reel_system._lock_at(0, 0, "jam")
 	_check(duel.gold == before_dup, "重复 _lock_at：reel_stopped 守卫阻止重复结算")
 
-	# ③e 与 trash_reroll 并存：jam 走早退路径不进 trash_reroll，trash_reroll 次数不被 jam 消费
+	# ③e 与 trash_reroll 并存：注废列走自动改判，消费本房改判 1 次；mercy 次数不被它消费
 	duel.reel_controls["trash_reroll"] = true
 	rd.trash_reroll_used = 0
 	duel.pending_jam_reel = 0
 	rd.mercy_used = 0
+	var rs3 := duel.reel_system
+	rs3.reel_stopped.assign([false, true, true])
+	rs3._pending_stops.clear()
 	await _press(duel)
-	# T3-J2：注废列现在先弹主动改判二选一；本用例只关心二者次数独立，选「接受废铁」。
-	if duel.hud._special_dialog != null and bool(duel.hud._special_dialog.visible):
-		duel.reel_system.resolve_trash_choice(false)
-		await duel.get_tree().create_timer(0.3).timeout
-	_check(rd.trash_reroll_used == 0, "jam 补偿不消费 trash_reroll 次数（各自独立）")
+	_check(rd.trash_reroll_used == 1, "注废列自动改判消费本房 1 次")
+	_check(rd.mercy_used == 0, "自动改判不消费 mercy 次数（各自独立）")
 
 	# 还原默认
 	rd.mercy_enemy_jam_enabled = false

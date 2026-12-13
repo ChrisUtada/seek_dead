@@ -225,9 +225,6 @@ func _test_g_lifecycle() -> void:
 	rs.begin_spin()
 	rs._timer.stop()
 	rs.lock_reel(0, false, "jam")
-	# 注废列在吸附前可能弹「改判」二选一（T3-J2）；接受废铁后落子，pending 才消费。
-	if not rs._trash_choice.is_empty():
-		rs.resolve_trash_choice(false)
 	_check(int(_ctrl.pending_jam_reel) == -1, "G 注废在落子时消费即清")
 	# lock 在 finish_spin 清
 	_use_fake_room()
