@@ -232,9 +232,8 @@ func show_node_fork(views: Array, fixed: bool = false, title_text: String = "岔
 		return
 	node_fork_panel.position = Vector2(90, 58)
 	node_fork_panel.visible = true
-	# 键盘焦点落在第一张卡；左右方向键由同一 HBox 的焦点链接管。
-	# 2026-12-13：单张固定/单候选卡也抓焦点，回车即可确认。
-	(_node_fork_cards[0] as Button).call_deferred("grab_focus")
+	# 2026-12-13：选房/选卡不默认高亮第一张。初始无焦点、无预选；
+	# 数字键 1/2/3 仍直接确认，方向键无焦点时第一次落到首/末张，回车仅在有焦点时确认。
 
 
 func hide_node_fork() -> void:
@@ -297,7 +296,8 @@ func _move_node_fork_focus(delta: int) -> void:
 		if is_instance_valid(_node_fork_cards[i]) and (_node_fork_cards[i] as Button).has_focus():
 			cur = i
 			break
-	var nxt := 0 if cur < 0 else posmod(cur + delta, n)
+	# 无焦点时第一次按方向键：右→第一张，左→最后一张；之后正常循环。
+	var nxt := (0 if delta >= 0 else n - 1) if cur < 0 else posmod(cur + delta, n)
 	if is_instance_valid(_node_fork_cards[nxt]):
 		(_node_fork_cards[nxt] as Button).grab_focus()
 
@@ -392,10 +392,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_esc_menu_closed() -> void:
 	_pending_esc_open = false
-	# 叉路卡还开着：关闭菜单后把键盘焦点还回第一张卡（否则方向键/确认失效）。
-	if node_fork_visible() and not _node_fork_cards.is_empty() \
-			and is_instance_valid(_node_fork_cards[0]):
-		(_node_fork_cards[0] as Button).grab_focus()
+	# 2026-12-13：关闭 ESC 菜单不替玩家选卡——不把焦点还给第一张，保持无焦点。
 
 func _on_esc_abandon_confirmed() -> void:
 	if controller != null and controller.room_flow != null:
