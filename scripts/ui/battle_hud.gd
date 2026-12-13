@@ -374,6 +374,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			controller._close_node_shop_overlay()
 			get_viewport().set_input_as_handled()
 			return
+	if _boss_relic_choice_active and event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_1, KEY_KP_1:
+				_on_boss_relic_choice_keep()
+				get_viewport().set_input_as_handled()
+				return
+			KEY_2, KEY_KP_2:
+				_on_boss_relic_choice_replace()
+				get_viewport().set_input_as_handled()
+				return
 	if node_fork_visible() and _handle_node_fork_key(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -1089,6 +1099,11 @@ func _show_reward_screen(is_boss: bool) -> void:
 	if relic == "" or not relic_ceremony_enabled:
 		_boss_reward_open()
 		return
+	# 2026-12-13：空槽才走「佩戴」仪式；已占用时由结算中的 grant 弹二选一，
+	# 不再先出现一个必然被替换掉的佩戴确认。
+	if controller != null and not controller.run_relics.is_empty():
+		_boss_reward_open()
+		return
 	show_relic_ceremony(relic, _boss_reward_open)
 
 
@@ -1136,6 +1151,84 @@ func _on_relic_ceremony_done(_ignored = null) -> void:
 	# 幂等：连点「佩戴」或先佩戴再跳过都只回调一次。
 	var cb := _relic_ceremony_cb
 	_relic_ceremony_cb = Callable()
+	if cb.is_valid():
+		cb.call()
+
+
+# 2026-12-13：Boss 遗物单槽二选一（保留当前 / 换成新）。
+# 只显示名称/图标/通用说明，不显示敌人/属性/机制；无默认焦点，必须点击或数字键。
+var _boss_relic_keep_cb: Callable = Callable()
+var _boss_relic_replace_cb: Callable = Callable()
+var _boss_relic_choice_active := false
+
+
+func request_boss_relic_replace(current_path: String, new_path: String,
+		on_keep: Callable, on_replace: Callable) -> void:
+	_boss_relic_keep_cb = on_keep
+	_boss_relic_replace_cb = on_replace
+	_special_kind = "relic"
+	_event_v2_active = false
+	_ensure_special_dialog()
+	for c in _special_vbox.get_children():
+		_special_vbox.remove_child(c)
+		c.queue_free()
+	var title_lbl = _label("BOSS 遗物", TypeScale.OVERLAY)
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_special_vbox.add_child(title_lbl)
+	var desc_lbl = _label("本局只保留一件 BOSS 遗物。请选择保留当前或换成新遗物；被丢弃的遗物不返还。", TypeScale.TINY)
+	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_lbl.custom_minimum_size = Vector2(360, 0)
+	desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_special_vbox.add_child(desc_lbl)
+	var row := HBoxContainer.new()
+	row.name = "BossRelicChoiceRow"
+	row.add_theme_constant_override("separation", 12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_special_vbox.add_child(row)
+	var cur_card: Button = _cards.node_fork_card({
+		"title": _relic_card_title(current_path),
+		"desc": "保留当前遗物",
+	})
+	cur_card.name = "BossRelicKeepCard"
+	cur_card.pressed.connect(_on_boss_relic_choice_keep)
+	row.add_child(cur_card)
+	var new_card: Button = _cards.node_fork_card({
+		"title": _relic_card_title(new_path),
+		"desc": "换成新遗物",
+	})
+	new_card.name = "BossRelicReplaceCard"
+	new_card.pressed.connect(_on_boss_relic_choice_replace)
+	row.add_child(new_card)
+	# 无默认焦点：两张卡都不 grab_focus；数字键 1=保留 / 2=替换。
+	_boss_relic_choice_active = true
+	_special_dialog.visible = true
+
+
+func _relic_card_title(path: String) -> String:
+	var rd: ItemData = load(path)
+	if rd == null:
+		return path.get_file().get_basename()
+	var icon := String(rd.icon) if String(rd.icon) != "" else "🏆"
+	var nm := String(rd.item_name) if String(rd.item_name) != "" else path.get_file().get_basename()
+	return "%s %s" % [icon, nm]
+
+
+func _on_boss_relic_choice_keep() -> void:
+	var cb := _boss_relic_keep_cb
+	_boss_relic_keep_cb = Callable()
+	_boss_relic_replace_cb = Callable()
+	_boss_relic_choice_active = false
+	hide_special_room()
+	if cb.is_valid():
+		cb.call()
+
+
+func _on_boss_relic_choice_replace() -> void:
+	var cb := _boss_relic_replace_cb
+	_boss_relic_keep_cb = Callable()
+	_boss_relic_replace_cb = Callable()
+	_boss_relic_choice_active = false
+	hide_special_room()
 	if cb.is_valid():
 		cb.call()
 
@@ -3936,6 +4029,7 @@ func _on_special_abandon() -> void:
 
 func hide_special_room() -> void:
 	_event_v2_active = false
+	_boss_relic_choice_active = false
 	if _special_dialog != null:
 		_special_dialog.visible = false
 
@@ -4380,6 +4474,9 @@ func _refresh_relic_row() -> void:
 	if relic_row == null or not is_instance_valid(relic_row):
 		return
 	var paths: Array = controller.run_relics if controller != null and "run_relics" in controller else []
+	# 2026-12-13 单槽：最多显示 1 件（旧档/异常数组也只显示第一件）。
+	if paths.size() > 1:
+		paths = paths.slice(0, 1)
 	var sig := "|".join(paths)
 	if String(relic_row.get_meta("sig", "")) == sig:
 		return

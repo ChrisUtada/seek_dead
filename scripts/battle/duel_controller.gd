@@ -399,6 +399,8 @@ var symbol_effect_overrides: Dictionary = {}
 # L2-E 本局收集品框架：遗物栏（BOSS 信物）——拥有即生效、不占护符槽、每局清零。
 # 与 meta["owned_charms"]（跨局图鉴）分离：图鉴仍跨局，增益只在本局。
 var run_relics: Array[String] = []
+# 2026-12-13 单槽：已占用时新 BOSS 遗物等待二选一（保留/替换）；空串表示无待决。
+var pending_boss_relic := ""
 # S7/S12 商店状态（shop_offers / paid_price）已抽至 ShopSystem（步骤3，见 _shop_system）
 
 # M5 元进度（铁砧锻造 + 存档持久化，跨局保留）

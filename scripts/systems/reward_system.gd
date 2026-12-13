@@ -1988,21 +1988,8 @@ func apply_boss_reward(cand: Dictionary) -> void:
 					_ctrl.hud._log("BOSS 战利品：获得武器 %s（已加入转轮带）" % cand.get("label", p))
 					_ctrl.hud._popup("⚔ 获得武器 %s" % cand.get("label", p), Palette.ACCENT_GOLD, _ctrl.hud._player_sprite_anchor())
 		"boss_relic":
-			var p = cand.get("path", "")
-			if p != "" and not _ctrl.run_relics.has(p):
-				# L2-E 遗物化：入独立遗物栏（本局拥有即生效、不占护符槽、每局清零）
-				_ctrl.run_relics.append(p)
-				# 跨局图鉴仍保留（2026-08-14 审查 §3.4）：owned_charms 收藏金字塔顶端，
-				# 整备页可再选作护符（BOSS 信物不进商店/铁砧/新档种子，仅 BOSS 战利品与后续重选）。
-				# 增益走本局遗物栏，图鉴归属不因此改变。
-				if not _ctrl.meta["owned_charms"].has(p):
-					_ctrl.meta["owned_charms"].append(p)
-					_ctrl._career.check_collection_milestones()   # M1-03
-					_ctrl._meta_store.save_meta()
-				_ctrl._meta_store.record_source(p, _ctrl._item_source())   # G2-01：来源记录
-				_ctrl._apply_charms()                     # 重算被动：护符 + 本局遗物（L2-E）
-				_ctrl.hud._log("BOSS 战利品：获得遗物 %s（入本局遗物栏 · 拥有即生效，已入图鉴）" % cand.get("label", p))
-				_ctrl.hud._popup("🏆 获得遗物 %s" % cand.get("label", p), Palette.ACCENT_GOLD, _ctrl.hud._player_sprite_anchor())
+			# 2026-12-13：与胜利入账共用单槽路径（空槽装备 / 已占用二选一）。
+			_acquire_boss_relic_path(String(cand.get("path", "")))
 		# 空池兜底（2026-08-14）：武器槽满且无可掉信物时的铁砧点补偿（L2-E：护符槽满不再拦截）
 		"boss_anvil":
 			# S5-3：铁砧点数兜底已停用（保留兼容分支，防止旧调用报错）
@@ -2017,24 +2004,108 @@ func apply_boss_reward(cand: Dictionary) -> void:
 
 
 # G6-2：Boss 胜利时遗物保证入账（不再作为三选一候选，避免玩家不选就错过）。
-# 入独立遗物栏 run_relics（本局拥有即生效、不占护符槽、每局清零）；
-# 图鉴 owned_charms 跨局保留。返回是否实际新获得。
+# 2026-12-13：本局遗物单槽。空槽直接装备；已占用则挂起 pending_boss_relic 并由 HUD
+# 二选一（保留当前 / 换成新）。无论保留还是替换，新遗物都写入跨局图鉴 owned_charms。
+# 自动化整跑（relic_ceremony_enabled=false）无输入通道，按「保留当前」自动收口，防软锁。
 func grant_boss_relic(room) -> bool:
 	if room == null:
 		return false
 	var p: String = String(room.boss_relic_path) if room.boss_relic_path != "" else ""
+	return _acquire_boss_relic_path(p)
+
+
+# 单槽遗物取得：空槽装备；已占用挂起二选一。保留/替换都先写跨局图鉴。
+func _acquire_boss_relic_path(p: String) -> bool:
 	if p.is_empty() or _ctrl.run_relics.has(p):
 		return false
 	var rd: ItemData = load(p)
-	_ctrl.run_relics.append(p)
+	# 图鉴与来源：保留/替换都算「获得过」，先记账。
 	if not _ctrl.meta["owned_charms"].has(p):
 		_ctrl.meta["owned_charms"].append(p)
 		_ctrl._career.check_collection_milestones()
+		_ctrl._meta_store.save_meta()
+	_ctrl._meta_store.record_source(p, _ctrl._item_source())   # G2-01：来源记录
 	var label: String = rd.item_name if rd != null and String(rd.item_name) != "" else p.get_file().get_basename()
-	_ctrl.hud._log("🏆 BOSS 遗物自动入账：%s（不占槽）" % label)
-	_ctrl.hud._popup("🏆 获得遗物 %s" % label, Palette.ACCENT_GOLD, _ctrl.hud._player_sprite_anchor())
+	if _ctrl.run_relics.is_empty():
+		_ctrl.run_relics.append(p)
+		_ctrl.hud._log("🏆 BOSS 遗物自动入账：%s（本局唯一遗物）" % label)
+		_ctrl.hud._popup("🏆 获得遗物 %s" % label, Palette.ACCENT_GOLD, _ctrl.hud._player_sprite_anchor())
+		_ctrl._apply_charms()
+		_ctrl.invalidate_state()
+		return true
+	_ctrl.pending_boss_relic = p
+	if _ctrl.hud.relic_ceremony_enabled:
+		_ctrl.hud.request_boss_relic_replace(_ctrl.run_relics[0], p,
+			Callable(self, "_on_boss_relic_keep"),
+			Callable(self, "_on_boss_relic_replace"))
+	else:
+		_on_boss_relic_keep()   # 自动化：保留当前，避免无输入软锁
+		return false
 	_ctrl.invalidate_state()
-	return true
+	return false
+
+
+# 二选一·保留当前：新遗物丢弃，不进本局生效栏（图鉴已在 grant 写入）。
+func _on_boss_relic_keep() -> void:
+	var p: String = String(_ctrl.pending_boss_relic)
+	if p == "":
+		return
+	_ctrl.pending_boss_relic = ""
+	var nm := _relic_label(p)
+	var cur := _relic_label(String(_ctrl.run_relics[0])) if not _ctrl.run_relics.is_empty() else "无"
+	_ctrl.hud._log("BOSS 遗物：保留当前「%s」，新遗物「%s」已入图鉴（本局不生效）" % [cur, nm])
+	_ctrl.invalidate_state()
+
+
+# 二选一·换成新：旧遗物丢弃、不返还，被动重算。
+func _on_boss_relic_replace() -> void:
+	var p: String = String(_ctrl.pending_boss_relic)
+	if p == "":
+		return
+	_ctrl.pending_boss_relic = ""
+	var old := String(_ctrl.run_relics[0]) if not _ctrl.run_relics.is_empty() else ""
+	_ctrl.run_relics.assign([p])
+	_ctrl._apply_charms()
+	_ctrl.hud._log("BOSS 遗物：换上「%s」，旧遗物「%s」丢弃（不返还）" % [
+		_relic_label(p), _relic_label(old)])
+	_ctrl.invalidate_state()
+
+
+func _relic_label(path: String) -> String:
+	if path == "":
+		return "无"
+	var rd: ItemData = load(path)
+	if rd != null and String(rd.item_name) != "":
+		return String(rd.item_name)
+	return path.get_file().get_basename()
+
+
+# 读档后恢复二选一：规范化单槽（多于 1 只保留第一件）并把 pending 重新挂到 HUD。
+func restore_pending_boss_relic_choice() -> void:
+	if _ctrl.run_relics.size() > 1:
+		var kept := String(_ctrl.run_relics[0])
+		_ctrl.run_relics.assign([kept])
+		_ctrl.hud._log("旧档遗物栏多于 1 件：仅保留「%s」，其余丢弃（不补发）" % _relic_label(kept))
+		_ctrl._apply_charms()
+	var p: String = String(_ctrl.pending_boss_relic)
+	if p == "":
+		return
+	if _ctrl.run_relics.is_empty():
+		_ctrl.run_relics.assign([p])
+		_ctrl.pending_boss_relic = ""
+		_ctrl._apply_charms()
+		_ctrl.invalidate_state()
+		return
+	if String(_ctrl.run_relics[0]) == p:
+		_ctrl.pending_boss_relic = ""
+		return
+	if _ctrl.hud.relic_ceremony_enabled:
+		_ctrl.hud.request_boss_relic_replace(_ctrl.run_relics[0], p,
+			Callable(self, "_on_boss_relic_keep"),
+			Callable(self, "_on_boss_relic_replace"))
+	else:
+		_on_boss_relic_keep()
+	_ctrl.invalidate_state()
 
 
 # 打开奖励屏的语义入口：填充 reward_choices / reward_is_boss（HUD 从 state 快照读取）。

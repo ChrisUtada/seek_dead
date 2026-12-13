@@ -285,6 +285,9 @@ func _load_run(ctrl) -> bool:
 	else:
 		ctrl._start_room(target)
 	ctrl._run_save_loading = false
+	# 2026-12-13 单槽：旧档多余遗物只保留第一件；pending 二选一恢复（不自动替换）。
+	if ctrl._reward_system != null:
+		ctrl._reward_system.restore_pending_boss_relic_choice()
 	# 入口护盾：开房流程会重算护符/技艺盾，但上一房「下一房护盾」已被消费；
 	# 以存档里的入口护盾为准放回，保证重打该房时起步状态与首次一致。
 	ctrl.player_shield = maxi(0, int(ex.get("player_shield", ctrl.player_shield)))
@@ -447,6 +450,7 @@ static func _extras(ctrl) -> Dictionary:
 		"weapon_slots": ctrl.weapon_slots.snapshot() if ctrl.weapon_slots != null else [],
 		"run_symbol_bonus": _int_dict(rs.run_symbol_bonus) if rs != null else {},
 		"run_relics": _str_array(ctrl.run_relics),
+		"pending_boss_relic": String(ctrl.pending_boss_relic),
 		"element_affinity": _int_dict(ctrl.element_affinity),
 		"pattern_param_overrides": _deep(ctrl.pattern_param_overrides),
 		"reel_controls": _deep(ctrl.reel_controls),
@@ -806,6 +810,7 @@ func _restore_extras(ctrl, ex: Dictionary) -> void:
 		for a in ex.get("elite_counter_offered_acts", []):
 			rs.elite_counter_offered_acts.append(int(a))
 	ctrl.run_relics.assign(_str_array(ex.get("run_relics", [])))
+	ctrl.pending_boss_relic = String(ex.get("pending_boss_relic", ""))
 	ctrl.run_weapon_inventory.assign(_str_array(ex.get("run_weapon_inventory", [])))
 	ctrl.element_affinity.clear()
 	var ea: Dictionary = ex.get("element_affinity", {}) if ex.get("element_affinity", {}) is Dictionary else {}
