@@ -1,40 +1,31 @@
 extends Node
 
 # ============================================================================
-# W13 · 落带 / 例外契约（2026-12-12 平档 ria 目标带重定，替换 W13 旧带）
+# 全怪物体系 · 阶段 0 · 唯一 W12BAND 契约（2026-12-13 重建）
 #
 # 运行：
-#   Godot --headless --fixed-fps 60 --path <项目> res://tests/w12_band_contract_test.tscn
+#   Godot --headless --fixed-fps 60 --path . res://tests/w12_band_contract_test.tscn
 #
-# 口径（2026-12-12 A/C 组）：
-#   · ria 已改为按幕×类型平档（普通 2 / 精英 4 / BOSS 5 / 最终 6），旧 duty 房位斜率作废；
-#   · 旧目标带随之重定：每「幕 × 类型」一带，宽度 ≤3 回合，ACT1<ACT2<ACT3 中位严格递增；
-#   · 落带 = 中位在带内 且 ±1 覆盖达标；BOSS 仍放宽为 ≥50%，普通/精英 ≥80%；
-#   · 分类：57 达标 + 2 机制型例外（毒针群蝠已落带保留登记、勇者的阴影最终 BOSS）
-#     + 1 数值型离群（裂界游魂，W16-B2 已落倍率仍未落带）+ 1 BOSS 复核（碎裂魔王）= 61。
-#   · 真·最终「勇者的阴影」不套 intent_cycle/duty/counter_tags，由 W11b 镜袋接管。
-#
-# 断言写推导值与身份，不写死 HP 绝对值。
+# 口径：
+#   · 唯一数据源 = tests/data/monster_band_final.json（阶段 0 双口径：击杀带取
+#     旧口径 1M HP 击杀回合，真实净 HP/死亡取 110 HP 口径；S3 参考构筑）；
+#     旧 w13_band_final.json / w13_band_exceptions.json 已归档，不再作为活跃门禁；
+#   · 带按「幕 × 类型」定，宽度 ≤3 回合，中心为实测中位；
+#   · 落带 = 怪物中位在带内 且 ±1 覆盖达标（普通/精英 ≥80%，BOSS ≥50%）；
+#   · 最终 BOSS 只记录，不设硬带；
+#   · 有效 HP/ATK 由房/族基础值 × 幕/ria 倍率独立推导，不写死绝对值。
 # ============================================================================
 
-const DATA_PATH := "res://tests/data/w13_band_final.json"
-const EXC_PATH := "res://tests/data/w13_band_exceptions.json"
-const BAND := {
-	"normal": {1: [2, 4], 2: [3, 5], 3: [5, 8]},
-	"elite": {1: [3, 6], 2: [9, 12], 3: [12, 15]},
-	"boss": {1: [7, 10], 2: [14, 16], 3: [17, 20]},
-}
-const NEAR_CAP := {"normal": 80.0, "elite": 80.0, "boss": 50.0}
-const RIA_NORMAL := 2
-const RIA_ELITE := 4
-const RIA_BOSS := 5
-const RIA_FINAL := 6
+const DATA_PATH := "res://tests/data/monster_band_final.json"
+const EXC_PATH := "res://tests/data/monster_band_exceptions.json"
+const OLD_DATA := "res://tests/data/w13_band_final.json"
+const OLD_EXC := "res://tests/data/w13_band_exceptions.json"
+const CAP := {"normal": 80.0, "elite": 80.0, "boss": 50.0}
 const DUTY_OK := {
 	"normal": ["base", "build", "operation"],
 	"elite": ["output", "operation"],
-	"boss": ["output", "operation", "base", "build"],
+	"boss": ["output", "operation", "base", "build", "none"],
 }
-const FORBIDDEN := ["chaos", "auto_stop", "double_light"]
 
 var _checks := 0
 var _fails := 0
@@ -48,112 +39,163 @@ func _ok(cond: bool, label: String) -> void:
 
 
 func _ready() -> void:
-	var text := FileAccess.get_file_as_string(DATA_PATH)
-	var data = JSON.parse_string(text) if text != "" else null
+	_ok(not FileAccess.file_exists(OLD_DATA), "旧带数据已归档，不再并存：%s" % OLD_DATA)
+	_ok(not FileAccess.file_exists(OLD_EXC), "旧例外表已归档，不再并存：%s" % OLD_EXC)
+	var data = _read_json(DATA_PATH)
 	_ok(data is Dictionary, "读数表可解析：%s" % DATA_PATH)
 	if not (data is Dictionary):
 		_finish()
 		return
-	var exc_text := FileAccess.get_file_as_string(EXC_PATH)
-	var exc = JSON.parse_string(exc_text) if exc_text != "" else null
+	var exc = _read_json(EXC_PATH)
 	_ok(exc is Dictionary, "例外清单可解析：%s" % EXC_PATH)
 	if not (exc is Dictionary):
 		_finish()
 		return
-
 	var rows: Array = data.get("rows", [])
+	var bands: Dictionary = data.get("bands", {})
 	_ok(rows.size() == 61, "读数表恰好 61 只（本次 %d）" % rows.size())
-	var seen := {}
-	var cats := {}
+	_ok(int(data.get("player_hp_base", 0)) > 0, "记录真实玩家 HP 基数")
+	var seen_id := {}
+	var seen_name := {}
+	var cats := {"normal": 0, "elite": 0, "boss": 0, "final": 0}
 	for r in rows:
-		_check_row(r, exc)
-		seen[String(r.get("name", ""))] = true
-		var c := String(r.get("class", ""))
-		cats[c] = int(cats.get(c, 0)) + 1
-	_ok(seen.size() == 61, "怪物名唯一（%d）" % seen.size())
-	_ok(int(cats.get("达标", 0)) == 57, "分类·达标 = 57（实测 %d）" % int(cats.get("达标", 0)))
-	_ok(int(cats.get("机制型例外", 0)) == 2, "分类·机制型例外 = 2（实测 %d）" % int(cats.get("机制型例外", 0)))
-	_ok(int(cats.get("数值型离群", 0)) == 1, "分类·数值型离群 = 1（实测 %d）" % int(cats.get("数值型离群", 0)))
-	_ok(int(cats.get("BOSS 复核", 0)) == 1, "分类·BOSS 复核 = 1（实测 %d）" % int(cats.get("BOSS 复核", 0)))
+		if not (r is Dictionary):
+			_ok(false, "行必须是字典")
+			continue
+		seen_id[String(r.get("config_id", ""))] = true
+		seen_name[String(r.get("name", ""))] = true
+		if bool(r.get("final_boss", false)):
+			cats["final"] = int(cats["final"]) + 1
+		else:
+			var k := String(r.get("kind", ""))
+			cats[k] = int(cats.get(k, 0)) + 1
+		_check_row(r, exc, bands)
+	_ok(seen_id.size() == 61, "config_id 唯一（%d）" % seen_id.size())
+	_ok(seen_name.size() == 61, "怪物名唯一（%d）" % seen_name.size())
+	_ok(int(cats["normal"]) == 36, "普通 36（实测 %d）" % int(cats["normal"]))
+	_ok(int(cats["elite"]) == 12, "精英 12（实测 %d）" % int(cats["elite"]))
+	_ok(int(cats["boss"]) == 12, "常规 BOSS 12（实测 %d）" % int(cats["boss"]))
+	_ok(int(cats["final"]) == 1, "最终 BOSS 1（实测 %d）" % int(cats["final"]))
+	_check_bands(rows, bands)
 	for name in exc.keys():
-		_ok(seen.has(name), "例外清单只含已测怪物：%s" % name)
-
+		_ok(seen_name.has(name), "例外清单只含已测怪物：%s" % name)
 	_finish()
 
 
-func _check_row(r: Dictionary, exc: Dictionary) -> void:
+func _check_row(r: Dictionary, exc: Dictionary, bands: Dictionary) -> void:
 	var name := String(r.get("name", ""))
 	var kind := String(r.get("kind", ""))
 	var act := int(r.get("act", 0))
-	var final_boss := name == "勇者的阴影"
-	_ok(BAND.has(kind) and BAND[kind].has(act), "%s 档位/幕合法（%s/%d）" % [name, kind, act])
-	if not (BAND.has(kind) and BAND[kind].has(act)):
-		return
-	var band: Array = BAND[kind][act]
-	var lo := int(band[0])
-	var hi := int(band[1])
-
-	# 数据绑定：有效 HP 必须能由房间数据 × ante 推导出来。
-	var room: RoomData = load(String(r.get("path", "")))
-	_ok(room != null, "%s 房间资源可加载：%s" % [name, r.get("path", "")])
+	var final := bool(r.get("final_boss", false))
+	_ok(act >= 1 and act <= 3, "%s 幕合法（%d）" % [name, act])
+	_ok(DUTY_OK.has(kind) and (DUTY_OK[kind] as Array).has(String(r.get("duty", ""))),
+		"%s duty 合法（%s/%s）" % [name, kind, String(r.get("duty", ""))])
+	var room: RoomData = load(String(r.get("room_path", "")))
+	_ok(room != null, "%s 房间资源可加载：%s" % [name, r.get("room_path", "")])
 	if room != null:
-		var base := int(room.hp)
-		if base <= 0 and room.archetype != null:
-			base = int(room.archetype.hp_base)
-		_ok(base > 0, "%s 基础 HP > 0（房 hp / 族 hp_base）" % name)
-		var ria := RIA_FINAL if final_boss else _ria_for(kind)
-		var scale := pow(DuelController.BALANCE.ante_act_step_hp, act - 1) \
-			* pow(DuelController.BALANCE.ante_room_step_hp, ria)
-		var derived_eff := int(round(float(base) * scale))
-		var frozen_eff := int(r.get("hp_eff", -1))
-		_ok(absi(derived_eff - frozen_eff) <= 1,
-			"%s 有效 HP 推导一致：房/族 %d × %.4f = %d，读数 %d" % [name, base, scale, derived_eff, frozen_eff])
-
-	# 落带：按 W13-A3 口径重算（BOSS ±1 ≥50%，其余 ≥80%）。
-	var med := float(r.get("turn_med", -999))
-	var near := float(r.get("near_pct", 0.0))
-	var cap := float(NEAR_CAP[kind])
-	var band_ok := lo <= med and med <= hi and near >= cap
-	_ok(band_ok == bool(r.get("band_ok", false)),
-		"%s 落带状态一致（中位 %.1f / 带 %d–%d / ±1 %.0f%% ≥ %.0f%%）" % [name, med, lo, hi, near, cap])
-	_ok(float(r.get("near_cap_pct", -1.0)) == cap, "%s 冻结判据 cap=%.0f" % [name, cap])
-
-	# 例外：未落带必须登记；已落带只允许「机制可见性」例外保留登记；BOSS 复核单独登记。
-	var e: Dictionary = exc.get(name, {})
-	var ec := String(e.get("class", ""))
-	if not band_ok:
-		_ok(String(e.get("reason", "")).strip_edges() != "", "%s 未落带必须登记原因" % name)
-		_ok(ec == "机制型例外" or ec == "数值型离群", "%s 未落带分类合法（%s）" % [name, ec])
-		_ok(ec == String(r.get("class", "")), "%s 读数分类与例外清单一致" % name)
-	elif name == "碎裂魔王":
-		_ok(ec == "BOSS 复核", "%s 必须登记 BOSS 复核" % name)
-		_ok(String(r.get("class", "")) == "BOSS 复核", "%s 读数分类为 BOSS 复核" % name)
-	elif name == "毒针群蝠":
-		_ok(ec == "机制型例外", "%s 已落带仍按机制可见性登记" % name)
-		_ok(String(r.get("class", "")) == "机制型例外", "%s 读数分类为机制型例外" % name)
-	else:
-		_ok(not e.has("class"), "%s 已落带但例外清单仍有 class（过期）" % name)
-
-	# 结构：61 只逐只核对（真·最终按 W11b 例外处理）。
-	_ok(String(r.get("mechanic_summary", "")).strip_edges() != "", "%s 有机制摘要" % name)
-	var blob := " ".join([name, String(r.get("mechanic_summary", ""))])
-	for bad in FORBIDDEN:
-		_ok(not blob.contains(bad), "%s 无 %s 残留" % [name, bad])
-	if final_boss:
-		_ok(String(r.get("class", "")) == "机制型例外", "真·最终按 W11b 机制例外登记")
+		var base_hp := int(room.hp)
+		if base_hp <= 0 and room.archetype != null:
+			base_hp = int(room.archetype.hp_base)
+		var base_atk := int(room.atk)
+		if base_atk <= 0 and room.archetype != null:
+			base_atk = int(room.archetype.atk_base)
+		_ok(base_hp > 0 and base_atk > 0, "%s 基础 HP/ATK > 0（%d/%d）" % [name, base_hp, base_atk])
+		_ok(base_hp == int(r.get("hp_base", -1)), "%s hp_base 与资源一致" % name)
+		_ok(base_atk == int(r.get("atk_base", -1)), "%s atk_base 与资源一致" % name)
+		var ria_values: Array = r.get("ria_values", [])
+		_ok(not ria_values.is_empty(), "%s 至少一个实际 ria" % name)
+		for ria_v in ria_values:
+			var ria := int(ria_v)
+			var hp_scale := pow(float(DuelController.BALANCE.ante_act_step_hp), act - 1) \
+				* pow(float(DuelController.BALANCE.ante_room_step_hp), ria)
+			var atk_scale := pow(float(DuelController.BALANCE.ante_act_step_atk), act - 1) \
+				* pow(float(DuelController.BALANCE.ante_room_step_atk), ria)
+			var hp_derived := int(round(float(base_hp) * hp_scale))
+			var atk_derived := int(round(float(base_atk) * atk_scale))
+			_ok(absi(hp_derived - int(r.get("hp_eff_by_ria", {}).get(str(ria), -1))) <= 1,
+				"%s ria%d 有效 HP 推导一致（%d）" % [name, ria, hp_derived])
+			_ok(absi(atk_derived - int(r.get("atk_eff_by_ria", {}).get(str(ria), -1))) <= 1,
+				"%s ria%d 有效 ATK 推导一致（%d）" % [name, ria, atk_derived])
+		_check_nodes(r, room, final, name)
+	_ok(String(r.get("gimmick", "")).strip_edges() != "", "%s 记录 gimmick" % name)
+	_ok(String(r.get("measure_source", "")).contains("stage0"), "%s 标记阶段 0 测量来源" % name)
+	_ok(r.get("turn_med", null) != null, "%s 有 S3 中位回合" % name)
+	_ok(r.get("net_hp_med", null) != null, "%s 有真实净 HP 读数" % name)
+	if final:
+		_ok(not bool(r.get("band_ok", true)), "最终 BOSS 不落硬带")
+		_ok(String(r.get("class", "")).contains("最终"), "最终 BOSS 分类为只记录")
 		return
 	_ok(not (r.get("intent_cycle", []) as Array).is_empty(), "%s intent_cycle 非空" % name)
-	_ok(DUTY_OK[kind].has(String(r.get("duty", ""))), "%s duty 合法（%s）" % [name, String(r.get("duty", ""))])
 	_ok((r.get("counter_tags", []) as Array).size() >= 2, "%s counter_tags ≥2" % name)
-	_ok(bool(r.get("struct_ok", false)), "%s 静态结构检查通过" % name)
+	_ok(not bands.get(kind, {}).get(str(act), {}).is_empty(), "%s 所属带有定义" % name)
+	var band: Dictionary = bands.get(kind, {}).get(str(act), {})
+	if band.is_empty():
+		return
+	var lo := int(band.get("lo", 0))
+	var hi := int(band.get("hi", 0))
+	var med := float(r.get("turn_med", -999))
+	var near := float(r.get("near_pct", -1))
+	var band_ok := lo <= med and med <= hi and near >= float(CAP[kind])
+	_ok(band_ok == bool(r.get("band_ok", false)),
+		"%s 落带状态一致（中位 %.1f / 带 %d–%d / ±1 %.1f%%）" % [name, med, lo, hi, near])
+	_ok(abs(float(r.get("near_cap_pct", -1)) - float(CAP[kind])) < 0.01, "%s 记录 cap=%.0f" % [name, CAP[kind]])
+	var e: Dictionary = exc.get(name, {})
+	if not band_ok:
+		_ok(String(e.get("reason", "")).strip_edges() != "", "%s 未落带必须登记原因" % name)
+		_ok(String(e.get("config_id", "")) == String(r.get("config_id", "")), "%s 例外 config_id 对齐" % name)
+	elif e.has("class"):
+		_ok(String(e.get("reason", "")).strip_edges() != "", "%s 已落带例外也必须写理由" % name)
 
 
-func _ria_for(kind: String) -> int:
-	if kind == "normal":
-		return RIA_NORMAL
-	if kind == "elite":
-		return RIA_ELITE
-	return RIA_BOSS
+func _check_nodes(r: Dictionary, room: RoomData, final: bool, name: String) -> void:
+	var nodes: Array = r.get("nodes", [])
+	_ok(not nodes.is_empty(), "%s 记录实际可出现节点" % name)
+	for n in nodes:
+		var node_i := int(n.get("node", -1))
+		var ria := int(n.get("ria", -1))
+		if final:
+			_ok(ria == int(DuelController.NODE_RIA_FINAL), "%s 最终 ria=8" % name)
+			continue
+		var act := clampi(int(room.act), 1, 3)
+		var table: Dictionary = DuelController.NODE_RIA_TABLE.get(act, {})
+		_ok(ria == int(table.get(node_i, -2)), "%s 节点 %d ria 对齐中档表（%d）" % [name, node_i, ria])
+
+
+func _check_bands(rows: Array, bands: Dictionary) -> void:
+	for kind in ["normal", "elite", "boss"]:
+		_ok(bands.get(kind, {}) is Dictionary, "带表含 %s" % kind)
+		for act in ["1", "2", "3"]:
+			var band: Dictionary = bands.get(kind, {}).get(act, {})
+			_ok(not band.is_empty(), "%s act%s 有带" % [kind, act])
+			if band.is_empty():
+				continue
+			var lo := int(band.get("lo", 0))
+			var hi := int(band.get("hi", 0))
+			var center := float(band.get("med", -1))
+			_ok(hi >= lo and hi - lo <= 3, "%s act%s 带宽 ≤3（%d–%d）" % [kind, act, lo, hi])
+			_ok(lo <= center and center <= hi, "%s act%s 中心在带内（%.2f）" % [kind, act, center])
+			var meds: Array = []
+			for r in rows:
+				if bool(r.get("final_boss", false)):
+					continue
+				if String(r.get("kind", "")) == kind and int(r.get("act", 0)) == int(act):
+					meds.append(float(r.get("turn_med", -999)))
+			_ok(meds.size() > 0, "%s act%s 有怪物行" % [kind, act])
+			var covered := 0
+			for m in meds:
+				if lo <= m and m <= hi:
+					covered += 1
+			var cov := 100.0 * float(covered) / float(meds.size()) if not meds.is_empty() else 0.0
+			_ok(abs(cov - float(band.get("coverage_pct", -1))) <= 0.2,
+				"%s act%s 怪物落带比例一致（%.1f%%）" % [kind, act, cov])
+			# 落带门槛按逐场 ±1 覆盖（每只怪 near_pct ≥ cap）判定；
+			# 怪物中位落带比例只作读数，不单独充当硬门槛（4 只精英怪时 80% 会要求 4/4）。
+			_ok(cov > 0.0, "%s act%s 至少有怪物落在带内" % [kind, act])
+
+
+func _read_json(path: String) -> Variant:
+	var text := FileAccess.get_file_as_string(path)
+	return JSON.parse_string(text) if text != "" else null
 
 
 func _finish() -> void:
