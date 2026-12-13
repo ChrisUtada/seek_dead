@@ -2145,11 +2145,21 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 
 # Ante 难度曲线纯函数：已迁至 RunSetup.ante_scale（P2 架构还债，2026-08-24）。
 # B1（2026-12-11）节点模式改为固定强度档：同幕同类型同值，不再按「幕内战斗序号」爬升。
-# 普通 2 / 精英 4 / Boss 5 / 最终 Boss 6；营地与特殊房不适用（-1，不套 ante）。
+# 2026-12-13 起实战按 NODE_RIA_TABLE（幕 × 节点）取值，最终 Boss 固定 8；
+# 下面的 NODE_RIA_NORMAL/ELITE/BOSS 仅作「无节点标注」时的同类兜底，
+# W12BAND 的固定平档参考（含最终 6）写死在 tools/w12_band_measure.gd，不随本表。
 const NODE_RIA_NORMAL := 2
 const NODE_RIA_ELITE := 4
 const NODE_RIA_BOSS := 5
-const NODE_RIA_FINAL := 6
+const NODE_RIA_FINAL := 8
+
+# 2026-12-13 难度中档爬坡：幕 × 节点显式映射。
+# 普通节点 1/2/3/6；精英节点 4/7；幕底 Boss 9；营地 8 / 幕间 5 = -1（非战斗）。
+const NODE_RIA_TABLE := {
+	1: {1: 2, 2: 2, 3: 3, 4: 4, 5: -1, 6: 4, 7: 4, 8: -1, 9: 5},
+	2: {1: 3, 2: 3, 3: 4, 4: 5, 5: -1, 6: 5, 7: 5, 8: -1, 9: 6},
+	3: {1: 4, 2: 4, 3: 5, 4: 6, 5: -1, 6: 6, 7: 6, 8: -1, 9: 7},
+}
 
 
 func node_ria_for(r: RoomData) -> int:
@@ -2157,13 +2167,21 @@ func node_ria_for(r: RoomData) -> int:
 		return -1
 	if bool(r.final_boss):
 		return NODE_RIA_FINAL
+	var act: int = clampi(int(r.act), 1, 3)
+	var idx: int = int(r.node_index)
+	if idx < 0 and run_nodes != null:
+		idx = int(run_nodes.index)
+	var row: Dictionary = NODE_RIA_TABLE.get(act, {})
+	if row.has(idx):
+		return int(row[idx])
+	# 无节点标注（资源直测/旧夹具）：按该幕同类最低节点档兜底。
 	match String(r.kind):
 		"normal":
-			return NODE_RIA_NORMAL
+			return int(row.get(1, NODE_RIA_NORMAL))
 		"elite":
-			return NODE_RIA_ELITE
+			return int(row.get(4, NODE_RIA_ELITE))
 		"boss":
-			return NODE_RIA_BOSS
+			return int(row.get(9, NODE_RIA_BOSS))
 	return -1
 
 

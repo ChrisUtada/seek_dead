@@ -16,7 +16,7 @@ extends RefCounted
 # 三幕之后追加真·最终 Boss（沿用 run_include_final_boss）。
 #
 # 固定 7 战 = 4 普通 + 2 精英 + 1 Boss；普通/精英整局不重复。
-# ria 不在此处：node_ria_for() 继续按房类型给平档（普通 2 / 精英 4 / Boss 5 / 最终 6）。
+# ria 不在此处：node_ria_for() 按「幕 × 节点」取值（2026-12-13 中档爬坡）。
 #
 # 确定性：普通/精英抽怪只读本局 duty 流（seed = shop_run_seed ^ 0x0D07）；
 # 宝箱/事件内容只读 special 流（^ 0x5A17）；候选一旦生成即冻结，读档不重掷。
@@ -374,6 +374,13 @@ func materialize_current() -> RoomData:
 # 固定节点（普通战 / 精英 / 营地 / Boss）也由本机生成实际 RoomData，
 # 供 ROOMS 按节点逐步追加；幕间 / 方向战走 materialize_current()。
 func materialize_node() -> RoomData:
+	var r: RoomData = _materialize_node_inner()
+	if r != null:
+		r.node_index = int(index)
+	return r
+
+
+func _materialize_node_inner() -> RoomData:
 	var n := current_node()
 	if n.is_empty():
 		return null

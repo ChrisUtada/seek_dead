@@ -33,6 +33,9 @@ extends Resource
 @export var gimmick_script: Script      # BOSS 专属机制脚本（extends BossGimmick）；非 BOSS 房留空。_start_room 实例化并赋值 current_gimmick
 @export var gimmick_params: Dictionary = {}  # T24：gimmick 参数字典（如 rust_armor 的 interval/per_stack/max_stacks）；空 = gimmick 默认值
 @export var act: int = 1                # 幕号（1/2/3）；_build_run 按幕分组抽房（每幕 5 normal + 2 elite + 1 常规 boss）
+# 2026-12-13 节点难度：该房对应的幕内节点号（1..9）；-1 = 非节点模式/未标注。
+# 非导出：仅运行时由 run_nodes 标注，不写进 .tres。
+var node_index: int = -1
 @export_enum("fixed", "rotating", "hidden") var boss_role: String = "fixed"  # T25：常规 BOSS 候选角色——fixed 固定首领（默认高权重）/ rotating 轮替 / hidden 隐秘（幕内全清后开启）
 @export var final_boss: bool = false     # T25：真·最终——独立于候选池，通关 Act3 后追加为整局最后一间（勇者的阴影）
 @export var boss_reward_weapons: Array[String] = []   # BOSS 战利品·主题武器池（武器 .tres 路径）；空则按 element 从 WEAPON_POOL 取未持有者
