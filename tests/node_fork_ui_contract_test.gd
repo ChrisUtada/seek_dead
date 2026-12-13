@@ -84,6 +84,19 @@ func _panel_text(root: Control) -> String:
 	return out
 
 
+func _clear_fork_focus() -> void:
+	for c in _duel.hud._node_fork_cards:
+		if is_instance_valid(c):
+			(c as Button).release_focus()
+
+
+func _any_fork_focus() -> bool:
+	for c in _duel.hud._node_fork_cards:
+		if is_instance_valid(c) and (c as Button).has_focus():
+			return true
+	return false
+
+
 func _resolve_battle() -> void:
 	_duel.enemy_hp = 0
 	_duel.game_state = DuelController.FlowState.PLAYING
@@ -335,11 +348,42 @@ func _run() -> void:
 	_check(int(_duel.ROOMS.size()) == rooms_before, "C2 取消不生成房间")
 	_check(_duel.hud.node_fork_visible(), "C2 取消后仍停留在幕间选择")
 
-	# ---- C2 键盘焦点 + 确认锁定 ----
+	# ---- C2 键盘焦点 + 确认锁定（2026-12-13：无默认高亮） ----
+	# 直接重开一次选卡，验证 show_node_fork 本身不预选。
+	_duel.hud.hide_node_fork()
+	_duel.hud.show_node_fork(_duel.run_nodes.public_candidates())
+	await _frames(2)
 	_check(_duel.hud._node_fork_cards.size() > 0
 		and (_duel.hud._node_fork_cards[0] as Button).focus_mode == Control.FOCUS_ALL,
 		"C2 卡片可获键盘焦点")
-	_check(_duel.hud._node_fork_cards[0].has_focus(), "C2 首张卡默认获得焦点")
+	_check(not _any_fork_focus(), "C2 初始无默认焦点/无预选")
+	# 无焦点按右 → 第一张；清掉焦点后按左 → 最后一张。
+	_duel.hud._unhandled_input(_key_event(KEY_RIGHT))
+	await _frames(1)
+	_check((_duel.hud._node_fork_cards[0] as Button).has_focus(),
+		"C2 无焦点按右键落到第一张")
+	_clear_fork_focus()
+	_duel.hud._unhandled_input(_key_event(KEY_LEFT))
+	await _frames(1)
+	_check((_duel.hud._node_fork_cards[_duel.hud._node_fork_cards.size() - 1] as Button).has_focus(),
+		"C2 无焦点按左键落到最后一张")
+	# 无焦点按回车不推进、不选卡。
+	_clear_fork_focus()
+	var enter_hits: Array = []
+	var spy_enter := func(i: int): enter_hits.append(i)
+	_duel.hud.node_choice_confirmed.connect(spy_enter)
+	_duel.hud._unhandled_input(_key_event(KEY_ENTER))
+	await _frames(1)
+	_check(enter_hits.is_empty() and int(_duel.run_nodes.current_node().get("chosen", -1)) == -1,
+		"C2 无焦点回车不推进（hits=%s）" % str(enter_hits))
+	_check(_duel.hud.node_fork_visible(), "C2 无焦点回车后仍停在选卡")
+	_duel.hud.node_choice_confirmed.disconnect(spy_enter)
+	# ESC 打开/关闭后仍无默认焦点。
+	_duel.hud.open_esc_menu()
+	await _frames(1)
+	_duel.hud.esc_menu.close()
+	await _frames(2)
+	_check(not _any_fork_focus(), "C2 ESC 关闭后仍无默认焦点")
 	var cand_list: Array = _duel.node_pending_candidates()
 	var chosen_idx := 0
 	for i in cand_list.size():

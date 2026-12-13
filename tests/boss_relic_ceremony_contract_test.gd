@@ -13,10 +13,13 @@ extends Node
 #   B4-4 被动在确认后才生效
 #   B4-5 仪式展示期间不消耗任何 RNG
 #   B4-6 已入账后不再弹仪式
+#   R1–R6 单槽：空槽直接装备 / 第二件二选一 / 保留 / 替换 / 存档恢复 / 旧档多遗物规范化
 # ============================================================================
 
 const BOSS_ROOM := "深渊监视者"
 const RELIC := "res://resources/charms/abyss_gaze_relic.tres"
+const RELIC_NEW := "res://resources/charms/stone_shard_relic.tres"
+const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
 
 var _checks := 0
 var _fails := 0
@@ -113,6 +116,93 @@ func _run() -> void:
 		"B4-2 跳过后弹层关闭")
 	_check(_duel.hud.reward_screen.visible, "A1-1 跳过后战利品屏可见")
 	_check(bool(_duel.reward_is_boss), "A1-2 跳过后战利品屏为 BOSS 模式")
+
+	# ---- 2026-12-13：遗物单槽 + 二选一 ----
+	# 当前 run_relics=[RELIC]（深渊凝视：charm_charge_start +1）。
+	_duel.hud.hide_special_room()
+	_duel.pending_boss_relic = ""
+	_duel.run_relics.assign([RELIC])
+	_duel._apply_charms()
+	_check(_duel.run_relics.size() == 1 and int(_duel.charm_charge_start) == 1,
+		"R1 空槽首件直接装备且生效（size=%d charge=%d）" % [_duel.run_relics.size(), int(_duel.charm_charge_start)])
+	# 第二件：触发二选一；选择前不生效、不进 run_relics。
+	_check(not _grant_path(RELIC_NEW), "R2 第二件不入 run_relics（返回 false）")
+	_check(String(_duel.pending_boss_relic) == RELIC_NEW, "R2 第二件进入 pending")
+	_check(_duel.run_relics.size() == 1 and String(_duel.run_relics[0]) == RELIC,
+		"R2 二选一前 run_relics 不变（%s）" % str(_duel.run_relics))
+	_check(_duel.meta["owned_charms"].has(RELIC_NEW), "R2 新遗物先写跨局图鉴")
+	_check(_duel.hud._special_dialog != null and _duel.hud._special_dialog.visible,
+		"R2 二选一弹层已展示")
+	var choice_row: Control = _duel.hud._special_vbox.get_node_or_null("BossRelicChoiceRow")
+	_check(choice_row != null and choice_row.get_child_count() == 2, "R2 两张卡（保留/替换）")
+	if choice_row != null and choice_row.get_child_count() == 2:
+		_check(not (choice_row.get_child(0) as Button).has_focus()
+			and not (choice_row.get_child(1) as Button).has_focus(),
+			"R2 二选一无默认焦点")
+	_check(int(_duel.charm_charge_start) == 1 and float(_duel.charm_thorns) == 0.0,
+		"R2 选择前只生效旧遗物（charge=%d thorns=%.2f）" % [int(_duel.charm_charge_start), float(_duel.charm_thorns)])
+
+	# 选保留：旧仍生效，新只进图鉴（数字键 1 亦可）。
+	_duel.hud._unhandled_input(_key(KEY_1))
+	_check(String(_duel.pending_boss_relic) == "", "R3 保留后清 pending")
+	_check(_duel.run_relics.size() == 1 and String(_duel.run_relics[0]) == RELIC,
+		"R3 保留后 run_relics 仍是旧（%s）" % str(_duel.run_relics))
+	_check(not _duel.hud._special_dialog.visible, "R3 保留后弹层关闭")
+	_duel._apply_charms()
+	_check(int(_duel.charm_charge_start) == 1 and float(_duel.charm_thorns) == 0.0,
+		"R3 保留后只有旧遗物生效（charge=%d thorns=%.2f）" % [int(_duel.charm_charge_start), float(_duel.charm_thorns)])
+
+	# 再次触发并选替换：只剩新遗物，旧不返还（数字键 2）。
+	_check(not _grant_path(RELIC_NEW), "R4 再次触发二选一")
+	_duel.hud._unhandled_input(_key(KEY_2))
+	_check(String(_duel.pending_boss_relic) == "", "R4 替换后清 pending")
+	_check(_duel.run_relics.size() == 1 and String(_duel.run_relics[0]) == RELIC_NEW,
+		"R4 替换后 run_relics 只有新（%s）" % str(_duel.run_relics))
+	_check(not _duel.run_relics.has(RELIC), "R4 旧遗物不返还")
+	_check(float(_duel.charm_thorns) == 0.2 and int(_duel.charm_charge_start) == 0,
+		"R4 效果只来自新遗物（thorns=%.2f charge=%d）" % [float(_duel.charm_thorns), int(_duel.charm_charge_start)])
+
+	# 存档/读档：单槽 + pending 二选一都恢复，不自动替换。
+	_duel.run_relics.assign([RELIC])
+	_duel.pending_boss_relic = RELIC_NEW
+	_duel._apply_charms()
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "R5 pending 二选一入档")
+	_check(RUN_SAVE.load_run(_duel), "R5 pending 二选一读档")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(_duel.run_relics.size() == 1 and String(_duel.run_relics[0]) == RELIC,
+		"R5 读档不自动替换（%s）" % str(_duel.run_relics))
+	_check(String(_duel.pending_boss_relic) == RELIC_NEW, "R5 读档恢复 pending")
+	_check(_duel.hud._special_dialog != null and _duel.hud._special_dialog.visible,
+		"R5 读档恢复二选一")
+	_duel.hud._on_boss_relic_choice_keep()
+	_check(_duel.run_relics.size() == 1 and String(_duel.run_relics[0]) == RELIC,
+		"R5 读档后选择仍可收口")
+
+	# 旧档多遗物：只保留第一个，其余丢弃。
+	_duel.pending_boss_relic = ""
+	_duel.run_relics.assign([RELIC, RELIC_NEW])
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "R6 多遗物旧档写入")
+	_check(RUN_SAVE.load_run(_duel), "R6 多遗物旧档读取")
+	await get_tree().process_frame
+	_check(_duel.run_relics.size() == 1 and String(_duel.run_relics[0]) == RELIC,
+		"R6 旧档多遗物只保留第一个（%s）" % str(_duel.run_relics))
+	_duel._apply_charms()
+	_check(int(_duel.charm_charge_start) == 1 and float(_duel.charm_thorns) == 0.0,
+		"R6 旧档丢弃的遗物不生效（charge=%d thorns=%.2f）" % [int(_duel.charm_charge_start), float(_duel.charm_thorns)])
+
+
+func _grant_path(p: String) -> bool:
+	var room := RoomData.new()
+	room.boss_relic_path = p
+	return _duel._reward_system.grant_boss_relic(room)
+
+
+func _key(keycode: int) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = keycode
+	e.pressed = true
+	return e
 
 
 func _grant() -> bool:
