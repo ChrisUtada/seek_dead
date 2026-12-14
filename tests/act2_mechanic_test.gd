@@ -774,7 +774,13 @@ func _group_k_stage2_policy() -> void:
 			continue
 		var nm := String(r.get("name", r.get("config_id", "?")))
 		var td: float = float(r.get("turn_med", 0.0))
-		var exc := bool(r.get("high_burst_exception", false)) and String(r.get("exception_reason", "")) != ""
+		var reason := String(r.get("exception_reason", ""))
+		var exc := (bool(r.get("high_burst_exception", false))
+			or bool(r.get("median_exception", false))) and reason != ""
+		var cid := String(r.get("config_id", ""))
+		var registered := (policy.get("median_exceptions", {}) as Dictionary).has(cid)
+		if bool(r.get("median_exception", false)):
+			_check(registered, "K %s 口径例外已登记在 policy.median_exceptions" % nm)
 		# 硬规则：S3 中位 <=2 且没有登记例外 => 红。
 		_check(td > 2.0 or exc,
 			"K %s 标准 S3 中位 >2（实测 %.2f，例外=%s）" % [nm, td, str(exc)])

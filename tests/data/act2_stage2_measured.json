@@ -15,7 +15,9 @@
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": false,
+      "exception_reason": ""
     },
     {
       "config_id": "a2_brute_none",
@@ -29,7 +31,9 @@
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": false,
+      "exception_reason": ""
     },
     {
       "config_id": "a2_bulwark_light",
@@ -43,7 +47,9 @@
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": false,
+      "exception_reason": ""
     },
     {
       "config_id": "a2_bulwark_none",
@@ -57,35 +63,41 @@
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": false,
+      "exception_reason": ""
     },
     {
       "config_id": "a2_caster_poison",
       "name": "毒雾术士",
-      "hp_base": 260,
+      "hp_base": 120,
       "atk_base": 11,
-      "turn_med": 2.5,
+      "turn_med": 2.0,
       "near_pct": 100.0,
-      "net_hp_capped_med": 11.5,
-      "net_pct_med": 10.45,
+      "net_hp_capped_med": 5.0,
+      "net_pct_med": 4.55,
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": true,
+      "exception_reason": "按复核 A 回退方案 HP 120（×1.20）后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单"
     },
     {
       "config_id": "a2_striker_dark",
       "name": "暗行游侠",
-      "hp_base": 150,
+      "hp_base": 120,
       "atk_base": 11,
-      "turn_med": 3.0,
+      "turn_med": 2.0,
       "near_pct": 100.0,
-      "net_hp_capped_med": 34.0,
-      "net_pct_med": 30.91,
+      "net_hp_capped_med": 17.0,
+      "net_pct_med": 15.45,
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": true,
+      "exception_reason": "按复核 A 回退方案 HP 120（×1.20）后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单"
     },
     {
       "config_id": "a2_swarm_fire",
@@ -99,7 +111,9 @@
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": false,
+      "exception_reason": ""
     },
     {
       "config_id": "a2_trickster_none",
@@ -113,7 +127,9 @@
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": false,
+      "exception_reason": ""
     },
     {
       "config_id": "beguiling_lantern",
@@ -127,21 +143,25 @@
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": false,
+      "exception_reason": ""
     },
     {
       "config_id": "defiled_scribe",
       "name": "亵渎书吏",
-      "hp_base": 262,
+      "hp_base": 155,
       "atk_base": 13,
-      "turn_med": 2.5,
+      "turn_med": 2.0,
       "near_pct": 100.0,
-      "net_hp_capped_med": 29.5,
-      "net_pct_med": 26.82,
+      "net_hp_capped_med": 19.5,
+      "net_pct_med": 17.73,
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": true,
+      "exception_reason": "按复核 A 回退方案 HP 155 后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单"
     },
     {
       "config_id": "shadow_acolyte",
@@ -155,7 +175,9 @@
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": false,
+      "exception_reason": ""
     },
     {
       "config_id": "void_whisperer",
@@ -169,7 +191,9 @@
       "death_pct": 0.0,
       "softrage_pct": 0.0,
       "class": "达标",
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage2 god+real s3 seeds 2001-2020",
+      "median_exception": false,
+      "exception_reason": ""
     }
   ]
 }

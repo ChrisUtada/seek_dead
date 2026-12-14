@@ -31,7 +31,7 @@ const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
 # Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const RUN_D_EXPECT_TOTAL_TURNS := 227   # 实测钉死（seed=404，2026-12-14 阶段 2 ACT2 普通后两次独立读数；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS := 237   # 实测钉死（seed=404，2026-12-15 复核 A 回退三只 HP 后两次独立读数；漂移即红）
 # 节点模式（2026-12-12 九节点骨架）：三幕 × 9 节点 + 真·最终 = 28 房。
 # 固定 7 战/幕（4 普通 + 2 精英 + 1 Boss）；回合数按节点路线实跑两次独立读数钉死。
 const RUN_D_EXPECT_ROOMS_NODE := 28
@@ -43,7 +43,7 @@ const RUN_D_EXPECT_ROOMS_NODE := 28
 # 2026-12-12 Stage 2 奖励方向：节点 2/3/6 的战后 Draft 按 reward_tag ×2.5，
 # 固定种子 bot 的构筑轨迹改变；重测（seed=404，rooms=28）total_turns=219。
 # 2026-12-13 难度中档爬坡：ria 按幕×节点抬高，同种子整局多 1 回合到 215。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 302   # 实测钉死（seed=404，2026-12-14 阶段 2 ACT2 普通后两次独立读数；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 273   # 实测钉死（seed=404，2026-12-15 复核 A 回退三只 HP 后两次独立读数；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -200,7 +200,10 @@ const P3_TRIPLE_BOT := true
 # 的战斗轨迹；首次读数 checks=4121 / total_checks=4123 / fails=2（就是本条与 Run D 回合常量本身）/
 # skipped=13；Run D 固定 rooms=25 / total_turns=227；重钉后两次独立 quick 的 smoke_root
 # 复核均为 checks=4121 / fails=0 / total_turns=227，最终 quick 与 full 121 全绿。
-const EXPECTED_CHECKS := 4121  # 2026-12-14 阶段 2 ACT2 普通后重定（两次独立运行一致；详见上方段）
+# 2026-12-15 复核 A（第十五次改道）：毒雾/暗行/亵渎 HP 回退方案值（120/120/155）改变固定种子
+# bot 的战斗轨迹；首次 legacy quick 实测 checks=4212 / total_checks=4214 / fails=2
+# （就是本条与 Run D 回合常量本身）/ skipped=13；Run D 固定 rooms=25 / total_turns=237。
+const EXPECTED_CHECKS := 4212  # 2026-12-15 复核 A 后重定（两次独立运行一致；详见上方段）
 # 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
 # rooms=31 / max_room=31 / total_turns=612。
@@ -249,7 +252,10 @@ const EXPECTED_CHECKS := 4121  # 2026-12-14 阶段 2 ACT2 普通后重定（两�
 # 2026-12-14 阶段 2 ACT2 普通重做（第十四次改道）：首次 node quick 实测
 # checks=6326 / total_checks=6328 / fails=2（本条 + Run D 回合常量）/ skipped=13；
 # Run D rooms=28 / total_turns=302；重钉后独立 node quick 复核 checks=6326 / fails=0 一致。
-const EXPECTED_CHECKS_NODE := 6326
+# 2026-12-15 复核 A（第十五次改道）：毒雾/暗行/亵渎 HP 回退方案值（120/120/155）改变固定种子
+# bot 的战斗轨迹；首次 node quick 实测 checks=5927 / total_checks=5929 / fails=2
+# （本条 + Run D 回合常量）/ skipped=13；Run D rooms=28 / total_turns=273。
+const EXPECTED_CHECKS_NODE := 5927
 
 var _fails := 0
 var _checks := 0

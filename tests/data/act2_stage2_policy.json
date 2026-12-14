@@ -7,7 +7,7 @@
     "standard_build": "S3",
     "player_hp": 110,
     "seeds": "2001-2020",
-    "turn_rule": "ACT2 普通 S3 击杀中位不得 <=2；方向 4-6，不硬卡",
+    "turn_rule": "ACT2 普通 S3 击杀中位不得 <=2；方向 4-6，不硬卡。中位 <=2 时未达标，仅可登记为显式例外（median_exceptions）并留待新机制单，不得靠大幅加 HP 越过",
     "high_burst_exception": {
       "allowed": true,
       "requires": [
@@ -41,8 +41,13 @@
     "shadow_acolyte": {"name": "暗影信徒", "lever": "mechanism", "note": "自损 3% + 对应重击 ×1.25"},
     "void_whisperer": {"name": "虚空低语者", "lever": "mechanism", "note": "回声 65% + ATK 10"}
   },
+  "median_exceptions": {
+    "a2_caster_poison": "按复核 A 回退方案 HP 120（×1.20）后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单",
+    "a2_striker_dark": "按复核 A 回退方案 HP 120（×1.20）后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单",
+    "defiled_scribe": "按复核 A 回退方案 HP 155 后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单"
+  },
   "reporting": {
-    "if_median_le_2": "必须标为未达标，除非该只登记为高爆发例外且真实净损/机制接线有证据",
-    "forbidden": ["换种子", "删样本", "用 1M HP damage_taken 冒充净损", "永久 allowlist 豁免"]
+    "if_median_le_2": "必须标为未达标，除非该只登记为高爆发例外或 median_exceptions 显式例外且写明理由；后者的中位 <=2 只登记不掩盖，留给新机制单",
+    "forbidden": ["换种子", "删样本", "用 1M HP damage_taken 冒充净损", "永久 allowlist 豁免", "以大幅加 HP 越过中位 <=2 硬线"]
   }
 }

@@ -15,9 +15,12 @@ from pathlib import Path
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="tests/data/monster_band_final.json")
+    ap.add_argument("--policy", default="tests/data/act2_stage2_policy.json")
     ap.add_argument("--out", default="tests/data/act2_stage2_measured.json")
     args = ap.parse_args()
     data = json.loads(Path(args.data).read_text(encoding="utf-8"))
+    policy = json.loads(Path(args.policy).read_text(encoding="utf-8"))
+    median_exceptions = policy.get("median_exceptions", {})
     rows = []
     for r in data["rows"]:
         if int(r["act"]) == 2 and str(r["kind"]) == "normal":
@@ -34,6 +37,8 @@ def main():
                 "softrage_pct": r["softrage_pct"],
                 "class": r.get("class", ""),
                 "measure_source": r.get("measure_source", ""),
+                "median_exception": r["config_id"] in median_exceptions,
+                "exception_reason": median_exceptions.get(r["config_id"], ""),
             })
     rows.sort(key=lambda x: x["config_id"])
     assert len(rows) == 12, "ACT2 normal rows must be 12, got %d" % len(rows)

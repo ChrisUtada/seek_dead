@@ -47,9 +47,10 @@ def main():
     data = json.loads(Path(args.survival).read_text(encoding="utf-8"))
     rows = data["rows"]
     acts = data["acts"]
+    hp = int(data.get("hp_override", 100))
 
     lines = ["# W15 · A2 含成长存活（尺子 B + 宝箱/事件/战后选择/营地/商店）", "",
-             "> 夹具：每幕独立起局，真实 100 HP；尺子 B 初始构筑（ACT1 B1 / ACT2 B2 / ACT3 B3）；",
+             f"> 夹具：每幕独立起局，真实 {hp} HP；尺子 B 初始构筑（ACT1 B1 / ACT2 B2 / ACT3 B3）；",
              "> 真实 `duel.ROOMS` 房序；宝箱全开、事件按可支付交易、营地休整、",
              "> 战后 Draft 按冻结策略选择、HP<60% 时商店买第一件可负担治疗。",
              "> 策略先写死在 `w15_strategy.md`；跑后未改。"]
@@ -159,7 +160,7 @@ def main():
               f"- 指标 B：{passed}/{len(wins)} 个 3 房窗口不治疗不死（{rate:.1f}%），**{'通过' if rate>=80 else '未通过'}**。",
               f"- 指标 C：尺子 B 下被打死 {total_dead} 次，**{'通过' if total_dead==0 else '未通过'}**。",
               "",
-              "> 限制：每幕独立从 100 HP + 尺子 B 起局；ACT2/ACT3 不继承上一幕的 HP/成长。",
+              f"> 限制：每幕独立从 {hp} HP + 尺子 B 起局；ACT2/ACT3 不继承上一幕的 HP/成长。",
               "> 因此本读数仍不是「整局连续跑」的真实玩家生存率；它回答的是「同幕内接入奖励/成长后能否活」。", ""]
 
     text = "\n".join(lines)

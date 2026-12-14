@@ -61,7 +61,9 @@ const LOCK := "res://resources/intents/lock.tres"
 #   200e495c...198d → bbce63a4...724eb（两次独立进程读数一致；rooms 61 / archetypes 21 不变）。
 # 2026-12-14 阶段 2 ACT2 普通重做：12 只 ACT2 普通 HP/ATK/甲/意图复合声明/参数进入快照
 #   （机制类型不改），bbce63a4...724eb → e741b25c...1a5（以两次独立进程复核为准；rooms 61 / archetypes 21 不变）。
-const EXPECTED_SNAPSHOT := "e741b25cbf2c88485085e2ae22fa7bab1b13157943335234c0d21f2b5e1cf1a5"
+# 2026-12-15 复核 A：毒雾/暗行/亵渎 HP 回退方案值（120/120/155）进入快照，
+#   e741b25c...1a5 → 76ca8677...8ef4（两次独立进程复核一致；rooms 61 / archetypes 21 / probes 75 / chars 28161 不变）。
+const EXPECTED_SNAPSHOT := "76ca8677b4664dbe51638ad5430b8b32366c80931c85ed2d737aeab8d02a8ef4"
 
 var _checks := 0
 var _fails := 0
