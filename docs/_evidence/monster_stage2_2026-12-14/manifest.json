@@ -627,10 +627,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "first_hit_poison",
-      "hp_base": 260,
+      "hp_base": 120,
       "hp_eff_by_ria": {
-        "4": 619,
-        "5": 669
+        "4": 286,
+        "5": 309
       },
       "intent_cycle": [
         "scramble",
@@ -773,10 +773,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "blind_cycle",
-      "hp_base": 150,
+      "hp_base": 120,
       "hp_eff_by_ria": {
-        "4": 357,
-        "5": 386
+        "4": 286,
+        "5": 309
       },
       "intent_cycle": [
         "attack",
@@ -1826,10 +1826,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "backlash_triple",
-      "hp_base": 262,
+      "hp_base": 155,
       "hp_eff_by_ria": {
-        "4": 624,
-        "5": 674
+        "4": 369,
+        "5": 399
       },
       "intent_cycle": [
         "attack",

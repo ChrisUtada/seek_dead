@@ -1185,9 +1185,8 @@ PASS  连续非攻击上限 ≥0 res://resources/rooms/a1_trickster_dark.tres
 PASS  循环连续干扰 ≤2 res://resources/rooms/a1_trickster_dark.tres（实测 1）
 PASS  ACT2 普通怪配置循环 res://resources/rooms/a2_brute_dark.tres
 PASS  循环意图 id 已定义 res://resources/rooms/a2_brute_dark.tres (attack)
-PASS  循环意图 id 已定义 res://resources/rooms/a2_brute_dark.tres (jam)
-PASS  循环意图 id 已定义 res://resources/rooms/a2_brute_dark.tres (jam)
-PASS  循环意图 id 已定义 res://resources/rooms/a2_brute_dark.tres (heavy)
+PASS  循环意图 id 已定义 res://resources/rooms/a2_brute_dark.tres (steal)
+PASS  循环意图 id 已定义 res://resources/rooms/a2_brute_dark.tres (steal)
 PASS  连续非攻击上限 ≥0 res://resources/rooms/a2_brute_dark.tres
 PASS  循环连续干扰 ≤2 res://resources/rooms/a2_brute_dark.tres（实测 2）
 PASS  ACT2 普通怪配置循环 res://resources/rooms/a2_brute_none.tres
@@ -1504,4 +1503,4 @@ PASS  空增益乘区 = 1.0
 PASS  加法聚合 2+3=5
 PASS  乘法聚合空增益透传
 ---
-PASSED 1662 / FAILED 3
+PASSED 1661 / FAILED 3

@@ -3,6 +3,6 @@ WARNING: res://scenes/ui/loadout_scene.tscn:9 - ext_resource, invalid UID: uid:/
    GDScript backtrace (most recent call first):
        [0] _check_dirs (res://tests/smoke_lint.gd:49)
        [1] _initialize (res://tests/smoke_lint.gd:15)
-FAIL  ACT2 不允许放行：每三拍直接攻击规则（起始1:1/3 起始2:1/3） — res://resources/rooms/a2_brute_dark.tres (rhythm)
+FAIL  ACT2 不允许放行：每三拍直接攻击规则（起始1:1/3 起始2:1/3 起始3:1/3） — res://resources/rooms/a2_brute_dark.tres (rhythm)
 FAIL  ACT2 不允许放行：循环无连续强控 — res://resources/rooms/a2_brute_dark.tres (strong_streak)
 FAIL  放行清单条目已过期/未命中：res://resources/rooms/a2_brute_dark.tres|rhythm（NEGATIVE-DEMO 阶段2临时放行）

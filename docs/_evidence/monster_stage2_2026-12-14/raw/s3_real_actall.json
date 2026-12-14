@@ -10655,7 +10655,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -10692,7 +10692,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -10729,7 +10729,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -10766,7 +10766,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -10803,7 +10803,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -10840,7 +10840,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -10877,7 +10877,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -10914,7 +10914,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -10951,7 +10951,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -10988,7 +10988,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11025,7 +11025,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11062,7 +11062,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11099,7 +11099,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11136,7 +11136,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11173,7 +11173,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11210,7 +11210,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11247,7 +11247,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11284,7 +11284,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11321,7 +11321,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11358,7 +11358,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 619,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
       "exit_hp": 105,
       "final_boss": false,
@@ -11385,32 +11385,30 @@
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11419,37 +11417,35 @@
       "seed": 2001,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11458,37 +11454,35 @@
       "seed": 2002,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11497,37 +11491,35 @@
       "seed": 2003,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11536,37 +11528,35 @@
       "seed": 2004,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11575,37 +11565,35 @@
       "seed": 2005,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11614,37 +11602,35 @@
       "seed": 2006,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11653,37 +11639,35 @@
       "seed": 2007,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11692,37 +11676,35 @@
       "seed": 2008,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11731,37 +11713,35 @@
       "seed": 2009,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11770,37 +11750,35 @@
       "seed": 2010,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11809,37 +11787,35 @@
       "seed": 2011,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11848,37 +11824,35 @@
       "seed": 2012,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11887,37 +11861,35 @@
       "seed": 2013,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11926,37 +11898,35 @@
       "seed": 2014,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -11965,37 +11935,35 @@
       "seed": 2015,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -12004,37 +11972,35 @@
       "seed": 2016,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -12043,37 +12009,35 @@
       "seed": 2017,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -12082,37 +12046,35 @@
       "seed": 2018,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -12121,37 +12083,35 @@
       "seed": 2019,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 2,
-        "scramble": 1
+        "scramble": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_caster_poison",
-      "damage_blocked": 8,
-      "damage_taken": 18,
+      "damage_blocked": 4,
+      "damage_taken": 5,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 669,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 92,
+      "exit_hp": 105,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "scramble",
-        "attack",
-        "attack"
+        "scramble"
       ],
       "kind": "normal",
       "name": "毒雾术士",
-      "net_hp_loss": 18,
+      "net_hp_loss": 5,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -12160,7 +12120,7 @@
       "seed": 2020,
       "terminal": "WON",
       "trait_done": true,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
@@ -13905,31 +13865,30 @@
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -13938,36 +13897,35 @@
       "seed": 2001,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -13976,36 +13934,35 @@
       "seed": 2002,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14014,36 +13971,35 @@
       "seed": 2003,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14052,36 +14008,35 @@
       "seed": 2004,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14090,36 +14045,35 @@
       "seed": 2005,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14128,36 +14082,35 @@
       "seed": 2006,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14166,36 +14119,35 @@
       "seed": 2007,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14204,36 +14156,35 @@
       "seed": 2008,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14242,36 +14193,35 @@
       "seed": 2009,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14280,36 +14230,35 @@
       "seed": 2010,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14318,36 +14267,35 @@
       "seed": 2011,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14356,36 +14304,35 @@
       "seed": 2012,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14394,36 +14341,35 @@
       "seed": 2013,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14432,36 +14378,35 @@
       "seed": 2014,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14470,36 +14415,35 @@
       "seed": 2015,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14508,36 +14452,35 @@
       "seed": 2016,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14546,36 +14489,35 @@
       "seed": 2017,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14584,36 +14526,35 @@
       "seed": 2018,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14622,36 +14563,35 @@
       "seed": 2019,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 357,
+      "enemy_hp_max": 286,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 3,
       "phases": {},
       "player_hp_base": 110,
@@ -14660,36 +14600,35 @@
       "seed": 2020,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -14698,36 +14637,35 @@
       "seed": 2001,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -14736,36 +14674,35 @@
       "seed": 2002,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -14774,36 +14711,35 @@
       "seed": 2003,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -14812,36 +14748,35 @@
       "seed": 2004,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -14850,36 +14785,35 @@
       "seed": 2005,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -14888,36 +14822,35 @@
       "seed": 2006,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -14926,36 +14859,35 @@
       "seed": 2007,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -14964,36 +14896,35 @@
       "seed": 2008,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15002,36 +14933,35 @@
       "seed": 2009,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15040,36 +14970,35 @@
       "seed": 2010,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15078,36 +15007,35 @@
       "seed": 2011,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15116,36 +15044,35 @@
       "seed": 2012,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15154,36 +15081,35 @@
       "seed": 2013,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15192,36 +15118,35 @@
       "seed": 2014,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15230,36 +15155,35 @@
       "seed": 2015,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15268,36 +15192,35 @@
       "seed": 2016,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15306,36 +15229,35 @@
       "seed": 2017,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15344,36 +15266,35 @@
       "seed": 2018,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15382,36 +15303,35 @@
       "seed": 2019,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "a2_striker_dark",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 17,
-      "enemy_hp_max": 386,
+      "enemy_hp_max": 309,
       "entry_hp": 110,
-      "exit_hp": 76,
+      "exit_hp": 93,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "暗行游侠",
-      "net_hp_loss": 34,
+      "net_hp_loss": 17,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -15420,7 +15340,7 @@
       "seed": 2020,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
@@ -35709,7 +35629,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -35746,7 +35666,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -35783,7 +35703,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -35820,7 +35740,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -35857,7 +35777,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -35894,7 +35814,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -35931,7 +35851,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -35968,7 +35888,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36005,7 +35925,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36042,7 +35962,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36079,7 +35999,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36116,7 +36036,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36153,7 +36073,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36190,7 +36110,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36227,7 +36147,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36264,7 +36184,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36301,7 +36221,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36338,7 +36258,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36375,7 +36295,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36412,7 +36332,7 @@
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 20,
-      "enemy_hp_max": 624,
+      "enemy_hp_max": 369,
       "entry_hp": 110,
       "exit_hp": 91,
       "final_boss": false,
@@ -36439,31 +36359,30 @@
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36472,36 +36391,35 @@
       "seed": 2001,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36510,36 +36428,35 @@
       "seed": 2002,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36548,36 +36465,35 @@
       "seed": 2003,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36586,36 +36502,35 @@
       "seed": 2004,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36624,36 +36539,35 @@
       "seed": 2005,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36662,36 +36576,35 @@
       "seed": 2006,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36700,36 +36613,35 @@
       "seed": 2007,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36738,36 +36650,35 @@
       "seed": 2008,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36776,36 +36687,35 @@
       "seed": 2009,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36814,36 +36724,35 @@
       "seed": 2010,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36852,36 +36761,35 @@
       "seed": 2011,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36890,36 +36798,35 @@
       "seed": 2012,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36928,36 +36835,35 @@
       "seed": 2013,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -36966,36 +36872,35 @@
       "seed": 2014,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -37004,36 +36909,35 @@
       "seed": 2015,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -37042,36 +36946,35 @@
       "seed": 2016,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -37080,36 +36983,35 @@
       "seed": 2017,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -37118,36 +37020,35 @@
       "seed": 2018,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -37156,36 +37057,35 @@
       "seed": 2019,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 2,
       "action_counts": {
-        "attack": 3
+        "attack": 2
       },
       "build": "s3",
       "caliber": "real",
       "config_id": "defiled_scribe",
-      "damage_blocked": 8,
-      "damage_taken": 34,
+      "damage_blocked": 4,
+      "damage_taken": 17,
       "death_intent": "",
       "duty": "operation",
       "enemy_atk": 21,
-      "enemy_hp_max": 674,
+      "enemy_hp_max": 399,
       "entry_hp": 110,
-      "exit_hp": 70,
+      "exit_hp": 90,
       "final_boss": false,
       "gimmick": "normal_trait_gimmick",
       "heal_total": 0,
       "hp_max": 110,
       "intent_seq": [
         "attack",
-        "attack",
         "attack"
       ],
       "kind": "normal",
       "name": "亵渎书吏",
-      "net_hp_loss": 40,
+      "net_hp_loss": 20,
       "node": 6,
       "phases": {},
       "player_hp_base": 110,
@@ -37194,7 +37094,7 @@
       "seed": 2020,
       "terminal": "WON",
       "trait_done": false,
-      "turns": 3
+      "turns": 2
     },
     {
       "act": 1,

@@ -174,11 +174,25 @@
     "name": "毒雾术士",
     "act": 2,
     "kind": "normal",
-    "turn_med": 2.5,
-    "hp_eff_max": 669,
-    "net_hp_med": 11.5,
+    "turn_med": 2.0,
+    "hp_eff_max": 309,
+    "net_hp_med": 5.0,
     "death_pct": 0.0,
-    "two_turn_win_pct": 50.0,
+    "two_turn_win_pct": 100.0,
+    "softrage_pct": 0.0
+  },
+  {
+    "type": "零伤害干扰拍",
+    "why": "过半场次出现连续 ≥2 拍只干扰不输出",
+    "config_id": "a2_caster_poison",
+    "name": "毒雾术士",
+    "act": 2,
+    "kind": "normal",
+    "turn_med": 2.0,
+    "hp_eff_max": 309,
+    "net_hp_med": 5.0,
+    "death_pct": 0.0,
+    "two_turn_win_pct": 100.0,
     "softrage_pct": 0.0
   },
   {
@@ -207,6 +221,20 @@
     "net_hp_med": 55.0,
     "death_pct": 0.0,
     "two_turn_win_pct": 0.0,
+    "softrage_pct": 0.0
+  },
+  {
+    "type": "一/二回合死亡怪",
+    "why": "S3 旧口径 ≤2 回合被击杀比例 ≥20%",
+    "config_id": "a2_striker_dark",
+    "name": "暗行游侠",
+    "act": 2,
+    "kind": "normal",
+    "turn_med": 2.0,
+    "hp_eff_max": 309,
+    "net_hp_med": 17.0,
+    "death_pct": 0.0,
+    "two_turn_win_pct": 100.0,
     "softrage_pct": 0.0
   },
   {
@@ -412,11 +440,11 @@
     "name": "亵渎书吏",
     "act": 2,
     "kind": "normal",
-    "turn_med": 2.5,
-    "hp_eff_max": 674,
-    "net_hp_med": 29.5,
+    "turn_med": 2.0,
+    "hp_eff_max": 399,
+    "net_hp_med": 19.5,
     "death_pct": 0.0,
-    "two_turn_win_pct": 50.0,
+    "two_turn_win_pct": 100.0,
     "softrage_pct": 0.0
   },
   {
