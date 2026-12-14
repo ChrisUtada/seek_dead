@@ -8,8 +8,8 @@
 [resource]
 script = ExtResource("1")
 name = "迷面诡匠"
-hp = 0
-atk = 7
+hp = 119
+atk = 9
 archetype = ExtResource("2")
 element = "none"
 kind = "normal"
@@ -19,6 +19,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 duty = "build"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "mirror_cycle"}
-mechanic_summary = "每3拍第2拍夺盾：你50%护盾→自身护甲\n无盾则你下回合伤害×0.7"
+gimmick_params = {"trait": "mirror_cycle", "steal_pct": 0.65}
+mechanic_summary = "每3拍第2拍夺盾：你65%护盾→自身护甲\n无盾则你下回合伤害×0.7"
 counter_tags = Array[String](["armor_break", "focus_fire"])
