@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "毒疫术士"
-hp = 0
+hp = 184
 atk = 17
 archetype = ExtResource("2")
 element = "poison"
@@ -20,5 +20,5 @@ art_scale = 2.5
 intent_cycle = Array[String](["attack", "attack", "attack"])
 duty = "operation"
 counter_tags = Array[String](["cleanse", "burst"])
-gimmick_params = {"trait": "du_yi", "dot_per_turn": 1, "dot_base": 1, "bomb_stacks": 8, "bomb_dmg": 24, "pause_after_bomb_turns": 1}
-mechanic_summary = "攻击挂毒+1、毒雾每回合+1（双路）；8层爆炸-24；爆炸前1拍公开层数，爆炸后停毒1拍。"
+gimmick_params = {"trait": "du_yi", "dot_per_turn": 1, "dot_base": 1, "bomb_stacks": 8, "bomb_dmg": 30, "pause_after_bomb_turns": 1}
+mechanic_summary = "攻击挂毒+1、毒雾每回合+1（双路）；8层爆炸-30；爆炸前1拍公开层数，爆炸后停毒1拍。"
