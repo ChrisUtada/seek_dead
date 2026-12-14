@@ -43,5 +43,5 @@ gimmick_params = {"interval": 3, "per_stack": 8, "max_stacks": 3, "first_pressur
 boss_reward_weapons = Array[String](["res://resources/weapon_templates/cinder_cleaver.tres", "res://resources/weapon_templates/fire_sword.tres", "res://resources/weapon_templates/flame_staff.tres", "res://resources/weapon_templates/iron_sword.tres"])
 boss_relic_path = "res://resources/charms/frost_core_relic.tres"
 art = ExtResource("4_art")
-art_scale = 2.0
+art_scale = 3.125
 mechanic_summary = "每3拍第1拍叠甲+冻结1列；HP<50%冻结2列并提前1拍预告；特殊三连破甲=解冻+取消下一次强化重击。破甲、清净。"

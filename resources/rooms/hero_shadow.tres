@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/battle/gimmicks/shadow_projection_gimmick.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/battle/intent_data.gd" id="3"]
-[ext_resource type="Texture2D" path="res://assets/characters/hero_shadow/idle_01.png" id="art_room"]
+[ext_resource type="Texture2D" path="res://assets/characters/hero_shadow/idle_01_hd.png" id="art_room"]
 
 [sub_resource type="Resource" script_class="IntentData" id="intent_attack"]
 script = ExtResource("3")
@@ -48,5 +48,5 @@ intents = Array[IntentData]([SubResource("intent_attack"), SubResource("intent_h
 gimmick_script = ExtResource("2")
 gimmick_params = {"projection_every": 2, "mirror_base_per": 0.05, "phase2_hp_ratio": 0.66, "phase3_hp_ratio": 0.2}
 art = ExtResource("art_room")
-art_scale = 2.0
+art_scale = 2.5
 mechanic_summary = "P1每2回合复刻前8个BOSS机制之一；P2<66%追加Act3机制并回敬符号；P3<20%放下武器，无法击杀——任意三连/治疗符号/恢复净化消耗品即和解通关。"

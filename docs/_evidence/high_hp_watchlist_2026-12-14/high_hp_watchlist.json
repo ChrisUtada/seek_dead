@@ -1,0 +1,2364 @@
+{
+ "generated_by": "tools/monster_high_hp_watchlist.py",
+ "date": "2026-12-14",
+ "source": "docs/_evidence/monster_stage0_2026-12-13/baseline_61.json",
+ "thresholds": {
+  "hp_high_fraction": 0.3333,
+  "hp_ratio_min": 1.2,
+  "hp_dominant_ratio": 2.0,
+  "sponge_net_pct": 40.0,
+  "sponge_death_pct": 25.0,
+  "weak_death_pct": 50.0,
+  "weak_turns": 8.0,
+  "weak_builds_min": 2,
+  "plan_named": [
+   "毒针群蝠",
+   "裂界游魂",
+   "霜语术士"
+  ]
+ },
+ "counts": {
+  "rows": 61,
+  "watch": 6,
+  "boss_context": 1,
+  "plan_named": 3,
+  "weak_grind_not_watch": 7
+ },
+ "peer_groups": [
+  {
+   "act": 1,
+   "kind": "boss",
+   "n": 4,
+   "hp_med": 286.0,
+   "hp_max": 425.0,
+   "turn_med": 2.0
+  },
+  {
+   "act": 1,
+   "kind": "elite",
+   "n": 4,
+   "hp_med": 204.0,
+   "hp_max": 218.0,
+   "turn_med": 2.0
+  },
+  {
+   "act": 1,
+   "kind": "normal",
+   "n": 12,
+   "hp_med": 111.0,
+   "hp_max": 149.0,
+   "turn_med": 2.0
+  },
+  {
+   "act": 2,
+   "kind": "boss",
+   "n": 5,
+   "hp_med": 805.0,
+   "hp_max": 958.0,
+   "turn_med": 7.0
+  },
+  {
+   "act": 2,
+   "kind": "elite",
+   "n": 4,
+   "hp_med": 577.0,
+   "hp_max": 656.0,
+   "turn_med": 4.5
+  },
+  {
+   "act": 2,
+   "kind": "normal",
+   "n": 12,
+   "hp_med": 281.5,
+   "hp_max": 360.0,
+   "turn_med": 2.5
+  },
+  {
+   "act": 3,
+   "kind": "boss",
+   "n": 3,
+   "hp_med": 2414.0,
+   "hp_max": 3506.0,
+   "turn_med": 12.0
+  },
+  {
+   "act": 3,
+   "kind": "elite",
+   "n": 4,
+   "hp_med": 984.0,
+   "hp_max": 1920.0,
+   "turn_med": 10.5
+  },
+  {
+   "act": 3,
+   "kind": "final",
+   "n": 1,
+   "hp_med": 2919.0,
+   "hp_max": 2919.0,
+   "turn_med": 16.0
+  },
+  {
+   "act": 3,
+   "kind": "normal",
+   "n": 12,
+   "hp_med": 770.5,
+   "hp_max": 3750.0,
+   "turn_med": 5.0
+  }
+ ],
+ "rows": [
+  {
+   "config_id": "brittle_gargoyle",
+   "name": "碎裂石像鬼",
+   "act": 1,
+   "kind": "boss",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 425.0,
+   "peer_hp_med": 286.0,
+   "hp_ratio": 1.49,
+   "hp_rank": 1,
+   "peer_n": 4,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 31.8,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 31.8,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "acid_ghoul",
+   "name": "酸蚀恶鬼",
+   "act": 1,
+   "kind": "boss",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 300.0,
+   "peer_hp_med": 286.0,
+   "hp_ratio": 1.05,
+   "hp_rank": 2,
+   "peer_n": 4,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 17.3,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 17.3,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "cocoon_sentinel",
+   "name": "茧居石雕",
+   "act": 1,
+   "kind": "boss",
+   "duty": "output",
+   "final_boss": false,
+   "hp_eff": 272.0,
+   "peer_hp_med": 286.0,
+   "hp_ratio": 0.95,
+   "hp_rank": 3,
+   "peer_n": 4,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 40.9,
+    "death_pct": 0.0,
+    "god_turns": 3.0,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 40.9,
+    "death_pct": 0.0,
+    "turns": 3.0
+   },
+   "weak_builds": [
+    {
+     "build": "initial",
+     "death_pct": 70.0,
+     "turns": 8.0
+    },
+    {
+     "build": "floor",
+     "death_pct": 100.0,
+     "turns": 8.0
+    }
+   ],
+   "weak_grind": true,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈",
+    "下限构筑苦战2类"
+   ]
+  },
+  {
+   "config_id": "frozen_urn",
+   "name": "冰封铁瓮",
+   "act": 1,
+   "kind": "boss",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 272.0,
+   "peer_hp_med": 286.0,
+   "hp_ratio": 0.95,
+   "hp_rank": 3,
+   "peer_n": 4,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 19.1,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 19.1,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [
+    {
+     "build": "defense",
+     "death_pct": 80.0,
+     "turns": 9.0
+    }
+   ],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a1_elite_caster_poison",
+   "name": "毒疫术士",
+   "act": 1,
+   "kind": "elite",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 218.0,
+   "peer_hp_med": 204.0,
+   "hp_ratio": 1.07,
+   "hp_rank": 1,
+   "peer_n": 4,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 20.0,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "acid_golem",
+   "name": "锈铁傀儡",
+   "act": 1,
+   "kind": "elite",
+   "duty": "output",
+   "final_boss": false,
+   "hp_eff": 211.0,
+   "peer_hp_med": 204.0,
+   "hp_ratio": 1.03,
+   "hp_rank": 2,
+   "peer_n": 4,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 12.7,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 12.7,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [
+    {
+     "build": "floor",
+     "death_pct": 90.0,
+     "turns": 9.0
+    }
+   ],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "humus_worm",
+   "name": "腐殖巨蠕",
+   "act": 1,
+   "kind": "elite",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 197.0,
+   "peer_hp_med": 204.0,
+   "hp_ratio": 0.97,
+   "hp_rank": 3,
+   "peer_n": 4,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 14.6,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a1_elite_brute_ice",
+   "name": "寒铁精英",
+   "act": 1,
+   "kind": "elite",
+   "duty": "output",
+   "final_boss": false,
+   "hp_eff": 139.0,
+   "peer_hp_med": 204.0,
+   "hp_ratio": 0.68,
+   "hp_rank": 4,
+   "peer_n": 4,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [
+    {
+     "build": "defense",
+     "death_pct": 60.0,
+     "turns": 9.0
+    }
+   ],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a1_bulwark_poison",
+   "name": "毒壳壁垒",
+   "act": 1,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 149.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 1.34,
+   "hp_rank": 1,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "god_turns": 1.0,
+    "real_turns": 1.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "a1_brute_none",
+   "name": "重锤蛮兵",
+   "act": 1,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 140.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 1.26,
+   "hp_rank": 2,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 38.2,
+    "death_pct": 0.0,
+    "god_turns": 3.0,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 22.7,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "a1_trickster_dark",
+   "name": "暗影诡匠",
+   "act": 1,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 129.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 1.16,
+   "hp_rank": 3,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "cracked_statue",
+   "name": "裂石像",
+   "act": 1,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 129.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 1.16,
+   "hp_rank": 3,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 27.3,
+    "death_pct": 0.0,
+    "god_turns": 3.0,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 27.3,
+    "death_pct": 0.0,
+    "turns": 3.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "a1_hexer_none",
+   "name": "窃语咒师",
+   "act": 1,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 122.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 1.1,
+   "hp_rank": 5,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a1_striker_light",
+   "name": "辉光游侠",
+   "act": 1,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 117.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 1.05,
+   "hp_rank": 6,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 12.7,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "corrupted_slime",
+   "name": "腐化史莱姆",
+   "act": 1,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 105.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 0.95,
+   "hp_rank": 7,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "god_turns": 1.0,
+    "real_turns": 1.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "rust_blind_bat",
+   "name": "锈盲蝠",
+   "act": 1,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 102.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 0.92,
+   "hp_rank": 8,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "god_turns": 1.0,
+    "real_turns": 1.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "ember_golem",
+   "name": "余烬傀儡",
+   "act": 1,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 99.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 0.89,
+   "hp_rank": 9,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 35.5,
+    "death_pct": 0.0,
+    "god_turns": 4.0,
+    "real_turns": 4.0
+   },
+   "s4": {
+    "net_pct": 10.9,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "frost_bat",
+   "name": "寒鳞蝠",
+   "act": 1,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 93.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 0.84,
+   "hp_rank": 10,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "god_turns": 1.0,
+    "real_turns": 1.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "toxin_spore",
+   "name": "毒孢菌",
+   "act": 1,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 93.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 0.84,
+   "hp_rank": 10,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "god_turns": 1.0,
+    "real_turns": 1.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a1_swarm_ice",
+   "name": "冰锋群蝠",
+   "act": 1,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 64.0,
+   "peer_hp_med": 111.0,
+   "hp_ratio": 0.58,
+   "hp_rank": 12,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 10.0,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 10.0,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "maze_whisperer",
+   "name": "迷宫低语者",
+   "act": 2,
+   "kind": "boss",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 958.0,
+   "peer_hp_med": 805.0,
+   "hp_ratio": 1.19,
+   "hp_rank": 1,
+   "peer_n": 5,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 33.6,
+    "death_pct": 0.0,
+    "god_turns": 7.0,
+    "real_turns": 7.0
+   },
+   "s4": {
+    "net_pct": 44.5,
+    "death_pct": 0.0,
+    "turns": 6.0
+   },
+   "weak_builds": [
+    {
+     "build": "initial",
+     "death_pct": 80.0,
+     "turns": 10.0
+    },
+    {
+     "build": "floor",
+     "death_pct": 100.0,
+     "turns": 10.0
+    }
+   ],
+   "weak_grind": true,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3",
+    "S3/S4净损或死亡超阈",
+    "下限构筑苦战2类"
+   ]
+  },
+  {
+   "config_id": "manic_elementalist",
+   "name": "躁怒元素使",
+   "act": 2,
+   "kind": "boss",
+   "duty": "output",
+   "final_boss": false,
+   "hp_eff": 903.0,
+   "peer_hp_med": 805.0,
+   "hp_ratio": 1.12,
+   "hp_rank": 2,
+   "peer_n": 5,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "god_turns": 7.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3",
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "whispering_cultist",
+   "name": "呓语教徒",
+   "act": 2,
+   "kind": "boss",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 805.0,
+   "peer_hp_med": 805.0,
+   "hp_ratio": 1.0,
+   "hp_rank": 3,
+   "peer_n": 5,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 95.0,
+    "god_turns": 7.0,
+    "real_turns": 5.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 95.0,
+    "turns": 5.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "nameless_void",
+   "name": "无名虚空",
+   "act": 2,
+   "kind": "boss",
+   "duty": "output",
+   "final_boss": false,
+   "hp_eff": 778.0,
+   "peer_hp_med": 805.0,
+   "hp_ratio": 0.97,
+   "hp_rank": 4,
+   "peer_n": 5,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 75.0,
+    "god_turns": 7.0,
+    "real_turns": 6.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 75.0,
+    "turns": 6.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "scale_inquisitor",
+   "name": "天平审判官",
+   "act": 2,
+   "kind": "boss",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 736.0,
+   "peer_hp_med": 805.0,
+   "hp_ratio": 0.91,
+   "hp_rank": 5,
+   "peer_n": 5,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 75.0,
+    "god_turns": 8.0,
+    "real_turns": 6.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 75.0,
+    "turns": 6.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "blasphemy_priest",
+   "name": "邪颂祭司",
+   "act": 2,
+   "kind": "elite",
+   "duty": "output",
+   "final_boss": false,
+   "hp_eff": 656.0,
+   "peer_hp_med": 577.0,
+   "hp_ratio": 1.14,
+   "hp_rank": 1,
+   "peer_n": 4,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 12.7,
+    "death_pct": 0.0,
+    "god_turns": 3.0,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 12.7,
+    "death_pct": 0.0,
+    "turns": 3.0
+   },
+   "weak_builds": [
+    {
+     "build": "floor",
+     "death_pct": 100.0,
+     "turns": 13.0
+    }
+   ],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "a2_elite_swarmking_fire",
+   "name": "炎爆群王",
+   "act": 2,
+   "kind": "elite",
+   "duty": "output",
+   "final_boss": false,
+   "hp_eff": 627.0,
+   "peer_hp_med": 577.0,
+   "hp_ratio": 1.09,
+   "hp_rank": 2,
+   "peer_n": 4,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 15.4,
+    "death_pct": 0.0,
+    "god_turns": 6.0,
+    "real_turns": 6.0
+   },
+   "s4": {
+    "net_pct": 10.0,
+    "death_pct": 0.0,
+    "turns": 4.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "abyssal_cantor",
+   "name": "深渊咏者",
+   "act": 2,
+   "kind": "elite",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 527.0,
+   "peer_hp_med": 577.0,
+   "hp_ratio": 0.91,
+   "hp_rank": 3,
+   "peer_n": 4,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 40.0,
+    "death_pct": 0.0,
+    "god_turns": 5.0,
+    "real_turns": 5.0
+   },
+   "s4": {
+    "net_pct": 40.0,
+    "death_pct": 0.0,
+    "turns": 4.0
+   },
+   "weak_builds": [
+    {
+     "build": "initial",
+     "death_pct": 100.0,
+     "turns": 9.0
+    },
+    {
+     "build": "floor",
+     "death_pct": 100.0,
+     "turns": 8.0
+    }
+   ],
+   "weak_grind": true,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈",
+    "下限构筑苦战2类"
+   ]
+  },
+  {
+   "config_id": "a2_elite_hexer_dark",
+   "name": "深渊咒师",
+   "act": 2,
+   "kind": "elite",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 386.0,
+   "peer_hp_med": 577.0,
+   "hp_ratio": 0.67,
+   "hp_rank": 4,
+   "peer_n": 4,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 50.0,
+    "death_pct": 0.0,
+    "god_turns": 4.0,
+    "real_turns": 4.0
+   },
+   "s4": {
+    "net_pct": 34.5,
+    "death_pct": 0.0,
+    "turns": 3.0
+   },
+   "weak_builds": [
+    {
+     "build": "initial",
+     "death_pct": 90.0,
+     "turns": 8.0
+    }
+   ],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "defiled_scribe",
+   "name": "亵渎书吏",
+   "act": 2,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 360.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 1.28,
+   "hp_rank": 1,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 16.8,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 8.6,
+    "death_pct": 0.0,
+    "turns": 1.5
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "beguiling_lantern",
+   "name": "迷魂灯笼",
+   "act": 2,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 347.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 1.23,
+   "hp_rank": 2,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 9.6,
+    "death_pct": 0.0,
+    "god_turns": 3.0,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "a2_brute_dark",
+   "name": "暮色蛮兵",
+   "act": 2,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 309.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 1.1,
+   "hp_rank": 3,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 14.6,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 14.6,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "a2_brute_none",
+   "name": "铁臂蛮兵",
+   "act": 2,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 309.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 1.1,
+   "hp_rank": 3,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 14.6,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 14.6,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3"
+   ]
+  },
+  {
+   "config_id": "a2_bulwark_light",
+   "name": "圣壳壁垒",
+   "act": 2,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 287.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 1.02,
+   "hp_rank": 5,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 13.6,
+    "death_pct": 0.0,
+    "god_turns": 4.0,
+    "real_turns": 4.0
+   },
+   "s4": {
+    "net_pct": 4.5,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "void_whisperer",
+   "name": "虚空低语者",
+   "act": 2,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 287.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 1.02,
+   "hp_rank": 5,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 7.3,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 7.3,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "shadow_acolyte",
+   "name": "暗影信徒",
+   "act": 2,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 276.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 0.98,
+   "hp_rank": 7,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 33.6,
+    "death_pct": 0.0,
+    "god_turns": 3.0,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 33.6,
+    "death_pct": 0.0,
+    "turns": 3.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a2_swarm_fire",
+   "name": "炎锋群蝠",
+   "act": 2,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 273.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 0.97,
+   "hp_rank": 8,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 16.4,
+    "death_pct": 0.0,
+    "god_turns": 3.0,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 8.2,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a2_caster_poison",
+   "name": "毒雾术士",
+   "act": 2,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 257.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 0.91,
+   "hp_rank": 9,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "god_turns": 1.0,
+    "real_turns": 1.0
+   },
+   "s4": {
+    "net_pct": 0.0,
+    "death_pct": 0.0,
+    "turns": 1.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a2_striker_dark",
+   "name": "暗行游侠",
+   "act": 2,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 257.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 0.91,
+   "hp_rank": 9,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 11.8,
+    "death_pct": 0.0,
+    "god_turns": 2.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 11.8,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a2_bulwark_none",
+   "name": "石壳壁垒",
+   "act": 2,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 216.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 0.77,
+   "hp_rank": 11,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 9.1,
+    "death_pct": 0.0,
+    "god_turns": 3.0,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 9.1,
+    "death_pct": 0.0,
+    "turns": 3.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a2_trickster_none",
+   "name": "迷面诡匠",
+   "act": 2,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 209.0,
+   "peer_hp_med": 281.5,
+   "hp_ratio": 0.74,
+   "hp_rank": 12,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 18.2,
+    "death_pct": 0.0,
+    "god_turns": 3.0,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 5.5,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "shattered_king",
+   "name": "碎裂魔王",
+   "act": 3,
+   "kind": "boss",
+   "duty": "output",
+   "final_boss": false,
+   "hp_eff": 3506.0,
+   "peer_hp_med": 2414.0,
+   "hp_ratio": 1.45,
+   "hp_rank": 1,
+   "peer_n": 3,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "god_turns": 10.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": true,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3",
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "abyss_watcher",
+   "name": "深渊监视者",
+   "act": 3,
+   "kind": "boss",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 2414.0,
+   "peer_hp_med": 2414.0,
+   "hp_ratio": 1.0,
+   "hp_rank": 2,
+   "peer_n": 3,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "god_turns": 13.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "grand_inquisitor",
+   "name": "耻辱审判官",
+   "act": 3,
+   "kind": "boss",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 2362.0,
+   "peer_hp_med": 2414.0,
+   "hp_ratio": 0.98,
+   "hp_rank": 3,
+   "peer_n": 3,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "god_turns": 12.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "hero_shadow",
+   "name": "勇者的阴影",
+   "act": 3,
+   "kind": "boss",
+   "duty": "none",
+   "final_boss": true,
+   "hp_eff": 2919.0,
+   "peer_hp_med": 2919.0,
+   "hp_ratio": 1.0,
+   "hp_rank": 1,
+   "peer_n": 1,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "god_turns": 16.0,
+    "real_turns": 2.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "HP同类前1/3",
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "annihilation_lord",
+   "name": "湮灭领主",
+   "act": 3,
+   "kind": "elite",
+   "duty": "output",
+   "final_boss": false,
+   "hp_eff": 1920.0,
+   "peer_hp_med": 984.0,
+   "hp_ratio": 1.95,
+   "hp_rank": 1,
+   "peer_n": 4,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "god_turns": 9.5,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "turns": 3.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": true,
+   "watch": true,
+   "reasons": [
+    "HP同类前1/3",
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "final_watcher",
+   "name": "终焉守望",
+   "act": 3,
+   "kind": "elite",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 1215.0,
+   "peer_hp_med": 984.0,
+   "hp_ratio": 1.23,
+   "hp_rank": 2,
+   "peer_n": 4,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "god_turns": 10.0,
+    "real_turns": 3.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 100.0,
+    "turns": 3.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": true,
+   "watch": true,
+   "reasons": [
+    "HP同类前1/3",
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "a3_elite_trickster_dark",
+   "name": "终末庄家",
+   "act": 3,
+   "kind": "elite",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 753.0,
+   "peer_hp_med": 984.0,
+   "hp_ratio": 0.77,
+   "hp_rank": 3,
+   "peer_n": 4,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 75.0,
+    "god_turns": 11.0,
+    "real_turns": 6.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 85.0,
+    "turns": 6.0
+   },
+   "weak_builds": [
+    {
+     "build": "defense",
+     "death_pct": 70.0,
+     "turns": 9.0
+    }
+   ],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "a3_elite_warden_light",
+   "name": "圣盾守关",
+   "act": 3,
+   "kind": "elite",
+   "duty": "output",
+   "final_boss": false,
+   "hp_eff": 680.0,
+   "peer_hp_med": 984.0,
+   "hp_ratio": 0.69,
+   "hp_rank": 4,
+   "peer_n": 4,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 80.0,
+    "god_turns": 13.0,
+    "real_turns": 6.0
+   },
+   "s4": {
+    "net_pct": 100.0,
+    "death_pct": 90.0,
+    "turns": 6.0
+   },
+   "weak_builds": [
+    {
+     "build": "defense",
+     "death_pct": 70.0,
+     "turns": 10.5
+    }
+   ],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "a3_swarm_poison",
+   "name": "毒针群蝠",
+   "act": 3,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 3750.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 4.87,
+   "hp_rank": 1,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": true,
+   "s3": {
+    "net_pct": 10.9,
+    "death_pct": 0.0,
+    "god_turns": 4.0,
+    "real_turns": 4.0
+   },
+   "s4": {
+    "net_pct": 10.9,
+    "death_pct": 0.0,
+    "turns": 4.0
+   },
+   "weak_builds": [
+    {
+     "build": "initial",
+     "death_pct": 80.0,
+     "turns": 18.0
+    },
+    {
+     "build": "floor",
+     "death_pct": 100.0,
+     "turns": 16.0
+    }
+   ],
+   "weak_grind": true,
+   "sponge_judged": false,
+   "plan_named": true,
+   "watch_candidate": true,
+   "watch": true,
+   "reasons": [
+    "方案点名",
+    "HP≥同类中位2.0×",
+    "下限构筑苦战2类"
+   ]
+  },
+  {
+   "config_id": "a3_caster_ice",
+   "name": "霜语术士",
+   "act": 3,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 2673.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 3.47,
+   "hp_rank": 2,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": true,
+   "s3": {
+    "net_pct": 43.6,
+    "death_pct": 0.0,
+    "god_turns": 5.0,
+    "real_turns": 5.0
+   },
+   "s4": {
+    "net_pct": 43.6,
+    "death_pct": 0.0,
+    "turns": 5.0
+   },
+   "weak_builds": [
+    {
+     "build": "defense",
+     "death_pct": 95.0,
+     "turns": 10.0
+    }
+   ],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": true,
+   "watch_candidate": true,
+   "watch": true,
+   "reasons": [
+    "方案点名",
+    "HP≥同类中位2.0×",
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "riftsoul_wanderer",
+   "name": "裂界游魂",
+   "act": 3,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 2323.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 3.01,
+   "hp_rank": 3,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": true,
+   "s3": {
+    "net_pct": 59.5,
+    "death_pct": 25.0,
+    "god_turns": 3.5,
+    "real_turns": 3.5
+   },
+   "s4": {
+    "net_pct": 41.8,
+    "death_pct": 0.0,
+    "turns": 3.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": true,
+   "watch_candidate": true,
+   "watch": true,
+   "reasons": [
+    "方案点名",
+    "HP≥同类中位2.0×",
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "a3_trickster_dark",
+   "name": "深渊诡匠",
+   "act": 3,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 1001.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 1.3,
+   "hp_rank": 4,
+   "peer_n": 12,
+   "hp_high": true,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 52.7,
+    "death_pct": 0.0,
+    "god_turns": 5.0,
+    "real_turns": 5.0
+   },
+   "s4": {
+    "net_pct": 58.6,
+    "death_pct": 0.0,
+    "turns": 4.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": true,
+   "watch": true,
+   "reasons": [
+    "HP同类前1/3",
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "a3_striker_light",
+   "name": "圣辉游侠",
+   "act": 3,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 875.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 1.14,
+   "hp_rank": 5,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 37.3,
+    "death_pct": 0.0,
+    "god_turns": 5.0,
+    "real_turns": 5.0
+   },
+   "s4": {
+    "net_pct": 30.0,
+    "death_pct": 0.0,
+    "turns": 4.0
+   },
+   "weak_builds": [
+    {
+     "build": "initial",
+     "death_pct": 80.0,
+     "turns": 10.0
+    },
+    {
+     "build": "floor",
+     "death_pct": 100.0,
+     "turns": 9.0
+    }
+   ],
+   "weak_grind": true,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "下限构筑苦战2类"
+   ]
+  },
+  {
+   "config_id": "collapsing_core",
+   "name": "坍缩星核",
+   "act": 3,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 812.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 1.05,
+   "hp_rank": 6,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 34.5,
+    "death_pct": 0.0,
+    "god_turns": 6.0,
+    "real_turns": 6.0
+   },
+   "s4": {
+    "net_pct": 31.8,
+    "death_pct": 0.0,
+    "turns": 4.0
+   },
+   "weak_builds": [
+    {
+     "build": "initial",
+     "death_pct": 80.0,
+     "turns": 9.0
+    },
+    {
+     "build": "floor",
+     "death_pct": 100.0,
+     "turns": 8.0
+    }
+   ],
+   "weak_grind": true,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "下限构筑苦战2类"
+   ]
+  },
+  {
+   "config_id": "annihilation_apostle",
+   "name": "湮灭使徒",
+   "act": 3,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 729.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 0.95,
+   "hp_rank": 7,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 40.9,
+    "death_pct": 0.0,
+    "god_turns": 5.0,
+    "real_turns": 5.0
+   },
+   "s4": {
+    "net_pct": 53.6,
+    "death_pct": 0.0,
+    "turns": 4.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "a3_bulwark_fire",
+   "name": "熔壳壁垒",
+   "act": 3,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 708.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 0.92,
+   "hp_rank": 8,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 14.6,
+    "death_pct": 0.0,
+    "god_turns": 6.0,
+    "real_turns": 6.0
+   },
+   "s4": {
+    "net_pct": 10.9,
+    "death_pct": 0.0,
+    "turns": 5.0
+   },
+   "weak_builds": [
+    {
+     "build": "floor",
+     "death_pct": 100.0,
+     "turns": 15.0
+    }
+   ],
+   "weak_grind": false,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": []
+  },
+  {
+   "config_id": "a3_bulwark_none",
+   "name": "黑曜壁垒",
+   "act": 3,
+   "kind": "normal",
+   "duty": "build",
+   "final_boss": false,
+   "hp_eff": 708.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 0.92,
+   "hp_rank": 8,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 16.4,
+    "death_pct": 0.0,
+    "god_turns": 6.0,
+    "real_turns": 6.0
+   },
+   "s4": {
+    "net_pct": 10.0,
+    "death_pct": 0.0,
+    "turns": 4.0
+   },
+   "weak_builds": [
+    {
+     "build": "initial",
+     "death_pct": 80.0,
+     "turns": 15.0
+    },
+    {
+     "build": "floor",
+     "death_pct": 100.0,
+     "turns": 14.0
+    }
+   ],
+   "weak_grind": true,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "下限构筑苦战2类"
+   ]
+  },
+  {
+   "config_id": "a3_brute_light",
+   "name": "辉铁蛮兵",
+   "act": 3,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 583.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 0.76,
+   "hp_rank": 10,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 31.8,
+    "death_pct": 0.0,
+    "god_turns": 4.0,
+    "real_turns": 4.0
+   },
+   "s4": {
+    "net_pct": 20.9,
+    "death_pct": 0.0,
+    "turns": 3.0
+   },
+   "weak_builds": [
+    {
+     "build": "initial",
+     "death_pct": 80.0,
+     "turns": 9.0
+    },
+    {
+     "build": "floor",
+     "death_pct": 100.0,
+     "turns": 8.0
+    }
+   ],
+   "weak_grind": true,
+   "sponge_judged": false,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "下限构筑苦战2类"
+   ]
+  },
+  {
+   "config_id": "void_echo",
+   "name": "虚空回响",
+   "act": 3,
+   "kind": "normal",
+   "duty": "operation",
+   "final_boss": false,
+   "hp_eff": 569.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 0.74,
+   "hp_rank": 11,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 100.0,
+    "death_pct": 77.5,
+    "god_turns": 5.0,
+    "real_turns": 4.0
+   },
+   "s4": {
+    "net_pct": 30.4,
+    "death_pct": 0.0,
+    "turns": 2.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  },
+  {
+   "config_id": "a3_brute_none",
+   "name": "深渊蛮兵",
+   "act": 3,
+   "kind": "normal",
+   "duty": "base",
+   "final_boss": false,
+   "hp_eff": 479.0,
+   "peer_hp_med": 770.5,
+   "hp_ratio": 0.62,
+   "hp_rank": 12,
+   "peer_n": 12,
+   "hp_high": false,
+   "hp_dominant": false,
+   "s3": {
+    "net_pct": 46.4,
+    "death_pct": 0.0,
+    "god_turns": 6.0,
+    "real_turns": 6.0
+   },
+   "s4": {
+    "net_pct": 56.4,
+    "death_pct": 0.0,
+    "turns": 5.0
+   },
+   "weak_builds": [],
+   "weak_grind": false,
+   "sponge_judged": true,
+   "plan_named": false,
+   "watch_candidate": false,
+   "watch": false,
+   "reasons": [
+    "S3/S4净损或死亡超阈"
+   ]
+  }
+ ]
+}

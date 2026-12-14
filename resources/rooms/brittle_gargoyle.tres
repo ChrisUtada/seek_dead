@@ -42,5 +42,5 @@ gimmick_params = {"reflect_ratio": 0.15, "reflect_cap": 5}
 boss_reward_weapons = Array[String](["res://resources/weapon_templates/cinder_cleaver.tres", "res://resources/weapon_templates/fire_sword.tres", "res://resources/weapon_templates/flame_staff.tres", "res://resources/weapon_templates/iron_sword.tres"])
 boss_relic_path = "res://resources/charms/stone_shard_relic.tres"
 art = ExtResource("art_room")
-art_scale = 2.0
+art_scale = 3.125
 mechanic_summary = "石壳/石翼固定轮换：奇数拍反弹石屑（击杀一击不反弹），偶数拍展开不反弹并改多段小攻击。护盾挡反弹、展开窗爆发。"

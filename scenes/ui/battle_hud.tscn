@@ -598,7 +598,9 @@ theme_override_constants/separation = 1
 alignment = 2
 
 [node name="EnemySprite" type="TextureRect" parent="Margin/Content/Middle/CenterStage/StageRow/EnemyCenter" unique_id=38426286]
+texture_filter = 1
 custom_minimum_size = Vector2(48, 48)
+expand_mode = 1
 layout_mode = 2
 size_flags_horizontal = 4
 texture = ExtResource("5_enemy")

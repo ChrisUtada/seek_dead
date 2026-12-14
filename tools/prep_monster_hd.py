@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""怪物立绘后处理：AI 洋红底原图 -> *_hd.png（保持与原图相同的画面占比）。
+
+与 tools/prep_weapon_icon.py 的差别：
+  1. 不做 96/48 双尺寸，也不做方形留白；输出尺寸按原图同比例放大（96 -> 120 即 1.25x）。
+  2. 画布占比对齐原图：按原图内容 bbox 占画布的比例，把新图缩放到同样的比例，
+     这样游戏里 set_enemy_art() 按 48*art_scale 定尺寸时，怪物大小不会因为换 HD 而变。
+  3. 缩放默认 LANCZOS（平滑保留细节）。2026-12-14 用户拍板走「D 方案」：
+     240 贴图 + 引擎 LINEAR + mipmap，显示框 120（art_scale 2.5）→ 2:1 降采样，
+     细节比像素化版多得多。要旧口径（纯像素）用 --resample box。
+
+用法：
+  py -3.15 tools/prep_monster_hd.py <AI原图.png> <enemy_id> --canvas 120 \
+      --ref assets/characters/<enemy_id>/idle_01.png --out .workbuddy/art_trials/monster_hd
+"""
+import argparse
+import os
+
+from PIL import Image, ImageChops
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BG = (29, 18, 25, 255)
+
+
+def cut_magenta(im: Image.Image, thr: float = 0.55):
+    """洋红底抠图（2026-12-14 改判据）。
+
+    旧的 m = min(R,B)-G 会把「淡紫发光」也当背景（AI 底是 (200,67,155) 这种软洋红，
+    盾面裂纹是 (191,157,210)，两者 m 只差 50），在盾上挖出一堆洞。
+    改用比例判据：R、B 都很高而 G 明显低于它们 → 背景。
+      bg(200,67,155): g < 0.6*R  ✓ 判背景
+      裂光(191,157,210): g=157 > 0.6*R ✗ 保留
+    """
+    rgb = im.convert("RGB")
+    src = rgb.tobytes()
+    out = rgb.convert("RGBA")
+    data = bytearray(out.tobytes())
+    cut = 0
+    for i in range(len(src) // 3):
+        r, g, b = src[3 * i], src[3 * i + 1], src[3 * i + 2]
+        if r > 70 and b > 70 and g < thr * min(r, b):
+            data[4 * i + 3] = 0
+            cut += 1
+    return Image.frombytes("RGBA", rgb.size, bytes(data)), cut
+
+
+def clear_watermark(im: Image.Image, margin: int = 0):
+    """AI 强制水印区（1024 坐标 x>=870, y>=915），按图比例换算后清成透明。"""
+    w, h = im.size
+    x0, y0 = int(w * 870 / 1024) - margin, int(h * 915 / 1024) - margin
+    px = im.load()
+    for y in range(max(0, y0), h):
+        for x in range(max(0, x0), w):
+            px[x, y] = (0, 0, 0, 0)
+    return im
+
+
+
+def premultiplied_resize(im: Image.Image, size, filt) -> Image.Image:
+    """预乘 alpha 再缩放。
+
+    背景像素的 RGB 仍是洋红（只把 A 置 0），直接 LANCZOS 会把洋红混进轮廓，
+    出来一圈粉色毛边（2026-12-14 用户实测反馈）。预乘后透明像素贡献为 0，
+    缩完再除回去，边缘就干净了。
+    """
+    a = im.getchannel("A")
+    r, g, b = im.convert("RGB").split()
+    prem = Image.merge("RGB", [ImageChops.multiply(c, a) for c in (r, g, b)])
+    prem = prem.resize(size, filt)
+    a2 = a.resize(size, filt)
+    out = Image.new("RGBA", size)
+    pp, pa, oo = prem.load(), a2.load(), out.load()
+    for y in range(size[1]):
+        for x in range(size[0]):
+            al = pa[x, y]
+            if al == 0:
+                oo[x, y] = (0, 0, 0, 0)
+            else:
+                pr, pg, pb = pp[x, y]
+                oo[x, y] = (min(255, round(pr * 255 / al)),
+                            min(255, round(pg * 255 / al)),
+                            min(255, round(pb * 255 / al)), al)
+    return out
+
+
+
+def defringe(im: Image.Image, thr: int = 4, passes: int = 3) -> Image.Image:
+    """清掉抠底残留的洋红毛边：只动紧贴透明区的边界像素。
+
+    AI 原图在主体边缘把洋红做成了抗锯齿过渡，m = min(R,B)-G 还有些许正值，
+    硬阈值留不住也放不掉，缩到 240 就是一圈粉色小点。
+    处理：边界且 m>thr → 透明；边界且 0<m<=thr → 把洋红偏色扣回去（R/B 各减 m）。
+    主体内部的深紫（m 约 0~8）不碰，避免在袍子上挖洞。
+    """
+    im = im.convert("RGBA")
+    w, h = im.size
+    for _ in range(passes):
+        px = im.load()
+        batch = []
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = px[x, y]
+                if a == 0:
+                    continue
+                near = False
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] == 0:
+                            near = True
+                            break
+                    if near:
+                        break
+                if not near:
+                    continue
+                m = min(r, b) - g
+                if m > thr:
+                    batch.append((x, y, None))
+                elif m > 0:
+                    batch.append((x, y, m))
+        for x, y, m in batch:
+            r, g, b, a = px[x, y]
+            if m is None:
+                px[x, y] = (0, 0, 0, 0)
+            else:
+                px[x, y] = (max(0, r - m), g, max(0, b - m), a)
+    return im
+
+
+
+def drop_small_islands(im: Image.Image, min_px: int = 40) -> Image.Image:
+    """删掉抠底后残留的孤立小岛（AI 底噪、抗锯齿残点）。
+
+    这些 1~2 像素的点会把 getbbox() 撑到整张画布，导致内容占比算错、立绘缩小。
+    """
+    im = im.convert("RGBA")
+    w, h = im.size
+    px = im.load()
+    seen = bytearray(w * h)
+    for sy in range(h):
+        for sx in range(w):
+            if px[sx, sy][3] == 0 or seen[sy * w + sx]:
+                continue
+            stack = [(sx, sy)]
+            seen[sy * w + sx] = 1
+            comp = []
+            while stack:
+                x, y = stack.pop()
+                comp.append((x, y))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and px[nx, ny][3] > 0:
+                        seen[ny * w + nx] = 1
+                        stack.append((nx, ny))
+            if len(comp) < min_px:
+                for x, y in comp:
+                    px[x, y] = (0, 0, 0, 0)
+    return im
+
+
+
+def despeckle(im: Image.Image, passes: int = 2, min_nb: int = 2) -> Image.Image:
+    """去掉轮廓周围的碎点（AI 像素风自带的抖动噪点）。
+
+    8 邻域里不透明邻居少于 min_nb 的像素 → 透明。跑两遍能清掉 3~4 像素的散点，
+    同时保留主体（主体边缘像素至少有 3 个邻居）。
+    """
+    im = im.convert("RGBA")
+    w, h = im.size
+    for _ in range(passes):
+        px = im.load()
+        kill = []
+        for y in range(h):
+            for x in range(w):
+                if px[x, y][3] == 0:
+                    continue
+                nb = 0
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        if dx == 0 and dy == 0:
+                            continue
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] > 0:
+                            nb += 1
+                if nb < min_nb:
+                    kill.append((x, y))
+        for x, y in kill:
+            px[x, y] = (0, 0, 0, 0)
+    return im
+
+
+
+def open_alpha(im: Image.Image, k: int = 3) -> Image.Image:
+    """对 alpha 做形态学开运算（先腐蚀再膨胀）。
+
+    AI 出图会在轮廓外撒一圈碎渣（不是洋红，抠不掉），开运算能把 1~2px 的毛刺和散点
+    抹平，同时保住主体的尖刺（k=3 时 3px 以上的结构不受影响）。
+    """
+    from PIL import ImageFilter
+    im = im.convert("RGBA")
+    a = im.getchannel("A").filter(ImageFilter.MinFilter(k)).filter(ImageFilter.MaxFilter(k))
+    out = im.copy()
+    out.putalpha(a)
+    return out
+
+
+
+def smooth_alpha(im: Image.Image, radius: float = 1.0, thr: int = 110) -> Image.Image:
+    """把 alpha 磨平后再二值化：消掉 AI 抖动造成的锯齿碎边。
+
+    先对 alpha 做小半径高斯模糊（只在 alpha 上，不碰颜色），再按 thr 重新二值化，
+    轮廓就变成一条连续平滑的线；之后再降采样不会出现“毛刺+碎点”。
+    """
+    from PIL import ImageFilter
+    im = im.convert("RGBA")
+    a = im.getchannel("A").filter(ImageFilter.GaussianBlur(radius))
+    lut = [255 if v >= thr else 0 for v in range(256)]
+    a = a.point(lut)
+    out = im.copy()
+    out.putalpha(a)
+    return out
+
+
+def edge_decolor(im: Image.Image, thr: int = 10) -> Image.Image:
+    """只在边界像素上去掉洋红偏色（不动 alpha，避免轮廓被啃出缺口）。"""
+    im = im.convert("RGBA")
+    w, h = im.size
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            near = False
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] == 0:
+                        near = True
+                        break
+                if near:
+                    break
+            if not near:
+                continue
+            m = min(r, b) - g
+            if m > thr:
+                # 洋红偏多：按绿色通道把 R/B 拉回中性，亮度不塌
+                px[x, y] = (min(r, g + 24), g, min(b, g + 40), a)
+    return im
+
+
+def mean_l(im: Image.Image) -> float:
+    px = [(c[0], c[1], c[2]) for c in im.getdata() if c[3] > 200]
+    if not px:
+        return 0.0
+    return sum((r * 299 + g * 587 + b * 114) // 1000 for r, g, b in px) / len(px)
+
+
+def apply_gamma(im: Image.Image, g: float):
+    if abs(g - 1.0) < 1e-4:
+        return im
+    tab = [min(255, round(((i / 255.0) ** (1.0 / g)) * 255)) for i in range(256)]
+    out = im.copy()
+    dst = out.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, gg, b, a = im.getpixel((x, y))
+            if a == 0:
+                continue
+            dst[x, y] = (tab[r], tab[gg], tab[b], a)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("raw")
+    ap.add_argument("eid")
+    ap.add_argument("--canvas", type=int, default=240, help="输出画布边长（D 方案 240；旧像素口径 120）")
+    ap.add_argument("--ref", help="原 96 图，用来对齐画面占比；不给则内容撑满画布")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--gamma", type=float, default=1.0, help="<1 压暗 / >1 提亮")
+    ap.add_argument("--alpha-thr", type=int, default=8, help="视为不透明的 alpha 下限")
+    ap.add_argument("--name", default=None, help="输出文件名（默认 <eid>_hd.png）")
+    ap.add_argument("--resample", choices=["lanczos", "box"], default="lanczos",
+                    help="lanczos=平滑（D 方案默认）/ box=面积平均（旧像素口径）")
+    args = ap.parse_args()
+
+    os.makedirs(args.out, exist_ok=True)
+    im, cut = cut_magenta(Image.open(args.raw))
+    im = clear_watermark(im)
+    im = drop_small_islands(im, min_px=30)
+    bb = im.getbbox()
+    if bb is None:
+        raise SystemExit("全部透明：洋红度阈值可能不对")
+    content = im.crop(bb)
+    cw, ch = content.size
+
+    # 原图（96）的内容占画布比例 -> 目标画布上的目标内容尺寸
+    if args.ref:
+        ref = Image.open(args.ref).convert("RGBA")
+        rbb = ref.getbbox()
+        rw, rh = ref.size
+        cwr, chr_ = rbb[2] - rbb[0], rbb[3] - rbb[1]
+        box_w = cwr / rw * args.canvas
+        box_h = chr_ / rh * args.canvas
+    else:
+        box_w = box_h = args.canvas * 0.98
+    k = min(box_w / cw, box_h / ch)
+    tw, th = max(1, round(cw * k)), max(1, round(ch * k))
+
+    filt = Image.LANCZOS if args.resample == "lanczos" else Image.BOX
+    art = premultiplied_resize(content, (tw, th), filt)
+    if abs(args.gamma - 1.0) > 1e-4:
+        art = apply_gamma(art, args.gamma)
+    # 去边缘半透明脏边：alpha 低于阈值的直接清掉（降采样会在轮廓留下灰边）
+    px = art.load()
+    for y in range(th):
+        for x in range(tw):
+            r, g, b, a = px[x, y]
+            px[x, y] = (r, g, b, 0) if a < args.alpha_thr else (r, g, b, 255)
+
+    art = edge_decolor(art)
+
+    canvas = Image.new("RGBA", (args.canvas, args.canvas), (0, 0, 0, 0))
+    canvas.alpha_composite(art, ((args.canvas - tw) // 2, (args.canvas - th) // 2))
+
+    name = args.name or f"{args.eid}_hd.png"
+    out_path = os.path.join(args.out, name)
+    canvas.save(out_path)
+
+    print(f"raw={im.size} cut_px={cut} bbox={bb} content={cw}x{ch}")
+    print(f"target_box={box_w:.1f}x{box_h:.1f} k={k:.4f} -> {tw}x{th} on {args.canvas} canvas")
+    print(f"meanL={mean_l(canvas):.1f} colors={len(canvas.getcolors(1 << 20) or [])}")
+    print(f"saved -> {out_path}")
+
+
+if __name__ == "__main__":
+    main()

@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/battle/gimmicks/shame_counter_gimmick.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/battle/intent_data.gd" id="3"]
-[ext_resource type="Texture2D" path="res://assets/characters/grand_inquisitor/boss_96.png" id="art_room"]
+[ext_resource type="Texture2D" path="res://assets/characters/grand_inquisitor/boss_96_hd.png" id="art_room"]
 
 [sub_resource type="Resource" script_class="IntentData" id="intent_attack"]
 script = ExtResource("3")
@@ -51,5 +51,5 @@ gimmick_params = {"sin_atk_per": 0.08, "phase2_hp_ratio": 0.66, "phase2_atk_mult
 boss_reward_weapons = Array[String](["res://resources/weapon_templates/eclipse_blade.tres", "res://resources/weapon_templates/night_scythe.tres", "res://resources/weapon_templates/abyss_staff.tres", "res://resources/weapon_templates/iron_sword.tres"])
 boss_relic_path = "res://resources/charms/innocence_seal_relic.tres"
 art = ExtResource("art_room")
-art_scale = 2.0
+art_scale = 2.5
 mechanic_summary = "循环 A H A；罪业只记空转与重复同符号（攻击×(1+罪业×0.08)）；P2<66% 提前1拍预告、下回合剥盾，剥盾后一回合不剥盾（攻击×0.9）；P3<33% 罪业归零、低血伤害×2、攻击不停。少空转、避重复、抓间隙输出。"

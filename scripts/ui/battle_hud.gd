@@ -4658,11 +4658,13 @@ func _process(_delta: float) -> void:
 # 幂等，可在 _process 每帧调用；立绘 scale 动画不影响 global_rect（pivot 居中），
 # 但敌人 art_scale 切换会改尺寸，故每帧对齐最稳。
 func _place_foot_shadows() -> void:
-	_place_one_shadow(player_shadow, player_sprite, 32.0, 11.0)
-	_place_one_shadow(enemy_shadow, enemy_sprite, 56.0, 16.0)
+	_place_one_shadow(player_shadow, player_sprite, 32.0, 11.0, 48.0)
+	_place_one_shadow(enemy_shadow, enemy_sprite, 56.0, 16.0, 96.0)
 
 
-func _place_one_shadow(shadow: Control, sprite: Control, base_w: float, h: float) -> void:
+# 2026-12-14：art_scale 改 2.5 后立绘框 120（旧 96），阴影底宽是写死的，会显窄。
+# 加 ref_w（该立绘 1x 基准宽度）：按实际框宽比例缩放，玩家 48 / 敌人 96。
+func _place_one_shadow(shadow: Control, sprite: Control, base_w: float, h: float, ref_w: float) -> void:
 	if shadow == null or sprite == null or not sprite.visible:
 		if shadow != null:
 			shadow.visible = false
@@ -4670,7 +4672,9 @@ func _place_one_shadow(shadow: Control, sprite: Control, base_w: float, h: float
 	var r: Rect2 = sprite.get_global_rect()
 	# 立绘可能被动画 scale（受击放大/死亡缩小），按实际可见宽度缩放阴影，但设下限避免消失
 	var scale_factor: float = clampf(absf(sprite.scale.x), 0.3, 2.0)
-	var w: float = base_w * scale_factor
+	var box_ratio: float = clampf(r.size.x / maxf(ref_w, 1.0), 0.5, 2.5)
+	var w: float = base_w * scale_factor * box_ratio
+	h = h * box_ratio
 	var cx: float = r.position.x + r.size.x * 0.5
 	var foot_y: float = r.position.y + r.size.y
 	shadow.visible = sprite.modulate.a > 0.15

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/battle/gimmicks/w9_elite_gimmick.gd" id="2"]
-[ext_resource type="Texture2D" path="res://assets/characters/final_watcher/idle_01.png" id="art_room"]
+[ext_resource type="Texture2D" path="res://assets/characters/final_watcher/idle_01_hd.png" id="art_room"]
 
 [resource]
 script = ExtResource("1")
@@ -16,7 +16,7 @@ gimmick_script = ExtResource("2")
 act = 3
 armor = 28
 art = ExtResource("art_room")
-art_scale = 2.0
+art_scale = 2.5
 intent_cycle = Array[String](["attack", "lock", "heavy"])
 duty = "operation"
 counter_tags = Array[String](["purify", "defense"])
