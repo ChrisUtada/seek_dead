@@ -8,18 +8,19 @@
 [resource]
 script = ExtResource("1")
 name = "炎锋群蝠"
-hp = 124
+hp = 145
 atk = 0
 archetype = ExtResource("2")
 element = "fire"
 attack_element_by_type = {"double": "fire"}
 kind = "normal"
 act = 2
+double_hit_mult = 0.65
 intent_cycle = Array[String](["attack", "attack", "double"])
 art = ExtResource("art_room")
 art_scale = 2.5
 duty = "base"
 gimmick_script = ExtResource("3")
 gimmick_params = {}
-mechanic_summary = "每3拍第3拍双段攻击（60%×2）"
+mechanic_summary = "每3拍第3拍双段攻击（65%×2）"
 counter_tags = Array[String](["shield", "defense"])
