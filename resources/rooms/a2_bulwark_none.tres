@@ -8,18 +8,18 @@
 [resource]
 script = ExtResource("1")
 name = "石壳壁垒"
-hp = 98
-atk = 6
+hp = 130
+atk = 8
 archetype = ExtResource("2")
 element = "none"
 kind = "normal"
 act = 2
-armor = 20
+armor = 24
 intent_cycle = Array[String](["attack", "heavy", "attack"])
 art = ExtResource("art_room")
 art_scale = 2.5
 duty = "build"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "break_heavy", "armor": 8}
-mechanic_summary = "入场20护甲\n每次破壳本拍改为重击，随后补回8护甲"
+gimmick_params = {"trait": "break_heavy", "armor": 10}
+mechanic_summary = "入场24护甲\n每次破壳本拍改为重击，随后补回10护甲"
 counter_tags = Array[String](["armor_break", "defense"])
