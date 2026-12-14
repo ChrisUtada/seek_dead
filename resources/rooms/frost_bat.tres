@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "寒鳞蝠"
-hp = 80
+hp = 105
 atk = 10
 element = "ice"
 kind = "normal"
@@ -17,6 +17,6 @@ duty = "build"
 art = ExtResource("art_room")
 art_scale = 2.5
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "frost_hit"}
-mechanic_summary = "每次受击+1霜（上限5）\n满4层本拍改重击并清霜"
+gimmick_params = {"trait": "frost_hit", "react_at": 3}
+mechanic_summary = "每次受击+1霜（上限5）\n满3层本拍改重击并清霜"
 counter_tags = Array[String](["focus_fire", "switch_symbol"])
