@@ -7,8 +7,8 @@
 [resource]
 script = ExtResource("1")
 name = "虚空低语者"
-hp = 130
-atk = 8
+hp = 145
+atk = 10
 element = "dark"
 kind = "normal"
 act = 2
@@ -17,6 +17,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 duty = "build"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "echo_half"}
-mechanic_summary = "每3拍第3拍以50%重复上一拍直接攻击\n上一拍非攻击则改为普通攻击"
+gimmick_params = {"trait": "echo_half", "echo_scale": 0.65}
+mechanic_summary = "每3拍第3拍以65%重复上一拍直接攻击\n上一拍非攻击则改为普通攻击"
 counter_tags = Array[String](["defense", "heal"])
