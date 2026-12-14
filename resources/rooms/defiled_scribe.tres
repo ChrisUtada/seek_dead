@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "亵渎书吏"
-hp = 140
+hp = 262
 atk = 13
 element = "ice"
 kind = "normal"
@@ -17,6 +17,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 duty = "operation"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "backlash_triple"}
-mechanic_summary = "每次三连后下一拍反噬1回合\n反噬期间重复同符号可付2% maxHP换符号"
+gimmick_params = {"trait": "backlash_triple", "hp_pct": 0.03}
+mechanic_summary = "每次三连后下一拍反噬1回合\n反噬期间重复同符号可付3% maxHP换符号（不致死）"
 counter_tags = Array[String](["switch_symbol", "cleanse"])
