@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "暗行游侠"
-hp = 0
+hp = 150
 atk = 0
 archetype = ExtResource("2")
 element = "dark"
@@ -19,6 +19,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 duty = "operation"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "blind_cycle", "entry": 2, "period": 4, "turns": 1}
-mechanic_summary = "入场目盲2回合（只藏预览，当前格仍可见）\n此后每4拍短目盲1回合"
+gimmick_params = {"trait": "blind_cycle", "entry": 2, "period": 4, "turns": 1, "blind_atk_mult": 1.25}
+mechanic_summary = "入场目盲2回合（只藏预览，当前格仍可见）\n此后每4拍短目盲1回合；目盲期攻击×1.25"
 counter_tags = Array[String](["two_cols", "purify"])
