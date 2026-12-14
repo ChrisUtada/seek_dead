@@ -314,7 +314,10 @@ func note_turn_symbols(ctrl, syms: Array) -> void:
 # —— 内部 ——
 func _apply_backlash_cost(ctrl) -> void:
 	_last_cost_turn = int(ctrl.turn_count)
-	var cost: int = maxi(1, int(round(float(ctrl.player_hp_max) * BACKLASH_HP_PCT)))
+	var pct: float = BACKLASH_HP_PCT
+	if ctrl.get("backlash_hp_pct") != null:
+		pct = clampf(float(ctrl.backlash_hp_pct), 0.0, 1.0)
+	var cost: int = maxi(1, int(round(float(ctrl.player_hp_max) * pct)))
 	var blocked: int = mini(int(ctrl.player_shield), cost)
 	ctrl.player_shield -= blocked
 	var dealt: int = cost - blocked

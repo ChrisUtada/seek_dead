@@ -22,6 +22,7 @@ extends Node
 # ============================================================================
 
 const DUEL_SCENE := "res://scenes/duel/duel.tscn"
+const IntentDirector := preload("res://scripts/battle/intent_director.gd")
 const PURIFY_POTION := "res://resources/consumables/purify_potion.tres"
 const CLEANSE_POTION := "res://resources/consumables/cleanse_potion.tres"
 const HEAL_POTION := "res://resources/consumables/heal_potion.tres"
@@ -82,6 +83,7 @@ func _run() -> void:
 	_group_g_no_double_interf()
 	_group_h_echo_direct_only()
 	_group_i_steal_cycle_only()
+	_group_j_stage2_compound_rhythm()
 	print("---")
 	print("ACT2M|RESULT %s (checks=%d fails=%d)"
 		% ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -630,6 +632,87 @@ func _group_i_steal_cycle_only() -> void:
 	# ③ 未改解锁表：steal 仍为 3。
 	_check(int(StatusSystem.INTENT_UNLOCK_ACT.get("steal", 0)) == 3,
 		"I steal 解锁幕仍为 3（未修改 INTENT_UNLOCK_ACT）")
+
+
+# ---------------------------------------------------------------------------
+# J · 阶段 2（2026-12-14）：ACT2 复合拍 / 三拍 / allowlist 清零
+# ---------------------------------------------------------------------------
+func _group_j_stage2_compound_rhythm() -> void:
+	# ① 所有声明的复合意图都在循环内且是非直接类型（静态合法性由 lint 硬门禁兜底）。
+	var declared: Array = []
+	for nm in EXPECTED:
+		var room := _room(nm)
+		if room == null:
+			continue
+		for t in room.compound_intents:
+			var tid := String(t)
+			_check(room.intent_cycle.has(tid) and not (tid in IntentDirector.DIRECT_TYPES),
+				"J %s 复合声明 %s 在循环内且非直接" % [nm, tid])
+		if not room.compound_intents.is_empty():
+			declared.append(nm)
+	# ② 有复合声明的房：预告 compound_attack = 0.5×ATK；真实执行多扣这 0.5×。
+	for nm in declared:
+		var room := _room(nm)
+		var beat := _compound_beat(room)
+		_check(beat > 0, "J %s 循环中存在可命中的复合拍" % nm)
+		if beat <= 0:
+			continue
+		_start(room)
+		var it := _turn(room, beat)
+		var comp := int(it.get("compound_attack", 0))
+		var exp := maxi(1, int(round(float(_duel.enemy_atk) * 0.5)))
+		_check(comp == exp, "J %s 复合追加攻击 = 0.5×ATK（%d == %d）" % [nm, comp, exp])
+		_sandbox()
+		var hp0 := int(_duel.player_hp)
+		_duel.enemy_system.take_turn(false)
+		_check(hp0 - int(_duel.player_hp) == exp,
+			"J %s 复合拍真实扣血 = 追加攻击（%d）" % [nm, hp0 - int(_duel.player_hp)])
+		# 反例：把复合声明清空后，同一拍不再追加攻击伤害。
+		var bare := room.duplicate() as RoomData
+		bare.compound_intents = []
+		_start(bare)
+		var it2 := _turn(bare, beat)
+		_check(not it2.has("compound_attack"), "J %s 去掉复合声明后不再追加（反例）" % nm)
+		_sandbox()
+		var hp1 := int(_duel.player_hp)
+		_duel.enemy_system.take_turn(false)
+		_check(hp1 == int(_duel.player_hp),
+			"J %s 去掉 0.5× 复合后真实扣血为 0（反例，实测扣 %d）" % [nm, hp1 - int(_duel.player_hp)])
+	# ③ 运行时三拍规则：9 拍内不出现普通三拍直接/复合 <2。
+	for nm in EXPECTED:
+		var room := _room(nm)
+		if room == null:
+			continue
+		_start(room)
+		var ok := true
+		for n in range(1, 10):
+			var it := _turn(room, n)
+			var t := String(it.get("type", ""))
+			var compound := int(it.get("compound_attack", 0)) > 0
+			_duel.intent_director.note_executed(t, compound)
+			var bad: String = _duel.intent_director.rhythm_violation("normal")
+			if bad != "":
+				ok = false
+				_check(false, "J %s 第 %d 拍三拍规则违规（%s）" % [nm, n, bad])
+		_check(ok, "J %s 9 拍内三拍规则通过" % nm)
+	# ④ ACT2 不允许再靠 allowlist 豁免。
+	var allow := {}
+	if FileAccess.file_exists("res://tests/data/monster_rule_allowlist.json"):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://tests/data/monster_rule_allowlist.json"))
+		if parsed is Dictionary:
+			allow = parsed
+	var act2_entries := 0
+	for e in (allow.get("entries", []) as Array):
+		if e is Dictionary and String(e.get("path", "")).contains("a2_"):
+			act2_entries += 1
+	_check(act2_entries == 0, "J ACT2 allowlist 豁免 = 0（实测 %d）" % act2_entries)
+
+
+func _compound_beat(room: RoomData) -> int:
+	for i in room.intent_cycle.size():
+		if room.compound_intents.has(String(room.intent_cycle[i])):
+			return i + 1
+	return -1
 
 
 # ---------------------------------------------------------------------------

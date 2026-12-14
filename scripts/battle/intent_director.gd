@@ -58,8 +58,10 @@ func _cycle_intent(room: RoomData) -> Dictionary:
 		"attack":
 			value = int(_ctrl.enemy_atk)
 		"double":
-			# W6/R1：value = 单段伤害（60%），HUD 显示「N×2」，执行层结算两段。
-			value = maxi(1, int(round(float(_ctrl.enemy_atk) * DOUBLE_HIT_MULT)))
+			# W6/R1：value = 单段伤害（默认 60%），HUD 显示「N×2」，执行层结算两段。
+			# 阶段 2：普通房可按 RoomData.double_hit_mult 覆盖（炎锋群蝠 65%）。
+			var dmult := clampf(float(room.double_hit_mult), 0.1, 2.0)
+			value = maxi(1, int(round(float(_ctrl.enemy_atk) * dmult)))
 		"heavy":
 			value = int(_ctrl.enemy_atk * sd.value_mult) if sd != null else int(_ctrl.enemy_atk) * 2
 	var out := {"data": sd, "type": tid, "value": value}

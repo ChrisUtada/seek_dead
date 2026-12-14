@@ -121,7 +121,10 @@ func _do_attack(it: Dictionary) -> void:
 func _do_double(it: Dictionary) -> void:
 	var raw: int = int(it.get("value", 0))
 	if raw <= 0:
-		raw = maxi(1, int(round(float(_ctrl.enemy_atk) * 0.6)))
+		var dmult := 0.6
+		if _ctrl.current_room != null:
+			dmult = clampf(float(_ctrl.current_room.double_hit_mult), 0.1, 2.0)
+		raw = maxi(1, int(round(float(_ctrl.enemy_atk) * dmult)))
 	_ctrl.hud._log("⚔ %s：多段攻击——两段各 %d（合计 %d）" % [_ctrl.enemy_name, raw, raw * 2])
 	# W8 毒针群蝠：毒按「每段」结算（主段 + 追加段各附 enemy_attack_poison 层）。
 	var poison: int = int(_ctrl.enemy_attack_poison)

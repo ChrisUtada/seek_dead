@@ -240,6 +240,9 @@ var enemy_hp_max = 120
 var enemy_armor_max = 0                # 护甲上限（扁平池；来自 RoomData.armor × ante，BOSS 机制可成长）
 var enemy_armor = 0                    # 当前护甲：伤害先破甲后掉血；0 = 无护甲
 var mirror_dmg_mult: float = 1.0       # 迷面诡匠镜面夺盾的无盾兜底：下回合伤害乘区（一次性）
+# 阶段 2（2026-12-14）：反噬同符号代价占玩家 maxHP 的比例。默认 2%，
+# 亵渎书吏在 gimmick on_room_start 写 3%；每房复位，不污染其它反噬房源。
+var backlash_hp_pct: float = 0.02
 # W7/R2（2026-12-07）：回退房（无 intent_cycle）「基线直接攻击被机制改成非攻击」的只读计数。
 # 只由 IntentDirector.finalize 累加，每房清零；不改行为，ACT2M 组 F 据此收敛回退房。
 var fallback_attack_to_nonattack_overrides := 0
@@ -2126,6 +2129,7 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	if damage_preview != null:
 		damage_preview.reset(turn_count)  # N-03：清掉上一房残留的伤害分解账本
 	mirror_dmg_mult = 1.0                   # 迷面诡匠的伤害削弱不跨房残留
+	backlash_hp_pct = 0.02                  # 阶段 2：反噬代价默认 2%，由亵渎书吏覆盖为 3%
 	fallback_attack_to_nonattack_overrides = 0   # W7/R2：回退房覆写计数每房清零
 	_apply_charms()                         # S7：每次开房重算护符被动（含商店购入的护符）
 	_build_pool(selected_loadout)           # S7：重建符号池（含商店购入的武器）

@@ -149,14 +149,19 @@ func on_room_start(ctrl) -> void:
 				ctrl.enemy_name, _int_param("entry", 2), _int_param("period", 4), _int_param("turns", 1)])
 			ctrl.apply_debuff("blind", maxi(1, _int_param("entry", 2)))
 		"mirror_cycle":
-			ctrl.hud._log("🎭 %s：迷面——每 3 拍第 2 拍夺盾（玩家盾 50%%→自身甲；无盾则你下回合伤害×0.7）" % ctrl.enemy_name)
+			ctrl.hud._log("🎭 %s：迷面——每 3 拍第 2 拍夺盾（玩家盾 %d%%→自身甲；无盾则你下回合伤害×0.7）" % [
+				ctrl.enemy_name, int(round(_float_param("steal_pct", 0.5) * 100.0))])
 		"backlash_triple":
-			ctrl.hud._log("📜 %s：亵渎——你每次三连后，下一拍反噬 1 回合（周期生效）" % ctrl.enemy_name)
+			ctrl.backlash_hp_pct = _float_param("hp_pct", 0.02)
+			ctrl.hud._log("📜 %s：亵渎——你每次三连后，下一拍反噬 1 回合（周期生效；同符号代价 %d%% maxHP，不致死）" % [
+				ctrl.enemy_name, int(round(_float_param("hp_pct", 0.02) * 100.0))])
 		"sacrifice_heavy":
-			ctrl.hud._log("🕯 %s：暗影信徒——每 4 拍第 2 拍自损 %d%% maxHP 后重击（自损不致死）" % [
-				ctrl.enemy_name, int(round(_float_param("self_pct", 0.04) * 100.0))])
+			ctrl.hud._log("🕯 %s：暗影信徒——每 4 拍第 2 拍自损 %d%% maxHP 后重击 ×%s（自损不致死）" % [
+				ctrl.enemy_name, int(round(_float_param("self_pct", 0.04) * 100.0)),
+				ElementCounter.fmt_mult(_float_param("heavy_mult", 1.0))])
 		"echo_half":
-			ctrl.hud._log("🌀 %s：虚空低语——每 3 拍第 3 拍以 50%% 重复上一拍攻击；上一拍非攻击则普攻" % ctrl.enemy_name)
+			ctrl.hud._log("🌀 %s：虚空低语——每 3 拍第 3 拍以 %d%% 重复上一拍攻击；上一拍非攻击则普攻" % [
+				ctrl.enemy_name, int(round(_float_param("echo_scale", 0.5) * 100.0))])
 		# —— ACT3（W8 2026-12-07：周期拍由 intent_cycle 承载，trait 只负责本拍数值/附效）——
 		"weak_self":
 			ctrl.hud._log("💢 辉铁：每 3 拍第 1 拍自身攻击 ×0.5（其余拍正常重击循环）")
@@ -231,10 +236,13 @@ func on_turn_begin(ctrl) -> void:
 				# W5/C2 审计：自损必须走唯一出口（钳 1 HP、不吃甲、不判胜），禁止直写 enemy_hp。
 				var lost: int = ctrl.enemy_self_damage(loss, "献祭")
 				ctrl.hud._log("🕯 %s：献祭——自损 %d HP（剩余 %d），本拍重击" % [ctrl.enemy_name, lost, int(ctrl.enemy_hp)])
-				_set_heavy(ctrl, "🕯 %s：献祭后的重击" % ctrl.enemy_name)
+				_set_heavy(ctrl, "🕯 %s：献祭后的重击" % ctrl.enemy_name, 0.0, 0.0,
+					_float_param("heavy_mult", 1.0))
 		"echo_half":
 			if _every(ctrl, 3):
-				_echo(ctrl, 0.5, "🌀 %s：虚空低语——重复上一拍攻击（50%%）" % ctrl.enemy_name)
+				_echo(ctrl, _float_param("echo_scale", 0.5),
+					"🌀 %s：虚空低语——重复上一拍攻击（%d%%）" % [
+						ctrl.enemy_name, int(round(_float_param("echo_scale", 0.5) * 100.0))])
 		# —— ACT3 周期（W8：周期拍由 intent_cycle 承载，trait 只改本拍数值/附效）——
 		"weak_self":
 			if int(ctrl.turn_count) % 3 == 1 and String(ctrl.enemy_intent.get("type", "")) == "attack":
@@ -296,6 +304,25 @@ func on_turn_begin(ctrl) -> void:
 		"echo_full":
 			if _every(ctrl, 4):
 				_echo(ctrl, 1.0, "🌀 虚空回响：完整重复上一行动")
+	# 阶段 2：目盲期攻击加价——只改本拍预告值，仍走同一伤害闸口。
+	_blind_attack_boost(ctrl)
+
+
+# 暗行游侠：目盲生效期间，直接攻击 ×params.blind_atk_mult（默认 1.25）。
+# 目盲只藏预览，不加额外 RNG；本函数只改数值，不新增意图。
+func _blind_attack_boost(ctrl) -> void:
+	if _trait != "blind_cycle" or ctrl.debuffs == null or not ctrl.debuffs.has("blind"):
+		return
+	if not (String(ctrl.enemy_intent.get("type", "")) in IntentDirector.DIRECT_TYPES):
+		return
+	var mult := maxf(1.0, _float_param("blind_atk_mult", 1.25))
+	if is_equal_approx(mult, 1.0):
+		return
+	var v0 := int(ctrl.enemy_intent.get("value", 0))
+	var v := maxi(1, int(round(float(v0) * mult)))
+	ctrl.enemy_intent["value"] = v
+	ctrl.hud._log("🕶 %s：目盲期攻击 ×%s（%d → %d）" % [
+		ctrl.enemy_name, ElementCounter.fmt_mult(mult), v0, v])
 
 
 # —— W6 ACT1 周期机制 ——
@@ -519,11 +546,12 @@ func on_special_triple(ctrl) -> void:
 
 
 # —— 行动改写 ——
-func _set_heavy(ctrl, msg: String, pierce := 0.0, mult_override := 0.0) -> void:
+func _set_heavy(ctrl, msg: String, pierce := 0.0, mult_override := 0.0, mult_scale := 1.0) -> void:
 	var sd: IntentData = ctrl.status_system.intent_def("heavy")
 	var mult: float = mult_override
 	if mult <= 0.0:
 		mult = sd.value_mult if sd != null else 2.0
+	mult *= maxf(0.1, mult_scale)
 	var v: int = int(round(float(ctrl.enemy_atk) * mult))
 	ctrl.enemy_intent = {"data": sd, "type": "heavy", "value": v}
 	if pierce > 0.0:
@@ -537,7 +565,10 @@ func _set_heavy(ctrl, msg: String, pierce := 0.0, mult_override := 0.0) -> void:
 # W6/R1：真正的 double 意图（单段 60%，执行层由 enemy_system._do_double 结算两段）。
 func _set_double_intent(ctrl, msg := "") -> void:
 	var sd: IntentData = ctrl.status_system.intent_def("double")
-	var v: int = maxi(1, int(round(float(ctrl.enemy_atk) * 0.6)))
+	var dmult := 0.6
+	if ctrl.current_room != null:
+		dmult = clampf(float(ctrl.current_room.double_hit_mult), 0.1, 2.0)
+	var v: int = maxi(1, int(round(float(ctrl.enemy_atk) * dmult)))
 	ctrl.enemy_intent = {"data": sd, "type": "double", "value": v}
 	if msg != "":
 		ctrl.hud._log("%s（两段各 %d）" % [msg, v])
@@ -582,8 +613,9 @@ const MIRROR_DMG_DOWN := 0.7
 
 func _mirror_steal(ctrl) -> void:
 	var sh: int = int(round(float(ctrl.player_shield)))
+	var pct := clampf(_float_param("steal_pct", MIRROR_STEAL_PCT), 0.0, 1.0)
 	if sh > 0:
-		var steal: int = maxi(1, int(round(float(sh) * MIRROR_STEAL_PCT)))
+		var steal: int = maxi(1, int(round(float(sh) * pct)))
 		ctrl.player_shield = maxi(0, sh - steal)
 		ctrl.enemy_armor += steal
 		ctrl.hud._log("🎭 %s：迷面夺盾——夺走你 %d 点护盾转为自身护甲（你剩 %d）" % [
