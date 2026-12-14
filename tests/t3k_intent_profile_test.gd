@@ -55,7 +55,11 @@ const LOCK := "res://resources/intents/lock.tres"
 # 2026-12-12 W12 目标带重定：3 只房 HP 下调（重锤蛮兵 0→120 / 寒铁精英 113→102 /
 #   圣盾守关 155→140；ria、机制、意图、按幕、抗扰规则均未改），数值进入快照，重钉一次：
 #   旧 1a09d159...831c → 新 ab60527b...f970（两次独立进程读数一致；rooms 61 / archetypes 21 不变）。
-const EXPECTED_SNAPSHOT := "ab60527bed6141dd73bde45b648fa8633448ce07026b86c734b038a5d86ef970"
+# 2026-12-14 阶段 1 ACT1 重做：12 普通 + 4 精英 HP/甲/意图复合声明进入快照（机制类型不改），
+#   旧 ab60527b...f970 → 新 200e495c...198d（两次独立进程读数一致；rooms 61 / archetypes 21 不变）。
+# 2026-12-14 追加毒壳壁垒 stun=1 参数字段后快照再次变化：
+#   200e495c...198d → bbce63a4...724eb（两次独立进程读数一致；rooms 61 / archetypes 21 不变）。
+const EXPECTED_SNAPSHOT := "bbce63a4a9f138404ecf9a90532106dd9cbb564714bbfd400b9ec0ebbd1724eb"
 
 var _checks := 0
 var _fails := 0
@@ -408,6 +412,7 @@ func _enemy_snapshot() -> Dictionary:
 			"gimmick": r.gimmick_script.resource_path if r.gimmick_script != null else "",
 			"intents": intents,
 			"params": JSON.stringify(r.gimmick_params),
+			"compound": r.compound_intents,
 		})
 	var archetypes: Array = []
 	for p in _scan("res://resources/archetypes"):

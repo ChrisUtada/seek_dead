@@ -120,16 +120,16 @@ func _run() -> void:
 func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> void:
 	match trait_id:
 		"shell":
-			_check(int(duel.enemy_armor) >= 20, "毒壳壁垒入场 ≥20 护甲")
+			_check(int(duel.enemy_armor) >= 24, "毒壳壁垒入场 ≥24 护甲")
 			duel.turn_count = 3
 			duel.enemy_armor = 0
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == 20, "毒壳壁垒第 3 拍补甲至 20")
-			duel.enemy_armor = 20
-			duel.enemy_armor_max = maxi(int(duel.enemy_armor_max), 20)
+			_check(int(duel.enemy_armor) == 24, "毒壳壁垒第 3 拍补甲至 24")
+			duel.enemy_armor = 24
+			duel.enemy_armor_max = maxi(int(duel.enemy_armor_max), 24)
 			duel.combat.on_counter("special")
-			_check(int(duel.enemy_armor) == 0 and int(duel.enemy_stunned) == 2,
-				"毒壳破甲后本拍+下拍不攻击（输出窗 2 拍）")
+			_check(int(duel.enemy_armor) == 0 and int(duel.enemy_stunned) == 1,
+				"毒壳破甲后只跳过下一次攻击（输出窗 1 拍）")
 		"frost_open":
 			_check(int(duel.player_frost) == 1, "冰锋群蝠首回合冻结 1 列（转轮前可见）")
 			duel.turn_flow.begin_player_turn()
@@ -145,7 +145,7 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			duel.enemy_armor_max = 0
 			duel.turn_count = 2
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == 12, "辉光游侠第 2 拍架 12 甲")
+			_check(int(duel.enemy_armor) == 16, "辉光游侠第 2 拍架 16 甲")
 			g.on_turn_resolved(duel)
 			duel.turn_count = 3
 			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
@@ -186,14 +186,14 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			duel.turn_damage_elems.clear()
 			duel.turn_damage_elems.append("fire")
 			g.on_damaged(duel, 10)
-			_check(int(duel.enemy_hp) == 56, "余烬傀儡受火伤回复 6 HP（实测 %d）" % int(duel.enemy_hp))
+			_check(int(duel.enemy_hp) == 58, "余烬傀儡受火伤回复 8 HP（实测 %d）" % int(duel.enemy_hp))
 			g.on_damaged(duel, 10)
-			_check(int(duel.enemy_hp) == 56, "每回合只回一次")
+			_check(int(duel.enemy_hp) == 58, "每回合只回一次")
 			duel.turn_count += 1
 			duel.turn_damage_elems.clear()
 			duel.turn_damage_elems.append("ice")
 			g.on_damaged(duel, 10)
-			_check(int(duel.enemy_hp) == 56, "非火系伤害不触发回复")
+			_check(int(duel.enemy_hp) == 58, "非火系伤害不触发回复")
 		"frost_hit":
 			duel.enemy_status = {}
 			g.on_damaged(duel, 5)

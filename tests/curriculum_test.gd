@@ -108,11 +108,11 @@ func _check_elite_step4(r: RoomData, script_name: String) -> void:
 	match String(r.name):
 		"寒铁精英":
 			_check(String(p.get("trait", "")) == "han_tie" and int(p.get("max_stacks", 9)) <= 2
-				and is_equal_approx(float(p.get("boost", 0.0)), 1.5),
-				"D1：寒铁叠甲封顶 2 层 + 强化 ×1.5 %s" % r.name)
+				and is_equal_approx(float(p.get("boost", 0.0)), 1.6),
+				"D1：寒铁叠甲封顶 2 层 + 强化 ×1.6 %s" % r.name)
 		"毒疫术士":
-			_check(int(p.get("bomb_stacks", 0)) == 8 and int(p.get("bomb_dmg", 0)) == 24,
-				"D2：毒疫阈值 8 层 / 24 伤 %s" % r.name)
+			_check(int(p.get("bomb_stacks", 0)) == 8 and int(p.get("bomb_dmg", 0)) == 30,
+				"D2：毒疫阈值 8 层 / 30 伤 %s" % r.name)
 		"锈铁傀儡":
 			_check(String(p.get("trait", "")) == "xiu_tie", "锈铁专用 trait %s" % r.name)
 		"腐殖巨蠕":

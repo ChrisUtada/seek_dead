@@ -13,10 +13,10 @@
     "config_id": "ember_golem",
     "act": 1,
     "kind": "normal",
-    "class": "未落带（阶段 0 实测）",
-    "reason": "±1 覆盖 70.0% < 80.0%",
+    "class": "未落带（阶段 1 实测）",
+    "reason": "±1 覆盖 75.0% < 80.0%",
     "turn_med": 4.0,
-    "near_pct": 70.0,
-    "hp_eff_max": 99
+    "near_pct": 75.0,
+    "hp_eff_max": 128
   }
 }

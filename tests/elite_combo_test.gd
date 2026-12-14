@@ -15,8 +15,8 @@ extends Node
 # ============================================================================
 
 const EXPECTED := {
-	"寒铁精英": ["w9_elite_gimmick", 1, "L 拍叠甲+冻结", "强化攻击×1.5", "破甲/清净"],
-	"毒疫术士": ["w9_elite_gimmick", 1, "A 拍双路挂毒", "8层爆炸-24", "清净/抢攻"],
+	"寒铁精英": ["w9_elite_gimmick", 1, "L 拍叠甲+冻结", "强化攻击×1.6", "破甲/清净"],
+	"毒疫术士": ["w9_elite_gimmick", 1, "A 拍双路挂毒", "8层爆炸-30", "清净/抢攻"],
 	"锈铁傀儡": ["w9_elite_gimmick", 1, "A 拍补甲", "冻结+腐蚀", "破甲/清净"],
 	"腐殖巨蠕": ["w9_elite_gimmick", 1, "持续毒压", "预告剥离增益", "提前用增益/清净"],
 	"深渊咒师": ["w9_elite_gimmick", 2, "L 拍锁列+污染", "强化攻击×1.3", "净化/爆发"],
@@ -106,8 +106,8 @@ func _behavior(duel: DuelController, g, nm: String) -> void:
 			duel.player_hp_max = 1000
 			duel.player_shield = 0
 			_at(duel, 2)
-			_check(int(duel.player_status.get("poison", 0)) == 0 and int(duel.player_hp) == 968,
-				"毒疫 8 层：先 8 点毒伤再爆炸 -24")
+			_check(int(duel.player_status.get("poison", 0)) == 0 and int(duel.player_hp) == 962,
+				"毒疫 8 层：先 8 点毒伤再爆炸 -30")
 		"锈铁傀儡":
 			_at(duel, 1)
 			_check(int(duel.enemy_armor) >= 26, "锈铁攻击拍补甲（%d）" % int(duel.enemy_armor))

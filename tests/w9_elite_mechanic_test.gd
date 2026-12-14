@@ -11,12 +11,12 @@ extends Node
 #   B 首触发：每只的机制在首个应触发拍真实生效。
 #   C 循环第二次：周期性机制下一轮循环再次生效（不是一次性）。
 #   D 两种应对：counter_tags 的每个标签都有一条真实可执行的应对路径。
-#   E C1 护甲：寒铁叠甲封顶 2 层 / 锈铁 22 / 咏者 20 / 圣盾入场 20；
+#   E C1 护甲：寒铁叠甲封顶 2 层 / 锈铁 26 / 咏者 20 / 圣盾入场 20；
 #     破甲钩子真的触发；共享行为族 armor_base 仍为 0，12 只精英的护甲只来自 RoomData/params。
 #   F R2 计数：精英房循环化后回退房覆写计数 == 0；打印各分类计数。
 #   G 双拍：12 只精英不得出现「同一回合两次干扰落地」或「连续两拍同类干扰」。
 #   H 口径：咏者按 3 列 × 1 行判定「另外两列」（不改 reel/counts 格级域）；
-#     寒铁 ×1.5 / 领主每循环 +10% 封顶 +30% / 圣盾破甲恢复窗 / 邪颂重击强化 / 群王 P2 直伤 ×0.85。
+#     寒铁 ×1.6 / 领主每循环 +10% 封顶 +30% / 圣盾破甲恢复窗 / 邪颂重击强化 / 群王 P2 直伤 ×0.85。
 #   I 不越界：只做直接攻击 ↔ 直接攻击的交换；同一拍数重复起局结果一致（循环路径零 RNG）。
 #
 # 纪律：本套件只读产品行为；不改数值、不消耗额外 RNG 作为断言手段。
@@ -36,7 +36,7 @@ const EXPECTED := {
 	"毒疫术士": {"trait": "du_yi", "cycle": ["attack", "attack", "attack"], "duty": "operation",
 		"tags": ["cleanse", "burst"], "armor": 0, "act": 1},
 	"锈铁傀儡": {"trait": "xiu_tie", "cycle": ["attack", "lock", "heavy"], "duty": "output",
-		"tags": ["armor_break", "cleanse"], "armor": 22, "act": 1},
+		"tags": ["armor_break", "cleanse"], "armor": 26, "act": 1},
 	"腐殖巨蠕": {"trait": "fu_zhi", "cycle": ["attack", "attack", "attack"], "duty": "operation",
 		"tags": ["cleanse", "burst"], "armor": 0, "act": 1},
 	"深渊咒师": {"trait": "shen_yuan_hexer", "cycle": ["lock", "heavy", "attack"], "duty": "operation",
@@ -131,11 +131,11 @@ func _group_b_first() -> void:
 	_start(han)
 	var base := int(_duel.enemy_armor)
 	_turn(han, 1)
-	_check(int(_duel.enemy_armor) == base + 4 and int(_duel.player_frost) == 1,
-		"B 寒铁 L 拍叠甲 +4 并冻结（甲 %d→%d）" % [base, int(_duel.enemy_armor)])
+	_check(int(_duel.enemy_armor) == base + 6 and int(_duel.player_frost) == 1,
+		"B 寒铁 L 拍叠甲 +6 并冻结（甲 %d→%d）" % [base, int(_duel.enemy_armor)])
 	_turn(han, 2)
-	_check(_intent_type() == "attack" and _intent_value() == int(round(float(_duel.enemy_atk) * 1.5)),
-		"B 寒铁下一拍强化攻击 ×1.5 必兑现（%d）" % _intent_value())
+	_check(_intent_type() == "attack" and _intent_value() == int(round(float(_duel.enemy_atk) * 1.6)),
+		"B 寒铁下一拍强化攻击 ×1.6 必兑现（%d）" % _intent_value())
 	_turn(han, 3)
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0)),
 		"B 寒铁强化只兑现一次，第 3 拍重击回到基准（%d）" % _intent_value())
@@ -150,10 +150,10 @@ func _group_b_first() -> void:
 	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),
 		"B 寒铁破甲后强化攻击延后 1 拍（%d）" % _intent_value())
 	_turn(han, 3)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.5)),
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.6)),
 		"B 寒铁延后的强化在重击拍兑现（%d）" % _intent_value())
 
-	# 2 毒疫：A 拍双路挂毒 → 8 层引爆 -24 → 引爆拍不挂毒。
+	# 2 毒疫：A 拍双路挂毒 → 8 层引爆 -30 → 引爆拍不挂毒。
 	var du := _room("毒疫术士")
 	_start(du)
 	_turn(du, 1)
@@ -163,8 +163,8 @@ func _group_b_first() -> void:
 	_duel.player_hp = 1000
 	_duel.player_shield = 0
 	_turn(du, 2)
-	_check(int(_duel.player_status.get("poison", 0)) == 0 and int(_duel.player_hp) == 968,
-		"B 毒疫 8 层：先 8 点毒伤再爆炸 -24（hp=%d）" % int(_duel.player_hp))
+	_check(int(_duel.player_status.get("poison", 0)) == 0 and int(_duel.player_hp) == 962,
+		"B 毒疫 8 层：先 8 点毒伤再爆炸 -30（hp=%d）" % int(_duel.player_hp))
 	_turn(du, 3)
 	_check(int(_duel.player_status.get("poison", 0)) == 2, "B 毒疫引爆拍不挂毒，下一拍恢复双路挂毒")
 
@@ -172,7 +172,7 @@ func _group_b_first() -> void:
 	var xiu := _room("锈铁傀儡")
 	_start(xiu)
 	base = int(_duel.enemy_armor)
-	_check(base == 22, "B 锈铁入场护甲来自 RoomData（%d）" % base)
+	_check(base == 26, "B 锈铁入场护甲来自 RoomData（%d）" % base)
 	_turn(xiu, 1)
 	_check(int(_duel.enemy_armor) == base + 4, "B 锈铁攻击拍补甲 +4（%d）" % int(_duel.enemy_armor))
 	_turn(xiu, 2)
@@ -312,7 +312,7 @@ func _group_c_second() -> void:
 	_start(han)
 	for n in range(1, 6):
 		_turn(han, n)
-	_check(int(_duel.enemy_armor) == 8, "C 寒铁第二轮仍叠甲，封顶 2 层 = 8（%d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) == 12, "C 寒铁第二轮仍叠甲，封顶 2 层 = 12（%d）" % int(_duel.enemy_armor))
 
 	# 毒疫：下一次 8 层仍会爆炸。
 	var du := _room("毒疫术士")
@@ -325,15 +325,15 @@ func _group_c_second() -> void:
 	_duel.player_status = {"poison": 8}
 	_duel.player_hp = 1000
 	_turn(du, 3)
-	_check(int(_duel.player_status.get("poison", 0)) == 0 and int(_duel.player_hp) == 968,
-		"C 毒疫第二次 8 层仍爆炸 -24（hp=%d）" % int(_duel.player_hp))
+	_check(int(_duel.player_status.get("poison", 0)) == 0 and int(_duel.player_hp) == 962,
+		"C 毒疫第二次 8 层仍爆炸 -30（hp=%d）" % int(_duel.player_hp))
 
 	# 锈铁：第二轮攻击拍再补甲。
 	var xiu := _room("锈铁傀儡")
 	_start(xiu)
 	for n in range(1, 5):
 		_turn(xiu, n)
-	_check(int(_duel.enemy_armor) == 30, "C 锈铁第二轮攻击拍再 +4（%d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) == 34, "C 锈铁第二轮攻击拍再 +4（%d）" % int(_duel.enemy_armor))
 
 	# 腐殖：第 8 拍再预告、第 9 拍再剥离。
 	var fu := _room("腐殖巨蠕")
@@ -501,12 +501,12 @@ func _group_e_c1_armor() -> void:
 	_start(han)
 	for n in range(1, 8):
 		_turn(han, n)
-	_check(int(_duel.enemy_armor) == 8, "E 寒铁叠甲封顶 2 层（%d）" % int(_duel.enemy_armor))
-	# 锈铁：RoomData 护甲 22，入场非 0，破甲钩子触发。
+	_check(int(_duel.enemy_armor) == 12, "E 寒铁叠甲封顶 2 层（%d）" % int(_duel.enemy_armor))
+	# 锈铁：RoomData 护甲 26，入场非 0，破甲钩子触发。
 	var xiu := _room("锈铁傀儡")
-	_check(int(xiu.armor) == 22, "E 锈铁 RoomData.armor = 22")
+	_check(int(xiu.armor) == 26, "E 锈铁 RoomData.armor = 26")
 	_start(xiu)
-	_check(int(_duel.enemy_armor) == 22, "E 锈铁入场护甲非 0（%d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) == 26, "E 锈铁入场护甲非 0（%d）" % int(_duel.enemy_armor))
 	_duel.enemy_armor = 50
 	_duel.enemy_armor_max = 50
 	_duel.combat.on_counter("special")
@@ -640,12 +640,12 @@ func _group_h_caliber() -> void:
 		_duel.grid_elem[cc][0] = "none"
 	_turn(yong, 2)
 	_check(_intent_type() == "heavy", "H 咏者另外两列不满足条件 → 重击照常")
-	# 寒铁：强化只 ×1.5，不叠乘。
+	# 寒铁：强化只 ×1.6，不叠乘。
 	var han := _room("寒铁精英")
 	_start(han)
 	_turn(han, 1)
 	_turn(han, 2)
-	_check(_intent_value() == int(round(float(_duel.enemy_atk) * 1.5)), "H 寒铁强化倍率固定 ×1.5")
+	_check(_intent_value() == int(round(float(_duel.enemy_atk) * 1.6)), "H 寒铁强化倍率固定 ×1.6")
 	# 圣盾：破甲取消强化并开 1 拍恢复窗。
 	var dun := _room("圣盾守关")
 	_start(dun)

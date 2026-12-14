@@ -7,8 +7,9 @@ extends Node
 #   Godot --headless --fixed-fps 60 --path . res://tests/w12_band_contract_test.tscn
 #
 # 口径：
-#   · 唯一数据源 = tests/data/monster_band_final.json（阶段 0 双口径：击杀带取
-#     旧口径 1M HP 击杀回合，真实净 HP/死亡取 110 HP 口径；S3 参考构筑）；
+#   · 唯一数据源 = tests/data/monster_band_final.json（阶段 0 双口径：
+#     击杀带取旧口径 1M HP 击杀回合，真实净 HP/死亡取 110 HP 口径；S3 参考构筑；
+#     阶段 1 只重钉 ACT1 的普通/精英行与带，其余幕仍为阶段 0 冻结数据）；
 #     旧 w13_band_final.json / w13_band_exceptions.json 已归档，不再作为活跃门禁；
 #   · 带按「幕 × 类型」定，宽度 ≤3 回合，中心为实测中位；
 #   · 落带 = 怪物中位在带内 且 ±1 覆盖达标（普通/精英 ≥80%，BOSS ≥50%）；
@@ -118,7 +119,8 @@ func _check_row(r: Dictionary, exc: Dictionary, bands: Dictionary) -> void:
 				"%s ria%d 有效 ATK 推导一致（%d）" % [name, ria, atk_derived])
 		_check_nodes(r, room, final, name)
 	_ok(String(r.get("gimmick", "")).strip_edges() != "", "%s 记录 gimmick" % name)
-	_ok(String(r.get("measure_source", "")).contains("stage0"), "%s 标记阶段 0 测量来源" % name)
+	var src := String(r.get("measure_source", ""))
+	_ok(src.contains("stage0") or src.contains("stage1"), "%s 标记阶段测量来源（%s）" % [name, src])
 	_ok(r.get("turn_med", null) != null, "%s 有 S3 中位回合" % name)
 	_ok(r.get("net_hp_med", null) != null, "%s 有真实净 HP 读数" % name)
 	if final:
