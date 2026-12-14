@@ -147,8 +147,13 @@
   * `--quick`（legacy）：61/61 ALL GREEN，smoke_root 4212 checks / 0 fails / Run D 245；
   * `--quick --release`（node）：61/61 ALL GREEN，smoke_root 5990 checks / 0 fails / Run D 300；
   * `--full`（legacy 121）：121/121 ALL GREEN，LOGCHECK OK（120 suite + 1 assertion）；
-    `recorded last --full: fb120656 at 2026-12-14T20:55:37`（运行时尚差最后一笔数据提交，
-    stamp 记录的是当时 HEAD，属预期）。
+    `recorded last --full: 5ebd1309 at 2026-12-14T21:37:29`；
+    `SMOKE|RESULT PASS (checks=4212 total_checks=4214 fails=0 skipped=13)`；
+    `LOGCHECK: OK (120 suite logs + 1 assertion steps)`；`[smoke] RESULT: ALL GREEN`。
+- A2（`docs/_evidence/monster_stage1_2026-12-14/a2_node/`）：20 种子 × 3 幕、node、
+  真实 110 HP、固定策略；两次独立进程读数完全一致。合计死亡 58/60、A 0/60、
+  B 25/300（8.3%）；ACT1 死亡 18/20、B 23/100。A2 按预期为红，只作记录，
+  不阻塞阶段 1；与上一版 ria_mid 的逐项对照见该目录 `a2_node.md`。
 
 ## 9 未做/风险
 
@@ -158,6 +163,12 @@
 - ACT1 普通中位仍 ≤2 回合（S3 一回合斩杀占比高）：按阶段 1 要求未再乘 HP，
   已把可用的逐敌机制（复合/甲/盾/毒/霜）落到表中；进一步拉长需要新机制设计，
   留待阶段 2；
+- **ACT1 目标未真正达成，不能宣称「ACT1 普通挑战完成」**：12 只普通仍有 8 只
+  S3 中位 ≤2 回合，4 只精英中位 2 回合，距 4–6 / 6–9 的方向很远。本阶段交付的是
+  「数据/机制底座 + 单只可回退的第一次抬升」，不是达标读数；
+- **真实净损与击杀速度背离**：重锤 38.18%、裂石 27.27%、余烬 35.45% 高于 5–12%
+  参考带，但都在 1–3 回合内被击杀——形态是「高伤短命」，不是「低压力软」。阶段 2
+  必须先决定是拉长战斗还是保留短促高压，不能只继续加 HP；
 - 余烬傀儡仍超 ±1 覆盖门槛，保留例外并写明理由；
 - 重锤/裂石/余烬真实净损高于普通参考带，属于 ATK 与机制组合结果，
   玩家侧冻结，记录为后续平衡输入。
