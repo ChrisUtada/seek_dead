@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "锈盲蝠"
-hp = 75
+hp = 105
 atk = 10
 element = "ice"
 kind = "normal"
@@ -18,5 +18,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 gimmick_script = ExtResource("3")
 gimmick_params = {"trait": "rust_jam"}
-mechanic_summary = "首次受击后下一拍注废1列\n此后每4拍第4拍注废（不叠加）"
+compound_intents = Array[String](["jam"])
+mechanic_summary = "首次受击后下一拍注废1列\n此后每4拍第4拍注废+0.5×攻击（不叠加）"
 counter_tags = Array[String](["purify", "wait_out"])
