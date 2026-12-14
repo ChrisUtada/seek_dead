@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "暗影信徒"
-hp = 125
+hp = 145
 atk = 12
 element = "dark"
 kind = "normal"
@@ -17,6 +17,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 duty = "base"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "sacrifice_heavy", "self_pct": 0.04}
-mechanic_summary = "每4拍第2拍自损4% maxHP后重击\n自损不致死"
+gimmick_params = {"trait": "sacrifice_heavy", "self_pct": 0.03, "heavy_mult": 1.25}
+mechanic_summary = "每4拍第2拍自损3% maxHP后重击×1.25\n自损不致死"
 counter_tags = Array[String](["defense", "heal"])
