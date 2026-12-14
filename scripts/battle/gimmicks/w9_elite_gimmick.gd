@@ -78,14 +78,18 @@ func on_room_start(ctrl) -> void:
 			var entry: int = int(_params.get("entry_armor", 20))
 			ctrl.enemy_armor_max += entry
 			ctrl.enemy_armor += entry
+		"xiu_tie":
+			# 阶段 1：锈铁腐蚀收益 -35%（默认腐蚀仍是 -25%）。
+			ctrl.debuffs.corrode_mult = float(_params.get("corrode_mult", 0.75))
 	ctrl.hud._log("⚔ %s：%s" % [String(ctrl.enemy_name), _intro()])
 
 
 func _intro() -> String:
 	match _trait:
-		"han_tie": return "寒铁节律：锁轮拍叠甲+冻结 1 列 → 下一拍强化攻击 ×1.5 → 重击；破甲会解冻并把强化延后 1 拍"
-		"du_yi": return "毒疫双路：攻击挂毒 +1、毒雾每回合 +1；8 层爆炸 -24；爆炸前 1 拍公开层数，爆炸后停毒 1 拍"
-		"xiu_tie": return "锈铁节律：攻击拍补甲 → 锁轮拍冻结+腐蚀 → 重击；破甲解除腐蚀并把重击延后 1 拍"
+		"han_tie": return "寒铁节律：锁轮拍叠甲+冻结 1 列 → 下一拍强化攻击 ×%s → 重击；破甲会解冻并把强化延后 1 拍" % _params.get("boost", 1.5)
+		"du_yi": return "毒疫双路：攻击挂毒 +1、毒雾每回合 +1；%d 层爆炸 -%d；爆炸前 1 拍公开层数，爆炸后停毒 1 拍" % [
+			int(_params.get("bomb_stacks", 8)), int(_params.get("bomb_dmg", 24))]
+		"xiu_tie": return "锈铁节律：攻击拍补甲 → 锁轮拍冻结+腐蚀（护盾收益 -%d%%）→ 重击；破甲解除腐蚀并把重击延后 1 拍" % int(round((1.0 - float(_params.get("corrode_mult", 0.75))) * 100.0))
 		"fu_zhi": return "腐殖毒压：每回合挂毒；每 4 拍第 4 拍预告剥离一个增益，下拍执行（可提前用掉）"
 		"shen_yuan_hexer": return "咒师污染：锁轮拍锁 1 列并注废；下一拍强化攻击 ×1.3 必兑现"
 		"yan_bao": return "群王节律：P1 每 3 拍自损 3%；HP<40% 切冰+20 甲，循环改为 A H A（直伤降低、重击更密）"
@@ -232,7 +236,8 @@ func _xiu_tie(ctrl, _t: int, type: String) -> void:
 	if type == "lock":
 		ctrl.player_frost = 1
 		ctrl.apply_debuff("corrode")
-		ctrl.hud._log("❄ 锈铁冻结 1 列并附加腐蚀（护盾收益 -25%）")
+		ctrl.hud._log("❄ 锈铁冻结 1 列并附加腐蚀（护盾收益 -%d%%）"
+			% int(round((1.0 - float(_params.get("corrode_mult", 0.75))) * 100.0)))
 		return
 	if type == "heavy":
 		if _delay_heavy:

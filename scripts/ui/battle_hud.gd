@@ -2881,9 +2881,12 @@ func _refresh_meta() -> void:
 				var col_txt := ""
 				if controller.state.enemy_intent.has("reel"):
 					col_txt = " 第%d列" % (int(controller.state.enemy_intent["reel"]) + 1)
-				enemy_intent_label.text = "%s%s%s" % [icon if icon != "" else "☣", name_txt, col_txt]
+				# 阶段 1：复合干扰拍把追加的真实攻击值一并显示，SPIN 前可见。
+				var rider := _compound_rider_text(controller.state.enemy_intent)
+				enemy_intent_label.text = "%s%s%s%s" % [icon if icon != "" else "☣", name_txt, col_txt, rider]
 			"none":   enemy_intent_label.text = "—"
-			_:        enemy_intent_label.text = "%s%s" % [icon if icon != "" else "", name_txt]
+			_:        enemy_intent_label.text = "%s%s%s" % [icon if icon != "" else "", name_txt,
+				_compound_rider_text(controller.state.enemy_intent)]
 		# 2026-12-01：删除重击预警与净化提示——下一意图只保留名称/图标/数值，
 		# 玩家需要自己从数值与状态判断药水与按停，不再给对策文案。
 		# W2（2026-12-06）：固定短循环房间在 tooltip 补「循环 k/n」进度（只读展示，不参与结算）。
@@ -2896,6 +2899,9 @@ func _refresh_meta() -> void:
 		match String(controller.state.enemy_intent.get("type", "none")):
 			"attack", "heavy", "double", "rule": intent_color = Palette.POP_DAMAGE
 			_:                  intent_color = Palette.ACCENT_GOLD
+		# 阶段 1：复合干扰拍本拍也会真实扣血，用危险色提示。
+		if int(controller.state.enemy_intent.get("compound_attack", 0)) > 0:
+			intent_color = Palette.POP_DAMAGE
 	enemy_intent_label.add_theme_color_override("font_color", intent_color)
 	enemy_intent_label.add_theme_font_size_override("font_size", TypeScale.BODY)
 	enemy_stage_intent.visible = is_boss and stage_intent_txt != ""
@@ -2984,6 +2990,11 @@ func _intent_cycle_tooltip() -> String:
 			parts.append("穿透：%d%%（直扣 HP，不吃守护/护盾）" % pierce_pct)
 		if et == "double":
 			parts.append("多段：2 段，每段独立判盾")
+	# 阶段 1：复合干扰拍——追加攻击与真实结算同源，tooltip 明确写出。
+	var compound_v := int(controller.state.enemy_intent.get("compound_attack", 0))
+	if compound_v > 0:
+		parts.append("复合拍：本拍追加 0.5× 攻击（%d）"
+			% controller.combat.enemy_attack_effective(compound_v))
 	if et == "attune" or bool(controller.state.pending_attune):
 		parts.append("同调：下一回合需整行同符号（三列同符号，MISS/废铁/金币不算）")
 	if et == "confuse" or int(controller.state.pending_confuse_reel) >= 0:
@@ -2995,6 +3006,14 @@ func _intent_cycle_tooltip() -> String:
 		else:
 			parts.append("混乱：一列攻击符号转为自伤")
 	return "\n".join(parts)
+
+
+# 阶段 1：复合干扰拍追加攻击的显示值（与 enemy_deal_damage 同源，SPIN 前可见）。
+func _compound_rider_text(it: Dictionary) -> String:
+	var v := int(it.get("compound_attack", 0))
+	if v <= 0:
+		return ""
+	return " +%d" % controller.combat.enemy_attack_effective(v)
 
 
 func _attack_element_prefix(t: String) -> String:

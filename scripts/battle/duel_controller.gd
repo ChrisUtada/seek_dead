@@ -276,6 +276,13 @@ var enemy_stunned := 0                 # 2026-11-12 Step 2：敌人下一次行�
 # W6（2026-12-06）：敌人侧易伤（余烬傀儡「失衡」）。口径复用 DebuffSystem.VULNERABLE_TAKEN_MULT（承伤 +25%），
 # 结算点 = apply_enemy_damage 唯一入口；按玩家回合递减（触发当回合生效，下一回合末归零）。
 var enemy_vulnerable_turns := 0
+# 阶段 1（2026-12-14）：敌人侧易伤倍率参数化。默认沿用 +25%；余烬傀儡改 +30% 时由
+# 它的 gimmick on_room_start 覆盖，不影响坍缩星核等其它敌人。
+var enemy_vulnerable_taken_mult := 1.25
+# 阶段 1 §3.7：每三拍直接攻击规则的运行时契约违规记录（只报不拦；ACT1 契约测试要求为空）。
+var rhythm_violations: Array[String] = []
+# 阶段 1 §3.5：三列可操作底线违规记录（只报不拦；ACT1 契约测试要求为空）。
+var operable_violations: Array[String] = []
 var turn_damage_elems: Array[String] = []   # 2026-11-12 Step 2：本回合实际造成伤害的元素（余烬傀儡等元素触发读取）
 var turn_damage_non_fire := false           # W6：本回合是否造成过非火伤害（余烬傀儡失衡触发，含 none 元素）
 # —— 2026-11-12 Step 3：普通怪机制通用支撑（全部确定性，不消耗 RNG）——
@@ -2180,6 +2187,9 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	steal_all_columns = false
 	enemy_stunned = 0                     # 2026-11-12 Step 2：行动失效不跨房
 	enemy_vulnerable_turns = 0            # W6：敌人侧易伤不跨房
+	enemy_vulnerable_taken_mult = 1.25    # 阶段 1：默认 +25%，由各房 gimmick 覆盖
+	rhythm_violations.clear()             # 阶段 1：三拍规则违规只在本房累计
+	operable_violations.clear()           # 阶段 1：三列可操作违规只在本房累计
 	turn_damage_elems.clear()             # 2026-11-12 Step 2：元素触发记录每房清零
 	turn_damage_non_fire = false          # W6：本回合是否造成过非火伤害（余烬傀儡失衡）
 	turn_resolved = false                 # 2026-11-12 Step 3：debuff 计时相位
@@ -2894,6 +2904,27 @@ func validate_interference_stack() -> Array[String]:
 		var cur := _primary_interf(all)
 		if _is_interf(prev_t) and cur != "" and cur != prev_t and _is_pending_type(prev_t):
 			v.append("连续两拍各带一类干扰")
+	return v
+
+
+# 阶段 1 §3.5（2026-12-14）：三列可操作底线——冻结/注废/锁轮/夺轮/混乱的目标列并集
+# 不得覆盖全部三列。只报不拦；由 ACT1 全局契约测试驱动真实盘面后断言为空。
+func validate_operable_columns() -> Array[String]:
+	var v: Array[String] = []
+	var cols: Dictionary = {}
+	for c in frozen_cols:
+		cols[int(c)] = true
+	for c in [pending_jam_reel, pending_lock_reel, pending_steal_reel, pending_confuse_reel]:
+		if int(c) >= 0:
+			cols[int(c)] = true
+	for c in confused_cols:
+		cols[int(c)] = true
+	var valid: Dictionary = {}
+	for c in cols.keys():
+		if int(c) >= 0 and int(c) < REELS:
+			valid[int(c)] = true
+	if valid.size() >= REELS:
+		v.append("三列同时不可操作")
 	return v
 
 

@@ -18,6 +18,12 @@ const DOUBLE_HIT_MULT := 0.6
 
 var _ctrl
 var history: Array[String] = []   # 实际输出给玩家的意图类型（不含 none）
+# 阶段 1（2026-12-14）：每三拍直接攻击规则的运行时契约。
+# _direct_flags[i] = 该拍是否包含直接攻击（直接类型，或带 0.5× 攻击的复合干扰拍）。
+# _full_direct_flags[i] = 该拍是否为完整直接攻击（只算 attack/heavy/double，复合拍不算）。
+# 只记录「敌人真正出手」的拍（turn_flow 在 take_turn 后调用），停手/眩晕/击杀不记。
+var _direct_flags: Array[bool] = []
+var _full_direct_flags: Array[bool] = []
 
 
 func _init(ctrl) -> void:
@@ -29,6 +35,8 @@ func _init(ctrl) -> void:
 
 func begin_room() -> void:
 	history.clear()
+	_direct_flags.clear()
+	_full_direct_flags.clear()
 
 
 # 产生本回合基线意图：有 intent_cycle 走确定性循环（零 RNG），否则回退加权抽取（行为不变）。
@@ -112,6 +120,25 @@ func finalize(base: Dictionary) -> Dictionary:
 			_ctrl.hud._log("⏱ 连续干扰上限：本回合强制直接攻击（上限 %d）" % maxs)
 	# W14-E1：攻击元素的唯一收口点——所有覆写/兜底完成后按最终类型校验。
 	out = _stamp_attack_element(out, base)
+	# 阶段 1：复合干扰拍的 0.5× 攻击追加值也在收口点写入，保证 HUD 预告 = 结算。
+	out = _apply_compound(out)
+	return out
+
+
+# 阶段 1（2026-12-14）：复合干扰拍。RoomData.compound_intents 声明哪些干扰意图
+# 在本拍追加 0.5× 基础攻击。只写追加值，不新增意图条目、不改 type/value。
+# 注：这里用 enemy_atk（含 ante 缩放的基础攻击），与「0.5× 基础攻击」口径一致；
+# HUD 再经 enemy_attack_effective() 显示真实承伤，结算仍走同一闸口。
+func _apply_compound(out: Dictionary) -> Dictionary:
+	var room: RoomData = _current_room()
+	if room == null or room.compound_intents.is_empty():
+		return out
+	var t := String(out.get("type", ""))
+	if t in DIRECT_TYPES or t == "none":
+		return out
+	if not room.compound_intents.has(t):
+		return out
+	out["compound_attack"] = maxi(1, int(round(float(_ctrl.enemy_atk) * 0.5)))
 	return out
 
 
@@ -140,12 +167,43 @@ func _stamp_attack_element(out: Dictionary, base: Dictionary) -> Dictionary:
 
 
 # 敌人真正行动后由 turn_flow 调用；停手/眩晕/击杀不记历史。
-func note_executed(intent_type: String) -> void:
+# compound = 本拍是否触发了复合干扰拍的追加攻击（阶段 1 三拍规则用）。
+func note_executed(intent_type: String, compound: bool = false) -> void:
 	if intent_type == "" or intent_type == "none":
 		return
 	history.append(intent_type)
+	_direct_flags.append((intent_type in DIRECT_TYPES) or compound)
+	_full_direct_flags.append(intent_type in DIRECT_TYPES)
 	if history.size() > 8:
 		history.pop_front()
+		_direct_flags.pop_front()
+		_full_direct_flags.pop_front()
+
+
+# 阶段 1 §3.4：每三拍直接攻击规则的运行时契约（只报不拦，不重掷/不消耗 RNG）。
+# 普通：任意连续三拍 ≥2 拍为直接攻击或带直接攻击的复合拍；
+# 精英：任意连续三拍 ≥1 拍为完整直接攻击。
+# 少于三拍时不判；kind 为其它类型返回空串。
+func rhythm_violation(kind: String) -> String:
+	if _direct_flags.size() < 3:
+		return ""
+	var n := _direct_flags.size()
+	match kind:
+		"normal":
+			var hits := 0
+			for i in range(n - 3, n):
+				if _direct_flags[i]:
+					hits += 1
+			if hits < 2:
+				return "普通三拍直接/复合 %d/3" % hits
+		"elite":
+			var full := 0
+			for i in range(n - 3, n):
+				if _full_direct_flags[i]:
+					full += 1
+			if full < 1:
+				return "精英三拍完整直接 %d/3" % full
+	return ""
 
 
 func history_summary() -> Dictionary:

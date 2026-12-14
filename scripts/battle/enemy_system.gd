@@ -71,11 +71,24 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		"attune":          _do_attune(it)
 		"confuse":         _do_confuse(it)
 		"none":            _ctrl.hud._log("敌人意图落空（已被净化）")
+	# 阶段 1（2026-12-14）：复合干扰拍的追加 0.5× 攻击。仍走 _do_attack → 唯一伤害闸口，
+	# 不新增意图条目、不额外抽样；只有本拍真的执行了干扰意图才会带有该字段。
+	_resolve_compound_attack(it)
 	_resolve_extra_attacks(direct_elem)
 	_resolve_self_damage_after()
 	_ctrl.enemy_intent = {}
 	_ctrl.ward_element = "none"   # W14-E1：本次敌方行动结束，守护不跨回合常驻
 	_ctrl.invalidate_state()   # 敌人攻击扣血/意图清空（DoT 已在回合开始结算）
+
+
+# 阶段 1 §3.4：复合干扰拍的追加攻击（0.5× 基础攻击，值由 IntentDirector 在宣告期写入）。
+# 与普通攻击同源：真实扣 HP/护盾/格挡，吃同一套减攻/易伤/狂暴倍率，不消耗 RNG。
+func _resolve_compound_attack(it: Dictionary) -> void:
+	var dmg: int = int(it.get("compound_attack", 0))
+	if dmg <= 0:
+		return
+	_ctrl.hud._log("⚔ 复合干扰拍：追加 0.5× 攻击（%d）" % dmg)
+	_do_attack({"value": dmg, "type": "attack"})
 
 
 func _do_attack(it: Dictionary) -> void:

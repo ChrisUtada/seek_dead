@@ -1808,9 +1808,10 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 # 对敌人造成伤害（先破甲后掉血）：非穿透先扣护甲、溢出进 HP；穿透直接扣 HP。返回实际造成的总值。
 # N-03：在本唯一变更点顺带记分解值（只读账本），UI/测试不再重算——这是「预览 = 结算」的保证。
 func apply_enemy_damage(amount: float, pierce: bool) -> float:
-	# W6：敌人侧易伤（余烬傀儡失衡）在玩家→敌人唯一伤害口径上折算，与玩家侧易伤同倍率。
+	# W6：敌人侧易伤（余烬傀儡失衡）在玩家→敌人唯一伤害口径上折算。
+	# 阶段 1：倍率由 DuelController.enemy_vulnerable_taken_mult 参数化（默认 1.25，余烬 1.30）。
 	if int(_ctrl.enemy_vulnerable_turns) > 0:
-		amount *= preload("res://scripts/battle/debuff_system.gd").VULNERABLE_TAKEN_MULT
+		amount *= float(_ctrl.enemy_vulnerable_taken_mult)
 	var dmg = max(0, int(round(amount)))
 	if dmg <= 0:
 		return 0.0

@@ -21,6 +21,9 @@ extends Resource
 @export_enum("none", "base", "build", "operation", "output") var duty: String = "none"
 @export var mechanic_beats: Array[String] = []   # 只读说明（HUD/断言），本单不消费
 @export var counter_tags: Array[String] = []     # W6–W11 填，本单只落字段
+# 阶段 1（2026-12-14）：复合干扰拍——列出的干扰意图在本拍追加 0.5× 基础攻击。
+# 只允许非直接意图；伤害仍走 enemy_deal_damage 唯一闸口，不新增意图条目、不消耗 RNG。
+@export var compound_intents: Array[String] = []
 @export var armor: int = 0          # 护甲（扁平池）：伤害先破甲后掉血；0 = 无护甲（RPG 式破甲机制）
 # 检查器下拉：@export_enum 需字面量（Godot 限制），词汇与 ElementCounter.ELEMENT_ENUM 同步，
 # 漂移由 duel_controller._ready 的 is_valid_element 启动校验兜底。

@@ -18,6 +18,7 @@ func _initialize() -> void:
 	_check_elements()
 	_check_intents()
 	_check_intent_cycles()
+	_check_monster_rules()
 	_check_balance()
 	_check_battle_math()
 	print("---")
@@ -282,6 +283,113 @@ func _check_intent_cycles() -> void:
 	_check(act1_normals == 12, "ACT1 普通怪 12 只（实测 %d）" % act1_normals)
 	_check(act2_normals == 12, "ACT2 普通怪 12 只（实测 %d）" % act2_normals)
 	_check(act3_normals == 12, "ACT3 普通怪 12 只（实测 %d）" % act3_normals)
+
+
+# ---------------------------------------------------------------------------
+# 阶段 1（2026-12-14）· 全局怪物规则静态 lint
+#   1) 复合干扰拍：compound_intents 必须在 cycle 内且不是直接攻击类型；
+#   2) 每三拍直接攻击：普通 ≥2 直接/复合；精英 ≥1 完整直接；
+#   3) 连续强控：循环（含回绕）不得出现两拍连续强控制；
+#   4) 锁血：非最终 BOSS 的机制脚本不得覆写 hp_floor（最终 BOSS P3 钳制是唯一默认豁免）。
+# ACT1 必须全部通过；ACT2/3 的既存违规只能进 tests/data/monster_rule_allowlist.json，
+# 每条带 reason，阶段 5 清空；未被使用的放行条目视为过期并报错。
+# ---------------------------------------------------------------------------
+const RULE_DIRECT := ["attack", "heavy", "double"]
+const RULE_STRONG := ["jam", "lock", "steal", "auto_stop", "confuse", "chaos", "scramble", "attune"]
+const RULE_ALLOWLIST := "res://tests/data/monster_rule_allowlist.json"
+
+
+func _check_monster_rules() -> void:
+	var allow := {}
+	if FileAccess.file_exists(RULE_ALLOWLIST):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(RULE_ALLOWLIST))
+		if parsed is Dictionary:
+			allow = parsed
+	var entries: Array = allow.get("entries", [])
+	_check(int(allow.get("until_stage", 0)) == 5,
+		"放行清单 until_stage=5（阶段 5 必须清空）")
+	for e in entries:
+		_check(e is Dictionary and String(e.get("reason", "")).strip_edges() != "",
+			"放行清单每条必须写 reason")
+	var used := {}
+	for fp in _all_tres("res://resources/rooms"):
+		var r: RoomData = load(fp)
+		if r == null:
+			continue
+		var act := int(r.act)
+		var kind := String(r.kind)
+		# 复合声明合法性（只约束固定循环房；回退房的干扰来自权重表）。
+		if not r.intent_cycle.is_empty():
+			for t in r.compound_intents:
+				var tid := String(t)
+				var legal: bool = r.intent_cycle.has(tid) and not (tid in RULE_DIRECT)
+				_rule_check(legal, act, fp, "compound",
+					"复合声明 %s 在循环内且非直接类型" % tid, used, entries)
+		# 锁血结构检查：默认 hp_floor=-1，只有最终 BOSS 允许覆写。
+		if not bool(r.final_boss):
+			var gsrc := ""
+			if r.gimmick_script != null and r.gimmick_script.resource_path != "":
+				gsrc = FileAccess.get_file_as_string(r.gimmick_script.resource_path)
+			_rule_check(not gsrc.contains("func hp_floor("), act, fp, "blood_lock",
+				"非最终 BOSS 不覆写 hp_floor", used, entries)
+		if r.intent_cycle.is_empty():
+			continue
+		var n := r.intent_cycle.size()
+		var cyc: Array[String] = []
+		for t in r.intent_cycle:
+			cyc.append(String(t))
+		if kind == "normal" or kind == "elite":
+			var bad := ""
+			for i in range(n):
+				var hits := 0
+				var full := 0
+				for k in range(3):
+					var t2 := cyc[(i + k) % n]
+					if t2 in RULE_DIRECT:
+						hits += 1
+						full += 1
+					elif r.compound_intents.has(t2):
+						hits += 1
+				if kind == "normal" and hits < 2:
+					bad += " 起始%d:%d/3" % [i + 1, hits]
+				if kind == "elite" and full < 1:
+					bad += " 起始%d:0完整" % [i + 1]
+			if bad == "":
+				_rule_check(true, act, fp, "rhythm", "每三拍直接攻击规则", used, entries)
+			else:
+				_rule_check(false, act, fp, "rhythm",
+					"每三拍直接攻击规则（%s）" % bad.strip_edges(), used, entries)
+			var streak := false
+			for i in range(n):
+				if cyc[i] in RULE_STRONG and cyc[(i + 1) % n] in RULE_STRONG:
+					streak = true
+			_rule_check(not streak, act, fp, "strong_streak",
+				"循环无连续强控", used, entries)
+	# 过期放行条目：阶段 5 清空后这里应当为空。
+	for e in entries:
+		if not (e is Dictionary):
+			_fail("放行清单条目必须为对象")
+			continue
+		var key := "%s|%s" % [String(e.get("path", "")), String(e.get("rule", ""))]
+		if not used.has(key):
+			_fail("放行清单条目已过期/未命中：%s（%s）" % [key, String(e.get("reason", ""))])
+
+
+func _rule_check(ok: bool, act: int, fp: String, rule: String, label: String, used: Dictionary, entries: Array) -> void:
+	if ok:
+		_checks += 1
+		return
+	if act == 1:
+		_fail("ACT1 不允许放行：%s — %s (%s)" % [label, fp, rule])
+		return
+	var key := "%s|%s" % [fp, rule]
+	for e in entries:
+		if e is Dictionary and String(e.get("path", "")) == fp and String(e.get("rule", "")) == rule:
+			used[key] = true
+			print("LINT|ALLOW|%s|%s|%s" % [fp, rule, String(e.get("reason", ""))])
+			_checks += 1
+			return
+	_fail("%s — %s (%s，ACT%d)" % [label, fp, rule, act])
 
 
 func _check_balance() -> void:

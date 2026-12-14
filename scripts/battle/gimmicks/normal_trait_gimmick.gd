@@ -12,14 +12,14 @@ extends BossGimmick
 # - 周期类统一用 turn_count % N == 0（首回合为 1），ACT2/ACT3 难度来自「不同的问题」而非更高数值。
 #
 # ACT1（W6 2026-12-06：机制循环落地；非攻击/周期拍全部由 intent_cycle 承载）
-#   shell          入场 20 甲；破甲后本拍+下拍不攻击；每 3 拍补甲至 20      毒壳壁垒
-#   ward_cycle     每 3 拍第 2 拍架 12 甲；当拍未破则第 3 拍重击 ×1.5       辉光游侠
+#   shell          入场/回补甲由 params.armor 决定；破甲只跳过下一次攻击；每 3 拍补甲  毒壳壁垒
+#   ward_cycle     每 3 拍第 2 拍架 params.ward 甲；当拍未破则第 3 拍重击 ×1.5       辉光游侠
 #   frost_open     首拍冻结 1 列；HP≤50% 后每 3 拍改双段（60%×2）           冰锋群蝠
 #   break_skip     首次破甲：下一次行动失效                                 裂石像
 #   rust_jam       首次受击：下一轮注废 1 列；此后由循环第 4 拍 J 承载        锈盲蝠
 #   venom_cycle    每 3 拍第 3 拍攻击附带中毒 1 层                          腐化史莱姆
-#   ember_heal     每回合首次受火伤回 6；非火伤害后失衡 2 回合（承伤 +25%）   余烬傀儡
-#   frost_hit      每次受击 +1 霜（上限 5）；满 4 层本拍改重击并清霜         寒鳞蝠
+#   ember_heal     每回合首次受火伤回 params.heal；非火伤害后失衡 2 回合（承伤倍率可参数化） 余烬傀儡
+#   frost_hit      每次受击 +1 霜（上限 5）；满 params.react_at 层本拍改重击并清霜             寒鳞蝠
 #   spore          HP 首次 <50% / <25% 各放一次毒孢（玩家毒 +2，两档独立）    毒孢菌
 # 重锤蛮兵 / 窃语咒师 / 暗影诡匠：无敌方 trait，机制完全由 intent_cycle 承载。
 #
@@ -109,7 +109,7 @@ func on_room_start(ctrl) -> void:
 			if armor > 0:
 				ctrl.enemy_armor_max += armor
 				ctrl.enemy_armor += armor
-				ctrl.hud._log("🐚 %s：硬壳——入场即拥有 %d 护甲（破甲后本拍+下拍不攻击，每 3 拍补甲）" % [ctrl.enemy_name, armor])
+				ctrl.hud._log("🐚 %s：硬壳——入场即拥有 %d 护甲（破甲只跳过下一次攻击；每 3 拍补甲）" % [ctrl.enemy_name, armor])
 		"frost_open":
 			ctrl.hud._log("❄ %s：寒意先至——首回合冻结 1 列；HP≤50%% 后每 3 拍改为双段攻击" % ctrl.enemy_name)
 		"ward_cycle":
@@ -121,10 +121,13 @@ func on_room_start(ctrl) -> void:
 		"venom_cycle":
 			ctrl.hud._log("🟢 %s：毒液——每 3 拍第 3 拍攻击附带中毒 %d 层（清净可解）" % [ctrl.enemy_name, _int_param("poison", 1)])
 		"ember_heal":
-			ctrl.hud._log("🔥 %s：余烬——每回合首次受到火系伤害会回复 %d HP；非火伤害使其失衡 2 回合（承伤 +25%%）"
-				% [ctrl.enemy_name, _int_param("heal", 6)])
+			ctrl.enemy_vulnerable_taken_mult = _float_param("vulnerable_mult", 1.25)
+			ctrl.hud._log("🔥 %s：余烬——每回合首次受到火系伤害会回复 %d HP；非火伤害使其失衡 2 回合（承伤 +%d%%）"
+				% [ctrl.enemy_name, _int_param("heal", 6),
+					int(round((_float_param("vulnerable_mult", 1.25) - 1.0) * 100.0))])
 		"frost_hit":
-			ctrl.hud._log("❄ %s：寒鳞——每次受击获得 1 层霜（上限 5）；满 4 层本拍改为冰刺重击并清霜" % ctrl.enemy_name)
+			ctrl.hud._log("❄ %s：寒鳞——每次受击获得 1 层霜（上限 5）；满 %d 层本拍改为冰刺重击并清霜"
+				% [ctrl.enemy_name, _int_param("react_at", 3)])
 		"spore":
 			ctrl.hud._log("🍄 %s：毒孢——HP 首次低于 %d%% / %d%% 时各使你中毒 %d 层（两档独立，清净可解）" % [
 				ctrl.enemy_name, int(float(_params.get("hp", 0.5)) * 100.0), int(float(_params.get("hp2", 0.25)) * 100.0),
@@ -296,7 +299,7 @@ func on_turn_begin(ctrl) -> void:
 
 
 # —— W6 ACT1 周期机制 ——
-# 毒壳壁垒：每 3 拍补甲至 20（与意图循环 A A H 的第 3 拍对齐，补甲拍仍攻击）。
+# 毒壳壁垒：每 3 拍补甲至 params.armor（与意图循环 A A H 的第 3 拍对齐，补甲拍仍攻击）。
 func _shell_rearm(ctrl) -> void:
 	if _trait != "shell" or not _every(ctrl, 3):
 		return
@@ -392,17 +395,19 @@ func on_damaged(ctrl, dmg: int) -> void:
 			if _imb_turn != int(ctrl.turn_count) and bool(ctrl.turn_damage_non_fire):
 				_imb_turn = int(ctrl.turn_count)
 				ctrl.enemy_vulnerable_turns = 2
-				ctrl.hud._log("🔥 %s：余烬失衡——非火伤害使傀儡失衡 2 回合（承伤 +25%%，集中输出）" % ctrl.enemy_name)
+				ctrl.hud._log("🔥 %s：余烬失衡——非火伤害使傀儡失衡 2 回合（承伤 +%d%%，集中输出）"
+					% [ctrl.enemy_name, int(round((float(ctrl.enemy_vulnerable_taken_mult) - 1.0) * 100.0))])
 		"frost_hit":
-			# W6：每次受击 +1 霜（上限 5）；满 4 层 → 本拍改重击并清霜（每回合一次）。
+			# 阶段 1：每次受击 +1 霜（上限 5）；满 react_at 层（阶段 0 默认 4，新配表 3）→ 本拍改重击并清霜（每回合一次）。
 			if int(ctrl.enemy_status.get("frost", 0)) < 5:
 				ctrl.add_enemy_status("frost", 1)
 			var now := int(ctrl.enemy_status.get("frost", 0))
-			if now >= 4 and _frost_react_turn != int(ctrl.turn_count):
+			var react_at := _int_param("react_at", 4)
+			if now >= react_at and _frost_react_turn != int(ctrl.turn_count):
 				_frost_react_turn = int(ctrl.turn_count)
 				ctrl.enemy_status.erase("frost")
 				ctrl.enemy_status_pending.erase("frost")
-				_set_heavy(ctrl, "❄ %s：冰刺反击——霜满 4 层，本拍改为重击并清霜" % ctrl.enemy_name, 0.0, 2.0)
+				_set_heavy(ctrl, "❄ %s：冰刺反击——霜满 %d 层，本拍改为重击并清霜" % [ctrl.enemy_name, react_at], 0.0, 2.0)
 			else:
 				ctrl.hud._log("❄ %s：寒鳞——自身获得霜（现 %d 层，上限 5）" % [ctrl.enemy_name, now])
 		"spore":
@@ -476,10 +481,11 @@ func _vulnerable_boost(ctrl) -> void:
 func on_armor_break(ctrl) -> void:
 	match _trait:
 		"shell":
-			# W6：破甲 → 本拍与下一拍不攻击（短输出窗）。每次破甲都触发（补甲后可再次制造窗口）。
-			ctrl.enemy_stunned = maxi(int(ctrl.enemy_stunned), 2)
+			# 阶段 1：stun 默认 2 保留旧「本拍+下拍」行为；新配表写 1 即只跳过下一次攻击。
+			var stun := maxi(1, _int_param("stun", 2))
+			ctrl.enemy_stunned = maxi(int(ctrl.enemy_stunned), stun)
 			ctrl.enemy_intent = {"data": null, "type": "none", "value": 0}
-			ctrl.hud._log("🐚 %s：硬壳崩解——本拍与下一拍不攻击（集中输出窗口）" % ctrl.enemy_name)
+			ctrl.hud._log("🐚 %s：硬壳崩解——跳过下一次攻击（%d 拍输出窗口）" % [ctrl.enemy_name, stun])
 		"break_skip":
 			if _done:
 				return

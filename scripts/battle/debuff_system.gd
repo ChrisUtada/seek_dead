@@ -70,6 +70,9 @@ var active: Dictionary = {}
 var _seen: Dictionary = {}          # 本房已做过首次提示的 id
 var _prev_syms: Array[String] = []  # 上一回合结算到的符号（反噬判定）
 var _last_cost_turn := -1           # 反噬每回合最多一次
+# 阶段 1（2026-12-14）：腐蚀的护盾收益倍率参数化。默认 -25%；锈铁傀儡 -35% 由
+# 其 gimmick on_room_start 覆盖，不影响其它来源的腐蚀。
+var corrode_mult := CORRODE_SHIELD_MULT
 
 
 # 新房间 / 新一局：清空计时与提示记忆。
@@ -78,6 +81,7 @@ func reset() -> void:
 	_seen.clear()
 	_prev_syms.clear()
 	_last_cost_turn = -1
+	corrode_mult = CORRODE_SHIELD_MULT
 
 
 # —— 施加 ——
@@ -195,7 +199,12 @@ func taken_mult() -> float:
 	return VULNERABLE_TAKEN_MULT if active.has("vulnerable") else 1.0
 
 func shield_mult() -> float:
-	return CORRODE_SHIELD_MULT if active.has("corrode") else 1.0
+	return corrode_mult if active.has("corrode") else 1.0
+
+
+# 阶段 1：HUD/日志用的当前腐蚀百分比（正数表示降低的收益百分比）。
+func corrode_reduction_pct() -> int:
+	return int(round((1.0 - corrode_mult) * 100.0))
 
 func heal_mult() -> float:
 	return HEAL_BLOCK_MULT if active.has("heal_block") else 1.0

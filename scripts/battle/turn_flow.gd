@@ -91,6 +91,14 @@ func begin_player_turn() -> void:
 		if OS.is_debug_build():
 			push_error("INTERF|禁搭违规：%s（%s）" % ["/".join(stack_viol), _ctrl.enemy_name])
 		_ctrl.hud._log("⚠ 干扰禁搭：%s" % "/".join(stack_viol))
+	# 阶段 1 §3.5：三列可操作底线（冻结/注废/锁轮/夺轮/混乱的目标列并集 < 3）。只报不拦。
+	var col_viol: Array[String] = _ctrl.validate_operable_columns()
+	if not col_viol.is_empty():
+		if _ctrl.operable_violations.size() < 64:
+			_ctrl.operable_violations.append("%s 第 %d 拍：%s" % [_ctrl.enemy_name, int(_ctrl.turn_count), "/".join(col_viol)])
+		if OS.is_debug_build():
+			push_error("OPERABLE|违规：%s（%s）" % ["/".join(col_viol), _ctrl.enemy_name])
+		print("OPERABLE|VIOLATION|%s|%s" % [_ctrl.enemy_name, "/".join(col_viol)])
 	# 2026-11-16 P2：玩家 DoT 在 on_turn_begin 结算（酸液/中毒/灼烧）。
 	# 若致死立即判负——否则玩家已经死了还能完整转一轮，敌人照常出手。
 	if _ctrl.player_hp <= 0:
@@ -172,7 +180,18 @@ func on_spin_pressed() -> void:
 		and intent_type != "" and intent_type != "none"
 	_ctrl.enemy_system.take_turn(false)   # DoT 已在上方结算，跳过 take_turn 内的重复 tick
 	if enemy_acted:
-		_ctrl.intent_director.note_executed(intent_type)
+		# 阶段 1（2026-12-14）：复合干扰拍（带 0.5× 攻击）也计入「直接/复合」三拍规则。
+		var compound: bool = int(_ctrl.last_enemy_intent.get("compound_attack", 0)) > 0
+		_ctrl.intent_director.note_executed(intent_type, compound)
+		var rhythm_kind := String(_ctrl.current_room.kind) if _ctrl.current_room != null else ""
+		var rhythm_bad: String = _ctrl.intent_director.rhythm_violation(rhythm_kind)
+		if rhythm_bad != "":
+			var msg := "%s 第 %d 拍：%s" % [String(_ctrl.enemy_name), int(_ctrl.turn_count), rhythm_bad]
+			if _ctrl.rhythm_violations.size() < 64:
+				_ctrl.rhythm_violations.append(msg)
+			if OS.is_debug_build():
+				push_error("RHYTHM|违规|%s" % msg)
+			print("RHYTHM|VIOLATION|%s" % msg)
 	_ctrl.apply_enemy_hp_floor()   # P-审计 P1：DoT/爆炸等敌人回合内扣血的旁路收口
 	_ctrl.hud._refresh_meta()
 	# 2026-11-16 P0：DoT 已前置到敌人回合开始。若敌人被状态伤害击倒，
