@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "窃语咒师"
-hp = 0
+hp = 108
 atk = 12
 archetype = ExtResource("2")
 element = "none"
@@ -20,5 +20,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 gimmick_script = ExtResource("3")
 gimmick_params = {}
-mechanic_summary = "每3拍第1拍注废1列\n目标列宣告时确定"
+compound_intents = Array[String](["jam"])
+mechanic_summary = "每3拍第1拍注废1列+0.5×攻击\n目标列宣告时确定"
 counter_tags = Array[String](["two_cols", "purify"])
