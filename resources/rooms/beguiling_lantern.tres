@@ -7,16 +7,17 @@
 [resource]
 script = ExtResource("1")
 name = "迷魂灯笼"
-hp = 135
+hp = 150
 atk = 12
 element = "fire"
 kind = "normal"
 act = 2
 intent_cycle = Array[String](["steal", "attack", "attack"])
+compound_intents = Array[String](["steal"])
 art = ExtResource("art_room")
 art_scale = 2.5
 duty = "operation"
 gimmick_script = ExtResource("3")
 gimmick_params = {}
-mechanic_summary = "每3拍第1拍夺轮1列（宣告定列，短预警）\n其余两列仍可控"
+mechanic_summary = "每3拍第1拍夺轮1列（宣告定列，短预警），追加0.5×攻击\n其余两列仍可控"
 counter_tags = Array[String](["two_cols", "purify"])
