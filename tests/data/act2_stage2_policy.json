@@ -1,0 +1,48 @@
+{
+  "stage": 2,
+  "scope": "ACT2 normal only",
+  "start_head": "a62a349f",
+  "date": "2026-12-14",
+  "caliber": {
+    "standard_build": "S3",
+    "player_hp": 110,
+    "seeds": "2001-2020",
+    "turn_rule": "ACT2 普通 S3 击杀中位不得 <=2；方向 4-6，不硬卡",
+    "high_burst_exception": {
+      "allowed": true,
+      "requires": [
+        "击杀来自伤害结算，不是机制未接线",
+        "标准 S3 之外的高爆发构筑才可作为奖励",
+        "真实净损进入 ACT2 普通参考带，或逐只写明超带理由"
+      ]
+    },
+    "net_loss_band_pct": [6, 14],
+    "hard_fail": ["死亡", "无法操作", "无通关样本"]
+  },
+  "levers": {
+    "rule": "每只怪只选一个主杠杆，不整类乘 HP/ATK",
+    "allowed": [
+      "新增一个真实决策/机制窗口",
+      "加 HP/甲到标准 S3 至少 3 回合",
+      "保留短促高压，但真实净损进入参考带并写理由"
+    ]
+  },
+  "monsters": {
+    "a2_brute_dark": {"name": "暮色蛮兵", "lever": "hp_armor", "note": "纯节奏基准，不加额外干扰"},
+    "a2_brute_none": {"name": "铁臂蛮兵", "lever": "mechanism", "note": "铁胃窗口已有，抬 HP 让窗口至少出现一次"},
+    "a2_bulwark_light": {"name": "圣壳壁垒", "lever": "mechanism", "note": "补甲循环 + 数值抬升"},
+    "a2_bulwark_none": {"name": "石壳壁垒", "lever": "mechanism", "note": "破壳重击 + 补甲循环"},
+    "a2_caster_poison": {"name": "毒雾术士", "lever": "mechanism", "note": "乱权复合拍 + 首次受击毒 2"},
+    "a2_striker_dark": {"name": "暗行游侠", "lever": "mechanism", "note": "目盲期攻击 ×1.25"},
+    "a2_swarm_fire": {"name": "炎锋群蝠", "lever": "mechanism", "note": "双段 65%×2"},
+    "a2_trickster_none": {"name": "迷面诡匠", "lever": "mechanism", "note": "夺盾 65%"},
+    "beguiling_lantern": {"name": "迷魂灯笼", "lever": "mechanism", "note": "夺轮复合拍，其余两列仍可控"},
+    "defiled_scribe": {"name": "亵渎书吏", "lever": "mechanism", "note": "同符号反噬 3% maxHP，不致死"},
+    "shadow_acolyte": {"name": "暗影信徒", "lever": "mechanism", "note": "自损 3% + 对应重击 ×1.25"},
+    "void_whisperer": {"name": "虚空低语者", "lever": "mechanism", "note": "回声 65% + ATK 10"}
+  },
+  "reporting": {
+    "if_median_le_2": "必须标为未达标，除非该只登记为高爆发例外且真实净损/机制接线有证据",
+    "forbidden": ["换种子", "删样本", "用 1M HP damage_taken 冒充净损", "永久 allowlist 豁免"]
+  }
+}
