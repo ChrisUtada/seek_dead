@@ -7,18 +7,18 @@
 [resource]
 script = ExtResource("1")
 name = "锈铁傀儡"
-hp = 155
+hp = 175
 atk = 12
 element = "ice"
 attack_element_by_type = {"heavy": "ice"}
 kind = "elite"
 gimmick_script = ExtResource("2")
 act = 1
-armor = 22
+armor = 26
 art = ExtResource("3_art")
 art_scale = 2.5
 intent_cycle = Array[String](["attack", "lock", "heavy"])
 duty = "output"
 counter_tags = Array[String](["armor_break", "cleanse"])
-gimmick_params = {"trait": "xiu_tie", "per_stack": 4, "max_stacks": 2}
-mechanic_summary = "攻击拍补甲 → 锁轮拍冻结1列并附加腐蚀（护盾收益-25%）→ 重击；破甲解腐蚀并把重击延后1拍。"
+gimmick_params = {"trait": "xiu_tie", "per_stack": 4, "max_stacks": 2, "corrode_mult": 0.65}
+mechanic_summary = "攻击拍补甲 → 锁轮拍冻结1列并附加腐蚀（护盾收益-35%）→ 重击；破甲解腐蚀并把重击延后1拍。"
