@@ -23,6 +23,8 @@ extends Node
 
 const DUEL_SCENE := "res://scenes/duel/duel.tscn"
 const IntentDirector := preload("res://scripts/battle/intent_director.gd")
+const STAGE2_POLICY := "res://tests/data/act2_stage2_policy.json"
+const STAGE2_MEASURED := "res://tests/data/act2_stage2_measured.json"
 const PURIFY_POTION := "res://resources/consumables/purify_potion.tres"
 const CLEANSE_POTION := "res://resources/consumables/cleanse_potion.tres"
 const HEAL_POTION := "res://resources/consumables/heal_potion.tres"
@@ -84,6 +86,7 @@ func _run() -> void:
 	_group_h_echo_direct_only()
 	_group_i_steal_cycle_only()
 	_group_j_stage2_compound_rhythm()
+	_group_k_stage2_policy()
 	print("---")
 	print("ACT2M|RESULT %s (checks=%d fails=%d)"
 		% ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -169,10 +172,10 @@ func _group_b_first() -> void:
 	_check(_intent_type() == "heavy", "B 铁臂全攻击循环下一拍被改为重击（%s）" % _intent_type())
 	_check(int(gp._iron_stacks) == 0 and not bool(gp._iron_pending), "B 铁臂重击后清层")
 
-	# 3 圣壳壁垒：入场 18 甲；破甲 → 2 拍后补回 10 甲
+	# 3 圣壳壁垒：入场 24 甲；破甲 → 2 拍后补回 14 甲
 	var shell := _room("圣壳壁垒")
 	_start(shell)
-	_check(int(_duel.enemy_armor) >= 18, "B 圣壳入场 ≥18 甲（实测 %d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) >= 24, "B 圣壳入场 ≥24 甲（实测 %d）" % int(_duel.enemy_armor))
 	_turn(shell, 1)
 	_duel.enemy_armor = 50
 	_duel.enemy_armor_max = 50
@@ -182,33 +185,35 @@ func _group_b_first() -> void:
 	_turn(shell, 2)
 	_check(int(_duel.enemy_armor) == 0, "B 圣壳破甲次拍尚未补甲")
 	_turn(shell, 3)
-	_check(int(_duel.enemy_armor) == 10, "B 圣壳 2 拍后补回 10 甲（实测 %d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) == 14, "B 圣壳 2 拍后补回 14 甲（实测 %d）" % int(_duel.enemy_armor))
 	_check(_intent_type() == "heavy", "B 圣壳补甲拍仍攻击（%s）" % _intent_type())
 
-	# 4 石壳壁垒：入场 20 甲；破壳 → 本拍重击 + 补 8 甲
+	# 4 石壳壁垒：入场 24 甲；破壳 → 本拍重击 + 补 10 甲
 	var stone := _room("石壳壁垒")
 	_start(stone)
-	_check(int(_duel.enemy_armor) >= 20, "B 石壳入场 ≥20 甲（实测 %d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) >= 24, "B 石壳入场 ≥24 甲（实测 %d）" % int(_duel.enemy_armor))
 	_turn(stone, 1)
 	_check(_intent_type() == "attack", "B 石壳第 1 拍是攻击（破壳前）")
 	_duel.enemy_armor = 50
 	_duel.enemy_armor_max = 50
 	_duel.combat.on_counter("special")
 	_check(_intent_type() == "heavy", "B 石壳破壳本拍改为重击（%s）" % _intent_type())
-	_check(int(_duel.enemy_armor) == 8, "B 石壳破壳后补回 8 甲（实测 %d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) == 10, "B 石壳破壳后补回 10 甲（实测 %d）" % int(_duel.enemy_armor))
 
-	# 5 毒雾术士：循环第 1 拍乱权；首次受击挂 1 毒
+	# 5 毒雾术士：循环第 1 拍乱权+0.5×攻击；首次受击挂 2 毒
 	var mist := _room("毒雾术士")
 	_start(mist)
 	_turn(mist, 1)
 	_check(_intent_type() == "scramble", "B 毒雾第 1 拍乱权（%s）" % _intent_type())
+	_check(int(mist.compound_intents.size()) == 1 and mist.compound_intents.has("scramble"),
+		"B 毒雾乱权拍声明复合 0.5× 攻击")
 	_duel.player_status = {}
 	_duel.current_gimmick.on_damaged(_duel, 5)
-	_check(int(_duel.player_status.get("poison", 0)) == 1, "B 毒雾首次受击中毒 1 层")
+	_check(int(_duel.player_status.get("poison", 0)) == 2, "B 毒雾首次受击中毒 2 层")
 	_duel.current_gimmick.on_damaged(_duel, 5)
-	_check(int(_duel.player_status.get("poison", 0)) == 1, "B 毒雾首次受击每房只触发一次")
+	_check(int(_duel.player_status.get("poison", 0)) == 2, "B 毒雾首次受击每房只触发一次")
 
-	# 6 暗行游侠：入场目盲 2；每 4 拍短目盲 1
+	# 6 暗行游侠：入场目盲 2；每 4 拍短目盲 1；目盲期攻击 ×1.25
 	var ranger := _room("暗行游侠")
 	_start(ranger)
 	_check(_duel.debuffs.has("blind") and int(_duel.debuffs.turns_left("blind")) == 2,
@@ -219,16 +224,26 @@ func _group_b_first() -> void:
 	_check(_duel.debuffs.has("blind") and int(_duel.debuffs.turns_left("blind")) == 1,
 		"B 暗行第 4 拍短目盲 1 回合")
 	_check(_intent_type() == "attack", "B 暗行目盲拍仍是攻击（%s）" % _intent_type())
+	_check(_intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 1.25))),
+		"B 暗行目盲期攻击 ×1.25（%d vs atk %d）" % [_intent_value(), int(_duel.enemy_atk)])
+	# 反例：目盲解除后同一拍不再加价。
+	_duel.debuffs.reset()
+	_turn(ranger, 2)
+	_check(_intent_value() == int(_duel.enemy_atk),
+		"B 暗行非目盲拍回到原值（反例，%d）" % _intent_value())
 
-	# 7 炎锋群蝠：第 3 拍双段 60%×2
+	# 7 炎锋群蝠：第 3 拍双段 65%×2
 	var swarm := _room("炎锋群蝠")
 	_start(swarm)
+	var dv := maxi(1, int(round(float(_duel.enemy_atk) * 0.65)))
+	_turn(swarm, 1)
+	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),
+		"B 炎锋非双段拍为普通攻击（反例：%s %d）" % [_intent_type(), _intent_value()])
 	_turn(swarm, 3)
-	var dv := maxi(1, int(round(float(_duel.enemy_atk) * 0.6)))
 	_check(_intent_type() == "double", "B 炎锋第 3 拍双段（%s）" % _intent_type())
-	_check(_intent_value() == dv, "B 炎锋单段值 = 60%% ATK（%d）" % dv)
+	_check(_intent_value() == dv, "B 炎锋单段值 = 65%% ATK（%d）" % dv)
 
-	# 8 迷面诡匠：每 3 拍第 2 拍夺盾
+	# 8 迷面诡匠：每 3 拍第 2 拍夺盾 65%
 	var mirror := _room("迷面诡匠")
 	_start(mirror)
 	_turn(mirror, 2)
@@ -236,45 +251,65 @@ func _group_b_first() -> void:
 	_duel.player_shield = 20
 	_duel.enemy_armor = 0
 	_duel.current_gimmick.on_turn_resolved(_duel)
-	_check(int(_duel.player_shield) == 10 and int(_duel.enemy_armor) == 10,
-		"B 迷面首次夺盾：玩家盾 20→%d，自身甲 %d" % [int(_duel.player_shield), int(_duel.enemy_armor)])
+	_check(int(_duel.player_shield) == 7 and int(_duel.enemy_armor) == 13,
+		"B 迷面首次夺盾 65%%：玩家盾 20→%d，自身甲 %d" % [int(_duel.player_shield), int(_duel.enemy_armor)])
 
-	# 9 迷魂灯笼：第 1 拍夺轮 1 列（宣告定列）
+	# 9 迷魂灯笼：第 1 拍夺轮 1 列（宣告定列）+ 0.5×攻击
 	var lantern := _room("迷魂灯笼")
 	_start(lantern)
 	var it_l := _turn(lantern, 1)
 	_check(_intent_type() == "steal", "B 迷魂第 1 拍夺轮（%s）" % _intent_type())
 	_check(int(it_l.get("reel", -1)) == _duel.status_system.declared_reel(),
 		"B 迷魂夺轮列 = 宣告列（%d）" % int(it_l.get("reel", -1)))
+	_check(int(it_l.get("compound_attack", 0)) == maxi(1, int(round(float(_duel.enemy_atk) * 0.5))),
+		"B 迷魂夺轮拍追加 0.5×攻击（%d）" % int(it_l.get("compound_attack", 0)))
 	_sandbox()
 	_duel.enemy_system.take_turn(false)
 	_check(int(_duel.pending_steal_reel) >= 0, "B 迷魂夺轮真实落地（列 %d）" % int(_duel.pending_steal_reel))
 
-	# 10 亵渎书吏：三连后下一拍反噬
+	# 10 亵渎书吏：三连后下一拍反噬；重复同符号代价 3% maxHP
 	var scribe := _room("亵渎书吏")
 	_start(scribe)
 	_duel.current_gimmick.on_special_triple(_duel)
 	_check(_duel.debuffs.has("backlash") and int(_duel.debuffs.turns_left("backlash")) == 1,
 		"B 亵渎首次三连后反噬 1 回合")
+	_duel.player_hp_max = 110
+	_duel.player_hp = 110
+	_duel.player_shield = 0
+	_duel.debuffs._apply_backlash_cost(_duel)
+	_check(int(_duel.player_hp) == 110 - maxi(1, int(round(110.0 * 0.03))),
+		"B 亵渎同符号反噬 3%% maxHP（110→%d）" % int(_duel.player_hp))
+	# 反例：换符号立即结束反噬且不扣血。
+	_start(scribe)
+	_duel.debuffs.note_turn_symbols(_duel, ["fire"])
+	_duel.apply_debuff("backlash", 1)
+	_duel.player_hp_max = 110
+	_duel.player_hp = 110
+	_duel.player_shield = 0
+	_duel.debuffs.note_turn_symbols(_duel, ["ice"])
+	_check(not _duel.debuffs.has("backlash") and int(_duel.player_hp) == 110,
+		"B 亵渎换符号结束反噬且不扣血（反例）")
 
-	# 11 暗影信徒：第 2 拍先自损 4% 再重击
+	# 11 暗影信徒：第 2 拍先自损 3% 再重击 ×1.25
 	var acolyte := _room("暗影信徒")
 	_start(acolyte)
 	var hp0 := int(_duel.enemy_hp)
 	_turn(acolyte, 1)
 	_check(int(_duel.enemy_hp) == hp0 and _intent_type() == "attack", "B 暗影第 1 拍不自损")
 	_turn(acolyte, 2)
-	var loss := maxi(1, int(round(float(_duel.enemy_hp_max) * 0.04)))
-	_check(hp0 - int(_duel.enemy_hp) == loss, "B 暗影第 2 拍自损 4%%（-%d）" % (hp0 - int(_duel.enemy_hp)))
+	var loss := maxi(1, int(round(float(_duel.enemy_hp_max) * 0.03)))
+	_check(hp0 - int(_duel.enemy_hp) == loss, "B 暗影第 2 拍自损 3%%（-%d）" % (hp0 - int(_duel.enemy_hp)))
 	_check(_intent_type() == "heavy", "B 暗影自损后为重击（%s）" % _intent_type())
+	_check(_intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 2.0 * 1.25))),
+		"B 暗影重击 ×1.25（%d vs atk %d）" % [_intent_value(), int(_duel.enemy_atk)])
 
-	# 12 虚空低语者：第 3 拍以 50% 重复上一拍攻击
+	# 12 虚空低语者：第 3 拍以 65% 重复上一拍攻击
 	var void_w := _room("虚空低语者")
 	_start(void_w)
 	_duel.last_enemy_intent = {"data": _duel.status_system.intent_def("attack"), "type": "attack", "value": 100}
 	_turn(void_w, 3)
-	_check(_intent_type() == "attack" and _intent_value() == 50,
-		"B 虚空第 3 拍以 50%% 重复上一拍攻击（%d）" % _intent_value())
+	_check(_intent_type() == "attack" and _intent_value() == 65,
+		"B 虚空第 3 拍以 65%% 重复上一拍攻击（%d）" % _intent_value())
 
 
 # ---------------------------------------------------------------------------
@@ -311,12 +346,12 @@ func _group_c_second() -> void:
 	_duel.enemy_armor_max = 50
 	_duel.combat.on_counter("special")
 	_turn(shell, 3)
-	_check(int(_duel.enemy_armor) == 10, "C 圣壳第一轮补甲（%d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) == 14, "C 圣壳第一轮补甲（%d）" % int(_duel.enemy_armor))
 	_duel.enemy_armor = 50
 	_duel.enemy_armor_max = 50
 	_duel.combat.on_counter("special")
 	_turn(shell, 5)
-	_check(int(_duel.enemy_armor) == 10, "C 圣壳第二次破甲后再次补甲（%d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) == 14, "C 圣壳第二次破甲后再次补甲（%d）" % int(_duel.enemy_armor))
 
 	var stone := _room("石壳壁垒")
 	_start(stone)
@@ -329,7 +364,7 @@ func _group_c_second() -> void:
 	_duel.enemy_armor = 50
 	_duel.enemy_armor_max = 50
 	_duel.combat.on_counter("special")
-	_check(_intent_type() == "heavy" and int(_duel.enemy_armor) == 8, "C 石壳第二次破壳仍重击 + 补 8 甲")
+	_check(_intent_type() == "heavy" and int(_duel.enemy_armor) == 10, "C 石壳第二次破壳仍重击 + 补 10 甲")
 
 	var mist := _room("毒雾术士")
 	_start(mist)
@@ -361,12 +396,12 @@ func _group_c_second() -> void:
 	_duel.player_shield = 20
 	_duel.enemy_armor = 0
 	_duel.current_gimmick.on_turn_resolved(_duel)
-	_check(int(_duel.player_shield) == 10, "C 迷面第一次夺盾")
+	_check(int(_duel.player_shield) == 7, "C 迷面第一次夺盾 65%")
 	_turn(mirror, 5)
 	_duel.player_shield = 20
 	_duel.enemy_armor = 0
 	_duel.current_gimmick.on_turn_resolved(_duel)
-	_check(int(_duel.player_shield) == 10 and int(_duel.enemy_armor) == 10, "C 迷面第二次夺盾")
+	_check(int(_duel.player_shield) == 7 and int(_duel.enemy_armor) == 13, "C 迷面第二次夺盾 65%")
 	# 无盾兜底
 	_duel.player_shield = 0
 	_duel.mirror_dmg_mult = 1.0
@@ -403,10 +438,10 @@ func _group_c_second() -> void:
 	_start(void_w)
 	_duel.last_enemy_intent = {"data": _duel.status_system.intent_def("attack"), "type": "attack", "value": 80}
 	_turn(void_w, 3)
-	_check(_intent_value() == 40, "C 虚空第 3 拍 50%% 回声（%d）" % _intent_value())
+	_check(_intent_value() == 52, "C 虚空第 3 拍 65%% 回声（%d）" % _intent_value())
 	_duel.last_enemy_intent = {"data": _duel.status_system.intent_def("attack"), "type": "attack", "value": 80}
 	_turn(void_w, 6)
-	_check(_intent_value() == 40, "C 虚空第 6 拍再次 50%% 回声（%d）" % _intent_value())
+	_check(_intent_value() == 52, "C 虚空第 6 拍再次 65%% 回声（%d）" % _intent_value())
 
 
 # ---------------------------------------------------------------------------
@@ -502,7 +537,7 @@ func _group_e_c1_armor() -> void:
 			_check(int(_duel.enemy_armor) == 0 and int(_duel.current_gimmick._regen_at) >= 0,
 				"E 圣壳破甲归零并登记补甲计划")
 		else:
-			_check(int(_duel.enemy_armor) == 8, "E 石壳破甲后补回 8 甲（钩子已执行）")
+			_check(int(_duel.enemy_armor) == 10, "E 石壳破甲后补回 10 甲（钩子已执行）")
 	# 共享行为族保持原样：ACT1 毒壳壁垒仍走 bulwark.tres 且 armor_base = 0（入场甲由 shell trait 加）。
 	var poison_wall := _room("毒壳壁垒")
 	_check(poison_wall != null and poison_wall.archetype != null
@@ -650,6 +685,8 @@ func _group_j_stage2_compound_rhythm() -> void:
 				"J %s 复合声明 %s 在循环内且非直接" % [nm, tid])
 		if not room.compound_intents.is_empty():
 			declared.append(nm)
+	_check(declared.size() == 2 and declared.has("毒雾术士") and declared.has("迷魂灯笼"),
+		"J ACT2 复合拍恰为 毒雾术士 + 迷魂灯笼（实测 %s）" % str(declared))
 	# ② 有复合声明的房：预告 compound_attack = 0.5×ATK；真实执行多扣这 0.5×。
 	for nm in declared:
 		var room := _room(nm)
@@ -713,6 +750,42 @@ func _compound_beat(room: RoomData) -> int:
 		if room.compound_intents.has(String(room.intent_cycle[i])):
 			return i + 1
 	return -1
+
+
+# 阶段 2 口径断言：标准 S3 ACT2 普通中位 <=2 时不得宣称达标（除非显式例外且已登记）。
+func _group_k_stage2_policy() -> void:
+	var policy: Dictionary = {}
+	if FileAccess.file_exists(STAGE2_POLICY):
+		var p = JSON.parse_string(FileAccess.get_file_as_string(STAGE2_POLICY))
+		if p is Dictionary:
+			policy = p
+	_check(not policy.is_empty(), "K 阶段 2 口径声明可读")
+	_check(not (policy.get("caliber", {}) as Dictionary).is_empty(), "K 口径含标准 S3 回合规则")
+	var measured: Dictionary = {}
+	if FileAccess.file_exists(STAGE2_MEASURED):
+		var m = JSON.parse_string(FileAccess.get_file_as_string(STAGE2_MEASURED))
+		if m is Dictionary:
+			measured = m
+	_check(not measured.is_empty(), "K 阶段 2 ACT2 客观读数表存在")
+	var rows: Array = measured.get("rows", [])
+	_check(rows.size() == 12, "K ACT2 普通读数 12 行（实测 %d）" % rows.size())
+	for r in rows:
+		if not (r is Dictionary):
+			continue
+		var nm := String(r.get("name", r.get("config_id", "?")))
+		var td: float = float(r.get("turn_med", 0.0))
+		var exc := bool(r.get("high_burst_exception", false)) and String(r.get("exception_reason", "")) != ""
+		# 硬规则：S3 中位 <=2 且没有登记例外 => 红。
+		_check(td > 2.0 or exc,
+			"K %s 标准 S3 中位 >2（实测 %.2f，例外=%s）" % [nm, td, str(exc)])
+		# 硬门槛：真实 110 HP 死亡必须为 0。
+		_check(is_equal_approx(float(r.get("death_pct", 100.0)), 0.0),
+			"K %s 真实 110 HP 无死亡（%.1f%%）" % [nm, float(r.get("death_pct", 100.0))])
+		_check(String(r.get("measure_source", "")).contains("stage2"),
+			"K %s 读数来自阶段 2 重测（%s）" % [nm, String(r.get("measure_source", ""))])
+		# 净损记录必须分开命名（net_pct_med），不得用 damage_taken 冒充。
+		_check(r.has("net_pct_med") and not r.has("damage_taken"),
+			"K %s 净损字段独立命名" % nm)
 
 
 # ---------------------------------------------------------------------------

@@ -233,7 +233,7 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy" and int(g._iron_stacks) == 0,
 				"下一拍转为重击并清层")
 		"armor_regen":
-			_check(int(duel.enemy_armor) >= 18, "圣壳壁垒入场 ≥18 甲（%d）" % int(duel.enemy_armor))
+			_check(int(duel.enemy_armor) >= 24, "圣壳壁垒入场 ≥24 甲（%d）" % int(duel.enemy_armor))
 			_set_turn(duel, 1)
 			duel.enemy_armor = 10
 			duel.enemy_armor_max = 10
@@ -243,26 +243,33 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			_check(int(duel.enemy_armor) == 10, "破甲当拍不立即补甲")
 			_set_turn(duel, 3)
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == 20, "2 拍后补回 10 甲（实测 %d）" % int(duel.enemy_armor))
+			_check(int(duel.enemy_armor) == 24, "2 拍后补回 14 甲（实测 %d）" % int(duel.enemy_armor))
 			# 可循环：第二次破甲再次排期
+			duel.enemy_armor = 10
+			duel.enemy_armor_max = 10
 			g.on_armor_break(duel)
 			_set_turn(duel, 5)
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_armor) == 30, "第二次破甲仍可补甲（循环，实测 %d）" % int(duel.enemy_armor))
+			_check(int(duel.enemy_armor) == 24, "第二次破甲仍补回 14 甲（循环，实测 %d）" % int(duel.enemy_armor))
 		"break_heavy":
+			duel.enemy_armor = 0
+			duel.enemy_armor_max = 0
 			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
 			g.on_armor_break(duel)
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "石壳壁垒破壳本拍改为重击")
-			_check(int(duel.enemy_armor) >= 8, "破壳后补回 8 甲（现 %d）" % int(duel.enemy_armor))
+			_check(int(duel.enemy_armor) == 10, "破壳后补回 10 甲（现 %d）" % int(duel.enemy_armor))
+			duel.enemy_armor = 0
+			duel.enemy_armor_max = 0
 			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
 			g.on_armor_break(duel)
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "第二次破壳仍重击（周期）")
+			_check(int(duel.enemy_armor) == 10, "第二次破壳仍补回 10 甲（现 %d）" % int(duel.enemy_armor))
 		"first_hit_poison":
 			duel.player_status = {}
 			g.on_damaged(duel, 5)
-			_check(int(duel.player_status.get("poison", 0)) == 1, "毒雾术士首次受击中毒 1 层")
+			_check(int(duel.player_status.get("poison", 0)) == 2, "毒雾术士首次受击中毒 2 层")
 			g.on_damaged(duel, 5)
-			_check(int(duel.player_status.get("poison", 0)) == 1, "首次受击只触发一次")
+			_check(int(duel.player_status.get("poison", 0)) == 2, "首次受击只触发一次")
 		"blind_cycle":
 			_check(duel.debuffs.has("blind") and duel.debuffs.turns_left("blind") == 2,
 				"暗行游侠入场目盲 2 回合")
@@ -278,8 +285,9 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			duel.enemy_armor = 0
 			duel.mirror_dmg_mult = 1.0
 			g.on_turn_resolved(duel)
-			_check(duel.player_shield == 10 and duel.enemy_armor == 10,
-				"迷面诡匠：夺走一半护盾转为自身护甲")
+			_check(duel.player_shield == 7 and duel.enemy_armor == 13,
+				"迷面诡匠：夺走 65%% 护盾（20→7）转为自身护甲 13（实测盾%d甲%d）"
+				% [duel.player_shield, duel.enemy_armor])
 			duel.player_shield = 0
 			duel.enemy_armor = 0
 			duel.mirror_dmg_mult = 1.0
@@ -300,18 +308,18 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			duel.enemy_hp_max = 1000
 			duel.enemy_hp = 1000
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_hp) == 960, "暗影信徒第 2 拍自损 4%%（实测 -%d）" % (1000 - int(duel.enemy_hp)))
+			_check(int(duel.enemy_hp) == 970, "暗影信徒第 2 拍自损 3%%（实测 -%d）" % (1000 - int(duel.enemy_hp)))
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "献祭后本次行动为重击")
 			_set_turn(duel, 6)
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_hp) == 920, "第 6 拍再次自损（周期）")
+			_check(int(duel.enemy_hp) == 940, "第 6 拍再次自损 3%%（周期，现 %d）" % int(duel.enemy_hp))
 		"echo_half":
 			duel.last_enemy_intent = {"data": null, "type": "heavy", "value": 100}
 			_set_turn(duel, 3)
 			g.on_turn_begin(duel)
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy"
-				and int(duel.enemy_intent.get("value", 0)) == 50,
-				"虚空低语者：以 50%% 数值重复上一拍攻击（实测 %d）" % int(duel.enemy_intent.get("value", 0)))
+				and int(duel.enemy_intent.get("value", 0)) == 65,
+				"虚空低语者：以 65%% 数值重复上一拍攻击（实测 %d）" % int(duel.enemy_intent.get("value", 0)))
 			duel.last_enemy_intent = {"data": null, "type": "scramble", "value": 100}
 			_set_turn(duel, 6)
 			g.on_turn_begin(duel)

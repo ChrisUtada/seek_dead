@@ -291,8 +291,9 @@ func _check_intent_cycles() -> void:
 #   2) 每三拍直接攻击：普通 ≥2 直接/复合；精英 ≥1 完整直接；
 #   3) 连续强控：循环（含回绕）不得出现两拍连续强控制；
 #   4) 锁血：非最终 BOSS 的机制脚本不得覆写 hp_floor（最终 BOSS P3 钳制是唯一默认豁免）。
-# ACT1 必须全部通过；ACT2/3 的既存违规只能进 tests/data/monster_rule_allowlist.json，
-# 每条带 reason，阶段 5 清空；未被使用的放行条目视为过期并报错。
+# ACT1（阶段 1）与 ACT2（阶段 2）必须全部通过；ACT3 的既存违规只能进
+# tests/data/monster_rule_allowlist.json，每条带 reason，阶段 5 清空；
+# 未被使用的放行条目视为过期并报错。ACT2 不允许再写回放行清单（防永久豁免）。
 # ---------------------------------------------------------------------------
 const RULE_DIRECT := ["attack", "heavy", "double"]
 const RULE_STRONG := ["jam", "lock", "steal", "auto_stop", "confuse", "chaos", "scramble", "attune"]
@@ -379,8 +380,8 @@ func _rule_check(ok: bool, act: int, fp: String, rule: String, label: String, us
 	if ok:
 		_checks += 1
 		return
-	if act == 1:
-		_fail("ACT1 不允许放行：%s — %s (%s)" % [label, fp, rule])
+	if act == 1 or act == 2:
+		_fail("ACT%d 不允许放行：%s — %s (%s)" % [act, label, fp, rule])
 		return
 	var key := "%s|%s" % [fp, rule]
 	for e in entries:

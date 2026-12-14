@@ -2,6 +2,6 @@
   "version": 1,
   "stage": 1,
   "until_stage": 5,
-  "note": "阶段 1 全局怪物规则静态 lint 的 ACT2/3 显式放行清单。ACT1 不允许放行；阶段 5 必须清空。每条只放行 path+rule 一项，必须写 reason。规则名：compound / rhythm / strong_streak / blood_lock。",
+  "note": "阶段 1/2 全局怪物规则静态 lint 的显式放行清单。ACT1（阶段 1）与 ACT2 普通（阶段 2）不允许放行；仅 ACT3 等未迁移项可逐条登记，阶段 5 必须清空。每条只放行 path+rule 一项，必须写 reason。规则名：compound / rhythm / strong_streak / blood_lock。",
   "entries": []
 }

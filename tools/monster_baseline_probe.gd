@@ -63,6 +63,7 @@ var MANIFEST := MANIFEST_DEFAULT
 var BUILD := "s3"
 var GOD := false
 var ONLY_ACT := 0
+var ONLY_CONFIGS: Array = []
 var SEEDS_OVERRIDE: Array = []
 
 var duel: DuelController
@@ -87,6 +88,8 @@ func _ready() -> void:
 			GOD = int(arg.substr(6)) != 0
 		elif arg.begins_with("--seeds="):
 			SEEDS_OVERRIDE = _parse_ints(arg.substr(8))
+		elif arg.begins_with("--config="):
+			ONLY_CONFIGS = Array(String(arg.substr(9)).split(",", false))
 	Engine.time_scale = TIME_SCALE
 	if not BUILDS.has(BUILD):
 		print("MATRIX|FAIL|unknown_build|%s" % BUILD)
@@ -122,6 +125,8 @@ func _measure_all() -> void:
 			continue
 		var act := int(r.get("act", 0))
 		if ONLY_ACT > 0 and act != ONLY_ACT:
+			continue
+		if not ONLY_CONFIGS.is_empty() and not ONLY_CONFIGS.has(String(r.get("config_id", ""))):
 			continue
 		var room: RoomData = load(String(r.get("room_path", "")))
 		if room == null:

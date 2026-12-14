@@ -59,7 +59,9 @@ const LOCK := "res://resources/intents/lock.tres"
 #   旧 ab60527b...f970 → 新 200e495c...198d（两次独立进程读数一致；rooms 61 / archetypes 21 不变）。
 # 2026-12-14 追加毒壳壁垒 stun=1 参数字段后快照再次变化：
 #   200e495c...198d → bbce63a4...724eb（两次独立进程读数一致；rooms 61 / archetypes 21 不变）。
-const EXPECTED_SNAPSHOT := "bbce63a4a9f138404ecf9a90532106dd9cbb564714bbfd400b9ec0ebbd1724eb"
+# 2026-12-14 阶段 2 ACT2 普通重做：12 只 ACT2 普通 HP/ATK/甲/意图复合声明/参数进入快照
+#   （机制类型不改），bbce63a4...724eb → e741b25c...1a5（以两次独立进程复核为准；rooms 61 / archetypes 21 不变）。
+const EXPECTED_SNAPSHOT := "e741b25cbf2c88485085e2ae22fa7bab1b13157943335234c0d21f2b5e1cf1a5"
 
 var _checks := 0
 var _fails := 0

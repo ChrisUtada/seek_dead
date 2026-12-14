@@ -202,9 +202,9 @@ func _group_e_real_multi_segment() -> void:
 	if room == null:
 		_check(false, "E 无法加载毒针群蝠")
 		return
-	var dbl: Dictionary = _intent_for(room, "double", 10)   # 每段 6
-	_check(String(dbl.get("attack_element", "")) == "fire" and int(dbl.get("value", 0)) == 6,
-		"E 真实 double：火元素 / 每段 6（%s）" % str(dbl))
+	var dbl: Dictionary = _intent_for(room, "double", 10)   # 阶段 2：炎锋群蝠 double_hit_mult=0.65 → 每段 7
+	_check(String(dbl.get("attack_element", "")) == "fire" and int(dbl.get("value", 0)) == 7,
+		"E 真实 double：火元素 / 每段 7（%s）" % str(dbl))
 	_fresh(5)
 	_duel.ward_element = "fire"
 	_duel.enemy_intent = dbl
@@ -215,13 +215,13 @@ func _group_e_real_multi_segment() -> void:
 	if pv.player_segment_count == 2:
 		var s1: Dictionary = pv.player_segments[0]
 		var s2: Dictionary = pv.player_segments[1]
-		_check(int(s1["adjusted"]) == 5 and int(s1["blocked"]) == 5 and int(s1["dealt"]) == 0,
-			"E 第 1 段 6→5 全挡（%s）" % str(s1))
-		_check(int(s2["adjusted"]) == 6 and int(s2["blocked"]) == 0 and int(s2["dealt"]) == 6
+		_check(int(s1["adjusted"]) == 6 and int(s1["blocked"]) == 5 and int(s1["dealt"]) == 1,
+			"E 第 1 段 7→6 被 5 盾挡剩 1（%s）" % str(s1))
+		_check(int(s2["adjusted"]) == 7 and int(s2["blocked"]) == 0 and int(s2["dealt"]) == 7
 				and is_equal_approx(float(s2["mult"]), 1.0),
-			"E 盾破后第 2 段 6 全额 ×1.00（%s）" % str(s2))
-	_check(int(_duel.player_hp) == 94 and int(_duel.player_shield) == 0,
-		"E 多段真实结算 HP 94 / 盾 0（HP %d 盾 %d）" % [_duel.player_hp, _duel.player_shield])
+			"E 盾破后第 2 段 7 全额 ×1.00（%s）" % str(s2))
+	_check(int(_duel.player_hp) == 92 and int(_duel.player_shield) == 0,
+		"E 多段真实结算 HP 92 / 盾 0（HP %d 盾 %d）" % [_duel.player_hp, _duel.player_shield])
 
 	# 错误守护（冰）在同一次 double 上更差。
 	_fresh(5)
@@ -232,9 +232,9 @@ func _group_e_real_multi_segment() -> void:
 	var d_wrong := 0
 	for s in pv.player_segments:
 		d_wrong += int(s["dealt"])
-	_check(int(_duel.player_hp) == 100 - d_wrong and d_wrong == 9,
+	_check(int(_duel.player_hp) == 100 - d_wrong and d_wrong == 11,
 		"E 冰守护对火 double 多受：HP 损失 %d（HP %d）" % [d_wrong, _duel.player_hp])
-	print("E5|METRIC multi_hit correct_dealt=6 neutral_none=%d wrong_dealt=%d"
+	print("E5|METRIC multi_hit raw_per_seg=7 neutral_none=%d wrong_dealt=%d"
 		% [0, d_wrong])
 	_restore_room()
 
