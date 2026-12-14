@@ -179,8 +179,9 @@
   - `--full`（legacy 121）：**在最终提交 HEAD 前台单条重跑**（复核 A 前旧
     `recorded last --full: 9d157400` 因晚于它还有测试/常量提交而作废）；
     为让 `recorded last --full` 与最终 HEAD 一致，文档提交后不再追加提交，
-    最终原始结尾（`recorded last --full: <最终 HEAD>` / `checks=4212 total_checks=4214` /
-    `LOGCHECK: OK (120 suite logs + 1 assertion steps)` / ALL GREEN）见收口回报。
+    最终原始结尾（`recorded last --full: 37b3c2b4 at 2026-12-15T03:34:46` /
+    `checks=4212 total_checks=4214` / `LOGCHECK: OK (120 suite logs + 1 assertion steps)` /
+    ALL GREEN）；其后仅追加 full 哈希文档，不再改代码/测试。
 - 常量重钉（先读到旧常量红 2 条 → 重钉 → 独立运行一致）：
   - legacy `EXPECTED_CHECKS` 4121→4212；`RUN_D_EXPECT_TOTAL_TURNS` 227→237；
     rooms=25 不变；first reading `4212/4214 fails=2`，复核 `fails=0`；
