@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "暗影诡匠"
-hp = 0
+hp = 114
 atk = 14
 archetype = ExtResource("2")
 element = "dark"
@@ -20,5 +20,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 gimmick_script = ExtResource("3")
 gimmick_params = {}
-mechanic_summary = "每3拍第1拍锁轮1列\n目标列宣告时确定"
+compound_intents = Array[String](["lock"])
+mechanic_summary = "每3拍第1拍锁1列+0.5×攻击\n目标列宣告时确定"
 counter_tags = Array[String](["two_cols", "purify"])
