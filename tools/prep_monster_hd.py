@@ -392,7 +392,7 @@ def purge_pink_edge(im: Image.Image, thr: int = 10, rounds: int = 1) -> Image.Im
 
 
 
-def final_clean(im: Image.Image, pink_thr: int = 6, grey_sat: int = 18, grey_lum: int = 30,
+def final_clean(im: Image.Image, pink_thr: int = 6, grey_sat: int = 18, grey_lum: int = 0,
                 island_max: int = 8, rounds: int = 4) -> Image.Image:
     """输出前最后一轮清边（2026-12-15 用户反馈"描边脏 + 孤儿噪点"后加）：
 
@@ -423,7 +423,8 @@ def final_clean(im: Image.Image, pink_thr: int = 6, grey_sat: int = 18, grey_lum
                     continue
                 sat = max(r, g, b) - min(r, g, b)
                 lum = 0.3 * r + 0.59 * g + 0.11 * b
-                if (min(r, b) - g) > pink_thr or (sat < grey_sat and lum > grey_lum):
+                grey_hit = grey_lum > 0 and sat < grey_sat and lum > grey_lum
+                if (min(r, b) - g) > pink_thr or grey_hit:
                     kill.append((x, y))
         if not kill:
             break
@@ -496,7 +497,8 @@ def main():
     ap.add_argument("--name", default=None, help="输出文件名（默认 <eid>_hd.png）")
     ap.add_argument("--fit-height", action="store_true", help="只按高度对齐（宽度允许略超原图占比），避免窄高怪被宽度上限压矮")
     ap.add_argument("--watermark-mode", choices=["rect", "components"], default="rect", help="rect=整块清水印区；components=只删水印文字块（主体探入水印区时用）")
-    ap.add_argument("--final-clean", action="store_true", help="输出前清脏描边/孤儿噪点（贴边洋红偏色与灰边、孤立小连通块、斜角孤点）")
+    ap.add_argument("--final-clean", action="store_true", help="输出前清脏描边/孤儿噪点（贴边洋红偏色、孤立小连通块、斜角孤点）")
+    ap.add_argument("--grey-rim-lum", type=int, default=0, metavar="LUM", help="--final-clean 时同时清「低饱和灰边」：sat<18 且 lum>LUM（默认 0=关，深灰/金属本体怪别开）")
     ap.add_argument("--wipe-wm-text", action="store_true", help="清掉右下角水印文字残留（低饱和浅灰像素）")
     ap.add_argument("--no-pink-clean", action="store_true", help="跳过 kill_pink / drop_pink_blobs（紫/粉本体配色的怪用了会挖洞）")
     ap.add_argument("--purge-pink-edge", type=int, default=-1, metavar="THR", help="清理贴着轮廓的洋红混色毛边（阈值，建议 10）")
@@ -606,7 +608,7 @@ def main():
                     cpx[x, y] = (0, 0, 0, 0)
 
     if args.final_clean:
-        art = final_clean(art)
+        art = final_clean(art, grey_lum=args.grey_rim_lum)
 
     canvas = Image.new("RGBA", (args.canvas, args.canvas), (0, 0, 0, 0))
     canvas.alpha_composite(art, ((args.canvas - tw) // 2, (args.canvas - th) // 2))
