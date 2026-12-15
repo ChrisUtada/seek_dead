@@ -420,6 +420,7 @@ def main():
     ap.add_argument("--name", default=None, help="输出文件名（默认 <eid>_hd.png）")
     ap.add_argument("--fit-height", action="store_true", help="只按高度对齐（宽度允许略超原图占比），避免窄高怪被宽度上限压矮")
     ap.add_argument("--watermark-mode", choices=["rect", "components"], default="rect", help="rect=整块清水印区；components=只删水印文字块（主体探入水印区时用）")
+    ap.add_argument("--wipe-wm-text", action="store_true", help="清掉右下角水印文字残留（低饱和浅灰像素）")
     ap.add_argument("--no-pink-clean", action="store_true", help="跳过 kill_pink / drop_pink_blobs（紫/粉本体配色的怪用了会挖洞）")
     ap.add_argument("--purge-pink-edge", type=int, default=-1, metavar="THR", help="清理贴着轮廓的洋红混色毛边（阈值，建议 10）")
     ap.add_argument("--despeckle", type=int, default=0, help="轮廓毛刺清理遍数（0=关；建议 2，仅清 raw 尺度的细碎毛刺）")
@@ -475,6 +476,19 @@ def main():
         art = drop_pink_blobs(art)
     if args.purge_pink_edge >= 0:
         art = purge_pink_edge(art, thr=args.purge_pink_edge)
+
+    if args.wipe_wm_text:
+        cpx = art.load()
+        aw, ah = art.size
+        for y in range(int(ah * 0.82), ah):
+            for x in range(int(aw * 0.75), aw):
+                r, g, b, a = cpx[x, y]
+                if a == 0:
+                    continue
+                sat = max(r, g, b) - min(r, g, b)
+                lum = 0.3 * r + 0.59 * g + 0.11 * b
+                if sat < 25 and lum > 105:
+                    cpx[x, y] = (0, 0, 0, 0)
 
     canvas = Image.new("RGBA", (args.canvas, args.canvas), (0, 0, 0, 0))
     canvas.alpha_composite(art, ((args.canvas - tw) // 2, (args.canvas - th) // 2))
