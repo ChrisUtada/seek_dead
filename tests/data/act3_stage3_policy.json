@@ -1,0 +1,63 @@
+{
+  "stage": 3,
+  "scope": "ACT3 normal only",
+  "start_head": "66f62780",
+  "date": "2026-12-15",
+  "caliber": {
+    "standard_build": "S3",
+    "player_hp": 110,
+    "seeds": "2001-2020",
+    "turn_rule": "ACT3 普通 S3 击杀中位不得 <=2（硬线）；方向 5-8 不硬卡。中位 <=2 即未达标，仅高爆发例外须证明是伤害结算且机制已接线，或登记 median_exceptions 显式例外并写理由；不得靠大幅加 HP 越过硬线",
+    "high_burst_exception": {
+      "allowed": true,
+      "requires": [
+        "击杀来自伤害结算，不是机制未接线",
+        "标准 S3 之外的高爆发构筑才可作为奖励",
+        "真实净损进入 ACT3 普通参考带，或逐只写明超带理由",
+        "不得靠大幅加 HP 越过中位 <=2 硬线"
+      ]
+    },
+    "net_loss_band_pct": [8, 16],
+    "net_loss_direction_only": true,
+    "hard_fail": ["死亡", "无法操作", "无通关样本"]
+  },
+  "levers": {
+    "rule": "每只怪从三种做法中选一个：新增真实决策/机制窗口；小幅 HP/护甲调整；降 HP 同时提高 ATK/机制。不整类乘 HP/ATK，不换种子，不删样本",
+    "allowed": [
+      "新增一个真实决策/机制窗口",
+      "小幅 HP/护甲调整，使标准 S3 至少 3 回合",
+      "降低 HP 并提高 ATK/真实机制压力"
+    ],
+    "forbidden": [
+      "整类乘 HP/ATK 倍率",
+      "锁血 / 复活 / 伤害上限",
+      "换种子或删样本",
+      "改玩家侧系统",
+      "以大幅加 HP 越过中位 <=2 硬线",
+      "给毒针群蝠、霜语术士、裂界游魂追加第二套补偿机制"
+    ]
+  },
+  "high_hp_thinning": {
+    "rule": "毒针群蝠、霜语术士、裂界游魂属于主动降厚；不得因为它们 HP 下降再追加第二套机制补偿；若中位仍 <=2 不得把 HP 加回去，应追加机制/ATK 或登记例外",
+    "configs": ["a3_swarm_poison", "a3_caster_ice", "riftsoul_wanderer"]
+  },
+  "monsters": {
+    "a3_brute_light": {"name": "辉铁蛮兵", "lever": "hp_mechanism", "note": "HP×1.15 显式 161；首拍自弱 ×0.5→×0.75；A H A 不变"},
+    "a3_brute_none": {"name": "深渊蛮兵", "lever": "hp_armor", "note": "115→145；甲 20→24；H A，破甲延后下一次重击"},
+    "a3_bulwark_fire": {"name": "熔壳壁垒", "lever": "atk_armor", "note": "HP×1.00；ATK 4→8；甲 20→24；有甲首次受击灼烧，破甲停止"},
+    "a3_bulwark_none": {"name": "黑曜壁垒", "lever": "atk_armor_mechanism", "note": "HP×1.00；ATK 4→8；甲 15→20；每4拍补10甲；甲转重击上限 +40%→+50%"},
+    "a3_caster_ice": {"name": "霜语术士", "lever": "hp_atk", "note": "主动降厚 550→380；每3拍冻结2列；下一拍直接攻击 ×1.25；不追加第二套机制"},
+    "a3_striker_light": {"name": "圣辉游侠", "lever": "hp_atk_mechanism", "note": "210→190；ATK 6→9；重击穿透 25%→35%"},
+    "a3_swarm_poison": {"name": "毒针群蝠", "lever": "hp_atk", "note": "主动降厚 900→520；ATK 3→7；双段 60%×2 与每段毒1不变；不追加第二套机制"},
+    "a3_trickster_dark": {"name": "深渊诡匠", "lever": "hp_mechanism", "note": "206→190；每3拍吸能 -2→-3，当拍仍是直接攻击"},
+    "annihilation_apostle": {"name": "湮灭使徒", "lever": "hp_atk_telegraph", "note": "175→190；ATK 10→12；每4拍 250% 重击与自损 3% 不变；重击真实预告"},
+    "collapsing_core": {"name": "坍缩星核", "lever": "hp_mechanism", "note": "195→185；HP<40% 易伤 2 回合，攻击 +30%→+40%"},
+    "riftsoul_wanderer": {"name": "裂界游魂", "lever": "hp", "note": "主动降厚 478→360；ATK 20 不变；保留同调，宣告拍直接攻击，失败收益无效但不追加重击"},
+    "void_echo": {"name": "虚空回响", "lever": "hp_atk_mechanism", "note": "117→160；ATK 18→20；每4拍完整重复上一拍直接攻击；上一拍非攻击则普攻"}
+  },
+  "median_exceptions": {},
+  "reporting": {
+    "if_median_le_2": "必须标为未达标，除非登记为 median_exceptions 显式例外并写理由；不得把 <=2 直接标成达标，也不得靠大幅加 HP 过线",
+    "forbidden": ["换种子", "删样本", "用 1M HP damage_taken 冒充净损", "永久 allowlist 豁免", "以大幅加 HP 越过中位 <=2 硬线"]
+  }
+}
