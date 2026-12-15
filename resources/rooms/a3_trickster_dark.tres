@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "深渊诡匠"
-hp = 206
+hp = 190
 atk = 0
 archetype = ExtResource("2")
 element = "dark"
@@ -19,6 +19,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 duty = "operation"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "drain_cycle"}
-mechanic_summary = "每3拍第1拍吸能-2（当拍仍是直接攻击）。"
+gimmick_params = {"trait": "drain_cycle", "drain_amount": 3}
+mechanic_summary = "每3拍第1拍吸能-3（当拍仍是直接攻击）。"
 counter_tags = Array[String](["burst", "defense"])
