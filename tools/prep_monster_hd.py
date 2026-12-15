@@ -44,11 +44,44 @@ def cut_magenta(im: Image.Image, thr: float = 0.55):
     return Image.frombytes("RGBA", rgb.size, bytes(data)), cut
 
 
-def clear_watermark(im: Image.Image, margin: int = 0):
-    """AI 强制水印区（1024 坐标 x>=870, y>=915），按图比例换算后清成透明。"""
+def clear_watermark(im: Image.Image, margin: int = 0, mode: str = "rect"):
+    """AI 强制水印区（1024 坐标 x>=870, y>=915），按图比例换算后清成透明。
+
+    mode="rect"：整块矩形清空。
+    mode="components"：只删「整体都落在水印区里」的连通块（水印文字本身），
+    主体若只是边缘探进水印区（如长袍下摆）则完整保留。
+    """
     w, h = im.size
     x0, y0 = int(w * 870 / 1024) - margin, int(h * 915 / 1024) - margin
     px = im.load()
+    if mode == "components":
+        seen = bytearray(w * h)
+        for sy in range(h):
+            for sx in range(w):
+                if seen[sy * w + sx] or px[sx, sy][3] == 0:
+                    continue
+                stack = [(sx, sy)]
+                seen[sy * w + sx] = 1
+                comp = []
+                minx = maxx = sx
+                miny = maxy = sy
+                while stack:
+                    x, y = stack.pop()
+                    comp.append((x, y))
+                    if x < minx: minx = x
+                    if x > maxx: maxx = x
+                    if y < miny: miny = y
+                    if y > maxy: maxy = y
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            nx, ny = x + dx, y + dy
+                            if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and px[nx, ny][3] > 0:
+                                seen[ny * w + nx] = 1
+                                stack.append((nx, ny))
+                if minx >= x0 and miny >= y0:
+                    for x, y in comp:
+                        px[x, y] = (0, 0, 0, 0)
+        return im
     for y in range(max(0, y0), h):
         for x in range(max(0, x0), w):
             px[x, y] = (0, 0, 0, 0)
@@ -344,7 +377,7 @@ def purge_pink_edge(im: Image.Image, thr: int = 10, rounds: int = 1) -> Image.Im
                             break
                     if edge:
                         break
-                if edge or m > thr * 2:
+                if edge:
                     kill.append((x, y))
         if not kill:
             break
@@ -386,15 +419,18 @@ def main():
     ap.add_argument("--alpha-thr", type=int, default=8, help="视为不透明的 alpha 下限")
     ap.add_argument("--name", default=None, help="输出文件名（默认 <eid>_hd.png）")
     ap.add_argument("--fit-height", action="store_true", help="只按高度对齐（宽度允许略超原图占比），避免窄高怪被宽度上限压矮")
+    ap.add_argument("--watermark-mode", choices=["rect", "components"], default="rect", help="rect=整块清水印区；components=只删水印文字块（主体探入水印区时用）")
+    ap.add_argument("--no-pink-clean", action="store_true", help="跳过 kill_pink / drop_pink_blobs（紫/粉本体配色的怪用了会挖洞）")
     ap.add_argument("--purge-pink-edge", type=int, default=-1, metavar="THR", help="清理贴着轮廓的洋红混色毛边（阈值，建议 10）")
     ap.add_argument("--despeckle", type=int, default=0, help="轮廓毛刺清理遍数（0=关；建议 2，仅清 raw 尺度的细碎毛刺）")
+    ap.add_argument("--pixel-grid", type=int, default=1, metavar="G", help=">1 时先 box 缩到 1/G 逻辑网格再最近邻放大到目标尺寸（去抖动噪点，保留硬像素块）")
     ap.add_argument("--resample", choices=["lanczos", "box"], default="lanczos",
                     help="lanczos=平滑（D 方案默认）/ box=面积平均（旧像素口径）")
     args = ap.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
     im, cut = cut_magenta(Image.open(args.raw))
-    im = clear_watermark(im)
+    im = clear_watermark(im, mode=args.watermark_mode)
     im = drop_small_islands(im, min_px=30)
     if args.despeckle:
         im = despeckle(im, passes=args.despeckle, min_nb=3)
@@ -418,7 +454,12 @@ def main():
     tw, th = max(1, round(cw * k)), max(1, round(ch * k))
 
     filt = Image.LANCZOS if args.resample == "lanczos" else Image.BOX
-    art = premultiplied_resize(content, (tw, th), filt)
+    if args.pixel_grid > 1:
+        g = args.pixel_grid
+        art = premultiplied_resize(content, (max(1, round(tw / g)), max(1, round(th / g))), Image.BOX)
+        art = premultiplied_resize(art, (tw, th), Image.NEAREST)
+    else:
+        art = premultiplied_resize(content, (tw, th), filt)
     if abs(args.gamma - 1.0) > 1e-4:
         art = apply_gamma(art, args.gamma)
     # 去边缘半透明脏边：alpha 低于阈值的直接清掉（降采样会在轮廓留下灰边）
@@ -429,8 +470,9 @@ def main():
             px[x, y] = (r, g, b, 0) if a < args.alpha_thr else (r, g, b, 255)
 
     art = edge_decolor(art)
-    art = kill_pink(art)
-    art = drop_pink_blobs(art)
+    if not args.no_pink_clean:
+        art = kill_pink(art)
+        art = drop_pink_blobs(art)
     if args.purge_pink_edge >= 0:
         art = purge_pink_edge(art, thr=args.purge_pink_edge)
 
