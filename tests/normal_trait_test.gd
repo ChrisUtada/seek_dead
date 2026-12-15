@@ -330,9 +330,9 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			_set_turn(duel, 1)
 			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
-			var wv := maxi(1, int(round(float(duel.enemy_atk) * 0.5)))
+			var wv := maxi(1, int(round(float(duel.enemy_atk) * 0.75)))
 			_check(String(duel.enemy_intent.get("type", "")) == "attack"
-				and int(duel.enemy_intent.get("value", 0)) == wv, "辉铁第 1 拍自身攻击 ×0.5（%d）" % wv)
+				and int(duel.enemy_intent.get("value", 0)) == wv, "辉铁第 1 拍自身攻击 ×0.75（%d）" % wv)
 			_check(not duel.debuffs.has("weak"), "辉铁不再给玩家挂虚弱（只弱自身首拍）")
 			_set_turn(duel, 2)
 			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
@@ -379,15 +379,15 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
 			_check(int(duel.enemy_armor) == 20, "黑曜壁垒每 4 拍第 1 拍补 10 甲（实测 %d）" % int(duel.enemy_armor))
-			# 未破甲时重击吃护甲加成：20 甲 → +40%（上限）。
-			duel.enemy_armor = 20
-			duel.enemy_armor_max = 20
+			# 未破甲时重击吃护甲加成：25 甲 → +50%（上限）。
+			duel.enemy_armor = 25
+			duel.enemy_armor_max = 25
 			_set_turn(duel, 2)
 			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			var hv0 := int(duel.enemy_intent.get("value", 0))
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_intent.get("value", 0)) == int(round(float(hv0) * 1.4)),
-				"黑曜 20 甲重击 +40%%（%d → %d）" % [hv0, int(duel.enemy_intent.get("value", 0))])
+			_check(int(duel.enemy_intent.get("value", 0)) == int(round(float(hv0) * 1.5)),
+				"黑曜 25 甲重击 +50%%（%d → %d）" % [hv0, int(duel.enemy_intent.get("value", 0))])
 			duel.enemy_armor = 0
 			_set_turn(duel, 2)
 			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
@@ -397,15 +397,21 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 		"frost_two_cycle":
 			duel.player_frost = 0
 			_set_turn(duel, 3)
+			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
 			_check(int(duel.player_frost) == 2, "霜语术士每 3 拍第 3 拍冻结 2 列")
+			_set_turn(duel, 4)
+			duel.enemy_intent = {"data": duel.status_system.intent_def("attack"), "type": "attack", "value": int(duel.enemy_atk)}
+			g.on_turn_begin(duel)
+			_check(int(duel.enemy_intent.get("value", 0)) == maxi(1, int(round(float(duel.enemy_atk) * 1.25))),
+				"霜语冻结后下一拍直接攻击 ×1.25（%d）" % int(duel.enemy_intent.get("value", 0)))
 			duel.player_frost = 0
 		"pierce_heavy":
 			_set_turn(duel, 3)
 			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			g.on_turn_begin(duel)
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "圣辉游侠第 3 拍重击")
-			_check(is_equal_approx(float(duel.enemy_attack_pierce_pct), 0.25), "重击附带 25% 穿透护盾")
+			_check(is_equal_approx(float(duel.enemy_attack_pierce_pct), 0.35), "重击附带 35% 穿透护盾")
 			duel.player_hp = 1000
 			duel.player_hp_max = 1000
 			duel.player_shield = 500
@@ -431,7 +437,7 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			duel.charge_points = 5
 			_set_turn(duel, 4)
 			g.on_turn_begin(duel)
-			_check(int(duel.charge_points) == 3, "深渊诡匠每 3 拍第 1 拍吸能 -2（实测 %d）" % int(duel.charge_points))
+			_check(int(duel.charge_points) == 2, "深渊诡匠每 3 拍第 1 拍吸能 -3（实测 %d）" % int(duel.charge_points))
 		"big_heavy_self":
 			_set_turn(duel, 3)
 			duel.enemy_hp_max = 1000
@@ -460,8 +466,8 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)
 			var vh0 := int(duel.enemy_intent.get("value", 0))
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_intent.get("value", 0)) == int(round(float(vh0) * 1.3)),
-				"易伤期间攻击 +30%%（%d → %d）" % [vh0, int(duel.enemy_intent.get("value", 0))])
+			_check(int(duel.enemy_intent.get("value", 0)) == int(round(float(vh0) * 1.4)),
+				"易伤期间攻击 +40%%（%d → %d）" % [vh0, int(duel.enemy_intent.get("value", 0))])
 			duel.enemy_vulnerable_turns = 0
 			_set_turn(duel, 3)
 			duel.enemy_intent = duel.intent_director.next_intent(duel.current_room)

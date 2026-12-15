@@ -5,9 +5,9 @@ extends Node
 # 运行：Godot --headless --fixed-fps 60 --path <项目> res://tests/act3_mechanic_test.tscn
 # 输出：ACT3M|RESULT PASS/FAIL (checks=.. fails=..)
 #
-# 覆盖（W8 §2.3 A–I）：
+# 覆盖（W8 §2.3 A–I + 阶段 3 J–L）：
 #   A 结构：12 只 ACT3 普通怪；trait / intent_cycle / duty / counter_tags 与逐敌定稿一致；
-#     mechanic_summary 非空；无锁血；C1 三只护甲（深渊 20 / 熔壳 20 / 黑曜 15）。
+#     mechanic_summary 非空；无锁血；C1 三只护甲（深渊 24 / 熔壳 24 / 黑曜 20）。
 #   B 首触发：每只的机制在首个应触发拍真实生效。
 #   C 循环第二次触发：周期机制在下一轮循环再次生效（不是一次性）。
 #   D 两种应对：counter_tags 的每个标签都有一条真实可执行的应对路径。
@@ -17,6 +17,9 @@ extends Node
 #   G 双拍：ACT3 不得出现「同一回合两次干扰落地」或「连续两拍同类干扰」。
 #   H 复制口径：虚空回响只复制直接攻击；上一拍为干扰时退化为普通攻击。
 #   I 同调口径：attune 只由 intent_cycle 产出；宣告拍同时造成直接攻击并挂下一回合约束。
+#   J 阶段 3：无复合声明；三拍规则/三列可操作/allowlist 清零。
+#   K 阶段 3 口径声明 + 实测读数（12 行、主动降厚目标 HP 不得加回、中位硬线）。
+#   L 12 只逐只机制正例 + 主动反制/未满足条件反例。
 #
 # 纪律：本套件只读产品行为；不改数值、不消耗额外 RNG 作为断言手段。
 # ============================================================================
@@ -26,17 +29,19 @@ const IntentDirector := preload("res://scripts/battle/intent_director.gd")
 const PURIFY_POTION := "res://resources/consumables/purify_potion.tres"
 const CLEANSE_POTION := "res://resources/consumables/cleanse_potion.tres"
 const HEAL_POTION := "res://resources/consumables/heal_potion.tres"
+const STAGE3_POLICY := "res://tests/data/act3_stage3_policy.json"
+const STAGE3_MEASURED := "res://tests/data/act3_stage3_measured.json"
 
 # W8 §2.3 逐只基准（全部 12 只都挂 1 个 trait；机制拍由 intent_cycle 承载）。
 const EXPECTED := {
 	"辉铁蛮兵": {"trait": "weak_self", "cycle": ["attack", "heavy", "attack"], "duty": "base",
 		"tags": ["burst", "defense"], "armor": 0},
 	"深渊蛮兵": {"trait": "heavy_pause", "cycle": ["heavy", "attack"], "duty": "base",
-		"tags": ["armor_break", "burst"], "armor": 20},
+		"tags": ["armor_break", "burst"], "armor": 24},
 	"熔壳壁垒": {"trait": "burn_on_hit", "cycle": ["attack", "attack", "heavy"], "duty": "build",
-		"tags": ["armor_break", "cleanse"], "armor": 20},
+		"tags": ["armor_break", "cleanse"], "armor": 24},
 	"黑曜壁垒": {"trait": "armor_periodic", "cycle": ["attack", "heavy", "attack"], "duty": "build",
-		"tags": ["armor_break", "burst"], "armor": 15},
+		"tags": ["armor_break", "burst"], "armor": 20},
 	"霜语术士": {"trait": "frost_two_cycle", "cycle": ["attack", "attack", "attack"], "duty": "operation",
 		"tags": ["cleanse", "two_cols"], "armor": 0},
 	"圣辉游侠": {"trait": "pierce_heavy", "cycle": ["attack", "attack", "heavy"], "duty": "base",
@@ -84,6 +89,8 @@ func _run() -> void:
 	_group_h_echo_direct_only()
 	_group_i_attune_cycle_only()
 	_group_j_stage3_compound_rhythm()
+	_group_k_stage3_policy()
+	_group_l_mechanics_pos_neg()
 	print("---")
 	print("ACT3M|RESULT %s (checks=%d fails=%d)"
 		% ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -123,7 +130,7 @@ func _group_a_structure() -> void:
 		if g != null:
 			_check(int(g.hp_floor(_duel)) == -1, "A %s 无锁血下限" % nm)
 	_check(count == 12, "A ACT3 普通怪 12 只（实测 %d）" % count)
-	# W9/A3 偏差定性：黑曜摘要按「当前护甲」表述；坍缩把 +30% 窗口写进 mechanic_beats。
+	# W9/A3 偏差定性：黑曜摘要按「当前护甲」表述；坍缩把 +40% 窗口写进 mechanic_beats。
 	var obs := _room("黑曜壁垒")
 	_check(obs != null and String(obs.mechanic_summary).contains("当前护甲"),
 		"A 黑曜摘要按「当前护甲每点」表述（实测 %s）" % (String(obs.mechanic_summary) if obs != null else "-"))
@@ -131,28 +138,28 @@ func _group_a_structure() -> void:
 	_check(core != null and not core.mechanic_beats.is_empty(), "A 坍缩 mechanic_beats 非空")
 	if core != null:
 		var beats := " ".join(core.mechanic_beats)
-		_check(beats.contains("下一拍") and beats.contains("+30%"),
-			"A 坍缩 beats 写死「下一拍 +30%%」（实测 %s）" % beats)
+		_check(beats.contains("下一拍") and beats.contains("+40%"),
+			"A 坍缩 beats 写死「下一拍 +40%%」（实测 %s）" % beats)
 
 
 # ---------------------------------------------------------------------------
 # B · 首触发
 # ---------------------------------------------------------------------------
 func _group_b_first() -> void:
-	# 1 辉铁蛮兵：第 1 拍自身攻击 ×0.5，第 2 拍回重击
+	# 1 辉铁蛮兵：第 1 拍自身攻击 ×0.75，第 2 拍回重击
 	var brute := _room("辉铁蛮兵")
 	_start(brute)
 	_turn(brute, 1)
-	_check(_intent_type() == "attack" and _intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 0.5))),
-		"B 辉铁第 1 拍自身攻击 ×0.5（%d）" % _intent_value())
+	_check(_intent_type() == "attack" and _intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 0.75))),
+		"B 辉铁第 1 拍自身攻击 ×0.75（%d）" % _intent_value())
 	_check(not _duel.debuffs.has("weak"), "B 辉铁不给玩家挂虚弱")
 	_turn(brute, 2)
 	_check(_intent_type() == "heavy", "B 辉铁第 2 拍恢复重击循环")
 
-	# 2 深渊蛮兵：入场 20 甲；第 1 拍重击；破甲让下一次重击延后 1 拍
+	# 2 深渊蛮兵：入场 24 甲；第 1 拍重击；破甲让下一次重击延后 1 拍
 	var abyss_brute := _room("深渊蛮兵")
 	_start(abyss_brute)
-	_check(int(_duel.enemy_armor) >= 20, "B 深渊蛮兵入场 ≥20 甲（实测 %d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) >= 24, "B 深渊蛮兵入场 ≥24 甲（实测 %d）" % int(_duel.enemy_armor))
 	_turn(abyss_brute, 1)
 	_check(_intent_type() == "heavy", "B 深渊第 1 拍重击（%s）" % _intent_type())
 	_duel.enemy_armor = 50
@@ -164,10 +171,10 @@ func _group_b_first() -> void:
 	_turn(abyss_brute, 4)
 	_check(_intent_type() == "heavy", "B 深渊延后的重击第 4 拍兑现")
 
-	# 3 熔壳壁垒：入场 20 甲；有甲首次受击灼烧 +1；破甲后不触发
+	# 3 熔壳壁垒：入场 24 甲；有甲首次受击灼烧 +1；破甲后不触发
 	var shell := _room("熔壳壁垒")
 	_start(shell)
-	_check(int(_duel.enemy_armor) >= 20, "B 熔壳入场 ≥20 甲（实测 %d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) >= 24, "B 熔壳入场 ≥24 甲（实测 %d）" % int(_duel.enemy_armor))
 	_duel.player_status = {}
 	_turn(shell, 1)
 	_duel.current_gimmick.on_damaged(_duel, 5)
@@ -178,14 +185,15 @@ func _group_b_first() -> void:
 	_duel.current_gimmick.on_damaged(_duel, 5)
 	_check(int(_duel.player_status.get("burn", 0)) == 0, "B 熔壳破甲后不触发灼烧")
 
-	# 4 黑曜壁垒：入场 15 甲；第 5 拍补 10；未破甲重击按甲加成（+2%/点，上限 +40%）
+	# 4 黑曜壁垒：入场 20 甲；第 5 拍补 10；未破甲重击按甲加成（+2%/点，上限 +50%）
 	var obsidian := _room("黑曜壁垒")
 	_start(obsidian)
-	_check(int(_duel.enemy_armor) >= 15, "B 黑曜入场 ≥15 甲（实测 %d）" % int(_duel.enemy_armor))
-	var arm0 := int(_duel.enemy_armor)
+	_check(int(_duel.enemy_armor) >= 20, "B 黑曜入场 ≥20 甲（实测 %d）" % int(_duel.enemy_armor))
+	_duel.enemy_armor = 25
+	_duel.enemy_armor_max = 25
 	_turn(obsidian, 2)
-	var hbase := int(_duel.enemy_atk * 2.0)
-	var bonus := minf(0.4, float(arm0) * 0.02)
+	var hbase := int(round(float(_duel.enemy_atk) * 2.0))
+	var bonus := minf(0.5, float(25) * 0.02)
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(hbase) * (1.0 + bonus))),
 		"B 黑曜未破甲重击 +%d%%（%d）" % [int(round(bonus * 100.0)), _intent_value()])
 	_duel.enemy_armor = 10
@@ -193,19 +201,22 @@ func _group_b_first() -> void:
 	_turn(obsidian, 5)
 	_check(int(_duel.enemy_armor) == 20, "B 黑曜第 5 拍补 10 甲（实测 %d）" % int(_duel.enemy_armor))
 
-	# 5 霜语术士：第 3 拍冻结 2 列
+	# 5 霜语术士：第 3 拍冻结 2 列；下一拍直接攻击 ×1.25
 	var caster := _room("霜语术士")
 	_start(caster)
 	_duel.player_frost = 0
 	_turn(caster, 3)
 	_check(int(_duel.player_frost) == 2, "B 霜语第 3 拍冻结 2 列（实测 %d）" % int(_duel.player_frost))
+	_turn(caster, 4)
+	_check(_intent_type() == "attack" and _intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 1.25))),
+		"B 霜语冻结后下一拍直接攻击 ×1.25（%d）" % _intent_value())
 
-	# 6 圣辉游侠：第 3 拍重击 + 25% 穿透
+	# 6 圣辉游侠：第 3 拍重击 + 35% 穿透
 	var ranger := _room("圣辉游侠")
 	_start(ranger)
 	_turn(ranger, 3)
 	_check(_intent_type() == "heavy", "B 圣辉第 3 拍重击（%s）" % _intent_type())
-	_check(is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.25), "B 圣辉重击附 25% 穿透")
+	_check(is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.35), "B 圣辉重击附 35% 穿透")
 	_sandbox()
 	_duel.player_shield = 500
 	_duel.enemy_system.take_turn(false)
@@ -223,12 +234,12 @@ func _group_b_first() -> void:
 	_check(int(_duel.player_status.get("poison", 0)) == 2, "B 毒针结算后玩家 2 层毒")
 	_check(int(_duel.player_hp) == 1000 - dv * 2, "B 毒针双段共 %d 伤害（实测 %d）" % [dv * 2, 1000 - int(_duel.player_hp)])
 
-	# 8 深渊诡匠：每 3 拍第 1 拍吸能 -2（当拍仍直接攻击）
+	# 8 深渊诡匠：每 3 拍第 1 拍吸能 -3（当拍仍直接攻击）
 	var trickster := _room("深渊诡匠")
 	_start(trickster)
 	_duel.charge_points = 5
 	_turn(trickster, 4)
-	_check(int(_duel.charge_points) == 3, "B 诡匠吸能 -2（实测 %d）" % int(_duel.charge_points))
+	_check(int(_duel.charge_points) == 2, "B 诡匠吸能 -3（实测 %d）" % int(_duel.charge_points))
 	_check(_intent_type() == "attack", "B 诡匠吸能拍仍是直接攻击（%s）" % _intent_type())
 
 	# 9 湮灭使徒：第 3 拍 250% 重击 + 自损 3%
@@ -244,7 +255,7 @@ func _group_b_first() -> void:
 	_duel.enemy_system.take_turn(false)
 	_check(int(_duel.enemy_hp) == 970, "B 湮灭行动后自损落地（剩余 %d）" % int(_duel.enemy_hp))
 
-	# 10 坍缩星核：HP 首次 <40%：敌人易伤 2 回合 + 攻击 +30%
+	# 10 坍缩星核：HP 首次 <40%：敌人易伤 2 回合 + 攻击 +40%
 	var core := _room("坍缩星核")
 	_start(core)
 	_duel.enemy_hp_max = 100
@@ -254,10 +265,10 @@ func _group_b_first() -> void:
 	_duel.enemy_hp = 39
 	_duel.current_gimmick.on_damaged(_duel, 5)
 	_check(int(_duel.enemy_vulnerable_turns) == 2, "B 坍缩 <40% 进入易伤 2 回合")
-	var hv0 := int(_duel.enemy_atk * 2.0)
+	var hv0 := int(round(float(_duel.enemy_atk) * 2.0))
 	_turn(core, 2)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(hv0) * 1.3)),
-		"B 坍缩易伤期间攻击 +30%%（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(hv0) * 1.4)),
+		"B 坍缩易伤期间攻击 +40%%（%d）" % _intent_value())
 
 	# 11 裂界游魂：第 3 拍宣告同调（宣告拍同时直接攻击）
 	var riftsoul := _room("裂界游魂")
@@ -286,9 +297,9 @@ func _group_c_second() -> void:
 	var brute := _room("辉铁蛮兵")
 	_start(brute)
 	_turn(brute, 1)
-	_check(_intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 0.5))), "C 辉铁第一轮首拍自弱")
+	_check(_intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 0.75))), "C 辉铁第一轮首拍自弱")
 	_turn(brute, 4)
-	_check(_intent_type() == "attack" and _intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 0.5))),
+	_check(_intent_type() == "attack" and _intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 0.75))),
 		"C 辉铁第二轮首拍再次自弱（%d）" % _intent_value())
 
 	var abyss_brute := _room("深渊蛮兵")
@@ -335,13 +346,16 @@ func _group_c_second() -> void:
 	_duel.player_frost = 0
 	_turn(caster, 6)
 	_check(int(_duel.player_frost) == 2, "C 霜语第二次冻结（每 3 拍）")
+	_turn(caster, 7)
+	_check(_intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 1.25))),
+		"C 霜语第二次冻结后下一拍追击 ×1.25（%d）" % _intent_value())
 
 	var ranger := _room("圣辉游侠")
 	_start(ranger)
 	_turn(ranger, 3)
-	_check(is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.25), "C 圣辉第一次穿透重击")
+	_check(is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.35), "C 圣辉第一次穿透重击")
 	_turn(ranger, 6)
-	_check(is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.25), "C 圣辉第二次穿透重击")
+	_check(is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.35), "C 圣辉第二次穿透重击")
 
 	var swarm := _room("毒针群蝠")
 	_start(swarm)
@@ -354,9 +368,9 @@ func _group_c_second() -> void:
 	_start(trickster)
 	_duel.charge_points = 5
 	_turn(trickster, 4)
-	_check(int(_duel.charge_points) == 3, "C 诡匠第一次吸能")
+	_check(int(_duel.charge_points) == 2, "C 诡匠第一次吸能")
 	_turn(trickster, 7)
-	_check(int(_duel.charge_points) == 1, "C 诡匠第二次吸能（3→1）")
+	_check(int(_duel.charge_points) == 0, "C 诡匠第二次吸能（2→0）")
 
 	var apostle := _room("湮灭使徒")
 	_start(apostle)
@@ -681,6 +695,328 @@ func _group_j_stage3_compound_rhythm() -> void:
 					or p.contains("collapsing_core") or p.contains("void_echo"):
 				act3_entries += 1
 	_check(act3_entries == 0, "J ACT3 allowlist 豁免 = 0（实测 %d）" % act3_entries)
+
+
+# ---------------------------------------------------------------------------
+# K · 阶段 3 口径声明 + 实测读数（主动降厚不得把 HP 加回、S3 中位 >2 硬线）
+# ---------------------------------------------------------------------------
+func _group_k_stage3_policy() -> void:
+	var policy: Dictionary = {}
+	if FileAccess.file_exists(STAGE3_POLICY):
+		var p = JSON.parse_string(FileAccess.get_file_as_string(STAGE3_POLICY))
+		if p is Dictionary:
+			policy = p
+	_check(not policy.is_empty(), "K 阶段 3 口径声明可读")
+	_check(int(policy.get("stage", 0)) == 3 and String(policy.get("scope", "")) == "ACT3 normal only",
+		"K 口径作用域为 ACT3 normal only（%s）" % String(policy.get("scope", "")))
+	var cal: Dictionary = policy.get("caliber", {})
+	_check(String(cal.get("standard_build", "")) == "S3" and int(cal.get("player_hp", 0)) == 110
+		and String(cal.get("seeds", "")) == "2001-2020",
+		"K 口径：标准 S3 / 110 HP / 种子 2001-2020")
+	var band_arr: Array = cal.get("net_loss_band_pct", [])
+	_check(band_arr.size() == 2 and int(band_arr[0]) == 8 and int(band_arr[1]) == 16
+		and bool(cal.get("net_loss_direction_only", false)),
+		"K 净损参考带 8-16%% 只作方向（%s）" % str(band_arr))
+	var hard: Array = cal.get("hard_fail", [])
+	_check(hard.has("死亡") and hard.has("无法操作") and hard.has("无通关样本"),
+		"K 硬失败项：死亡 / 无法操作 / 无通关样本（%s）" % str(hard))
+	var hbe: Dictionary = cal.get("high_burst_exception", {})
+	_check(bool(hbe.get("allowed", false)) and not (hbe.get("requires", []) as Array).is_empty(),
+		"K 高爆发例外必须写明条件")
+	var forbidden: Array = (policy.get("levers", {}) as Dictionary).get("forbidden", [])
+	_check(forbidden.has("整类乘 HP/ATK 倍率") and forbidden.has("锁血 / 复活 / 伤害上限")
+		and forbidden.has("换种子或删样本") and forbidden.has("改玩家侧系统"),
+		"K 禁止项：整类倍率 / 血锁复活上限 / 换种子删样本 / 改玩家侧")
+	var thin: Dictionary = policy.get("high_hp_thinning", {})
+	var thin_cfgs: Array = thin.get("configs", [])
+	var thin_targets: Dictionary = thin.get("target_hp", {})
+	_check(thin_cfgs.size() == 3 and thin_cfgs.has("a3_swarm_poison")
+		and thin_cfgs.has("a3_caster_ice") and thin_cfgs.has("riftsoul_wanderer"),
+		"K 主动降厚名单为毒针/霜语/裂界（%s）" % str(thin_cfgs))
+	_check(int(thin_targets.get("a3_swarm_poison", 0)) == 520
+		and int(thin_targets.get("a3_caster_ice", 0)) == 380
+		and int(thin_targets.get("riftsoul_wanderer", 0)) == 360,
+		"K 主动降厚目标 HP 520/380/360（%s）" % str(thin_targets))
+	var exc_map: Dictionary = policy.get("median_exceptions", {})
+	var measured: Dictionary = {}
+	if FileAccess.file_exists(STAGE3_MEASURED):
+		var m = JSON.parse_string(FileAccess.get_file_as_string(STAGE3_MEASURED))
+		if m is Dictionary:
+			measured = m
+	_check(not measured.is_empty(), "K 阶段 3 ACT3 普通客观读数表存在")
+	_check(int(measured.get("stage", 0)) == 3 and String(measured.get("scope", "")) == "ACT3 normal",
+		"K 客观读数表 stage=3 / scope=ACT3 normal")
+	var rows: Array = measured.get("rows", [])
+	_check(rows.size() == 12, "K ACT3 普通读数 12 行（实测 %d）" % rows.size())
+	var seen := {}
+	for r in rows:
+		if not (r is Dictionary):
+			continue
+		var nm := String(r.get("name", r.get("config_id", "?")))
+		var cid := String(r.get("config_id", ""))
+		seen[cid] = true
+		var td := float(r.get("turn_med", 0.0))
+		var near := float(r.get("near_pct", 0.0))
+		var hp := int(r.get("hp_base", 0))
+		var atk := int(r.get("atk_base", 0))
+		var death := float(r.get("death_pct", 100.0))
+		var reason := String(r.get("exception_reason", ""))
+		var exc := (bool(r.get("high_burst_exception", false)) or bool(r.get("median_exception", false))) and reason != ""
+		if bool(r.get("median_exception", false)):
+			_check(exc_map.has(cid) and String(exc_map.get(cid, "")) == reason,
+				"K %s 口径例外已登记在 policy.median_exceptions" % nm)
+		_check(td > 2.0 or exc,
+			"K %s 标准 S3 中位 >2（实测 %.2f，例外=%s）" % [nm, td, str(exc)])
+		_check(near >= 80.0, "K %s ±1 覆盖 ≥80%%（%.1f%%）" % [nm, near])
+		var room := _room(nm)
+		var base_hp := 0
+		var base_atk := 0
+		if room != null:
+			base_hp = int(room.hp) if int(room.hp) > 0 else (int(room.archetype.hp_base) if room.archetype != null else 0)
+			base_atk = int(room.atk) if int(room.atk) > 0 else (int(room.archetype.atk_base) if room.archetype != null else 0)
+		_check(room != null and hp == base_hp and atk == base_atk,
+			"K %s 读数与房资源 HP/ATK 一致（%d/%d vs %d/%d）" % [nm, hp, atk, base_hp, base_atk])
+		if thin_targets.has(cid):
+			var cap_hp := int(thin_targets[cid])
+			_check(hp <= cap_hp and base_hp <= cap_hp,
+				"K %s 主动降厚不得加回 HP（≤%d，实测读数 %d / 资源 %d）" % [nm, cap_hp, hp, base_hp])
+		_check(String(r.get("measure_source", "")).contains("stage3"),
+			"K %s 读数来自阶段 3 重测（%s）" % [nm, String(r.get("measure_source", ""))])
+		_check(r.has("net_pct_med") and not r.has("damage_taken"),
+			"K %s 净损字段独立命名" % nm)
+		_check(r.has("death_pct") and death >= 0.0 and death < 100.0,
+			"K %s 真实 110 HP 通关样本存在（死亡 %.1f%%，全灭=硬失败）" % [nm, death])
+	_check(seen.size() == 12, "K 12 只 ACT3 普通读数 config_id 唯一（%d）" % seen.size())
+
+
+# ---------------------------------------------------------------------------
+# L · 12 只逐只机制正例 + 主动反制/未满足条件反例
+# ---------------------------------------------------------------------------
+func _group_l_mechanics_pos_neg() -> void:
+	# 1 辉铁蛮兵：首拍自弱 ×0.75；眩晕打断首拍；非首拍重击不吃自弱
+	var brute := _room("辉铁蛮兵")
+	_start(brute)
+	_turn(brute, 1)
+	_check(_intent_type() == "attack" and _intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 0.75))),
+		"L 辉铁正例：首拍自弱 ×0.75（%d）" % _intent_value())
+	_duel.enemy_stunned = 1
+	_sandbox()
+	_duel.enemy_system.take_turn(false)
+	_check(int(_duel.player_hp) == 1000, "L 辉铁反例：眩晕打断首拍攻击（伤害 0）")
+	_start(brute)
+	_turn(brute, 2)
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0)),
+		"L 辉铁反例：非首拍重击不自弱（%d）" % _intent_value())
+
+	# 2 深渊蛮兵：破甲延后下一次重击；未破甲重击照常
+	var abyss := _room("深渊蛮兵")
+	_start(abyss)
+	_turn(abyss, 1)
+	_check(_intent_type() == "heavy", "L 深渊正例：第 1 拍重击")
+	_duel.enemy_armor = 50
+	_duel.enemy_armor_max = 50
+	_duel.combat.on_counter("special")
+	_check(bool(_duel.current_gimmick._paused), "L 深渊正例：主动破甲挂起重击延后")
+	_turn(abyss, 3)
+	_check(_intent_type() == "attack", "L 深渊正例：破甲后第 3 拍延后重击（%s）" % _intent_type())
+	_turn(abyss, 4)
+	_check(_intent_type() == "heavy", "L 深渊正例：延后重击第 4 拍兑现")
+	_start(abyss)
+	_turn(abyss, 3)
+	_check(_intent_type() == "heavy", "L 深渊反例：未破甲第 3 拍重击不延后")
+
+	# 3 熔壳壁垒：有甲首次受击灼烧 +1；主动破甲后不再触发
+	var shell := _room("熔壳壁垒")
+	_start(shell)
+	_check(int(_duel.enemy_armor) >= 24, "L 熔壳正例：入场 24 甲（%d）" % int(_duel.enemy_armor))
+	_duel.player_status = {}
+	_turn(shell, 1)
+	_duel.current_gimmick.on_damaged(_duel, 5)
+	_check(int(_duel.player_status.get("burn", 0)) == 1, "L 熔壳正例：有甲首次受击灼烧 +1")
+	_duel.enemy_armor = 50
+	_duel.enemy_armor_max = 50
+	_duel.combat.on_counter("special")
+	_duel.player_status = {}
+	_duel.turn_count = 2
+	_duel.current_gimmick.on_damaged(_duel, 5)
+	_check(int(_duel.player_status.get("burn", 0)) == 0, "L 熔壳反例：主动破甲后不再触发灼烧")
+
+	# 4 黑曜壁垒：高甲重击封顶 +50%；破甲后无加成；第 5 拍补 10 甲
+	var obsidian := _room("黑曜壁垒")
+	_start(obsidian)
+	_check(int(_duel.enemy_armor) >= 20, "L 黑曜正例：入场 ≥20 甲（%d）" % int(_duel.enemy_armor))
+	_duel.enemy_armor = 50
+	_duel.enemy_armor_max = 50
+	_turn(obsidian, 2)
+	var hbase_l := int(round(float(_duel.enemy_atk) * 2.0))
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(hbase_l) * 1.5)),
+		"L 黑曜正例：高甲重击封顶 +50%%（%d）" % _intent_value())
+	_start(obsidian)
+	_duel.enemy_armor = 0
+	_duel.enemy_armor_max = 0
+	_turn(obsidian, 2)
+	_check(_intent_type() == "heavy" and _intent_value() == hbase_l,
+		"L 黑曜反例：主动破甲后重击无护甲加成（%d）" % _intent_value())
+	_start(obsidian)
+	_duel.enemy_armor = 10
+	_duel.enemy_armor_max = 10
+	_turn(obsidian, 5)
+	_check(int(_duel.enemy_armor) == 20, "L 黑曜正例：第 5 拍补 10 甲（%d）" % int(_duel.enemy_armor))
+
+	# 5 霜语术士：第 3 拍冻结 2 列，下一拍直接攻击 ×1.25；清净解除冻结；非冻结拍不追击
+	var caster := _room("霜语术士")
+	_start(caster)
+	_duel.player_frost = 0
+	_turn(caster, 3)
+	_check(int(_duel.player_frost) == 2, "L 霜语正例：第 3 拍冻结 2 列")
+	_duel.consumable_system.use_cleanse(load(CLEANSE_POTION))
+	_check(int(_duel.player_frost) == 0, "L 霜语反例：清净药剂解除冻结")
+	_turn(caster, 4)
+	_check(_intent_type() == "attack" and _intent_value() == maxi(1, int(round(float(_duel.enemy_atk) * 1.25))),
+		"L 霜语正例：冻结后下一拍追击 ×1.25（%d）" % _intent_value())
+	_start(caster)
+	_turn(caster, 1)
+	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),
+		"L 霜语反例：非冻结后下一拍不追击（%d）" % _intent_value())
+
+	# 6 圣辉游侠：第 3 拍重击 35% 穿透；普通拍无穿透，由盾吸收
+	var ranger := _room("圣辉游侠")
+	_start(ranger)
+	_sandbox()
+	_duel.player_shield = 500
+	_turn(ranger, 3)
+	var hval := _intent_value()
+	var pierce := int(round(float(hval) * 0.35))
+	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.35),
+		"L 圣辉正例：第 3 拍重击 35%% 穿透")
+	_duel.enemy_system.take_turn(false)
+	_check(int(_duel.player_shield) < 500 and int(_duel.player_hp) == 1000 - pierce,
+		"L 圣辉正例：穿透直击 HP -%d（HP=%d，盾=%d）" % [pierce, int(_duel.player_hp), int(_duel.player_shield)])
+	_start(ranger)
+	_sandbox()
+	_duel.player_shield = 500
+	_turn(ranger, 1)
+	_check(is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.0), "L 圣辉反例：普通拍无穿透")
+	_duel.enemy_system.take_turn(false)
+	_check(int(_duel.player_hp) == 1000 and int(_duel.player_shield) == 500 - int(_duel.enemy_atk),
+		"L 圣辉反例：普通拍由护盾完全吸收（HP=%d，盾=%d）" % [int(_duel.player_hp), int(_duel.player_shield)])
+
+	# 7 毒针群蝠：第 3 拍双段 60%×2，每段附 1 层毒；净化清零；非双段不附毒
+	var swarm := _room("毒针群蝠")
+	_start(swarm)
+	_turn(swarm, 3)
+	var dv := maxi(1, int(round(float(_duel.enemy_atk) * 0.6)))
+	_check(_intent_type() == "double" and _intent_value() == dv,
+		"L 毒针正例：第 3 拍双段 %d×2" % dv)
+	_sandbox()
+	_duel.enemy_system.take_turn(false)
+	_check(int(_duel.player_status.get("poison", 0)) == 2 and int(_duel.player_hp) == 1000 - dv * 2,
+		"L 毒针正例：两段各挂 1 层毒并扣血 %d（毒=%d，HP=%d）" % [dv * 2, int(_duel.player_status.get("poison", 0)), int(_duel.player_hp)])
+	_duel.consumable_system.use_cleanse(load(CLEANSE_POTION))
+	_check(int(_duel.player_status.get("poison", 0)) == 0, "L 毒针反例：清净药剂清零中毒")
+	_start(swarm)
+	_turn(swarm, 1)
+	var neg_type := _intent_type()
+	_sandbox()
+	_duel.enemy_system.take_turn(false)
+	_check(neg_type == "attack" and int(_duel.player_status.get("poison", 0)) == 0,
+		"L 毒针反例：非双段拍不附毒（%s）" % neg_type)
+
+	# 8 深渊诡匠：每 3 拍第 1 拍吸能 -3 且当拍直接攻击；非吸能拍不扣；提前释放后不为负
+	var trickster := _room("深渊诡匠")
+	_start(trickster)
+	_duel.charge_points = 5
+	_turn(trickster, 4)
+	_check(int(_duel.charge_points) == 2, "L 诡匠正例：第 4 拍吸能 -3（5→2，实测 %d）" % int(_duel.charge_points))
+	_check(_intent_type() == "attack", "L 诡匠正例：吸能拍仍为直接攻击")
+	_sandbox()
+	_duel.enemy_system.take_turn(false)
+	_check(int(_duel.player_hp) == 1000 - int(_duel.enemy_atk), "L 诡匠正例：吸能拍真实攻击扣血（HP=%d）" % int(_duel.player_hp))
+	_start(trickster)
+	_duel.charge_points = 5
+	_turn(trickster, 5)
+	_check(int(_duel.charge_points) == 5, "L 诡匠反例：非吸能拍不扣充能（%d）" % int(_duel.charge_points))
+	_start(trickster)
+	_duel.charge_points = 0
+	_turn(trickster, 4)
+	_check(int(_duel.charge_points) == 0, "L 诡匠反例：提前释放后吸能不低于 0（%d）" % int(_duel.charge_points))
+
+	# 9 湮灭使徒：第 3 拍 250% 重击 + 自损 3%；自损不致死；非重击拍不自损
+	var apostle := _room("湮灭使徒")
+	_start(apostle)
+	_duel.enemy_hp_max = 1000
+	_duel.enemy_hp = 1000
+	_turn(apostle, 3)
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.5)),
+		"L 湮灭正例：第 3 拍 250%% 重击（%d）" % _intent_value())
+	_check(int(_duel.enemy_self_damage_after) == 30, "L 湮灭正例：重击后自损 3%%（%d）" % int(_duel.enemy_self_damage_after))
+	_duel.enemy_system.take_turn(false)
+	_check(int(_duel.enemy_hp) == 970, "L 湮灭正例：自损落地（%d）" % int(_duel.enemy_hp))
+	_duel.enemy_hp = 1
+	_turn(apostle, 3)
+	_duel.enemy_system.take_turn(false)
+	_check(int(_duel.enemy_hp) == 1, "L 湮灭反例：自损不致死（钳 1 HP，实测 %d）" % int(_duel.enemy_hp))
+	_start(apostle)
+	_duel.enemy_hp_max = 1000
+	_duel.enemy_hp = 1000
+	_turn(apostle, 4)
+	_check(int(_duel.enemy_self_damage_after) == 0, "L 湮灭反例：非重击拍不自损")
+
+	# 10 坍缩星核：HP<40% 触发易伤 2 回合，易伤期重击 +40%；HP>40% 不触发、结束后回基准
+	var core := _room("坍缩星核")
+	_start(core)
+	_duel.enemy_hp_max = 100
+	_duel.enemy_hp = 45
+	_duel.current_gimmick.on_damaged(_duel, 5)
+	_check(int(_duel.enemy_vulnerable_turns) == 0, "L 坍缩反例：HP>40%% 不触发易伤")
+	_duel.enemy_hp = 39
+	_duel.current_gimmick.on_damaged(_duel, 5)
+	_check(int(_duel.enemy_vulnerable_turns) == 2, "L 坍缩正例：HP<40%% 触发易伤 2 回合")
+	var hv0 := int(round(float(_duel.enemy_atk) * 2.0))
+	_turn(core, 2)
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(hv0) * 1.4)),
+		"L 坍缩正例：易伤期重击 +40%%（%d）" % _intent_value())
+	_duel.enemy_vulnerable_turns = 0
+	_turn(core, 5)
+	_check(_intent_type() == "heavy" and _intent_value() == hv0,
+		"L 坍缩反例：易伤结束后重击回基准（%d）" % _intent_value())
+
+	# 11 裂界游魂：第 3 拍同调宣告附带 ATK 直接伤害并挂约束；净化抵消约束；不追加重击
+	var riftsoul := _room("裂界游魂")
+	_start(riftsoul)
+	_turn(riftsoul, 3)
+	_check(_intent_type() == "attune" and _intent_value() == int(_duel.enemy_atk),
+		"L 裂界正例：第 3 拍同调宣告附带 ATK 伤害（%d）" % _intent_value())
+	_sandbox()
+	_duel.pending_attune = false
+	_duel.enemy_system.take_turn(false)
+	_check(int(_duel.player_hp) == 1000 - int(_duel.enemy_atk) and bool(_duel.pending_attune),
+		"L 裂界正例：宣告拍直接扣血并挂起同调（HP=%d，pending=%s）" % [int(_duel.player_hp), str(_duel.pending_attune)])
+	_duel.consumable_system.use_purify(load(PURIFY_POTION))
+	_check(not bool(_duel.pending_attune), "L 裂界反例：净化药剂抵消同调约束")
+	_turn(riftsoul, 4)
+	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),
+		"L 裂界反例：宣告后下一拍为普通攻击，不追加重击（%s %d）" % [_intent_type(), _intent_value()])
+
+	# 12 虚空回响：第 4 拍完整重复上一拍直接攻击并真实扣血；上一拍非攻击退化为普攻且不落干扰
+	var echo := _room("虚空回响")
+	_start(echo)
+	_duel.last_enemy_intent = {"data": _duel.status_system.intent_def("heavy"), "type": "heavy", "value": 90}
+	_turn(echo, 4)
+	_check(_intent_type() == "heavy" and _intent_value() == 90,
+		"L 虚空正例：第 4 拍完整重复上一拍重击（%s %d）" % [_intent_type(), _intent_value()])
+	_sandbox()
+	_duel.enemy_system.take_turn(false)
+	_check(int(_duel.player_hp) == 1000 - 90, "L 虚空正例：重复攻击真实扣血 90（HP=%d）" % int(_duel.player_hp))
+	_start(echo)
+	_duel.last_enemy_intent = {"data": null, "type": "scramble", "value": 100}
+	_turn(echo, 4)
+	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),
+		"L 虚空反例：上一拍非攻击退化为普攻，不复制干扰（%s %d）" % [_intent_type(), _intent_value()])
+	_sandbox()
+	_duel.enemy_system.take_turn(false)
+	_check(int(_duel.player_hp) == 1000 - int(_duel.enemy_atk) and not bool(_duel.pending_chaos),
+		"L 虚空反例：退化普攻真实扣血且不落干扰（HP=%d）" % int(_duel.player_hp))
 
 
 # ---------------------------------------------------------------------------
