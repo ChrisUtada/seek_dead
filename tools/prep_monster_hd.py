@@ -357,15 +357,14 @@ def purge_pink_edge(im: Image.Image, thr: int = 10, rounds: int = 1) -> Image.Im
     px = im.load()
     for _ in range(rounds):
         kill = []
+        fix = []
         for y in range(h):
             for x in range(w):
                 r, g, b, a = px[x, y]
                 m = min(r, b) - g
                 if a == 0 or m <= thr:
                     continue
-                # 洋红混色 r≈b>g；红色本体（红眼）r>>b 不在此列
-                if abs(r - b) > 0.5 * m + 6:
-                    continue
+                # 暖色（红/橙/黄）的 min(R,B)-G 天然为负，不受影响，无需额外保护
                 edge = False
                 for dx in (-1, 0, 1):
                     for dy in (-1, 0, 1):
@@ -379,10 +378,16 @@ def purge_pink_edge(im: Image.Image, thr: int = 10, rounds: int = 1) -> Image.Im
                         break
                 if edge:
                     kill.append((x, y))
-        if not kill:
+                elif m > thr * 2.5:
+                    # 内部的洋红混色（缩放把底色混进主体 1px 层）：扣掉洋红而不是挖洞
+                    fix.append((x, y, m))
+        if not kill and not fix:
             break
         for x, y in kill:
             px[x, y] = (0, 0, 0, 0)
+        for x, y, m in fix:
+            r, g, b, a = px[x, y]
+            px[x, y] = (max(0, r - m), g, max(0, b - m), a)
     return im
 
 
@@ -478,6 +483,33 @@ def main():
         art = purge_pink_edge(art, thr=args.purge_pink_edge)
 
     if args.wipe_wm_text:
+        # 先删右下水印角落里的小碎块（水印字常与本体断开但颜色偏暖，颜色判据抓不到）
+        aw, ah = art.size
+        cx0, cy0 = int(aw * 0.75), int(ah * 0.82)
+        wpx = art.load()
+        seen = bytearray(aw * ah)
+        for sy in range(cy0, ah):
+            for sx in range(cx0, aw):
+                if seen[sy * aw + sx] or wpx[sx, sy][3] == 0:
+                    continue
+                st = [(sx, sy)]
+                seen[sy * aw + sx] = 1
+                comp = []
+                touch = False
+                while st:
+                    x, y = st.pop()
+                    comp.append((x, y))
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            nx, ny = x + dx, y + dy
+                            if 0 <= nx < aw and 0 <= ny < ah and not seen[ny * aw + nx] and wpx[nx, ny][3] > 0:
+                                seen[ny * aw + nx] = 1
+                                st.append((nx, ny))
+                            elif not (0 <= nx < aw and 0 <= ny < ah):
+                                touch = True
+                if len(comp) <= 120 and not touch:
+                    for x, y in comp:
+                        wpx[x, y] = (0, 0, 0, 0)
         cpx = art.load()
         aw, ah = art.size
         for y in range(int(ah * 0.82), ah):
@@ -488,6 +520,17 @@ def main():
                 sat = max(r, g, b) - min(r, g, b)
                 lum = 0.3 * r + 0.59 * g + 0.11 * b
                 if sat < 25 and lum > 105:
+                    cpx[x, y] = (0, 0, 0, 0)
+        # 最角落（x>=85%, y>=90%）再放宽一档：水印字与深色袍摆混色后饱和度会略高
+        for y in range(int(ah * 0.90), ah):
+            for x in range(int(aw * 0.85), aw):
+                r, g, b, a = cpx[x, y]
+                if a == 0:
+                    continue
+                sat = max(r, g, b) - min(r, g, b)
+                lum = 0.3 * r + 0.59 * g + 0.11 * b
+                warm = r >= b - 5 and r > g + 20 and lum > 60
+                if (sat < 32 and lum > 40) or warm:
                     cpx[x, y] = (0, 0, 0, 0)
 
     canvas = Image.new("RGBA", (args.canvas, args.canvas), (0, 0, 0, 0))
