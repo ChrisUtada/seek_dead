@@ -2249,10 +2249,10 @@
     {
       "act": 3,
       "armor": 0,
-      "atk_base": 20,
+      "atk_base": 10,
       "atk_eff_by_ria": {
-        "5": 41,
-        "6": 43
+        "5": 21,
+        "6": 21
       },
       "attack_element": "none",
       "config_id": "void_echo",

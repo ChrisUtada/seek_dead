@@ -66,7 +66,10 @@ const LOCK := "res://resources/intents/lock.tres"
 # 2026-12-15 阶段 3 ACT3 普通重做：12 只 ACT3 普通 HP/ATK/护甲/机制参数与摘要进入快照
 #   （机制类型不改），76ca8677...8ef4 → 168a2c9e...f7cfa（两次独立进程复核一致；
 #   rooms 61 / archetypes 21 / probes 75 / chars 28280）。
-const EXPECTED_SNAPSHOT := "168a2c9e2a4765ed752288895c3b91507e8d3a968f61b286009001e48bbf7cfa"
+# 2026-12-16 阶段 3 复核修复：虚空回响 ATK 20→10（仅本只，HP 160/机制不变）进入快照，
+#   168a2c9e...f7cfa → 04ce810f...c514（两次独立进程复核一致；
+#   rooms 61 / archetypes 21 / probes 75 / chars 28280）。
+const EXPECTED_SNAPSHOT := "04ce810f01536d3db9d187d3ab3493ee4dce1202e4cb75b4994903deae8ec514"
 
 var _checks := 0
 var _fails := 0

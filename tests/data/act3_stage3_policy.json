@@ -58,7 +58,7 @@
     "annihilation_apostle": {"name": "湮灭使徒", "lever": "hp_atk_telegraph", "note": "175→190；ATK 10→12；每4拍 250% 重击与自损 3% 不变；重击真实预告"},
     "collapsing_core": {"name": "坍缩星核", "lever": "hp_mechanism", "note": "195→185；HP<40% 易伤 2 回合，攻击 +30%→+40%"},
     "riftsoul_wanderer": {"name": "裂界游魂", "lever": "hp", "note": "主动降厚 478→360；ATK 20 不变；保留同调，宣告拍直接攻击，失败收益无效但不追加重击"},
-    "void_echo": {"name": "虚空回响", "lever": "hp_atk_mechanism", "note": "117→160；ATK 18→20；每4拍完整重复上一拍直接攻击；上一拍非攻击则普攻"}
+    "void_echo": {"name": "虚空回响", "lever": "atk_fix", "note": "117→160 保留；ATK 18→20→10（仅下调本只，修正标准 S3 真实 110 HP 90% 死亡至 0；20/12/11 实测仍死亡，ATK 10 稳定 40/40 通关、0 死亡、0 软狂暴）；每4拍完整重复上一拍直接攻击与 HP 160 不变"}
   },
   "median_exceptions": {},
   "reporting": {
