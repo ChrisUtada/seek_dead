@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "裂界游魂"
-hp = 478
+hp = 360
 atk = 20
 element = "poison"
 kind = "normal"
@@ -18,5 +18,5 @@ art_scale = 2.5
 duty = "operation"
 gimmick_script = ExtResource("3")
 gimmick_params = {"trait": "attune_value"}
-mechanic_summary = "每3拍第3拍宣告同调（宣告拍同时造成直接伤害）；同调失败则本轮收益全无效。"
+mechanic_summary = "每3拍第3拍宣告同调（宣告拍同时造成直接伤害）；同调失败则本轮收益全无效（不追加重击）。"
 counter_tags = Array[String](["purify", "shield"])
