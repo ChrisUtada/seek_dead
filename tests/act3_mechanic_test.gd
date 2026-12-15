@@ -22,6 +22,7 @@ extends Node
 # ============================================================================
 
 const DUEL_SCENE := "res://scenes/duel/duel.tscn"
+const IntentDirector := preload("res://scripts/battle/intent_director.gd")
 const PURIFY_POTION := "res://resources/consumables/purify_potion.tres"
 const CLEANSE_POTION := "res://resources/consumables/cleanse_potion.tres"
 const HEAL_POTION := "res://resources/consumables/heal_potion.tres"
@@ -82,6 +83,7 @@ func _run() -> void:
 	_group_g_no_double_interf()
 	_group_h_echo_direct_only()
 	_group_i_attune_cycle_only()
+	_group_j_stage3_compound_rhythm()
 	print("---")
 	print("ACT3M|RESULT %s (checks=%d fails=%d)"
 		% ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -622,6 +624,63 @@ func _group_i_attune_cycle_only() -> void:
 	_duel.enemy_system.take_turn(false)
 	_check(int(_duel.player_hp) == 1000 - preview, "I 裂界宣告拍实伤 = 预告（%d）" % (1000 - int(_duel.player_hp)))
 	_check(bool(_duel.pending_attune), "I 裂界宣告拍挂上下一回合同调约束")
+
+
+# ---------------------------------------------------------------------------
+# J · 阶段 3（2026-12-15）：ACT3 复合声明 / 三拍 / 三列可操作 / allowlist 清零
+# ---------------------------------------------------------------------------
+func _group_j_stage3_compound_rhythm() -> void:
+	var declared: Array = []
+	for nm in EXPECTED:
+		var room := _room(nm)
+		if room == null:
+			continue
+		for t in room.compound_intents:
+			var tid := String(t)
+			_check(room.intent_cycle.has(tid) and not (tid in IntentDirector.DIRECT_TYPES),
+				"J %s 复合声明 %s 在循环内且非直接" % [nm, tid])
+			declared.append(nm)
+	_check(declared.is_empty(), "J ACT3 普通怪无复合声明（实测 %s）" % str(declared))
+	for nm in EXPECTED:
+		var room := _room(nm)
+		if room == null:
+			continue
+		_start(room)
+		var ok := true
+		for n in range(1, 10):
+			var it := _turn(room, n)
+			var t := String(it.get("type", ""))
+			var compound := int(it.get("compound_attack", 0)) > 0
+			_duel.intent_director.note_executed(t, compound)
+			var bad: String = _duel.intent_director.rhythm_violation("normal")
+			if bad != "":
+				ok = false
+				_check(false, "J %s 第 %d 拍三拍规则违规（%s）" % [nm, n, bad])
+		_check(ok, "J %s 9 拍内三拍规则通过" % nm)
+	_start(_room("辉铁蛮兵"))
+	_duel.frozen_cols = [0]
+	_duel.pending_jam_reel = 1
+	_duel.pending_lock_reel = 2
+	_check(not _duel.validate_operable_columns().is_empty(), "J 冻结+注废+锁轮覆盖三列 → 违规")
+	_duel.pending_lock_reel = -1
+	_check(_duel.validate_operable_columns().is_empty(), "J 留一列可操作 → 合法")
+	_duel.pending_jam_reel = -1
+	_duel.frozen_cols = [0, 1]
+	_check(_duel.validate_operable_columns().is_empty(), "J 冻结两列仍留一列可操作（霜语口径）")
+	_duel.frozen_cols.clear()
+	var allow := {}
+	if FileAccess.file_exists("res://tests/data/monster_rule_allowlist.json"):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://tests/data/monster_rule_allowlist.json"))
+		if parsed is Dictionary:
+			allow = parsed
+	var act3_entries := 0
+	for e in (allow.get("entries", []) as Array):
+		if e is Dictionary:
+			var p := String(e.get("path", ""))
+			if p.contains("a3_") or p.contains("riftsoul_wanderer") or p.contains("annihilation_apostle") \
+					or p.contains("collapsing_core") or p.contains("void_echo"):
+				act3_entries += 1
+	_check(act3_entries == 0, "J ACT3 allowlist 豁免 = 0（实测 %d）" % act3_entries)
 
 
 # ---------------------------------------------------------------------------

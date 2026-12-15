@@ -76,6 +76,7 @@ var _spore_25 := false        # W6 毒孢菌：<25% 档
 var _iron_stacks := 0         # 铁臂蛮兵：铁胃层数（0..2）
 var _iron_turn := -1          # 铁臂蛮兵：本回合已计过首次受击
 var _iron_pending := false    # 铁臂蛮兵：满 2 层，下一拍转重击
+var _frost_followup := false  # 霜语术士：冻结后的下一拍直接攻击追击
 
 
 func on_room_start(ctrl) -> void:
@@ -97,6 +98,7 @@ func on_room_start(ctrl) -> void:
 	_iron_stacks = 0
 	_iron_turn = -1
 	_iron_pending = false
+	_frost_followup = false
 	var room: RoomData = ctrl.current_room
 	if room != null:
 		_params = room.gimmick_params
@@ -164,29 +166,32 @@ func on_room_start(ctrl) -> void:
 				ctrl.enemy_name, int(round(_float_param("echo_scale", 0.5) * 100.0))])
 		# —— ACT3（W8 2026-12-07：周期拍由 intent_cycle 承载，trait 只负责本拍数值/附效）——
 		"weak_self":
-			ctrl.hud._log("💢 辉铁：每 3 拍第 1 拍自身攻击 ×0.5（其余拍正常重击循环）")
+			ctrl.hud._log("💢 辉铁：每 3 拍第 1 拍自身攻击 ×%s（其余拍正常重击循环）" % ElementCounter.fmt_mult(_float_param("weak_mult", 0.5)))
 		"heavy_pause":
 			ctrl.hud._log("🔨 深渊蛮兵：循环重击/攻击交替；破甲会让下一次重击延后 1 拍")
 		"burn_on_hit":
 			ctrl.hud._log("🔥 熔壳：有护甲时每回合首次受击使你灼烧 +1（先破甲可避免）")
 		"armor_periodic":
-			ctrl.hud._log("⬛ 黑曜：每 4 拍第 1 拍补 10 甲；当前护甲每点使重击 +2%%（上限 +40%%）")
+			ctrl.hud._log("⬛ 黑曜：每 4 拍第 1 拍补 10 甲；当前护甲每点使重击 +2%%（上限 +%d%%）" % int(round(_float_param("armor_cap", 0.4) * 100.0)))
 		"frost_two_cycle":
-			ctrl.hud._log("❄ 霜语：每 3 拍第 3 拍冻结 2 列（清净可当回合解除）")
+			if _float_param("followup_mult", 1.0) > 1.0:
+				ctrl.hud._log("❄ 霜语：每 3 拍第 3 拍冻结 2 列；下一拍直接攻击 ×%s（清净可当回合解除）" % ElementCounter.fmt_mult(_float_param("followup_mult", 1.0)))
+			else:
+				ctrl.hud._log("❄ 霜语：每 3 拍第 3 拍冻结 2 列（清净可当回合解除）")
 		"pierce_heavy":
-			ctrl.hud._log("✨ 圣辉：每 3 拍第 3 拍重击，其中 25% 伤害穿透护盾")
+			ctrl.hud._log("✨ 圣辉：每 3 拍第 3 拍重击，其中 %d%% 伤害穿透护盾" % int(round(_float_param("pierce_pct", 0.25) * 100.0)))
 		"double_poison":
 			ctrl.hud._log("🧪 毒针：每 3 拍第 3 拍双段攻击，每段各附 1 层毒（清净可解）")
 		"drain_cycle":
-			ctrl.hud._log("🔋 深渊诡匠：每 3 拍第 1 拍吸能 -2（当拍仍是直接攻击）")
+			ctrl.hud._log("🔋 深渊诡匠：每 3 拍第 1 拍吸能 -%d（当拍仍是直接攻击）" % _int_param("drain_amount", 2))
 		"big_heavy_self":
 			ctrl.hud._log("💥 湮灭使徒：每 4 拍第 3 拍 250%% 重击，之后自损 3%%（重击后是窗口）")
 		"vulnerable_phase":
-			ctrl.hud._log("🩸 坍缩星核：HP 首次低于 40%% 时易伤 2 回合，易伤期间攻击 +30%%（只触发一次）")
+			ctrl.hud._log("🩸 坍缩星核：HP 首次低于 %d%% 时易伤 2 回合，易伤期间攻击 +%d%%（只触发一次）" % [int(round(_float_param("hp", 0.4) * 100.0)), int(round((_float_param("atk_boost", 1.3) - 1.0) * 100.0))])
 		"attune_value":
 			ctrl.hud._log("🎼 裂界游魂：每 3 拍第 3 拍宣告同调（宣告拍同时造成一次直接攻击）")
 		"echo_full":
-			ctrl.hud._log("🌀 虚空回响：每 4 拍第 4 拍完整重复上一拍直接攻击")
+			ctrl.hud._log("🌀 虚空回响：每 4 拍第 4 拍完整重复上一拍直接攻击；上一拍非攻击则普攻")
 
 
 func on_turn_begin(ctrl) -> void:
@@ -246,9 +251,10 @@ func on_turn_begin(ctrl) -> void:
 		# —— ACT3 周期（W8：周期拍由 intent_cycle 承载，trait 只改本拍数值/附效）——
 		"weak_self":
 			if int(ctrl.turn_count) % 3 == 1 and String(ctrl.enemy_intent.get("type", "")) == "attack":
-				var wv := maxi(1, int(round(float(int(ctrl.enemy_intent.get("value", ctrl.enemy_atk))) * 0.5)))
+				var wm := _float_param("weak_mult", 0.5)
+				var wv := maxi(1, int(round(float(int(ctrl.enemy_intent.get("value", ctrl.enemy_atk))) * wm)))
 				ctrl.enemy_intent["value"] = wv
-				ctrl.hud._log("💢 辉铁：首拍自弱——本次攻击 ×0.5（%d）" % wv)
+				ctrl.hud._log("💢 辉铁：首拍自弱——本次攻击 ×%s（%d）" % [ElementCounter.fmt_mult(wm), wv])
 		"heavy_pause":
 			var hp_t := String(ctrl.enemy_intent.get("type", ""))
 			if hp_t == "heavy" and _paused:
@@ -262,9 +268,9 @@ func on_turn_begin(ctrl) -> void:
 				elif hp_t == "heavy":
 					_delayed_heavy = false
 		"armor_periodic":
-			# 未破甲时重击吃剩余护甲加成：+2%/点，上限 +40%。
+			# 未破甲时重击吃剩余护甲加成：+2%/点，上限由 armor_cap 参数控制（默认 +40%）。
 			if String(ctrl.enemy_intent.get("type", "")) == "heavy" and int(ctrl.enemy_armor) > 0:
-				var bonus := minf(0.4, float(int(ctrl.enemy_armor)) * 0.02)
+				var bonus := minf(_float_param("armor_cap", 0.4), float(int(ctrl.enemy_armor)) * 0.02)
 				var hv0 := int(ctrl.enemy_intent.get("value", 0))
 				var hv := maxi(1, int(round(float(hv0) * (1.0 + bonus))))
 				ctrl.enemy_intent["value"] = hv
@@ -276,20 +282,30 @@ func on_turn_begin(ctrl) -> void:
 				ctrl.enemy_armor += amt2
 				ctrl.hud._log("⬛ 黑曜回补：获得 %d 护甲（现 %d）" % [amt2, int(ctrl.enemy_armor)])
 		"frost_two_cycle":
+			if _frost_followup:
+				_frost_followup = false
+				var fm := _float_param("followup_mult", 1.0)
+				if fm > 1.0 and String(ctrl.enemy_intent.get("type", "")) in IntentDirector.DIRECT_TYPES:
+					var fv0 := int(ctrl.enemy_intent.get("value", 0))
+					var fv := maxi(1, int(round(float(fv0) * fm)))
+					ctrl.enemy_intent["value"] = fv
+					ctrl.hud._log("❄ 霜语追击：下一拍直接攻击 ×%s（%d → %d）" % [ElementCounter.fmt_mult(fm), fv0, fv])
 			if _every(ctrl, 3):
 				ctrl.player_frost = maxi(int(ctrl.player_frost), 2)
+				_frost_followup = true
 				ctrl.hud._log("❄ 霜语：冻结 2 列（本轮无法转动冻结列）")
 		"pierce_heavy":
 			if _every(ctrl, 3) and String(ctrl.enemy_intent.get("type", "")) == "heavy":
-				ctrl.enemy_attack_pierce_pct = 0.25
-				ctrl.hud._log("✨ 圣辉重击：25%% 伤害穿透护盾（%d）" % int(ctrl.enemy_intent.get("value", 0)))
+				var pp := clampf(_float_param("pierce_pct", 0.25), 0.0, 1.0)
+				ctrl.enemy_attack_pierce_pct = pp
+				ctrl.hud._log("✨ 圣辉重击：%d%% 伤害穿透护盾（%d）" % [int(round(pp * 100.0)), int(ctrl.enemy_intent.get("value", 0))])
 		"double_poison":
 			if _every(ctrl, 3) and String(ctrl.enemy_intent.get("type", "")) == "double":
 				ctrl.enemy_attack_poison = 1
 				ctrl.hud._log("🧪 毒针：双段各附 1 层毒")
 		"drain_cycle":
 			if int(ctrl.turn_count) > 1 and int(ctrl.turn_count) % 3 == 1:
-				ctrl.apply_debuff("drain")
+				ctrl.apply_debuff("drain", -1, 1, {"amount": maxi(0, _int_param("drain_amount", 2))})
 		"big_heavy_self":
 			if int(ctrl.turn_count) % 4 == 3 and String(ctrl.enemy_intent.get("type", "")) == "heavy":
 				var bh := maxi(1, int(round(float(ctrl.enemy_atk) * 2.5)))
@@ -486,11 +502,10 @@ func on_damaged(ctrl, dmg: int) -> void:
 			_done = true
 			# W8：易伤挂在敌人侧（承伤 +25%），HUD 走既有「🩸失衡×N」行，不新增窗口。
 			ctrl.enemy_vulnerable_turns = 2
-			ctrl.hud._log("🩸 坍缩：核心进入易伤 2 回合（承伤 +25%%）；下一拍攻击 +30%%")
+			ctrl.hud._log("🩸 坍缩：核心进入易伤 2 回合（承伤 +25%%）；下一拍攻击 +%d%%" % int(round((_float_param("atk_boost", 1.3) - 1.0) * 100.0)))
 
 
-# W8 坍缩星核：易伤窗口内攻击 +30%（每回合一次；enemy_vulnerable_turns 由回合流递减，
-# 触发当回合已过 on_turn_begin，因此实际只强化触发后的第一拍——与「只触发一次」口径一致）。
+# W8 坍缩星核：易伤窗口内攻击加成（参数 atk_boost，默认 +30%）。
 func _vulnerable_boost(ctrl) -> void:
 	if _trait != "vulnerable_phase":
 		return
@@ -499,10 +514,11 @@ func _vulnerable_boost(ctrl) -> void:
 	var t := String(ctrl.enemy_intent.get("type", ""))
 	if not (t in IntentDirector.DIRECT_TYPES):
 		return
+	var bm := maxf(1.0, _float_param("atk_boost", 1.3))
 	var v0 := int(ctrl.enemy_intent.get("value", 0))
-	var v := maxi(1, int(round(float(v0) * 1.3)))
+	var v := maxi(1, int(round(float(v0) * bm)))
 	ctrl.enemy_intent["value"] = v
-	ctrl.hud._log("🩸 坍缩易伤：本拍攻击 +30%%（%d → %d）" % [v0, v])
+	ctrl.hud._log("🩸 坍缩易伤：本拍攻击 +%d%%（%d → %d）" % [int(round((bm - 1.0) * 100.0)), v0, v])
 
 
 func on_armor_break(ctrl) -> void:

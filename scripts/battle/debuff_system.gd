@@ -94,7 +94,7 @@ func apply(ctrl, id: String, turns: int = -1, stacks: int = 1, extra: Dictionary
 		return false
 	var d: Dictionary = DEFS[id]
 	if String(d.get("kind", "status")) == "instant":
-		_apply_instant(ctrl, id)
+		_apply_instant(ctrl, id, extra)
 		_prompt(ctrl, id, d, {}, true)
 		_after(ctrl)
 		return true
@@ -328,13 +328,14 @@ func _apply_backlash_cost(ctrl) -> void:
 		ctrl.hud._log("⚡ 反噬：连续同符号，代价 %d（盾挡 %d，实受 %d）" % [cost, blocked, dealt])
 
 
-func _apply_instant(ctrl, id: String) -> void:
+func _apply_instant(ctrl, id: String, extra: Dictionary = {}) -> void:
 	if ctrl == null:
 		return
 	match id:
 		"drain":
 			var before: int = int(ctrl.charge_points)
-			ctrl.charge_points = maxi(0, before - DRAIN_AMOUNT)
+			var amount: int = maxi(0, int(extra.get("amount", DRAIN_AMOUNT)))
+			ctrl.charge_points = maxi(0, before - amount)
 			if ctrl.hud != null:
 				ctrl.hud._log("🔋 吸能：充能 %d → %d" % [before, int(ctrl.charge_points)])
 		"strip":
