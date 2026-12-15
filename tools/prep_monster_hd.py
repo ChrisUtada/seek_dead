@@ -249,6 +249,69 @@ def edge_decolor(im: Image.Image, thr: int = 10) -> Image.Image:
     return im
 
 
+
+def kill_pink(im: Image.Image) -> Image.Image:
+    """把剪影内部残留的「洋红混色」像素还原成中性灰（不去 alpha、不啃轮廓）。
+
+    AI 在手指缝/剑柄缝隙这类小区域里，颜色是主体与洋红底混出来的（如 (209,93,185)），
+    g 远低于 r/b。判定：r>130 且 b>120 且 g < 0.62*min(r,b) → 属于混色，减掉洋红偏色。
+    真正的淡紫裂纹 (191,157,210) 不触发（g=157 > 118）。
+    """
+    im = im.convert("RGBA")
+    px = im.load()
+    w, h = im.size
+    n = 0
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            lo = min(r, b)
+            if r > 60 and b > 60 and g < 0.70 * lo:
+                m = lo - g
+                px[x, y] = (max(0, r - m), g, max(0, b - m), a)
+                n += 1
+    return im
+
+
+
+def drop_pink_blobs(im: Image.Image, thr: int = 22, max_px: int = 40) -> Image.Image:
+    """删掉剪影里小块的洋红残留（手指缝/剑柄缝隙里的混色）。
+
+    做法：先找出「洋红度 min(R,B)-G > thr」的不透明像素，按 4 邻域做连通块；
+    面积 < max_px 的小块整块置透明（本来就是缝里的底色），
+    大块（例如盾面淡紫裂纹）保留不动。
+    """
+    im = im.convert("RGBA")
+    w, h = im.size
+    px = im.load()
+    seen = bytearray(w * h)
+    for sy in range(h):
+        for sx in range(w):
+            if seen[sy * w + sx] or px[sx, sy][3] == 0:
+                continue
+            r, g, b, _ = px[sx, sy]
+            if min(r, b) - g <= thr:
+                continue
+            stack = [(sx, sy)]
+            seen[sy * w + sx] = 1
+            comp = []
+            while stack:
+                x, y = stack.pop()
+                comp.append((x, y))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx]:
+                        cr, cg, cb, ca = px[nx, ny]
+                        if ca > 0 and min(cr, cb) - cg > thr:
+                            seen[ny * w + nx] = 1
+                            stack.append((nx, ny))
+            if len(comp) < max_px:
+                for x, y in comp:
+                    px[x, y] = (0, 0, 0, 0)
+    return im
+
+
 def mean_l(im: Image.Image) -> float:
     px = [(c[0], c[1], c[2]) for c in im.getdata() if c[3] > 200]
     if not px:
@@ -281,6 +344,7 @@ def main():
     ap.add_argument("--gamma", type=float, default=1.0, help="<1 压暗 / >1 提亮")
     ap.add_argument("--alpha-thr", type=int, default=8, help="视为不透明的 alpha 下限")
     ap.add_argument("--name", default=None, help="输出文件名（默认 <eid>_hd.png）")
+    ap.add_argument("--despeckle", type=int, default=0, help="轮廓毛刺清理遍数（0=关；建议 2，仅清 raw 尺度的细碎毛刺）")
     ap.add_argument("--resample", choices=["lanczos", "box"], default="lanczos",
                     help="lanczos=平滑（D 方案默认）/ box=面积平均（旧像素口径）")
     args = ap.parse_args()
@@ -289,6 +353,8 @@ def main():
     im, cut = cut_magenta(Image.open(args.raw))
     im = clear_watermark(im)
     im = drop_small_islands(im, min_px=30)
+    if args.despeckle:
+        im = despeckle(im, passes=args.despeckle, min_nb=3)
     bb = im.getbbox()
     if bb is None:
         raise SystemExit("全部透明：洋红度阈值可能不对")
@@ -320,6 +386,8 @@ def main():
             px[x, y] = (r, g, b, 0) if a < args.alpha_thr else (r, g, b, 255)
 
     art = edge_decolor(art)
+    art = kill_pink(art)
+    art = drop_pink_blobs(art)
 
     canvas = Image.new("RGBA", (args.canvas, args.canvas), (0, 0, 0, 0))
     canvas.alpha_composite(art, ((args.canvas - tw) // 2, (args.canvas - th) // 2))
