@@ -8,7 +8,7 @@
 script = ExtResource("1")
 name = "虚空回响"
 hp = 160
-atk = 20
+atk = 10
 element = "dark"
 attack_element_by_type = {"heavy": "dark"}
 kind = "normal"
