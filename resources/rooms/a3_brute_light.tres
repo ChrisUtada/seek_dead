@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "辉铁蛮兵"
-hp = 0
+hp = 161
 atk = 8
 archetype = ExtResource("2")
 element = "light"
@@ -19,6 +19,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 duty = "base"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "weak_self"}
-mechanic_summary = "每3拍第1拍自身攻击×0.5，其余拍正常重击循环。"
+gimmick_params = {"trait": "weak_self", "weak_mult": 0.75}
+mechanic_summary = "每3拍第1拍自身攻击×0.75，其余拍正常重击循环。"
 counter_tags = Array[String](["burst", "defense"])
