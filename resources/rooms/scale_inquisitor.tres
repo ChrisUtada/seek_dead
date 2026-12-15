@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/battle/gimmicks/compulsion_rule_gimmick.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/battle/intent_data.gd" id="3"]
-[ext_resource type="Texture2D" path="res://assets/characters/scale_inquisitor/idle_01.png" id="art_room"]
+[ext_resource type="Texture2D" path="res://assets/characters/scale_inquisitor/idle_01_hd.png" id="art_room"]
 
 [sub_resource type="Resource" script_class="IntentData" id="intent_attack"]
 script = ExtResource("3")
@@ -43,5 +43,5 @@ gimmick_params = {"rule_pool": ["same_element", "all_distinct", "all_damage"], "
 boss_reward_weapons = Array[String](["res://resources/weapon_templates/eclipse_blade.tres", "res://resources/weapon_templates/night_scythe.tres", "res://resources/weapon_templates/shadow_dagger.tres", "res://resources/weapon_templates/iron_sword.tres"])
 boss_relic_path = "res://resources/charms/law_brand_relic.tres"
 art = ExtResource("art_room")
-art_scale = 2.0
+art_scale = 2.5
 mechanic_summary = "循环 律法→攻击→重击：宣告拍同时0.5×攻击，按真实带选可达律法；达成下次攻击×0.5，违逆重击×2（只乘一次）；HP<50%补甲并锁消耗品槽。遵律、换符号、防御。"
