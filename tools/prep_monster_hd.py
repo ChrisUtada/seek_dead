@@ -312,6 +312,47 @@ def drop_pink_blobs(im: Image.Image, thr: int = 22, max_px: int = 40) -> Image.I
     return im
 
 
+
+def purge_pink_edge(im: Image.Image, thr: int = 10, rounds: int = 1) -> Image.Image:
+    """去掉贴着轮廓的洋红混色毛边（深底上会显成粉红噪点）。
+
+    只处理「不透明 + 8 邻域里有透明像素 + 洋红度 min(R,B)-G > thr」的像素，置透明。
+    不碰内部像素（避免误伤淡紫/粉色的本体配色）。
+    """
+    im = im.convert("RGBA")
+    w, h = im.size
+    px = im.load()
+    for _ in range(rounds):
+        kill = []
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = px[x, y]
+                m = min(r, b) - g
+                if a == 0 or m <= thr:
+                    continue
+                # 洋红混色 r≈b>g；红色本体（红眼）r>>b 不在此列
+                if abs(r - b) > 0.5 * m + 6:
+                    continue
+                edge = False
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        if dx == 0 and dy == 0:
+                            continue
+                        xx, yy = x + dx, y + dy
+                        if xx < 0 or yy < 0 or xx >= w or yy >= h or px[xx, yy][3] == 0:
+                            edge = True
+                            break
+                    if edge:
+                        break
+                if edge or m > thr * 2:
+                    kill.append((x, y))
+        if not kill:
+            break
+        for x, y in kill:
+            px[x, y] = (0, 0, 0, 0)
+    return im
+
+
 def mean_l(im: Image.Image) -> float:
     px = [(c[0], c[1], c[2]) for c in im.getdata() if c[3] > 200]
     if not px:
@@ -345,6 +386,7 @@ def main():
     ap.add_argument("--alpha-thr", type=int, default=8, help="视为不透明的 alpha 下限")
     ap.add_argument("--name", default=None, help="输出文件名（默认 <eid>_hd.png）")
     ap.add_argument("--fit-height", action="store_true", help="只按高度对齐（宽度允许略超原图占比），避免窄高怪被宽度上限压矮")
+    ap.add_argument("--purge-pink-edge", type=int, default=-1, metavar="THR", help="清理贴着轮廓的洋红混色毛边（阈值，建议 10）")
     ap.add_argument("--despeckle", type=int, default=0, help="轮廓毛刺清理遍数（0=关；建议 2，仅清 raw 尺度的细碎毛刺）")
     ap.add_argument("--resample", choices=["lanczos", "box"], default="lanczos",
                     help="lanczos=平滑（D 方案默认）/ box=面积平均（旧像素口径）")
@@ -389,6 +431,8 @@ def main():
     art = edge_decolor(art)
     art = kill_pink(art)
     art = drop_pink_blobs(art)
+    if args.purge_pink_edge >= 0:
+        art = purge_pink_edge(art, thr=args.purge_pink_edge)
 
     canvas = Image.new("RGBA", (args.canvas, args.canvas), (0, 0, 0, 0))
     canvas.alpha_composite(art, ((args.canvas - tw) // 2, (args.canvas - th) // 2))
