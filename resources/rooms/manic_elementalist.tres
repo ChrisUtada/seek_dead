@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/battle/room_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/battle/gimmicks/bipolar_phase_gimmick.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/battle/intent_data.gd" id="3"]
-[ext_resource type="Texture2D" path="res://assets/characters/manic_elementalist/idle_01.png" id="art_room"]
+[ext_resource type="Texture2D" path="res://assets/characters/manic_elementalist/idle_01_hd.png" id="art_room"]
 
 [sub_resource type="Resource" script_class="IntentData" id="intent_attack"]
 script = ExtResource("3")
@@ -44,5 +44,5 @@ gimmick_params = {"manic_atk_mult": 2.0, "manic_self_damage_pct": 0.05, "self_da
 boss_reward_weapons = Array[String](["res://resources/weapon_templates/frozen_spear.tres", "res://resources/weapon_templates/absolute_zero.tres", "res://resources/weapon_templates/ice_gun.tres", "res://resources/weapon_templates/ice_staff.tres", "res://resources/weapon_templates/iron_sword.tres"])
 boss_relic_path = "res://resources/charms/dual_core_relic.tres"
 art = ExtResource("art_room")
-art_scale = 2.0
+art_scale = 2.5
 mechanic_summary = "P1 攻击×2、每3拍自损5%（不致死）；HP<50%切冰、补甲45、攻击×0.85并引入夺轮（循环 A S H）。P1抢攻，P2换火系/破甲。"
