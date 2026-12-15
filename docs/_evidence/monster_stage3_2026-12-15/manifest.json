@@ -1,0 +1,2996 @@
+{
+  "counts": {
+    "boss": 12,
+    "elite": 12,
+    "final": 1,
+    "normal": 36
+  },
+  "date": "2026-12-13",
+  "generated_by": "tools/monster_manifest.gd",
+  "node_ria_table": {
+    "1": {
+      "1": 2,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "6": 4,
+      "7": 4,
+      "9": 5
+    },
+    "2": {
+      "1": 3,
+      "2": 3,
+      "3": 4,
+      "4": 5,
+      "6": 5,
+      "7": 5,
+      "9": 6
+    },
+    "3": {
+      "1": 4,
+      "2": 4,
+      "3": 5,
+      "4": 6,
+      "6": 6,
+      "7": 6,
+      "9": 7
+    },
+    "final": 8
+  },
+  "player_hp_base": 110,
+  "rows": [
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 16,
+      "atk_eff_by_ria": {
+        "2": 17
+      },
+      "attack_element": "none",
+      "config_id": "a1_brute_none",
+      "counter_tags": [
+        "defense",
+        "focus_fire"
+      ],
+      "duty": "base",
+      "element": "none",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 144,
+      "hp_eff_by_ria": {
+        "2": 168
+      },
+      "intent_cycle": [
+        "heavy",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "首拍重击\n之后每3拍一次重击",
+      "name": "重锤蛮兵",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 2
+        }
+      ],
+      "ria_values": [
+        2
+      ],
+      "room_path": "res://resources/rooms/a1_brute_none.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 12,
+      "atk_eff_by_ria": {
+        "2": 13
+      },
+      "attack_element": "none",
+      "config_id": "a1_bulwark_poison",
+      "counter_tags": [
+        "armor_break",
+        "burst"
+      ],
+      "duty": "base",
+      "element": "poison",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "shell",
+      "hp_base": 141,
+      "hp_eff_by_ria": {
+        "2": 164
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "入场24护甲\n破甲后只跳过下一次攻击\n每3拍补甲至24",
+      "name": "毒壳壁垒",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 2
+        }
+      ],
+      "ria_values": [
+        2
+      ],
+      "room_path": "res://resources/rooms/a1_bulwark_poison.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 20,
+      "atk_eff_by_ria": {
+        "4": 23
+      },
+      "attack_element": "none",
+      "config_id": "a1_elite_brute_ice",
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "duty": "output",
+      "element": "ice",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "han_tie",
+      "hp_base": 150,
+      "hp_eff_by_ria": {
+        "4": 204
+      },
+      "intent_cycle": [
+        "lock",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "锁轮拍叠甲+冻结1列 → 下一拍强化攻击×1.6必兑现 → 重击；破甲解冻并把强化攻击延后1拍；2层甲封顶后循环继续。",
+      "name": "寒铁精英",
+      "nodes": [
+        {
+          "label": "elite_output",
+          "node": 4,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/a1_elite_brute_ice.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 17,
+      "atk_eff_by_ria": {
+        "4": 20
+      },
+      "attack_element": "none",
+      "config_id": "a1_elite_caster_poison",
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "duty": "operation",
+      "element": "poison",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "du_yi",
+      "hp_base": 184,
+      "hp_eff_by_ria": {
+        "4": 250
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "攻击挂毒+1、毒雾每回合+1（双路）；8层爆炸-30；爆炸前1拍公开层数，爆炸后停毒1拍。",
+      "name": "毒疫术士",
+      "nodes": [
+        {
+          "label": "elite_operation",
+          "node": 7,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/a1_elite_caster_poison.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 12,
+      "atk_eff_by_ria": {
+        "3": 13,
+        "4": 14
+      },
+      "attack_element": "none",
+      "config_id": "a1_hexer_none",
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "duty": "operation",
+      "element": "none",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 108,
+      "hp_eff_by_ria": {
+        "3": 136,
+        "4": 147
+      },
+      "intent_cycle": [
+        "jam",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第1拍注废1列+0.5×攻击\n目标列宣告时确定",
+      "name": "窃语咒师",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 3
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        3,
+        4
+      ],
+      "room_path": "res://resources/rooms/a1_hexer_none.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 13,
+      "atk_eff_by_ria": {
+        "2": 14
+      },
+      "attack_element": "none",
+      "config_id": "a1_striker_light",
+      "counter_tags": [
+        "armor_break",
+        "defense"
+      ],
+      "duty": "build",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "ward_cycle",
+      "hp_base": 120,
+      "hp_eff_by_ria": {
+        "2": 140
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第2拍架16甲\n当拍未破则下拍重击×1.5",
+      "name": "辉光游侠",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 2
+        }
+      ],
+      "ria_values": [
+        2
+      ],
+      "room_path": "res://resources/rooms/a1_striker_light.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 10,
+      "atk_eff_by_ria": {
+        "2": 11
+      },
+      "attack_element": "none",
+      "config_id": "a1_swarm_ice",
+      "counter_tags": [
+        "burst",
+        "cleanse"
+      ],
+      "duty": "base",
+      "element": "ice",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "frost_open",
+      "hp_base": 85,
+      "hp_eff_by_ria": {
+        "2": 99
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "首拍冻结1列\nHP≤50%后每3拍双段60%×2",
+      "name": "冰锋群蝠",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 2
+        }
+      ],
+      "ria_values": [
+        2
+      ],
+      "room_path": "res://resources/rooms/a1_swarm_ice.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 14,
+      "atk_eff_by_ria": {
+        "3": 16,
+        "4": 16
+      },
+      "attack_element": "none",
+      "config_id": "a1_trickster_dark",
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "duty": "operation",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 114,
+      "hp_eff_by_ria": {
+        "3": 144,
+        "4": 155
+      },
+      "intent_cycle": [
+        "lock",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第1拍锁1列+0.5×攻击\n目标列宣告时确定",
+      "name": "暗影诡匠",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 3
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        3,
+        4
+      ],
+      "room_path": "res://resources/rooms/a1_trickster_dark.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 14,
+      "atk_eff_by_ria": {
+        "3": 20
+      },
+      "attack_element": "none",
+      "config_id": "a2_brute_dark",
+      "counter_tags": [
+        "defense",
+        "focus_fire"
+      ],
+      "duty": "base",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 161,
+      "hp_eff_by_ria": {
+        "3": 355
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3回合重击，意图可预告。",
+      "name": "暮色蛮兵",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 3
+        }
+      ],
+      "ria_values": [
+        3
+      ],
+      "room_path": "res://resources/rooms/a2_brute_dark.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 14,
+      "atk_eff_by_ria": {
+        "3": 20
+      },
+      "attack_element": "none",
+      "config_id": "a2_brute_none",
+      "counter_tags": [
+        "defense",
+        "burst"
+      ],
+      "duty": "base",
+      "element": "none",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "iron_stomach",
+      "hp_base": 161,
+      "hp_eff_by_ria": {
+        "3": 355
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每回合首次受击+1铁胃（上限2）\n满2层下一拍改为重击并清层",
+      "name": "铁臂蛮兵",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 3
+        }
+      ],
+      "ria_values": [
+        3
+      ],
+      "room_path": "res://resources/rooms/a2_brute_none.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 24,
+      "atk_base": 8,
+      "atk_eff_by_ria": {
+        "3": 12
+      },
+      "attack_element": "none",
+      "config_id": "a2_bulwark_light",
+      "counter_tags": [
+        "armor_break",
+        "burst"
+      ],
+      "duty": "build",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "armor_regen",
+      "hp_base": 150,
+      "hp_eff_by_ria": {
+        "3": 331
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "入场24护甲\n破甲后2拍补回14护甲（可循环，补甲拍仍攻击）",
+      "name": "圣壳壁垒",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 3
+        }
+      ],
+      "ria_values": [
+        3
+      ],
+      "room_path": "res://resources/rooms/a2_bulwark_light.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 24,
+      "atk_base": 8,
+      "atk_eff_by_ria": {
+        "3": 12
+      },
+      "attack_element": "none",
+      "config_id": "a2_bulwark_none",
+      "counter_tags": [
+        "armor_break",
+        "defense"
+      ],
+      "duty": "build",
+      "element": "none",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "break_heavy",
+      "hp_base": 130,
+      "hp_eff_by_ria": {
+        "3": 287
+      },
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "入场24护甲\n每次破壳本拍改为重击，随后补回10护甲",
+      "name": "石壳壁垒",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 3
+        }
+      ],
+      "ria_values": [
+        3
+      ],
+      "room_path": "res://resources/rooms/a2_bulwark_none.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 11,
+      "atk_eff_by_ria": {
+        "4": 17,
+        "5": 17
+      },
+      "attack_element": "none",
+      "config_id": "a2_caster_poison",
+      "counter_tags": [
+        "switch_symbol",
+        "purify"
+      ],
+      "duty": "operation",
+      "element": "poison",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "first_hit_poison",
+      "hp_base": 120,
+      "hp_eff_by_ria": {
+        "4": 286,
+        "5": 309
+      },
+      "intent_cycle": [
+        "scramble",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第1拍乱权（本回合带被污染），追加0.5×攻击\n首次受击使你中毒2层",
+      "name": "毒雾术士",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 4
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        4,
+        5
+      ],
+      "room_path": "res://resources/rooms/a2_caster_poison.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 13,
+      "atk_eff_by_ria": {
+        "5": 21
+      },
+      "attack_element": "none",
+      "config_id": "a2_elite_hexer_dark",
+      "counter_tags": [
+        "purify",
+        "burst"
+      ],
+      "duty": "operation",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "shen_yuan_hexer",
+      "hp_base": 150,
+      "hp_eff_by_ria": {
+        "5": 386
+      },
+      "intent_cycle": [
+        "lock",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "锁轮拍锁1列并向该列注1废铁；锁后强化攻击×1.3必兑现 → 恢复拍。",
+      "name": "深渊咒师",
+      "nodes": [
+        {
+          "label": "elite_operation",
+          "node": 7,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        5
+      ],
+      "room_path": "res://resources/rooms/a2_elite_hexer_dark.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 6,
+      "atk_eff_by_ria": {
+        "5": 9
+      },
+      "attack_element": "none",
+      "config_id": "a2_elite_swarmking_fire",
+      "counter_tags": [
+        "burst",
+        "armor_break"
+      ],
+      "duty": "output",
+      "element": "fire",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "yan_bao",
+      "hp_base": 244,
+      "hp_eff_by_ria": {
+        "5": 627
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "P1每3拍自损3%（不致死）；HP<40%切冰、补甲20、循环改为 A H A，直伤降低但重击更密。",
+      "name": "炎爆群王",
+      "nodes": [
+        {
+          "label": "elite_output",
+          "node": 4,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        5
+      ],
+      "room_path": "res://resources/rooms/a2_elite_swarmking_fire.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 11,
+      "atk_eff_by_ria": {
+        "4": 17,
+        "5": 17
+      },
+      "attack_element": "none",
+      "config_id": "a2_striker_dark",
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "duty": "operation",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "blind_cycle",
+      "hp_base": 120,
+      "hp_eff_by_ria": {
+        "4": 286,
+        "5": 309
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "入场目盲2回合（只藏预览，当前格仍可见）\n此后每4拍短目盲1回合；目盲期攻击×1.25",
+      "name": "暗行游侠",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 4
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        4,
+        5
+      ],
+      "room_path": "res://resources/rooms/a2_striker_dark.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 9,
+      "atk_eff_by_ria": {
+        "3": 13
+      },
+      "attack_element": "none",
+      "config_id": "a2_swarm_fire",
+      "counter_tags": [
+        "shield",
+        "defense"
+      ],
+      "duty": "base",
+      "element": "fire",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 145,
+      "hp_eff_by_ria": {
+        "3": 320
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "double"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第3拍双段攻击（65%×2）",
+      "name": "炎锋群蝠",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 3
+        }
+      ],
+      "ria_values": [
+        3
+      ],
+      "room_path": "res://resources/rooms/a2_swarm_fire.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 9,
+      "atk_eff_by_ria": {
+        "3": 13
+      },
+      "attack_element": "none",
+      "config_id": "a2_trickster_none",
+      "counter_tags": [
+        "armor_break",
+        "focus_fire"
+      ],
+      "duty": "build",
+      "element": "none",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "mirror_cycle",
+      "hp_base": 119,
+      "hp_eff_by_ria": {
+        "3": 262
+      },
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第2拍夺盾：你65%护盾→自身护甲\n无盾则你下回合伤害×0.7",
+      "name": "迷面诡匠",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 3
+        }
+      ],
+      "ria_values": [
+        3
+      ],
+      "room_path": "res://resources/rooms/a2_trickster_none.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 8,
+      "atk_eff_by_ria": {
+        "4": 16
+      },
+      "attack_element": "none",
+      "config_id": "a3_brute_light",
+      "counter_tags": [
+        "burst",
+        "defense"
+      ],
+      "duty": "base",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "weak_self",
+      "hp_base": 161,
+      "hp_eff_by_ria": {
+        "4": 671
+      },
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第1拍自身攻击×0.75，其余拍正常重击循环。",
+      "name": "辉铁蛮兵",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/a3_brute_light.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 24,
+      "atk_base": 8,
+      "atk_eff_by_ria": {
+        "4": 16
+      },
+      "attack_element": "none",
+      "config_id": "a3_brute_none",
+      "counter_tags": [
+        "armor_break",
+        "burst"
+      ],
+      "duty": "base",
+      "element": "none",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "heavy_pause",
+      "hp_base": 145,
+      "hp_eff_by_ria": {
+        "4": 604
+      },
+      "intent_cycle": [
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "入场24甲；每2拍第1拍重击；破甲让下一次重击延后1拍。",
+      "name": "深渊蛮兵",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/a3_brute_none.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 24,
+      "atk_base": 8,
+      "atk_eff_by_ria": {
+        "4": 16
+      },
+      "attack_element": "none",
+      "config_id": "a3_bulwark_fire",
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "duty": "build",
+      "element": "fire",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "burn_on_hit",
+      "hp_base": 170,
+      "hp_eff_by_ria": {
+        "4": 708
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "入场24甲；有甲时每回合首次受击使你灼烧+1；破甲后不再触发。",
+      "name": "熔壳壁垒",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/a3_bulwark_fire.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 20,
+      "atk_base": 8,
+      "atk_eff_by_ria": {
+        "4": 16
+      },
+      "attack_element": "none",
+      "config_id": "a3_bulwark_none",
+      "counter_tags": [
+        "armor_break",
+        "burst"
+      ],
+      "duty": "build",
+      "element": "none",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "armor_periodic",
+      "hp_base": 170,
+      "hp_eff_by_ria": {
+        "4": 708
+      },
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "入场20甲；每4拍第1拍补10甲；当前护甲每点使重击+2%（上限+50%）。",
+      "name": "黑曜壁垒",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/a3_bulwark_none.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 11,
+      "atk_eff_by_ria": {
+        "5": 23,
+        "6": 24
+      },
+      "attack_element": "none",
+      "config_id": "a3_caster_ice",
+      "counter_tags": [
+        "cleanse",
+        "two_cols"
+      ],
+      "duty": "operation",
+      "element": "ice",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "frost_two_cycle",
+      "hp_base": 380,
+      "hp_eff_by_ria": {
+        "5": 1710,
+        "6": 1847
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第3拍冻结2列；下一拍直接攻击×1.25。",
+      "name": "霜语术士",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 5
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        5,
+        6
+      ],
+      "room_path": "res://resources/rooms/a3_caster_ice.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 15,
+      "atk_eff_by_ria": {
+        "6": 32
+      },
+      "attack_element": "none",
+      "config_id": "a3_elite_trickster_dark",
+      "counter_tags": [
+        "switch_symbol",
+        "purify"
+      ],
+      "duty": "operation",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "zhuang_jia",
+      "hp_base": 155,
+      "hp_eff_by_ria": {
+        "6": 753
+      },
+      "intent_cycle": [
+        "jam",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "发牌（注废1列+反噬2回合）→ 跟注（玩家决定换不换符号）→ 收注（重击）。",
+      "name": "终末庄家",
+      "nodes": [
+        {
+          "label": "elite_operation",
+          "node": 7,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        6
+      ],
+      "room_path": "res://resources/rooms/a3_elite_trickster_dark.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 14,
+      "atk_eff_by_ria": {
+        "6": 30
+      },
+      "attack_element": "none",
+      "config_id": "a3_elite_warden_light",
+      "counter_tags": [
+        "armor_break",
+        "purify"
+      ],
+      "duty": "output",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "sheng_dun",
+      "hp_base": 140,
+      "hp_eff_by_ria": {
+        "6": 680
+      },
+      "intent_cycle": [
+        "lock",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "锁轮拍补甲并锁1列 → 真实攻击必兑现 → 强化重击×1.5；破甲取消强化攻击并开1拍恢复窗。",
+      "name": "圣盾守关",
+      "nodes": [
+        {
+          "label": "elite_output",
+          "node": 4,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        6
+      ],
+      "room_path": "res://resources/rooms/a3_elite_warden_light.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 9,
+      "atk_eff_by_ria": {
+        "4": 18
+      },
+      "attack_element": "none",
+      "config_id": "a3_striker_light",
+      "counter_tags": [
+        "defense",
+        "heal"
+      ],
+      "duty": "base",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "pierce_heavy",
+      "hp_base": 190,
+      "hp_eff_by_ria": {
+        "4": 792
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第3拍重击，其中35%伤害穿透护盾。",
+      "name": "圣辉游侠",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/a3_striker_light.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 7,
+      "atk_eff_by_ria": {
+        "4": 14
+      },
+      "attack_element": "none",
+      "config_id": "a3_swarm_poison",
+      "counter_tags": [
+        "shield",
+        "cleanse"
+      ],
+      "duty": "build",
+      "element": "poison",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "double_poison",
+      "hp_base": 520,
+      "hp_eff_by_ria": {
+        "4": 2167
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "double"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第3拍双段攻击（60%×2），每段各附1层毒。",
+      "name": "毒针群蝠",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/a3_swarm_poison.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 12,
+      "atk_eff_by_ria": {
+        "5": 25,
+        "6": 26
+      },
+      "attack_element": "none",
+      "config_id": "a3_trickster_dark",
+      "counter_tags": [
+        "burst",
+        "defense"
+      ],
+      "duty": "operation",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "drain_cycle",
+      "hp_base": 190,
+      "hp_eff_by_ria": {
+        "5": 855,
+        "6": 923
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第1拍吸能-3（当拍仍是直接攻击）。",
+      "name": "深渊诡匠",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 5
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        5,
+        6
+      ],
+      "room_path": "res://resources/rooms/a3_trickster_dark.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 20,
+      "atk_base": 18,
+      "atk_eff_by_ria": {
+        "5": 28
+      },
+      "attack_element": "none",
+      "config_id": "abyssal_cantor",
+      "counter_tags": [
+        "purify",
+        "two_cols"
+      ],
+      "duty": "operation",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "yong_zhe",
+      "hp_base": 205,
+      "hp_eff_by_ria": {
+        "5": 527
+      },
+      "intent_cycle": [
+        "lock",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "固定锁同一列并咏唱 → 下一拍重击；用另外两列满足「对子或同元素」即打断、清空护甲并退化为普通攻击。",
+      "name": "深渊咏者",
+      "nodes": [
+        {
+          "label": "elite_operation",
+          "node": 7,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        5
+      ],
+      "room_path": "res://resources/rooms/abyssal_cantor.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 26,
+      "atk_base": 12,
+      "atk_eff_by_ria": {
+        "4": 14
+      },
+      "attack_element": "none",
+      "config_id": "acid_golem",
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "duty": "output",
+      "element": "ice",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "xiu_tie",
+      "hp_base": 175,
+      "hp_eff_by_ria": {
+        "4": 238
+      },
+      "intent_cycle": [
+        "attack",
+        "lock",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "攻击拍补甲 → 锁轮拍冻结1列并附加腐蚀（护盾收益-35%）→ 重击；破甲解腐蚀并把重击延后1拍。",
+      "name": "锈铁傀儡",
+      "nodes": [
+        {
+          "label": "elite_output",
+          "node": 4,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/acid_golem.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 12,
+      "atk_eff_by_ria": {
+        "4": 24
+      },
+      "attack_element": "none",
+      "config_id": "annihilation_apostle",
+      "counter_tags": [
+        "shield",
+        "burst"
+      ],
+      "duty": "base",
+      "element": "fire",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "big_heavy_self",
+      "hp_base": 190,
+      "hp_eff_by_ria": {
+        "4": 792
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每4拍第3拍250%重击，之后自损3%（不致死）。",
+      "name": "湮灭使徒",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/annihilation_apostle.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 26,
+      "atk_eff_by_ria": {
+        "6": 56
+      },
+      "attack_element": "none",
+      "config_id": "annihilation_lord",
+      "counter_tags": [
+        "defense",
+        "burst"
+      ],
+      "duty": "output",
+      "element": "fire",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "yan_mie",
+      "hp_base": 395,
+      "hp_eff_by_ria": {
+        "6": 1920
+      },
+      "intent_cycle": [
+        "heavy",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "高倍率重击（每循环+10%，上限+30%，行动后自损8%不致死）→ 虚弱拍×0.7不追加干扰 → 普通攻击。",
+      "name": "湮灭领主",
+      "nodes": [
+        {
+          "label": "elite_output",
+          "node": 4,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        6
+      ],
+      "room_path": "res://resources/rooms/annihilation_lord.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 12,
+      "atk_eff_by_ria": {
+        "4": 18,
+        "5": 19
+      },
+      "attack_element": "none",
+      "config_id": "beguiling_lantern",
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "duty": "operation",
+      "element": "fire",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 150,
+      "hp_eff_by_ria": {
+        "4": 357,
+        "5": 386
+      },
+      "intent_cycle": [
+        "steal",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第1拍夺轮1列（宣告定列，短预警），追加0.5×攻击\n其余两列仍可控",
+      "name": "迷魂灯笼",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 4
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        4,
+        5
+      ],
+      "room_path": "res://resources/rooms/beguiling_lantern.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 6,
+      "atk_eff_by_ria": {
+        "5": 9
+      },
+      "attack_element": "none",
+      "config_id": "blasphemy_priest",
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "duty": "output",
+      "element": "poison",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "xie_song",
+      "hp_base": 255,
+      "hp_eff_by_ria": {
+        "5": 656
+      },
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "每4拍第2拍自损5%（不致死）→ 玩家+2毒 → 本次重击×1.5。",
+      "name": "邪颂祭司",
+      "nodes": [
+        {
+          "label": "elite_output",
+          "node": 4,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        5
+      ],
+      "room_path": "res://resources/rooms/blasphemy_priest.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 7,
+      "atk_eff_by_ria": {
+        "4": 14
+      },
+      "attack_element": "none",
+      "config_id": "collapsing_core",
+      "counter_tags": [
+        "burst",
+        "focus_fire"
+      ],
+      "duty": "build",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "vulnerable_phase",
+      "hp_base": 185,
+      "hp_eff_by_ria": {
+        "4": 771
+      },
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "HP首次低于40%时易伤2回合，易伤期间攻击+40%（只触发一次）。",
+      "name": "坍缩星核",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/collapsing_core.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 14,
+      "atk_base": 13,
+      "atk_eff_by_ria": {
+        "2": 14
+      },
+      "attack_element": "none",
+      "config_id": "corrupted_slime",
+      "counter_tags": [
+        "cleanse",
+        "shield"
+      ],
+      "duty": "base",
+      "element": "poison",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "venom_cycle",
+      "hp_base": 110,
+      "hp_eff_by_ria": {
+        "2": 128
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第3拍为毒液攻击\n伤害并附中毒1层",
+      "name": "腐化史莱姆",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 2
+        }
+      ],
+      "ria_values": [
+        2
+      ],
+      "room_path": "res://resources/rooms/corrupted_slime.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 20,
+      "atk_base": 12,
+      "atk_eff_by_ria": {
+        "3": 13,
+        "4": 14
+      },
+      "attack_element": "none",
+      "config_id": "cracked_statue",
+      "counter_tags": [
+        "armor_break",
+        "burst"
+      ],
+      "duty": "operation",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "break_skip",
+      "hp_base": 120,
+      "hp_eff_by_ria": {
+        "3": 151,
+        "4": 163
+      },
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第2拍重击\n首次破甲后下一拍行动失效",
+      "name": "裂石像",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 3
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        3,
+        4
+      ],
+      "room_path": "res://resources/rooms/cracked_statue.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 13,
+      "atk_eff_by_ria": {
+        "4": 20,
+        "5": 21
+      },
+      "attack_element": "none",
+      "config_id": "defiled_scribe",
+      "counter_tags": [
+        "switch_symbol",
+        "cleanse"
+      ],
+      "duty": "operation",
+      "element": "ice",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "backlash_triple",
+      "hp_base": 155,
+      "hp_eff_by_ria": {
+        "4": 369,
+        "5": 399
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每次三连后下一拍反噬1回合\n反噬期间重复同符号可付3% maxHP换符号（不致死）",
+      "name": "亵渎书吏",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 4
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        4,
+        5
+      ],
+      "room_path": "res://resources/rooms/defiled_scribe.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 11,
+      "atk_eff_by_ria": {
+        "2": 12
+      },
+      "attack_element": "none",
+      "config_id": "ember_golem",
+      "counter_tags": [
+        "switch_symbol",
+        "shield"
+      ],
+      "duty": "build",
+      "element": "fire",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "ember_heal",
+      "hp_base": 110,
+      "hp_eff_by_ria": {
+        "2": 128
+      },
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每回合首次受火伤回8HP\n非火伤害后失衡2回合（承伤+30%）",
+      "name": "余烬傀儡",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 2
+        }
+      ],
+      "ria_values": [
+        2
+      ],
+      "room_path": "res://resources/rooms/ember_golem.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 28,
+      "atk_base": 24,
+      "atk_eff_by_ria": {
+        "6": 51
+      },
+      "attack_element": "none",
+      "config_id": "final_watcher",
+      "counter_tags": [
+        "purify",
+        "defense"
+      ],
+      "duty": "operation",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "zhong_yan",
+      "hp_base": 250,
+      "hp_eff_by_ria": {
+        "6": 1215
+      },
+      "intent_cycle": [
+        "attack",
+        "lock",
+        "heavy"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "目盲拍只普通攻击 → 锁1列 → 锁轮后接重击；不再出现目盲回合重击/夺轮/乱权。",
+      "name": "终焉守望",
+      "nodes": [
+        {
+          "label": "elite_operation",
+          "node": 7,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        6
+      ],
+      "room_path": "res://resources/rooms/final_watcher.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 10,
+      "atk_eff_by_ria": {
+        "2": 11
+      },
+      "attack_element": "none",
+      "config_id": "frost_bat",
+      "counter_tags": [
+        "focus_fire",
+        "switch_symbol"
+      ],
+      "duty": "build",
+      "element": "ice",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "frost_hit",
+      "hp_base": 105,
+      "hp_eff_by_ria": {
+        "2": 122
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每次受击+1霜（上限5）\n满3层本拍改重击并清霜",
+      "name": "寒鳞蝠",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 2
+        }
+      ],
+      "ria_values": [
+        2
+      ],
+      "room_path": "res://resources/rooms/frost_bat.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 13,
+      "atk_eff_by_ria": {
+        "4": 15
+      },
+      "attack_element": "none",
+      "config_id": "humus_worm",
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "duty": "operation",
+      "element": "poison",
+      "final_boss": false,
+      "gimmick": "w9_elite_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
+      "gimmick_trait": "fu_zhi",
+      "hp_base": 167,
+      "hp_eff_by_ria": {
+        "4": 227
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "elite",
+      "mechanic_summary": "持续毒压；每4拍第4拍预告目标增益类别，下一拍剥离（可提前用掉）。",
+      "name": "腐殖巨蠕",
+      "nodes": [
+        {
+          "label": "elite_operation",
+          "node": 7,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        4
+      ],
+      "room_path": "res://resources/rooms/humus_worm.tres",
+      "soft_rage_turn": 9,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 20,
+      "atk_eff_by_ria": {
+        "5": 41,
+        "6": 43
+      },
+      "attack_element": "none",
+      "config_id": "riftsoul_wanderer",
+      "counter_tags": [
+        "purify",
+        "shield"
+      ],
+      "duty": "operation",
+      "element": "poison",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "attune_value",
+      "hp_base": 360,
+      "hp_eff_by_ria": {
+        "5": 1620,
+        "6": 1750
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attune"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第3拍宣告同调（宣告拍同时造成直接伤害）；同调失败则本轮收益全无效（不追加重击）。",
+      "name": "裂界游魂",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 5
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        5,
+        6
+      ],
+      "room_path": "res://resources/rooms/riftsoul_wanderer.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 0,
+      "atk_base": 10,
+      "atk_eff_by_ria": {
+        "3": 11,
+        "4": 12
+      },
+      "attack_element": "none",
+      "config_id": "rust_blind_bat",
+      "counter_tags": [
+        "purify",
+        "wait_out"
+      ],
+      "duty": "operation",
+      "element": "ice",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "rust_jam",
+      "hp_base": 105,
+      "hp_eff_by_ria": {
+        "3": 132,
+        "4": 143
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack",
+        "jam"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "首次受击后下一拍注废1列\n此后每4拍第4拍注废+0.5×攻击（不叠加）",
+      "name": "锈盲蝠",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 3
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 4
+        }
+      ],
+      "ria_values": [
+        3,
+        4
+      ],
+      "room_path": "res://resources/rooms/rust_blind_bat.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 12,
+      "atk_eff_by_ria": {
+        "3": 18
+      },
+      "attack_element": "none",
+      "config_id": "shadow_acolyte",
+      "counter_tags": [
+        "defense",
+        "heal"
+      ],
+      "duty": "base",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "sacrifice_heavy",
+      "hp_base": 145,
+      "hp_eff_by_ria": {
+        "3": 320
+      },
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每4拍第2拍自损3% maxHP后重击×1.25\n自损不致死",
+      "name": "暗影信徒",
+      "nodes": [
+        {
+          "label": "normal_base",
+          "node": 1,
+          "ria": 3
+        }
+      ],
+      "ria_values": [
+        3
+      ],
+      "room_path": "res://resources/rooms/shadow_acolyte.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 14,
+      "atk_base": 12,
+      "atk_eff_by_ria": {
+        "2": 13
+      },
+      "attack_element": "none",
+      "config_id": "toxin_spore",
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "duty": "build",
+      "element": "poison",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "spore",
+      "hp_base": 110,
+      "hp_eff_by_ria": {
+        "2": 128
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "入场10护甲\nHP首次<50%与<25%各放一次毒孢（毒+2）",
+      "name": "毒孢菌",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 2
+        }
+      ],
+      "ria_values": [
+        2
+      ],
+      "room_path": "res://resources/rooms/toxin_spore.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 0,
+      "atk_base": 20,
+      "atk_eff_by_ria": {
+        "5": 41,
+        "6": 43
+      },
+      "attack_element": "none",
+      "config_id": "void_echo",
+      "counter_tags": [
+        "heal",
+        "shield"
+      ],
+      "duty": "operation",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "echo_full",
+      "hp_base": 160,
+      "hp_eff_by_ria": {
+        "5": 720,
+        "6": 778
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每4拍第4拍完整重复上一拍直接攻击；上一拍非攻击则改为普攻。",
+      "name": "虚空回响",
+      "nodes": [
+        {
+          "label": "normal_operation",
+          "node": 3,
+          "ria": 5
+        },
+        {
+          "label": "normal_operation",
+          "node": 6,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        5,
+        6
+      ],
+      "room_path": "res://resources/rooms/void_echo.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 0,
+      "atk_base": 10,
+      "atk_eff_by_ria": {
+        "3": 15
+      },
+      "attack_element": "none",
+      "config_id": "void_whisperer",
+      "counter_tags": [
+        "defense",
+        "heal"
+      ],
+      "duty": "build",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "normal_trait_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
+      "gimmick_trait": "echo_half",
+      "hp_base": 145,
+      "hp_eff_by_ria": {
+        "3": 320
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "attack"
+      ],
+      "intent_ids": [],
+      "kind": "normal",
+      "mechanic_summary": "每3拍第3拍以65%重复上一拍直接攻击\n上一拍非攻击则改为普通攻击",
+      "name": "虚空低语者",
+      "nodes": [
+        {
+          "label": "normal_build",
+          "node": 2,
+          "ria": 3
+        }
+      ],
+      "ria_values": [
+        3
+      ],
+      "room_path": "res://resources/rooms/void_whisperer.tres",
+      "soft_rage_turn": 7,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 35,
+      "atk_base": 27,
+      "atk_eff_by_ria": {
+        "7": 60
+      },
+      "attack_element": "none",
+      "config_id": "abyss_watcher",
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "duty": "operation",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "abyss_erosion_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/abyss_erosion_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 460,
+      "hp_eff_by_ria": {
+        "7": 2414
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [
+        "attack",
+        "heavy"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "循环 A A H，每回合注废（宣告期定列）；P2<66% 每3拍预告、下拍停轮强制重转，注废×1.5、护甲40；P3<33% 注废×2、攻击×1.3、护甲45；强制重转/吞噬后一回合不追加注废。净化、留攻击列、空档爆发。",
+      "name": "深渊监视者",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 7
+        }
+      ],
+      "ria_values": [
+        7
+      ],
+      "room_path": "res://resources/rooms/abyss_watcher.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 10,
+      "atk_base": 14,
+      "atk_eff_by_ria": {
+        "5": 17
+      },
+      "attack_element": "none",
+      "config_id": "acid_ghoul",
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "duty": "operation",
+      "element": "poison",
+      "final_boss": false,
+      "gimmick": "acid_bomb_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/acid_bomb_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 204,
+      "hp_eff_by_ria": {
+        "5": 300
+      },
+      "intent_cycle": [
+        "attack",
+        "poison",
+        "heavy"
+      ],
+      "intent_ids": [
+        "attack",
+        "heavy"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "毒液攻击挂2毒、纯毒拍只挂毒；10层爆炸-30（提前1拍公开），爆炸后毒囊暴露1拍仍会攻击。清净、暴露窗爆发。",
+      "name": "酸蚀恶鬼",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        5
+      ],
+      "room_path": "res://resources/rooms/acid_ghoul.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 8,
+      "atk_base": 25,
+      "atk_eff_by_ria": {
+        "5": 30
+      },
+      "attack_element": "none",
+      "config_id": "brittle_gargoyle",
+      "counter_tags": [
+        "shield",
+        "burst"
+      ],
+      "duty": "operation",
+      "element": "ice",
+      "final_boss": false,
+      "gimmick": "glass_cannon_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/glass_cannon_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 289,
+      "hp_eff_by_ria": {
+        "5": 425
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [
+        "attack",
+        "heavy"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "石壳/石翼固定轮换：奇数拍反弹石屑（击杀一击不反弹），偶数拍展开不反弹并改多段小攻击。护盾挡反弹、展开窗爆发。",
+      "name": "碎裂石像鬼",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        5
+      ],
+      "room_path": "res://resources/rooms/brittle_gargoyle.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 45,
+      "atk_base": 15,
+      "atk_eff_by_ria": {
+        "5": 18
+      },
+      "attack_element": "none",
+      "config_id": "cocoon_sentinel",
+      "counter_tags": [
+        "burst",
+        "defense"
+      ],
+      "duty": "output",
+      "element": "ice",
+      "final_boss": false,
+      "gimmick": "cocoon_cycle_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/cocoon_cycle_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 185,
+      "hp_eff_by_ria": {
+        "5": 272
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "jam",
+        "heavy"
+      ],
+      "intent_ids": [
+        "attack",
+        "heavy",
+        "jam"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "4拍开合：闭合3拍补甲45+回血+注废；开合1拍甲0并强制重击。主动破甲可让闭合期缩短1拍。攒资源进开合爆发。",
+      "name": "茧居石雕",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        5
+      ],
+      "room_path": "res://resources/rooms/cocoon_sentinel.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 1,
+      "armor": 20,
+      "atk_base": 17,
+      "atk_eff_by_ria": {
+        "5": 21
+      },
+      "attack_element": "none",
+      "config_id": "frozen_urn",
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "duty": "operation",
+      "element": "ice",
+      "final_boss": false,
+      "gimmick": "rust_armor_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/rust_armor_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 185,
+      "hp_eff_by_ria": {
+        "5": 272
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [
+        "attack",
+        "heavy"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "每3拍第1拍叠甲+冻结1列；HP<50%冻结2列并提前1拍预告；特殊三连破甲=解冻+取消下一次强化重击。破甲、清净。",
+      "name": "冰封铁瓮",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 5
+        }
+      ],
+      "ria_values": [
+        5
+      ],
+      "room_path": "res://resources/rooms/frozen_urn.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 25,
+      "atk_base": 26,
+      "atk_eff_by_ria": {
+        "7": 58
+      },
+      "attack_element": "none",
+      "config_id": "grand_inquisitor",
+      "counter_tags": [
+        "focus_fire",
+        "switch_symbol"
+      ],
+      "duty": "operation",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "shame_counter_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/shame_counter_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 450,
+      "hp_eff_by_ria": {
+        "7": 2362
+      },
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [
+        "attack",
+        "heavy",
+        "jam"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "循环 A H A；罪业只记空转与重复同符号（攻击×(1+罪业×0.08)）；P2<66% 提前1拍预告、下回合剥盾，剥盾后一回合不剥盾（攻击×0.9）；P3<33% 罪业归零、低血伤害×2、攻击不停。少空转、避重复、抓间隙输出。",
+      "name": "耻辱审判官",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 7
+        }
+      ],
+      "ria_values": [
+        7
+      ],
+      "room_path": "res://resources/rooms/grand_inquisitor.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 40,
+      "atk_base": 30,
+      "atk_eff_by_ria": {
+        "8": 69
+      },
+      "attack_element": "none",
+      "config_id": "hero_shadow",
+      "counter_tags": [],
+      "duty": "none",
+      "element": "none",
+      "final_boss": true,
+      "gimmick": "shadow_projection_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/shadow_projection_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 515,
+      "hp_eff_by_ria": {
+        "8": 2919
+      },
+      "intent_cycle": [],
+      "intent_ids": [
+        "attack",
+        "heavy",
+        "jam"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "P1每2回合复刻前8个BOSS机制之一；P2<66%追加Act3机制并回敬符号；P3<20%放下武器，无法击杀——任意三连/治疗符号/恢复净化消耗品即和解通关。",
+      "name": "勇者的阴影",
+      "nodes": [
+        {
+          "label": "final",
+          "node": 0,
+          "ria": 8
+        }
+      ],
+      "ria_values": [
+        8
+      ],
+      "room_path": "res://resources/rooms/hero_shadow.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 15,
+      "atk_base": 18,
+      "atk_eff_by_ria": {
+        "6": 30
+      },
+      "attack_element": "fire",
+      "config_id": "manic_elementalist",
+      "counter_tags": [
+        "switch_symbol",
+        "armor_break"
+      ],
+      "duty": "output",
+      "element": "fire",
+      "final_boss": false,
+      "gimmick": "bipolar_phase_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/bipolar_phase_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 325,
+      "hp_eff_by_ria": {
+        "6": 903
+      },
+      "intent_cycle": [
+        "attack",
+        "steal",
+        "heavy"
+      ],
+      "intent_ids": [
+        "attack",
+        "heavy"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "P1 攻击×2、每3拍自损5%（不致死）；HP<50%切冰、补甲45、攻击×0.85并引入夺轮（循环 A S H）。P1抢攻，P2换火系/破甲。",
+      "name": "躁怒元素使",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        6
+      ],
+      "room_path": "res://resources/rooms/manic_elementalist.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 25,
+      "atk_base": 16,
+      "atk_eff_by_ria": {
+        "6": 26
+      },
+      "attack_element": "none",
+      "config_id": "maze_whisperer",
+      "counter_tags": [
+        "purify",
+        "burst"
+      ],
+      "duty": "operation",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "whisper_lock_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/whisper_lock_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 345,
+      "hp_eff_by_ria": {
+        "6": 958
+      },
+      "intent_cycle": [
+        "jam",
+        "attack",
+        "lock",
+        "attack",
+        "scramble",
+        "attack"
+      ],
+      "intent_ids": [
+        "attack",
+        "jam",
+        "lock"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "6拍轮转：注废→攻击→锁轮→强化攻击×1.5→乱权→攻击，每次干扰后必接直接攻击；HP<50%用混乱替换注废，无隐性随机乱权。净化、锁后强化拍防御、间隙输出。",
+      "name": "迷宫低语者",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        6
+      ],
+      "room_path": "res://resources/rooms/maze_whisperer.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 20,
+      "atk_base": 18,
+      "atk_eff_by_ria": {
+        "6": 30
+      },
+      "attack_element": "none",
+      "config_id": "nameless_void",
+      "counter_tags": [
+        "burst",
+        "defense"
+      ],
+      "duty": "output",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "emotional_vacuum_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/emotional_vacuum_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 280,
+      "hp_eff_by_ria": {
+        "6": 778
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [
+        "attack",
+        "heavy"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "每3拍封锁1拍（提前1拍预告、到期自动恢复）：封锁拍攻击×0.7，P1封护符、P2封锁升级为护符/技能交替。依靠武器/消耗品与集中输出。",
+      "name": "无名虚空",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        6
+      ],
+      "room_path": "res://resources/rooms/nameless_void.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 20,
+      "atk_base": 17,
+      "atk_eff_by_ria": {
+        "6": 28
+      },
+      "attack_element": "none",
+      "config_id": "scale_inquisitor",
+      "counter_tags": [
+        "switch_symbol",
+        "purify"
+      ],
+      "duty": "operation",
+      "element": "light",
+      "final_boss": false,
+      "gimmick": "compulsion_rule_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/compulsion_rule_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 265,
+      "hp_eff_by_ria": {
+        "6": 736
+      },
+      "intent_cycle": [
+        "rule",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [
+        "attack",
+        "heavy"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "循环 律法→攻击→重击：宣告拍同时0.5×攻击，按真实带选可达律法；达成下次攻击×0.5，违逆重击×2（只乘一次）；HP<50%补甲并锁消耗品槽。遵律、换符号、防御。",
+      "name": "天平审判官",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        6
+      ],
+      "room_path": "res://resources/rooms/scale_inquisitor.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 3,
+      "armor": 20,
+      "atk_base": 24,
+      "atk_eff_by_ria": {
+        "7": 53
+      },
+      "attack_element": "none",
+      "config_id": "shattered_king",
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "duty": "output",
+      "element": "fire",
+      "final_boss": false,
+      "gimmick": "split_ego_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/split_ego_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 668,
+      "hp_eff_by_ria": {
+        "7": 3506
+      },
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "intent_ids": [
+        "attack",
+        "heavy"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "P1 循环 A A H、火属性高攻；P2<66% 切冰、循环 A H A、每回合叠甲+6（上限45）；P3<33% 切毒、循环 A A H、每回合挂毒2层；切换拍僵直不叠甲、不挂新毒，切换拍仍攻击。按阶段换元素、破甲、清净。",
+      "name": "碎裂魔王",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 7
+        }
+      ],
+      "ria_values": [
+        7
+      ],
+      "room_path": "res://resources/rooms/shattered_king.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    },
+    {
+      "act": 2,
+      "armor": 25,
+      "atk_base": 20,
+      "atk_eff_by_ria": {
+        "6": 33
+      },
+      "attack_element": "none",
+      "config_id": "whispering_cultist",
+      "counter_tags": [
+        "purify",
+        "burst"
+      ],
+      "duty": "operation",
+      "element": "dark",
+      "final_boss": false,
+      "gimmick": "whisper_lock_gimmick",
+      "gimmick_path": "res://scripts/battle/gimmicks/whisper_lock_gimmick.gd",
+      "gimmick_trait": "",
+      "hp_base": 290,
+      "hp_eff_by_ria": {
+        "6": 805
+      },
+      "intent_cycle": [
+        "lock",
+        "heavy",
+        "attack"
+      ],
+      "intent_ids": [
+        "attack",
+        "lock"
+      ],
+      "kind": "boss",
+      "mechanic_summary": "固定循环 锁轮→强化攻击×1.5（必兑现）→普通攻击；锁后不追加干扰。锁轮拍锁1列（宣告期定列），净化、利用锁符、间隙输出。",
+      "name": "呓语教徒",
+      "nodes": [
+        {
+          "label": "act_boss",
+          "node": 9,
+          "ria": 6
+        }
+      ],
+      "ria_values": [
+        6
+      ],
+      "room_path": "res://resources/rooms/whispering_cultist.tres",
+      "soft_rage_turn": 0,
+      "struct_ok": true
+    }
+  ],
+  "soft_rage_turn": {
+    "boss": 0,
+    "elite": 9,
+    "normal": 7
+  },
+  "stage": "stage0_baseline_freeze",
+  "total": 61
+}
