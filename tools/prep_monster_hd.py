@@ -344,6 +344,7 @@ def main():
     ap.add_argument("--gamma", type=float, default=1.0, help="<1 压暗 / >1 提亮")
     ap.add_argument("--alpha-thr", type=int, default=8, help="视为不透明的 alpha 下限")
     ap.add_argument("--name", default=None, help="输出文件名（默认 <eid>_hd.png）")
+    ap.add_argument("--fit-height", action="store_true", help="只按高度对齐（宽度允许略超原图占比），避免窄高怪被宽度上限压矮")
     ap.add_argument("--despeckle", type=int, default=0, help="轮廓毛刺清理遍数（0=关；建议 2，仅清 raw 尺度的细碎毛刺）")
     ap.add_argument("--resample", choices=["lanczos", "box"], default="lanczos",
                     help="lanczos=平滑（D 方案默认）/ box=面积平均（旧像素口径）")
@@ -371,7 +372,7 @@ def main():
         box_h = chr_ / rh * args.canvas
     else:
         box_w = box_h = args.canvas * 0.98
-    k = min(box_w / cw, box_h / ch)
+    k = (box_h / ch) if args.fit_height else min(box_w / cw, box_h / ch)
     tw, th = max(1, round(cw * k)), max(1, round(ch * k))
 
     filt = Image.LANCZOS if args.resample == "lanczos" else Image.BOX
