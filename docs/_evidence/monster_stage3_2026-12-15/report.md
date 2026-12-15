@@ -71,7 +71,7 @@
 > 属 S3 杀太快导致 attune 未及执行，非接线缺失（A/B/C/I/L 正反例均覆盖）；只登记不硬删。
 > 注 3：真实 110 HP 死亡：11/12 为 0.0%；虚空回响 90.0%（旧 77.5%；S3 真实 40 场 4 WON/36 LOST，
 > 死亡意图 heavy 33 / attack 3；4 个 WON 为 seed 2002/2005/2009/2017，node3/ria5，6 回合，
-> 入场 110→出场 11，自损/治疗 30）。旧 ACT3 普通 110 HP 死亡已为 77.5%，§6 试装将 ATK 18→20 后
+> 入场 110→出场 11，治疗 30）。旧 ACT3 普通 110 HP 死亡已为 77.5%，§6 试装将 ATK 18→20 后
 > 记录为 90%；本轮未用血锁/改玩家侧，也未擅自偏离 §6 试装值；作为口径硬失败项残余风险显式登记。
 > 注 4：净损：12 只 18.18%–100.0%，全部高于 8–16% 方向参考带；记录为「高伤短命/超带」，
 > 不硬卡，不改玩家侧。死亡/无法操作/无通关样本中：无「无法操作」；12 只均有真实通关样本
@@ -174,7 +174,11 @@
     `LOGCHECK: OK (61 suite logs + 0 assertion steps)` / `[smoke] RESULT: ALL GREEN`；
   - `--quick --release`（node）：`SMOKE|RESULT PASS (checks=5892 total_checks=5894 fails=0 skipped=13)` /
     `LOGCHECK: OK (61 suite logs + 0 assertion steps)` / `[smoke] RESULT: ALL GREEN`；
-  - `--full`（legacy 121）：{{FULL_LEGACY}}。
+  - `--full`（legacy 121）：在文档 HEAD `36b7b799` 前台单条重跑（2026-12-16T00:23:54）：
+    `SMOKE|RESULT PASS (checks=4240 total_checks=4242 fails=0 skipped=13)` /
+    `LOGCHECK: OK (120 suite logs + 1 assertion steps)` /
+    `[smoke] recorded last --full: 36b7b799 at 2026-12-16T00:23:54` /
+    `[smoke] RESULT: ALL GREEN`；其后仅追加 full 哈希补记文档，不改代码/测试。
 - 常量重钉（先读到旧常量红 2 条 → 重钉 → 两次独立运行一致）：
   - legacy `EXPECTED_CHECKS` 4212→4240；`RUN_D_EXPECT_TOTAL_TURNS` 237→230；
     rooms=25 不变；first reading `4240/4242 fails=2`，复核 `fails=0`；
@@ -214,5 +218,5 @@
 - `a739e662` feat(monster): ACT3 坍缩星核 185 HP 与易伤攻击 +40%
 - `35a93beb` feat(monster): ACT3 虚空回响 160 HP 与 20 ATK
 - `7a8ea17e` test(monster): 阶段3 ACT3 正反例 + W12BAND ACT3 重钉 + 常量/反例
-- `{{COMMIT5}}` docs(monster): 阶段 3 ACT3 回报、证据与交接/台账（本提交，父 `7a8ea17e`）
-- {{FULL_HASH_COMMIT}}
+- `36b7b799` docs(monster): 阶段 3 ACT3 回报、证据与交接/台账
+- docs(monster): 阶段 3 full 哈希与交接补记（本提交，父 `36b7b799`；仅文档，不改代码/测试）
