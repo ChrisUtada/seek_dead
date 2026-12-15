@@ -391,6 +391,77 @@ def purge_pink_edge(im: Image.Image, thr: int = 10, rounds: int = 1) -> Image.Im
     return im
 
 
+
+def final_clean(im: Image.Image, pink_thr: int = 6, grey_sat: int = 18, grey_lum: int = 30,
+                island_max: int = 8, rounds: int = 4) -> Image.Image:
+    """输出前最后一轮清边（2026-12-15 用户反馈"描边脏 + 孤儿噪点"后加）：
+
+    1. 多轮清贴轮廓像素：洋红度 m>pink_thr → 透明；低饱和灰边（sat<grey_sat 且 lum>grey_lum）→ 透明
+    2. 删面积 <= island_max 的孤立连通块
+    3. 删 4 邻域无连接的孤立像素（只靠斜角挂着的 1px 噪点）
+    """
+    im = im.convert("RGBA")
+    w, h = im.size
+    px = im.load()
+
+    def edge(x, y):
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                if dx == 0 and dy == 0:
+                    continue
+                xx, yy = x + dx, y + dy
+                if xx < 0 or yy < 0 or xx >= w or yy >= h or px[xx, yy][3] == 0:
+                    return True
+        return False
+
+    for _ in range(rounds):
+        kill = []
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = px[x, y]
+                if a == 0 or not edge(x, y):
+                    continue
+                sat = max(r, g, b) - min(r, g, b)
+                lum = 0.3 * r + 0.59 * g + 0.11 * b
+                if (min(r, b) - g) > pink_thr or (sat < grey_sat and lum > grey_lum):
+                    kill.append((x, y))
+        if not kill:
+            break
+        for x, y in kill:
+            px[x, y] = (0, 0, 0, 0)
+
+    seen = bytearray(w * h)
+    for sy in range(h):
+        for sx in range(w):
+            if seen[sy * w + sx] or px[sx, sy][3] == 0:
+                continue
+            st = [(sx, sy)]
+            seen[sy * w + sx] = 1
+            comp = []
+            while st:
+                x, y = st.pop()
+                comp.append((x, y))
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and px[nx, ny][3] > 0:
+                            seen[ny * w + nx] = 1
+                            st.append((nx, ny))
+            if len(comp) <= island_max:
+                for x, y in comp:
+                    px[x, y] = (0, 0, 0, 0)
+
+    for y in range(h):
+        for x in range(w):
+            if px[x, y][3] == 0:
+                continue
+            n4 = sum(1 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                     if 0 <= x + dx < w and 0 <= y + dy < h and px[x + dx, y + dy][3] > 0)
+            if n4 == 0:
+                px[x, y] = (0, 0, 0, 0)
+    return im
+
+
 def mean_l(im: Image.Image) -> float:
     px = [(c[0], c[1], c[2]) for c in im.getdata() if c[3] > 200]
     if not px:
@@ -425,6 +496,7 @@ def main():
     ap.add_argument("--name", default=None, help="输出文件名（默认 <eid>_hd.png）")
     ap.add_argument("--fit-height", action="store_true", help="只按高度对齐（宽度允许略超原图占比），避免窄高怪被宽度上限压矮")
     ap.add_argument("--watermark-mode", choices=["rect", "components"], default="rect", help="rect=整块清水印区；components=只删水印文字块（主体探入水印区时用）")
+    ap.add_argument("--final-clean", action="store_true", help="输出前清脏描边/孤儿噪点（贴边洋红偏色与灰边、孤立小连通块、斜角孤点）")
     ap.add_argument("--wipe-wm-text", action="store_true", help="清掉右下角水印文字残留（低饱和浅灰像素）")
     ap.add_argument("--no-pink-clean", action="store_true", help="跳过 kill_pink / drop_pink_blobs（紫/粉本体配色的怪用了会挖洞）")
     ap.add_argument("--purge-pink-edge", type=int, default=-1, metavar="THR", help="清理贴着轮廓的洋红混色毛边（阈值，建议 10）")
@@ -532,6 +604,9 @@ def main():
                 warm = r >= b - 5 and r > g + 20 and lum > 60
                 if (sat < 32 and lum > 40) or warm:
                     cpx[x, y] = (0, 0, 0, 0)
+
+    if args.final_clean:
+        art = final_clean(art)
 
     canvas = Image.new("RGBA", (args.canvas, args.canvas), (0, 0, 0, 0))
     canvas.alpha_composite(art, ((args.canvas - tw) // 2, (args.canvas - th) // 2))
