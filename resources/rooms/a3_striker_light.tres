@@ -8,8 +8,8 @@
 [resource]
 script = ExtResource("1")
 name = "圣辉游侠"
-hp = 210
-atk = 6
+hp = 190
+atk = 9
 archetype = ExtResource("2")
 element = "light"
 attack_element_by_type = {"heavy": "light"}
@@ -20,6 +20,6 @@ art = ExtResource("art_room")
 art_scale = 2.5
 duty = "base"
 gimmick_script = ExtResource("3")
-gimmick_params = {"trait": "pierce_heavy"}
-mechanic_summary = "每3拍第3拍重击，其中25%伤害穿透护盾。"
+gimmick_params = {"trait": "pierce_heavy", "pierce_pct": 0.35}
+mechanic_summary = "每3拍第3拍重击，其中35%伤害穿透护盾。"
 counter_tags = Array[String](["defense", "heal"])
