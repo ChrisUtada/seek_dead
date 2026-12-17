@@ -26,13 +26,13 @@ value_mult = 2.0
 [resource]
 script = ExtResource("1")
 name = "天平审判官"
-hp = 265
+hp = 285
 atk = 17
 element = "light"
 kind = "boss"
 act = 2
 boss_role = "rotating"
-armor = 20
+armor = 25
 intents = Array[IntentData]([SubResource("intent_attack"), SubResource("intent_heavy")])
 intent_cycle = Array[String](["rule", "attack", "heavy"])
 max_non_attack_streak = 1

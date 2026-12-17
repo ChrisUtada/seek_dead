@@ -315,7 +315,9 @@ func _group_b_mechanics() -> void:
 	_check(bool(duel_g()._phase2) and int(_duel.enemy_armor) == 35, "B 审判官 P2 补甲 35")
 	_turn(inq, 1)
 	duel_g()._pending_rule = "all_distinct"
+	_set_duplicate_grid()
 	duel_g().on_turn_resolved(_duel)
+	_check(bool(duel_g()._punish_pending), "B 审判官 P2 违逆登记惩罚")
 	_turn(inq, 2)
 	if _duel.consumable_slots.is_empty():
 		_check(true, "B 审判官无消耗品腰带时跳过锁槽断言")
