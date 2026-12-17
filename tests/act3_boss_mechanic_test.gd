@@ -35,7 +35,7 @@ const EXPECTED := {
 		"relic": "res://resources/charms/abyss_gaze_relic.tres",
 		"weapons": ["res://resources/weapon_templates/eclipse_blade.tres", "res://resources/weapon_templates/night_scythe.tres", "res://resources/weapon_templates/shadow_dagger.tres", "res://resources/weapon_templates/iron_sword.tres"]},
 	"碎裂魔王": {
-		"cid": "shattered_king", "act": 3, "ria": 7, "hp": 600, "atk": 24, "armor": 20,
+		"cid": "shattered_king", "act": 3, "ria": 7, "hp": 600, "atk": 7, "armor": 20,
 		"script": "split_ego_gimmick", "cycle": ["attack", "attack", "heavy"],
 		"duty": "output", "tags": ["armor_break", "cleanse"], "max_hit_mult": 2.3,
 		"params": {"phase2_hp_ratio": 0.66, "phase3_hp_ratio": 0.33, "anger_atk_mult": 1.15,

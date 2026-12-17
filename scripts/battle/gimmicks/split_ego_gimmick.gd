@@ -112,6 +112,11 @@ func _force_cycle(ctrl, cycle: Array) -> void:
 func on_hp_changed(ctrl) -> void:
 	on_damaged(ctrl, 0)
 
+# 阶段 5：直击/穿透/DoT/元素爆发/自损统一在最早扣血点（写入 HP 后、死亡判定前）
+# 同步 P2→P3；同一次扣血跨两阈值也必须顺序进入 P3，不得只进 P2 跳过 P3。
+func sync_phase_before_clamp(ctrl) -> void:
+	on_damaged(ctrl, 0)
+
 func on_damaged(ctrl, _dmg: int) -> void:
 	if not _phase2 and _phase2_hp_ratio > 0.0 and ctrl.enemy_hp <= int(float(ctrl.enemy_hp_max) * _phase2_hp_ratio):
 		_phase2 = true
@@ -123,7 +128,6 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.hud._log("❄️ 恐惧人格：寒冰壁垒层层加固——属性→冰（弱火），攻击 ×%s，每回合叠甲 +%d（上限 %d）；本回合行动不变" % [_fear_atk_mult, _fear_armor_step, _fear_armor_cap])
 		ctrl.hud._popup("❄️ 恐惧人格！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
-		return
 	if _phase2 and not _phase3 and _phase3_hp_ratio > 0.0 and ctrl.enemy_hp <= int(float(ctrl.enemy_hp_max) * _phase3_hp_ratio):
 		_phase3 = true
 		_recovery_pending = true

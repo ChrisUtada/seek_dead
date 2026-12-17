@@ -181,13 +181,13 @@
       "name": "碎裂魔王",
       "act": 3,
       "hp_base": 600,
-      "atk_base": 24,
+      "atk_base": 7,
       "armor_base": 20,
       "old_hp": 668,
       "old_atk": 24,
       "old_armor": 20,
       "lever": "hp_phase_mechanism",
-      "note": "HP 668→600；P2 每回合叠甲 +6→+8（上限45）；所有阶段切换拍仍攻击"
+      "note": "HP 668→600；P2 每回合叠甲 +6→+8（上限45）；所有阶段切换拍仍攻击；ATK 24→7 且 gimmick 补齐 P2→P3 顺序同步与 sync_phase_before_clamp（旧真实 S3 20/20 两拍死，按阶段5硬规则下调 ATK 并修跨阶段缺陷）"
     },
     "grand_inquisitor": {
       "name": "耻辱审判官",
