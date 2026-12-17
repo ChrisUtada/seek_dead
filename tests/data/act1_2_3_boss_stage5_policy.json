@@ -133,13 +133,13 @@
       "name": "躁怒元素使",
       "act": 2,
       "hp_base": 325,
-      "atk_base": 18,
+      "atk_base": 8,
       "armor_base": 15,
       "old_hp": 325,
       "old_atk": 18,
       "old_armor": 15,
       "lever": "hp_phase_mechanism",
-      "note": "HP×1.00=325；P1 自损 5%→4%；P2 攻击 ×0.85→×0.90；P2 护甲45不变"
+      "note": "HP×1.00=325；P1 自损 5%→4%；P2 攻击 ×0.85→×0.90；P2 护甲45不变；ATK 18→8（旧真实 S3 20/20 死、满血两拍必死，按阶段5硬规则下调以确保通关样本与无满血一击）"
     },
     "scale_inquisitor": {
       "name": "天平审判官",

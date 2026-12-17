@@ -39,7 +39,7 @@ const EXPECTED := {
 		"relic": "res://resources/charms/maze_echo_relic.tres",
 		"weapons": ["res://resources/weapon_templates/holy_sword.tres", "res://resources/weapon_templates/dawn_bow.tres", "res://resources/weapon_templates/plague_reaper.tres", "res://resources/weapon_templates/venom_queen.tres", "res://resources/weapon_templates/iron_sword.tres"]},
 	"躁怒元素使": {
-		"cid": "manic_elementalist", "act": 2, "ria": 6, "hp": 325, "atk": 18, "armor": 15,
+		"cid": "manic_elementalist", "act": 2, "ria": 6, "hp": 325, "atk": 8, "armor": 15,
 		"script": "bipolar_phase_gimmick", "cycle": ["attack", "steal", "heavy"],
 		"tags": ["switch_symbol", "armor_break"], "max_hit_mult": 4.0,
 		"params": {"manic_atk_mult": 2.0, "manic_self_damage_pct": 0.04, "self_damage_every": 3,
