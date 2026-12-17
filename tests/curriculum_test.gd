@@ -118,18 +118,20 @@ func _check_elite_step4(r: RoomData, script_name: String) -> void:
 		"腐殖巨蠕":
 			_check(int(p.get("strip_every", 0)) == 4, "腐殖巨蠕周期剥增益 %s" % r.name)
 		"深渊咒师":
-			_check(is_equal_approx(float(p.get("attack_mult", 0.0)), 1.3),
-				"D4：深渊咒师强化攻击 ×1.3 %s" % r.name)
+			_check(is_equal_approx(float(p.get("attack_mult", 0.0)), 1.45),
+				"D4：深渊咒师强化攻击 ×1.45 %s" % r.name)
 		"炎爆群王":
 			_check(is_equal_approx(float(p.get("self_pct", 0.0)), 0.03)
-				and is_equal_approx(float(p.get("p2_ratio", 0.0)), 0.4),
-				"D3：炎爆 P1 自损 3%% + P2 阈值 40%% %s" % r.name)
+				and is_equal_approx(float(p.get("p2_ratio", 0.0)), 0.45)
+				and int(p.get("p2_armor", 0)) == 28
+				and is_equal_approx(float(p.get("p2_atk_mult", 0.0)), 0.90),
+				"D3：炎爆 P1 自损 3%% + P2 阈值 45%% + 28 甲 + 直伤 ×0.90 %s" % r.name)
 		"深渊咏者":
 			_check(String(p.get("trait", "")) == "yong_zhe", "深渊咏者咏唱专 trait %s" % r.name)
 		"邪颂祭司":
-			_check(is_equal_approx(float(p.get("self_pct", 0.0)), 0.05)
-				and int(p.get("self_poison_stacks", 0)) == 2,
-				"邪颂祭司自损换毒 %s" % r.name)
+			_check(is_equal_approx(float(p.get("self_pct", 0.0)), 0.04)
+				and int(p.get("self_poison_stacks", 0)) == 3,
+				"邪颂祭司自损 4%% 换 3 毒 %s" % r.name)
 		_:
 			_check(script_name != "abyss_erosion_gimmick", "精英不复用深渊侵蚀 %s" % r.name)
 
