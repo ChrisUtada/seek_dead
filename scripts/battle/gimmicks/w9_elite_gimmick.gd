@@ -20,7 +20,7 @@ const ICON := "⚔"
 #   xiu_tie    锈铁傀儡   A L H   补甲 → 冻+腐蚀 → 重击；破甲=解腐蚀+重击延后 1 拍
 #   fu_zhi     腐殖巨蠕   A A A   持续毒压；每 4 拍第 4 拍预告剥离，下拍执行
 #   yuan_hexer 深渊咒师   L H A   锁列+污染（注废）；下一拍强化攻击 ×1.45 必兑现
-#   yan_bao    炎爆群王   P1 A A H / P2 A H A  P1 每 3 拍自损 3%；P2<40% 切冰+20 甲+降直伤
+#   yan_bao    炎爆群王   P1 A A H / P2 A H A  P1 每 3 拍自损 3%；P2<45% 切冰+28 甲+直伤 ×0.90
 #   yong_zhe   深渊咏者   L H A   固定锁列咏唱 → 下一拍重击；另外两列成对/同元素即打断
 #   xie_song   邪颂祭司   A H A A 每 4 拍第 2 拍自损 5% → +2 毒 → 本次重击 ×1.5
 #   zhuang_jia 终末庄家   J A H   发牌（注废+反噬 2 回合）→ 跟注 → 收注重击
@@ -92,7 +92,7 @@ func _intro() -> String:
 		"xiu_tie": return "锈铁节律：攻击拍补甲 → 锁轮拍冻结+腐蚀（护盾收益 -%d%%）→ 重击；破甲解除腐蚀并把重击延后 1 拍" % int(round((1.0 - float(_params.get("corrode_mult", 0.75))) * 100.0))
 		"fu_zhi": return "腐殖毒压：每回合挂毒；每 4 拍第 4 拍预告剥离一个增益，下拍执行（可提前用掉）"
 		"shen_yuan_hexer": return "咒师污染：锁轮拍锁 1 列并注废；下一拍强化攻击 ×%s 必兑现" % _params.get("attack_mult", 1.45)
-		"yan_bao": return "群王节律：P1 每 3 拍自损 3%；HP<40% 切冰+20 甲，循环改为 A H A（直伤降低、重击更密）"
+		"yan_bao": return "群王节律：P1 每 3 拍自损 3%%；HP<%d%% 切冰+%d 甲，循环改为 A H A（直伤 ×%s、重击更密）" % [int(round(float(_params.get("p2_ratio", 0.45)) * 100.0)), int(_params.get("p2_armor", 28)), _params.get("p2_atk_mult", 0.90)]
 		"yong_zhe": return "咏者咏唱：固定锁同一列 → 下一拍重击；用另外两列凑成「对子/同元素」可打断并清空护甲"
 		"xie_song": return "邪颂献祭：每 4 拍第 2 拍自损 5% → 玩家 +2 毒 → 本次重击 ×1.5"
 		"zhuang_jia": return "庄家发牌：注废 1 列并施加反噬 2 回合 → 跟注 → 收注重击"
@@ -337,7 +337,7 @@ func _yan_bao(ctrl, t: int, type: String) -> void:
 				ctrl.hud._log("🔥 群王自损 %d（P1 高压代价）" % lost)
 		return
 	# P2：A H A
-	var atk_mult: float = float(_params.get("p2_atk_mult", 0.85))
+	var atk_mult: float = float(_params.get("p2_atk_mult", 0.90))
 	if idx == 1:
 		var hv: int = _heavy_value(ctrl)
 		_set_intent(ctrl, "heavy", hv)
@@ -352,15 +352,15 @@ func on_hp_changed(ctrl) -> void:
 		return
 	if _phase2:
 		return
-	var ratio: float = float(_params.get("p2_ratio", 0.4))
+	var ratio: float = float(_params.get("p2_ratio", 0.45))
 	if float(ctrl.enemy_hp) > float(ctrl.enemy_hp_max) * ratio:
 		return
 	_phase2 = true
 	ctrl.enemy_element = "ice"
-	var armor: int = int(_params.get("p2_armor", 20))
+	var armor: int = int(_params.get("p2_armor", 28))
 	ctrl.enemy_armor_max += armor
 	ctrl.enemy_armor += armor
-	ctrl.hud._log("❄ 群王转阶段：切冰、补 %d 甲，循环改为 A H A（直伤降低）" % armor)
+	ctrl.hud._log("❄ 群王转阶段：切冰、补 %d 甲，循环改为 A H A（直伤 ×%s）" % [armor, _params.get("p2_atk_mult", 0.90)])
 	ctrl.hud._popup("❄ 群王转阶段！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 
 

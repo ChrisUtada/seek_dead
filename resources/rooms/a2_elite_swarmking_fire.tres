@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "炎爆群王"
-hp = 244
+hp = 260
 atk = 6
 archetype = ExtResource("2")
 element = "fire"
@@ -21,5 +21,5 @@ art_scale = 2.5
 intent_cycle = Array[String](["attack", "attack", "heavy"])
 duty = "output"
 counter_tags = Array[String](["burst", "armor_break"])
-gimmick_params = {"trait": "yan_bao", "self_pct": 0.03, "p2_ratio": 0.4, "p2_armor": 20, "p2_atk_mult": 0.85}
-mechanic_summary = "P1每3拍自损3%（不致死）；HP<40%切冰、补甲20、循环改为 A H A，直伤降低但重击更密。"
+gimmick_params = {"trait": "yan_bao", "self_pct": 0.03, "p2_ratio": 0.45, "p2_armor": 28, "p2_atk_mult": 0.90}
+mechanic_summary = "P1每3拍自损3%（不致死）；HP<45%切冰、补甲28、循环改为 A H A，直伤×0.90但重击更密。"
