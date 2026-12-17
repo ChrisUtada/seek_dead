@@ -19,7 +19,7 @@ const ICON := "⚔"
 #   du_yi      毒疫术士   A A A   攻击挂毒+毒雾（双路）/ 8 层 24 伤 / 爆炸前 1 拍预告 / 停毒 1 拍
 #   xiu_tie    锈铁傀儡   A L H   补甲 → 冻+腐蚀 → 重击；破甲=解腐蚀+重击延后 1 拍
 #   fu_zhi     腐殖巨蠕   A A A   持续毒压；每 4 拍第 4 拍预告剥离，下拍执行
-#   yuan_hexer 深渊咒师   L H A   锁列+污染（注废）；下一拍强化攻击 ×1.3 必兑现
+#   yuan_hexer 深渊咒师   L H A   锁列+污染（注废）；下一拍强化攻击 ×1.45 必兑现
 #   yan_bao    炎爆群王   P1 A A H / P2 A H A  P1 每 3 拍自损 3%；P2<40% 切冰+20 甲+降直伤
 #   yong_zhe   深渊咏者   L H A   固定锁列咏唱 → 下一拍重击；另外两列成对/同元素即打断
 #   xie_song   邪颂祭司   A H A A 每 4 拍第 2 拍自损 5% → +2 毒 → 本次重击 ×1.5
@@ -91,7 +91,7 @@ func _intro() -> String:
 			int(_params.get("bomb_stacks", 8)), int(_params.get("bomb_dmg", 24))]
 		"xiu_tie": return "锈铁节律：攻击拍补甲 → 锁轮拍冻结+腐蚀（护盾收益 -%d%%）→ 重击；破甲解除腐蚀并把重击延后 1 拍" % int(round((1.0 - float(_params.get("corrode_mult", 0.75))) * 100.0))
 		"fu_zhi": return "腐殖毒压：每回合挂毒；每 4 拍第 4 拍预告剥离一个增益，下拍执行（可提前用掉）"
-		"shen_yuan_hexer": return "咒师污染：锁轮拍锁 1 列并注废；下一拍强化攻击 ×1.3 必兑现"
+		"shen_yuan_hexer": return "咒师污染：锁轮拍锁 1 列并注废；下一拍强化攻击 ×%s 必兑现" % _params.get("attack_mult", 1.45)
 		"yan_bao": return "群王节律：P1 每 3 拍自损 3%；HP<40% 切冰+20 甲，循环改为 A H A（直伤降低、重击更密）"
 		"yong_zhe": return "咏者咏唱：固定锁同一列 → 下一拍重击；用另外两列凑成「对子/同元素」可打断并清空护甲"
 		"xie_song": return "邪颂献祭：每 4 拍第 2 拍自损 5% → 玩家 +2 毒 → 本次重击 ×1.5"
@@ -308,7 +308,7 @@ func _yuan_hexer(ctrl, t: int, type: String) -> void:
 		ctrl.hud._log("🌀 咒师锁轮：第 %d 列被锁并注入 1 废铁" % (col + 1))
 		return
 	if type == "heavy":
-		var mult: float = float(_params.get("attack_mult", 1.3))
+		var mult: float = float(_params.get("attack_mult", 1.45))
 		var hv: int = int(round(float(_heavy_value(ctrl)) * mult))
 		_set_intent(ctrl, "heavy", hv)
 		ctrl.hud._log("💢 咒师强化攻击 ×%s 必兑现（%d）" % [mult, hv])
