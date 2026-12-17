@@ -185,8 +185,12 @@
     `LOGCHECK: OK (61 suite logs + 0 assertion steps)` / `[smoke] RESULT: ALL GREEN`；
   - `--quick --release`（node）：`SMOKE|RESULT PASS (checks=5892 total_checks=5894 fails=0 skipped=13)` /
     `LOGCHECK: OK (61 suite logs + 0 assertion steps)` / `[smoke] RESULT: ALL GREEN`；
-  - `--full`（legacy 121）：在新代码/测试 HEAD（`a8ed38af` 之后的文档 HEAD）前台单条重跑，
-    原始结尾与 `recorded last --full` 见文末补记。
+  - `--full`（legacy 121）：在文档 HEAD `09aa9d51`（代码/测试含 `0899ad1c` + `a8ed38af`）前台单条
+    重跑（2026-12-17T19:49:18）：
+    `SMOKE|RESULT PASS (checks=4240 total_checks=4242 fails=0 skipped=13)` /
+    `LOGCHECK: OK (120 suite logs + 1 assertion steps)` /
+    `[smoke] recorded last --full: 09aa9d51 at 2026-12-17T19:49:18` /
+    `[smoke] RESULT: ALL GREEN`；原始结尾见 §9 补记；其后仅追加 full 哈希补记文档，不改代码/测试。
 - 常量（修复后先读旧常量，未漂移，未改值）：
   - legacy `EXPECTED_CHECKS=4240`、`RUN_D_EXPECT_TOTAL_TURNS=230`、rooms=25 原样；首次读数
     `4240/4242 fails=0`（0 条红），两次独立读数（quick + 独立 `smoke_root`）一致；
@@ -233,5 +237,22 @@
 - 2026-12-16 复核修复（仅 `void_echo`）：
   - `0899ad1c` fix(monster): 虚空回响 ATK 20→10（标准 S3 真实 110 HP 死亡清零）
   - `a8ed38af` test(monster): 阶段3 复核修复重钉 W12BAND ACT3 cells、实测与 T3K 快照
-  - docs(monster): 阶段 3 复核修复回报/交接/台账
+  - `09aa9d51` docs(monster): 阶段 3 复核修复回报/交接/台账
   - docs: 补阶段3 复核修复 legacy full 原始结尾与哈希（仅文档，不改代码/测试）
+
+## 9 legacy full 121 原始结尾补记（2026-12-17）
+
+在 `09aa9d51`（代码/测试 `0899ad1c` + `a8ed38af`）前台单条重跑，`EXIT=0`，原始结尾：
+
+```text
+[121/121] 事件 UI 契约：选项/支付/禁用原因 / 目标选择 / 取消 / 放弃 / 旧事件 / 键盘鼠标 / 不耗 RNG ...
+  ok
+[summary] signature out-of-band count (display only, does not affect exit code) ...
+[smoke] DEV: 0 (signature out-of-band + structural exceptions)
+[logcheck] whitelist scan: only this run's expected step logs, missing log = FAIL ...
+LOGCHECK: OK (120 suite logs + 1 assertion steps)
+[smoke] recorded last --full: 09aa9d51 at 2026-12-17T19:49:18
+[smoke] RESULT: ALL GREEN
+```
+
+同次日志内 `SMOKE|RESULT PASS (checks=4240 total_checks=4242 fails=0 skipped=13)`（step 4）。
