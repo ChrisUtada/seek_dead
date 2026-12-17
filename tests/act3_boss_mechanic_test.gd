@@ -26,7 +26,7 @@ const DIRECT := ["attack", "heavy", "double"]
 
 const EXPECTED := {
 	"深渊监视者": {
-		"cid": "abyss_watcher", "act": 3, "ria": 7, "hp": 480, "atk": 27, "armor": 35,
+		"cid": "abyss_watcher", "act": 3, "ria": 7, "hp": 480, "atk": 7, "armor": 35,
 		"script": "abyss_erosion_gimmick", "cycle": ["attack", "attack", "heavy"],
 		"duty": "operation", "tags": ["two_cols", "purify"], "max_hit_mult": 2.8,
 		"params": {"base_ratio": 0.10, "low_hp_bonus": 0.30, "max_trash": 24,

@@ -169,13 +169,13 @@
       "name": "深渊监视者",
       "act": 3,
       "hp_base": 480,
-      "atk_base": 27,
+      "atk_base": 7,
       "armor_base": 35,
       "old_hp": 460,
       "old_atk": 27,
       "old_armor": 35,
       "lever": "hp_phase_mechanism",
-      "note": "HP 460→480；P3 攻击 ×1.3→×1.4；注废上限/预告强制重转/应对拍保持"
+      "note": "HP 460→480；P3 攻击 ×1.3→×1.4；注废上限/预告强制重转/应对拍保持；ATK 27→7 且 gimmick 补齐 P2→P3 顺序同步与 sync_phase_before_clamp（旧真实 S3 20/20 两拍死，按阶段5硬规则下调 ATK 并修跨阶段缺陷）"
     },
     "shattered_king": {
       "name": "碎裂魔王",
