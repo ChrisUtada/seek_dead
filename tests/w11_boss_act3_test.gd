@@ -32,15 +32,15 @@ const EXPECTED := {
 	"深渊监视者": {"script": "abyss_erosion_gimmick",
 		"cycles": [["attack", "attack", "heavy"]],
 		"duty": "operation", "tags": ["two_cols", "purify"], "act": 3,
-		"hp": 460, "atk": 27, "armor": 35},
+		"hp": 480, "atk": 7, "armor": 35},
 	"碎裂魔王": {"script": "split_ego_gimmick",
 		"cycles": [["attack", "attack", "heavy"], ["attack", "heavy", "attack"], ["attack", "attack", "heavy"]],
 		"duty": "output", "tags": ["armor_break", "cleanse"], "act": 3,
-		"hp": 668, "atk": 24, "armor": 20},
+		"hp": 600, "atk": 7, "armor": 20},
 	"耻辱审判官": {"script": "shame_counter_gimmick",
 		"cycles": [["attack", "heavy", "attack"]],
 		"duty": "operation", "tags": ["focus_fire", "switch_symbol"], "act": 3,
-		"hp": 450, "atk": 26, "armor": 25},
+		"hp": 430, "atk": 7, "armor": 25},
 }
 
 var _checks := 0
@@ -154,7 +154,7 @@ func _group_b_first() -> void:
 	_check(duel_g().recovery_window(_duel) and int(_duel.enemy_armor) == armor0,
 		"B 魔王 P2 转换首拍僵直不叠甲")
 	_turn(sk, 3)
-	_check(int(_duel.enemy_armor) == armor0 + 6, "B 魔王 P2 首段叠甲 +6（%d→%d）" % [armor0, int(_duel.enemy_armor)])
+	_check(int(_duel.enemy_armor) == armor0 + 8, "B 魔王 P2 首段叠甲 +8（%d→%d）" % [armor0, int(_duel.enemy_armor)])
 	_force_phase(sk, 3)
 	_check(bool(duel_g()._phase3) and String(_duel.enemy_element) == "poison", "B 魔王 P3 切毒")
 	_turn(sk, 4)
@@ -212,7 +212,7 @@ func _group_c_second() -> void:
 	_turn(sk, 2)
 	var a1 := int(_duel.enemy_armor)
 	_turn(sk, 3)
-	_check(int(_duel.enemy_armor) == a1 + 6, "C 魔王 P2 第二次叠甲 +6（%d→%d）" % [a1, int(_duel.enemy_armor)])
+	_check(int(_duel.enemy_armor) == a1 + 8, "C 魔王 P2 第二次叠甲 +8（%d→%d）" % [a1, int(_duel.enemy_armor)])
 	_force_phase(sk, 3)
 	_turn(sk, 4)
 	_turn(sk, 5)

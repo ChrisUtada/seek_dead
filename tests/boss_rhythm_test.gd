@@ -134,7 +134,7 @@ func _recovery_check(duel: DuelController, g, nm: String, title: String) -> void
 			duel.enemy_hp_max = 100
 			duel.enemy_hp = 50
 			g.on_turn_begin(duel)
-			_check(int(duel.enemy_hp) == 56, "茧居石雕：闭合期休养回血 +6（50→56）")
+			_check(int(duel.enemy_hp) == 54, "茧居石雕：闭合期休养回血 +4（50→54）")
 			_check(int(duel.enemy_hp) <= int(duel.enemy_hp_max), "茧居石雕：休养不超过上限")
 			duel.enemy_hp = 99
 			g.on_turn_begin(duel)
@@ -145,7 +145,7 @@ func _recovery_check(duel: DuelController, g, nm: String, title: String) -> void
 			_check(String(duel.enemy_intent.get("type", "")) == "lock", "呓语教徒：第1拍锁轮（循环承载）")
 			duel.enemy_intent = {"type": "heavy", "value": int(duel.enemy_atk) * 2}
 			g.on_turn_begin(duel)
-			_check(is_equal_approx(float(duel.boss_atk_mult), 1.5), "呓语教徒：锁后强化攻击 ×1.5 必兑现")
+			_check(is_equal_approx(float(duel.boss_atk_mult), 1.6), "呓语教徒：锁后强化攻击 ×1.6 必兑现")
 			duel.enemy_intent = {"type": "attack", "value": int(duel.enemy_atk)}
 			duel.boss_atk_mult = 1.0   # 真实流程在 on_turn_begin 前由 turn_flow 复位
 			g.on_turn_begin(duel)
@@ -195,7 +195,7 @@ func _recovery_check(duel: DuelController, g, nm: String, title: String) -> void
 			g.on_turn_begin(duel)
 			g.on_turn_begin(duel)
 			_check(g.recovery_window(duel), "无名虚空：每 3 拍封锁 1 拍")
-			_check(is_equal_approx(float(duel.boss_atk_mult), 0.7), "无名虚空：封锁拍攻击 ×0.7")
+			_check(is_equal_approx(float(duel.boss_atk_mult), 0.8), "无名虚空：封锁拍攻击 ×0.8")
 			_check(int(duel.deprived_level) >= 1, "无名虚空：封锁拍真的封锁")
 		"深渊监视者":
 			# W11a：闪回改为每 3 拍确定性预告——第 3 拍只预告不重转，第 4 拍才强制重转。

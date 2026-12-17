@@ -73,7 +73,7 @@ const LOCK := "res://resources/intents/lock.tres"
 #   （机制类型不改；领主/守望因真实 110 HP 原 100% 死亡各下调本只 ATK 至 10），
 #   04ce810f...c514 → d3abeceb...1b8a（两次独立进程复核一致；
 #   rooms 61 / archetypes 21 / probes 75 / chars 28353）。
-const EXPECTED_SNAPSHOT := "d3abeceb91f6f472c0650215deaebfbfd629d0fb65baaffd2185a67159ea1b8a"
+const EXPECTED_SNAPSHOT := "f1e6ca8f68c41d6dd46e2894d0d8bf1cacb50e335a549afa277f15bb60fb3359"
 
 var _checks := 0
 var _fails := 0

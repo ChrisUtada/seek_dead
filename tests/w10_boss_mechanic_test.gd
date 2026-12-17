@@ -112,8 +112,8 @@ func _group_b_first() -> void:
 	_start(urn)
 	var armor0 := int(_duel.enemy_armor)
 	_turn(urn, 1)
-	_check(int(_duel.enemy_armor) == armor0 + 8 and int(_duel.player_frost) == 1,
-		"B 铁瓮第1拍加压：+8 甲、冻结 1 列（甲 %d→%d，冻 %d）" % [armor0, int(_duel.enemy_armor), int(_duel.player_frost)])
+	_check(int(_duel.enemy_armor) == armor0 + 10 and int(_duel.player_frost) == 1,
+		"B 铁瓮第1拍加压：+10 甲、冻结 1 列（甲 %d→%d，冻 %d）" % [armor0, int(_duel.enemy_armor), int(_duel.player_frost)])
 	_turn(urn, 2)
 	_check(duel_g().recovery_window(_duel), "B 铁瓮加压后次拍是熔铸间隙")
 	_duel.enemy_hp = int(float(_duel.enemy_hp_max) * 0.4)
@@ -177,11 +177,11 @@ func _group_b_first() -> void:
 	# 4 茧居石雕：闭合补甲回血 → 第4拍开合甲0强制重击；破甲提前开合。
 	var coc := _room("茧居石雕")
 	_start(coc)
-	_check(int(_duel.enemy_armor) == 45, "B 茧居入场甲 45")
+	_check(int(_duel.enemy_armor) == 50, "B 茧居入场甲 50")
 	_duel.enemy_hp_max = 1000
 	_duel.enemy_hp = 950
 	_turn(coc, 1)
-	_check(int(_duel.enemy_hp) == 956 and int(_duel.enemy_armor) == 45, "B 茧居闭合期补甲 + 回血 6")
+	_check(int(_duel.enemy_hp) == 954 and int(_duel.enemy_armor) == 50, "B 茧居闭合期补甲 50 + 回血 4")
 	_turn(coc, 2)
 	_turn(coc, 3)
 	_turn(coc, 4)
@@ -201,8 +201,8 @@ func _group_b_first() -> void:
 	_duel.enemy_system.take_turn(false)
 	_check(int(_duel.pending_lock_reel) >= 0, "B 教徒锁轮真实落地（pending_lock_reel=%d）" % int(_duel.pending_lock_reel))
 	_turn(cul, 2)
-	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.boss_atk_mult), 1.5),
-		"B 教徒锁后强化攻击 ×1.5 必兑现")
+	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.boss_atk_mult), 1.6),
+		"B 教徒锁后强化攻击 ×1.6 必兑现")
 	_turn(cul, 3)
 	_check(duel_g().recovery_window(_duel) and is_equal_approx(float(_duel.boss_atk_mult), 1.0),
 		"B 教徒第3拍普通攻击且不追加强化")
@@ -243,14 +243,14 @@ func _group_b_first() -> void:
 	_duel.enemy_hp_max = 1000
 	_duel.enemy_hp = 1000
 	_turn(man, 3)
-	_check(int(_duel.enemy_hp) == 950, "B 躁怒 P1 每 3 拍自损 5%（1000→950）")
+	_check(int(_duel.enemy_hp) == 960, "B 躁怒 P1 每 3 拍自损 4%（1000→960）")
 	_duel.enemy_hp = 490
 	duel_g().on_damaged(_duel, 0)
 	_check(bool(duel_g()._phase2) and String(_duel.enemy_element) == "ice" and int(_duel.enemy_armor) == 45,
 		"B 躁怒 P2 切冰 + 补甲 45")
 	_turn(man, 4)
-	_check(duel_g().recovery_window(_duel) and is_equal_approx(float(_duel.boss_atk_mult), 0.85),
-		"B 躁怒 P2 首拍恢复且攻击 ×0.85")
+	_check(duel_g().recovery_window(_duel) and is_equal_approx(float(_duel.boss_atk_mult), 0.90),
+		"B 躁怒 P2 首拍恢复且攻击 ×0.90")
 	_turn(man, 5)
 	_check(_intent_type() == "steal", "B 躁怒 P2 引入夺轮（A S H）")
 
@@ -304,8 +304,8 @@ func _group_b_first() -> void:
 	_check(bool(duel_g()._warned_next), "B 虚空封锁前 1 拍公开预告")
 	_turn(voidr, 3)
 	_check(duel_g().recovery_window(_duel) and int(_duel.deprived_level) == 1,
-		"B 虚空第3拍封锁护符且攻击降至 ×0.7")
-	_check(is_equal_approx(float(_duel.boss_atk_mult), 0.7), "B 虚空封锁拍攻击 ×0.7")
+		"B 虚空第3拍封锁护符且攻击降至 ×0.8")
+	_check(is_equal_approx(float(_duel.boss_atk_mult), 0.8), "B 虚空封锁拍攻击 ×0.8")
 	_turn(voidr, 4)
 	_check(int(_duel.deprived_level) == 0, "B 虚空封锁到期自动恢复")
 	_duel.enemy_hp = int(float(_duel.enemy_hp_max) * 0.4)
