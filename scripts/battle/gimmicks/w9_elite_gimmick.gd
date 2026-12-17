@@ -25,7 +25,7 @@ const ICON := "⚔"
 #   xie_song   邪颂祭司   A H A A 每 4 拍第 2 拍自损 4% → +3 毒 → 本次重击 ×1.5
 #   zhuang_jia 终末庄家   J A H   发牌（注废+反噬 2 回合，每次 3% maxHP）→ 跟注 → 收注重击 ×1.25
 #   sheng_dun  圣盾守关   L A H   入场 30 甲/补甲+锁列 → 真实攻击 → 强化重击 ×1.65；破甲=取消强化+恢复 1 拍
-#   yan_mie    湮灭领主   H A A   重击（每循环 +10%，上限 +30%）→ ×0.7 虚弱拍 → 普通；自损 8%
+#   yan_mie    湮灭领主   H A A   重击（每循环 +10%，上限 +40%）→ ×0.8 虚弱拍 → 普通；自损 6%
 #   zhong_yan  终焉守望   A L H   目盲拍只普通攻击 → 锁 1 列 → 锁后重击
 # ============================================================================
 
@@ -46,7 +46,7 @@ var _lock_col := -1            # 咏者：固定锁列
 var _chanting := false
 var _phase2 := false           # 群王
 var _last_heavy_cycle := -1    # 领主：已兑现的重击循环序号
-var _weak_next := false        # 领主：下一拍 ×0.7
+var _weak_next := false        # 领主：下一拍 ×0.8
 var _recovering := false       # 圣盾：恢复窗
 var _recovery_next := false
 
@@ -99,7 +99,7 @@ func _intro() -> String:
 		"xie_song": return "邪颂献祭：每 4 拍第 2 拍自损 %d%% → 玩家 +%d 毒 → 本次重击 ×%s" % [int(round(float(_params.get("self_pct", 0.04)) * 100.0)), int(_params.get("self_poison_stacks", 3)), _params.get("boost", 1.5)]
 		"zhuang_jia": return "庄家发牌：注废 1 列并施加反噬 %d 回合（每次 %d%% maxHP）→ 跟注 → 收注重击 ×%s" % [int(_params.get("backlash_turns", 2)), int(round(float(_params.get("backlash_pct", 0.03)) * 100.0)), _params.get("heavy_mult", 1.25)]
 		"sheng_dun": return "守关节律：入场 %d 甲；锁轮拍补甲+锁列 → 真实攻击 → 强化重击 ×%s；破甲取消强化并开 1 拍恢复窗" % [int(_params.get("entry_armor", 30)), _params.get("boost", 1.65)]
-		"yan_mie": return "湮灭重击：重击（每循环 +10%，上限 +30%）→ ×0.7 虚弱拍 → 普通攻击；重击后自损 8%（不致死）"
+		"yan_mie": return "湮灭重击：重击（每循环 +%d%%，上限 +%d%%）→ ×%s 虚弱拍 → 普通攻击；重击后自损 %d%%（不致死）" % [int(round(float(_params.get("heavy_step", 0.1)) * 100.0)), int(round(float(_params.get("heavy_cap", 0.4)) * 100.0)), _params.get("weak_mult", 0.8), int(round(float(_params.get("self_pct", 0.06)) * 100.0))]
 		"zhong_yan": return "终焉节律：目盲拍只普通攻击 → 锁 1 列 → 锁后重击"
 	return "精英机制"
 
@@ -489,19 +489,19 @@ func _yan_mie(ctrl, t: int, type: String) -> void:
 	if idx == 0 and type == "heavy":
 		var cycle: int = int((t - 1) / 3)
 		var step: float = float(_params.get("heavy_step", 0.1))
-		var cap: float = float(_params.get("heavy_cap", 0.3))
+		var cap: float = float(_params.get("heavy_cap", 0.4))
 		var bonus: float = minf(cap, step * float(cycle))
 		var hv: int = int(round(float(_heavy_value(ctrl)) * (1.0 + bonus)))
 		_set_intent(ctrl, "heavy", hv)
 		_last_heavy_cycle = cycle
-		var self_dmg: int = maxi(0, int(round(float(ctrl.enemy_hp_max) * float(_params.get("self_pct", 0.08)))))
+		var self_dmg: int = maxi(0, int(round(float(ctrl.enemy_hp_max) * float(_params.get("self_pct", 0.06)))))
 		ctrl.enemy_self_damage_after = self_dmg
 		_weak_next = true
 		ctrl.hud._log("💥 湮灭重击 +%d%%（%d），行动后自损 %d" % [int(round(bonus * 100.0)), hv, self_dmg])
 		return
 	if idx == 1 and type == "attack" and _weak_next:
 		_weak_next = false
-		var weak: float = float(_params.get("weak_mult", 0.7))
+		var weak: float = float(_params.get("weak_mult", 0.8))
 		var av: int = int(round(float(ctrl.enemy_atk) * weak))
 		_set_intent(ctrl, "attack", av)
 		ctrl.hud._log("💨 湮灭虚弱拍：攻击 ×%s（%d），不追加干扰" % [weak, av])

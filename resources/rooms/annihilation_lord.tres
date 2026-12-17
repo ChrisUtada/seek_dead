@@ -7,8 +7,8 @@
 [resource]
 script = ExtResource("1")
 name = "湮灭领主"
-hp = 395
-atk = 26
+hp = 360
+atk = 10
 element = "fire"
 kind = "elite"
 gimmick_script = ExtResource("2")
@@ -18,5 +18,5 @@ art_scale = 2.5
 intent_cycle = Array[String](["heavy", "attack", "attack"])
 duty = "output"
 counter_tags = Array[String](["defense", "burst"])
-gimmick_params = {"trait": "yan_mie", "self_pct": 0.08, "weak_mult": 0.7, "heavy_step": 0.1, "heavy_cap": 0.3}
-mechanic_summary = "高倍率重击（每循环+10%，上限+30%，行动后自损8%不致死）→ 虚弱拍×0.7不追加干扰 → 普通攻击。"
+gimmick_params = {"trait": "yan_mie", "self_pct": 0.06, "weak_mult": 0.8, "heavy_step": 0.1, "heavy_cap": 0.4}
+mechanic_summary = "高倍率重击（每循环+10%，上限+40%，行动后自损6%不致死）→ 虚弱拍×0.8不追加干扰 → 普通攻击。"
