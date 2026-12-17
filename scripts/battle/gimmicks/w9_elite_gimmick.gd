@@ -22,7 +22,7 @@ const ICON := "⚔"
 #   yuan_hexer 深渊咒师   L H A   锁列+污染（注废）；下一拍强化攻击 ×1.45 必兑现
 #   yan_bao    炎爆群王   P1 A A H / P2 A H A  P1 每 3 拍自损 3%；P2<45% 切冰+28 甲+直伤 ×0.90
 #   yong_zhe   深渊咏者   L H A   固定锁列咏唱 → 下一拍重击；另外两列成对/同元素即打断
-#   xie_song   邪颂祭司   A H A A 每 4 拍第 2 拍自损 5% → +2 毒 → 本次重击 ×1.5
+#   xie_song   邪颂祭司   A H A A 每 4 拍第 2 拍自损 4% → +3 毒 → 本次重击 ×1.5
 #   zhuang_jia 终末庄家   J A H   发牌（注废+反噬 2 回合）→ 跟注 → 收注重击
 #   sheng_dun  圣盾守关   L A H   补甲+锁列 → 真实攻击 → 强化重击；破甲=取消强化+恢复 1 拍
 #   yan_mie    湮灭领主   H A A   重击（每循环 +10%，上限 +30%）→ ×0.7 虚弱拍 → 普通；自损 8%
@@ -94,7 +94,7 @@ func _intro() -> String:
 		"shen_yuan_hexer": return "咒师污染：锁轮拍锁 1 列并注废；下一拍强化攻击 ×%s 必兑现" % _params.get("attack_mult", 1.45)
 		"yan_bao": return "群王节律：P1 每 3 拍自损 3%%；HP<%d%% 切冰+%d 甲，循环改为 A H A（直伤 ×%s、重击更密）" % [int(round(float(_params.get("p2_ratio", 0.45)) * 100.0)), int(_params.get("p2_armor", 28)), _params.get("p2_atk_mult", 0.90)]
 		"yong_zhe": return "咏者咏唱：固定锁同一列 → 下一拍重击；用另外两列凑成「对子/同元素」可打断并清空护甲"
-		"xie_song": return "邪颂献祭：每 4 拍第 2 拍自损 5% → 玩家 +2 毒 → 本次重击 ×1.5"
+		"xie_song": return "邪颂献祭：每 4 拍第 2 拍自损 %d%% → 玩家 +%d 毒 → 本次重击 ×%s" % [int(round(float(_params.get("self_pct", 0.04)) * 100.0)), int(_params.get("self_poison_stacks", 3)), _params.get("boost", 1.5)]
 		"zhuang_jia": return "庄家发牌：注废 1 列并施加反噬 2 回合 → 跟注 → 收注重击"
 		"sheng_dun": return "守关节律：锁轮拍补甲+锁列 → 真实攻击 → 强化重击；破甲取消强化并开 1 拍恢复窗"
 		"yan_mie": return "湮灭重击：重击（每循环 +10%，上限 +30%）→ ×0.7 虚弱拍 → 普通攻击；重击后自损 8%（不致死）"
@@ -421,13 +421,13 @@ func _chant_broken(ctrl) -> bool:
 func _xie_song(ctrl, t: int, type: String) -> void:
 	if type != "heavy":
 		return
-	# 每 4 拍第 2 拍：自损 5% → +2 毒 → 本次重击 ×1.5
+	# 每 4 拍第 2 拍：自损 4% → +3 毒 → 本次重击 ×1.5
 	if t % 4 != 2:
 		return
-	var want: int = maxi(1, int(round(float(ctrl.enemy_hp_max) * float(_params.get("self_pct", 0.05)))))
+	var want: int = maxi(1, int(round(float(ctrl.enemy_hp_max) * float(_params.get("self_pct", 0.04)))))
 	var lost: int = ctrl.enemy_self_damage(want, "献祭")
 	if lost > 0:
-		var add: int = int(_params.get("self_poison_stacks", 2))
+		var add: int = int(_params.get("self_poison_stacks", 3))
 		ctrl.player_status["poison"] = int(ctrl.player_status.get("poison", 0)) + add
 		ctrl.hud._log("🕯 邪颂献祭：自损 %d → 玩家 +%d 毒" % [lost, add])
 	var mult: float = float(_params.get("boost", 1.5))

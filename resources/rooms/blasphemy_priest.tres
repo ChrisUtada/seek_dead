@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "邪颂祭司"
-hp = 255
+hp = 270
 atk = 6
 element = "poison"
 attack_element_by_type = {"heavy": "poison"}
@@ -19,5 +19,5 @@ art_scale = 2.5
 intent_cycle = Array[String](["attack", "heavy", "attack", "attack"])
 duty = "output"
 counter_tags = Array[String](["cleanse", "burst"])
-gimmick_params = {"trait": "xie_song", "self_pct": 0.05, "self_poison_stacks": 2, "boost": 1.5}
-mechanic_summary = "每4拍第2拍自损5%（不致死）→ 玩家+2毒 → 本次重击×1.5。"
+gimmick_params = {"trait": "xie_song", "self_pct": 0.04, "self_poison_stacks": 3, "boost": 1.5}
+mechanic_summary = "每4拍第2拍自损4%（不致死）→ 玩家+3毒 → 本次重击×1.5（真实预告）。"
