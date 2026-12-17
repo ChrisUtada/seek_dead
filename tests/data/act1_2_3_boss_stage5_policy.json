@@ -193,13 +193,13 @@
       "name": "耻辱审判官",
       "act": 3,
       "hp_base": 430,
-      "atk_base": 26,
+      "atk_base": 7,
       "armor_base": 25,
       "old_hp": 450,
       "old_atk": 26,
       "old_armor": 25,
       "lever": "hp_phase_mechanism",
-      "note": "HP 450→430；每层罪业攻击加成 +8%→+10%；P2 剥盾预告与 P3 罪业清零/低血增幅保持"
+      "note": "HP 450→430；每层罪业攻击加成 +8%→+10%；P2 剥盾预告与 P3 罪业清零/低血增幅保持；ATK 26→7 且 gimmick 补齐 P2→P3 顺序同步与 sync_phase_before_clamp（旧真实 S3 20/20 两拍死，按阶段5硬规则下调 ATK 并修跨阶段缺陷）"
     }
   },
   "median_exceptions": {},

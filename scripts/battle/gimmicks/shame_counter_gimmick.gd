@@ -117,6 +117,11 @@ func _has_duplicate_symbol(ctrl) -> bool:
 func on_hp_changed(ctrl) -> void:
 	on_damaged(ctrl, 0)
 
+# 阶段 5：直击/穿透/DoT/元素爆发/自损统一在最早扣血点（写入 HP 后、死亡判定前）
+# 同步 P2→P3；同一次扣血跨两阈值也必须顺序进入 P3，不得只进 P2 跳过 P3。
+func sync_phase_before_clamp(ctrl) -> void:
+	on_damaged(ctrl, 0)
+
 func on_damaged(ctrl, _dmg: int) -> void:
 	if not _phase2 and _phase2_hp_ratio > 0.0 and ctrl.enemy_hp <= int(float(ctrl.enemy_hp_max) * _phase2_hp_ratio):
 		_phase2 = true
@@ -128,7 +133,6 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.hud._log("⚖ 拷问预告：下回合剥盾——攻击 ×%s；本回合行动与护盾均不变" % _phase2_atk_mult)
 		ctrl.hud._popup("⚖ 拷问心防！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
-		return
 	if _phase2 and not _phase3 and _phase3_hp_ratio > 0.0 and ctrl.enemy_hp <= int(float(ctrl.enemy_hp_max) * _phase3_hp_ratio):
 		_phase3 = true
 		_sins = 0                      # Step 5：终极审判前清算——罪业归零

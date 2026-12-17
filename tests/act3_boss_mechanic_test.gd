@@ -44,7 +44,7 @@ const EXPECTED := {
 		"relic": "res://resources/charms/crown_fragment_relic.tres",
 		"weapons": ["res://resources/weapon_templates/frozen_spear.tres", "res://resources/weapon_templates/absolute_zero.tres", "res://resources/weapon_templates/ice_gun.tres", "res://resources/weapon_templates/fire_sword.tres", "res://resources/weapon_templates/iron_sword.tres"]},
 	"耻辱审判官": {
-		"cid": "grand_inquisitor", "act": 3, "ria": 7, "hp": 430, "atk": 26, "armor": 25,
+		"cid": "grand_inquisitor", "act": 3, "ria": 7, "hp": 430, "atk": 7, "armor": 25,
 		"script": "shame_counter_gimmick", "cycle": ["attack", "heavy", "attack"],
 		"duty": "operation", "tags": ["focus_fire", "switch_symbol"], "max_hit_mult": 4.0,
 		"params": {"sin_atk_per": 0.10, "phase2_hp_ratio": 0.66, "phase2_atk_mult": 0.9,
