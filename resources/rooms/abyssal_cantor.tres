@@ -7,18 +7,18 @@
 [resource]
 script = ExtResource("1")
 name = "深渊咏者"
-hp = 205
+hp = 225
 atk = 18
 element = "dark"
 kind = "elite"
 gimmick_script = ExtResource("2")
 act = 2
 max_non_attack_streak = 1
-armor = 20
+armor = 28
 art = ExtResource("art_room")
 art_scale = 2.5
 intent_cycle = Array[String](["lock", "heavy", "attack"])
 duty = "operation"
 counter_tags = Array[String](["purify", "two_cols"])
 gimmick_params = {"trait": "yong_zhe"}
-mechanic_summary = "固定锁同一列并咏唱 → 下一拍重击；用另外两列满足「对子或同元素」即打断、清空护甲并退化为普通攻击。"
+mechanic_summary = "固定锁同一列并咏唱（被打断后下一轮仍可再次咏唱）→ 下一拍重击；用另外两列满足「对子或同元素」即打断、清空护甲并退化为普通攻击。"
