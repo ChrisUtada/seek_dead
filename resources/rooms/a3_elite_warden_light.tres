@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "圣盾守关"
-hp = 140
+hp = 190
 atk = 0
 archetype = ExtResource("2")
 element = "light"
@@ -21,5 +21,5 @@ art_scale = 2.5
 intent_cycle = Array[String](["lock", "attack", "heavy"])
 duty = "output"
 counter_tags = Array[String](["armor_break", "purify"])
-gimmick_params = {"trait": "sheng_dun", "entry_armor": 20, "per_stack": 10, "boost": 1.5}
-mechanic_summary = "锁轮拍补甲并锁1列 → 真实攻击必兑现 → 强化重击×1.5；破甲取消强化攻击并开1拍恢复窗。"
+gimmick_params = {"trait": "sheng_dun", "entry_armor": 30, "per_stack": 10, "boost": 1.65}
+mechanic_summary = "锁轮拍补甲并锁1列 → 真实攻击必兑现 → 强化重击×1.65；破甲取消强化攻击并开1拍恢复窗。"

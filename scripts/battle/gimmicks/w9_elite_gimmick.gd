@@ -24,7 +24,7 @@ const ICON := "⚔"
 #   yong_zhe   深渊咏者   L H A   固定锁列咏唱 → 下一拍重击；另外两列成对/同元素即打断
 #   xie_song   邪颂祭司   A H A A 每 4 拍第 2 拍自损 4% → +3 毒 → 本次重击 ×1.5
 #   zhuang_jia 终末庄家   J A H   发牌（注废+反噬 2 回合，每次 3% maxHP）→ 跟注 → 收注重击 ×1.25
-#   sheng_dun  圣盾守关   L A H   补甲+锁列 → 真实攻击 → 强化重击；破甲=取消强化+恢复 1 拍
+#   sheng_dun  圣盾守关   L A H   入场 30 甲/补甲+锁列 → 真实攻击 → 强化重击 ×1.65；破甲=取消强化+恢复 1 拍
 #   yan_mie    湮灭领主   H A A   重击（每循环 +10%，上限 +30%）→ ×0.7 虚弱拍 → 普通；自损 8%
 #   zhong_yan  终焉守望   A L H   目盲拍只普通攻击 → 锁 1 列 → 锁后重击
 # ============================================================================
@@ -75,7 +75,7 @@ func on_room_start(ctrl) -> void:
 		"du_yi":
 			ctrl.player_dot_bomb_stacks = int(_params.get("bomb_stacks", 8))
 		"sheng_dun":
-			var entry: int = int(_params.get("entry_armor", 20))
+			var entry: int = int(_params.get("entry_armor", 30))
 			ctrl.enemy_armor_max += entry
 			ctrl.enemy_armor += entry
 		"zhuang_jia":
@@ -98,7 +98,7 @@ func _intro() -> String:
 		"yong_zhe": return "咏者咏唱：固定锁同一列 → 下一拍重击；用另外两列凑成「对子/同元素」可打断并清空护甲"
 		"xie_song": return "邪颂献祭：每 4 拍第 2 拍自损 %d%% → 玩家 +%d 毒 → 本次重击 ×%s" % [int(round(float(_params.get("self_pct", 0.04)) * 100.0)), int(_params.get("self_poison_stacks", 3)), _params.get("boost", 1.5)]
 		"zhuang_jia": return "庄家发牌：注废 1 列并施加反噬 %d 回合（每次 %d%% maxHP）→ 跟注 → 收注重击 ×%s" % [int(_params.get("backlash_turns", 2)), int(round(float(_params.get("backlash_pct", 0.03)) * 100.0)), _params.get("heavy_mult", 1.25)]
-		"sheng_dun": return "守关节律：锁轮拍补甲+锁列 → 真实攻击 → 强化重击；破甲取消强化并开 1 拍恢复窗"
+		"sheng_dun": return "守关节律：入场 %d 甲；锁轮拍补甲+锁列 → 真实攻击 → 强化重击 ×%s；破甲取消强化并开 1 拍恢复窗" % [int(_params.get("entry_armor", 30)), _params.get("boost", 1.65)]
 		"yan_mie": return "湮灭重击：重击（每循环 +10%，上限 +30%）→ ×0.7 虚弱拍 → 普通攻击；重击后自损 8%（不致死）"
 		"zhong_yan": return "终焉节律：目盲拍只普通攻击 → 锁 1 列 → 锁后重击"
 	return "精英机制"
@@ -475,7 +475,7 @@ func _sheng_dun(ctrl, _t: int, type: String) -> void:
 		return
 	if type == "heavy" and _empowered:
 		_empowered = false
-		var mult: float = float(_params.get("boost", 1.5))
+		var mult: float = float(_params.get("boost", 1.65))
 		var hv: int = int(round(float(_heavy_value(ctrl)) * mult))
 		_set_intent(ctrl, "heavy", hv)
 		ctrl.hud._log("💢 守关强化重击 ×%s（%d）" % [mult, hv])
