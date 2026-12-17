@@ -23,7 +23,7 @@ const ICON := "⚔"
 #   yan_bao    炎爆群王   P1 A A H / P2 A H A  P1 每 3 拍自损 3%；P2<45% 切冰+28 甲+直伤 ×0.90
 #   yong_zhe   深渊咏者   L H A   固定锁列咏唱 → 下一拍重击；另外两列成对/同元素即打断
 #   xie_song   邪颂祭司   A H A A 每 4 拍第 2 拍自损 4% → +3 毒 → 本次重击 ×1.5
-#   zhuang_jia 终末庄家   J A H   发牌（注废+反噬 2 回合）→ 跟注 → 收注重击
+#   zhuang_jia 终末庄家   J A H   发牌（注废+反噬 2 回合，每次 3% maxHP）→ 跟注 → 收注重击 ×1.25
 #   sheng_dun  圣盾守关   L A H   补甲+锁列 → 真实攻击 → 强化重击；破甲=取消强化+恢复 1 拍
 #   yan_mie    湮灭领主   H A A   重击（每循环 +10%，上限 +30%）→ ×0.7 虚弱拍 → 普通；自损 8%
 #   zhong_yan  终焉守望   A L H   目盲拍只普通攻击 → 锁 1 列 → 锁后重击
@@ -78,6 +78,8 @@ func on_room_start(ctrl) -> void:
 			var entry: int = int(_params.get("entry_armor", 20))
 			ctrl.enemy_armor_max += entry
 			ctrl.enemy_armor += entry
+		"zhuang_jia":
+			ctrl.backlash_hp_pct = float(_params.get("backlash_pct", 0.03))
 		"xiu_tie":
 			# 阶段 1：锈铁腐蚀收益 -35%（默认腐蚀仍是 -25%）。
 			ctrl.debuffs.corrode_mult = float(_params.get("corrode_mult", 0.75))
@@ -95,7 +97,7 @@ func _intro() -> String:
 		"yan_bao": return "群王节律：P1 每 3 拍自损 3%%；HP<%d%% 切冰+%d 甲，循环改为 A H A（直伤 ×%s、重击更密）" % [int(round(float(_params.get("p2_ratio", 0.45)) * 100.0)), int(_params.get("p2_armor", 28)), _params.get("p2_atk_mult", 0.90)]
 		"yong_zhe": return "咏者咏唱：固定锁同一列 → 下一拍重击；用另外两列凑成「对子/同元素」可打断并清空护甲"
 		"xie_song": return "邪颂献祭：每 4 拍第 2 拍自损 %d%% → 玩家 +%d 毒 → 本次重击 ×%s" % [int(round(float(_params.get("self_pct", 0.04)) * 100.0)), int(_params.get("self_poison_stacks", 3)), _params.get("boost", 1.5)]
-		"zhuang_jia": return "庄家发牌：注废 1 列并施加反噬 2 回合 → 跟注 → 收注重击"
+		"zhuang_jia": return "庄家发牌：注废 1 列并施加反噬 %d 回合（每次 %d%% maxHP）→ 跟注 → 收注重击 ×%s" % [int(_params.get("backlash_turns", 2)), int(round(float(_params.get("backlash_pct", 0.03)) * 100.0)), _params.get("heavy_mult", 1.25)]
 		"sheng_dun": return "守关节律：锁轮拍补甲+锁列 → 真实攻击 → 强化重击；破甲取消强化并开 1 拍恢复窗"
 		"yan_mie": return "湮灭重击：重击（每循环 +10%，上限 +30%）→ ×0.7 虚弱拍 → 普通攻击；重击后自损 8%（不致死）"
 		"zhong_yan": return "终焉节律：目盲拍只普通攻击 → 锁 1 列 → 锁后重击"
@@ -440,13 +442,19 @@ func _xie_song(ctrl, t: int, type: String) -> void:
 # 9 终末庄家 J A H
 # ---------------------------------------------------------------------------
 func _zhuang_jia(ctrl, _t: int, type: String) -> void:
+	if type == "heavy":
+		var mult: float = float(_params.get("heavy_mult", 1.25))
+		var hv: int = int(round(float(_heavy_value(ctrl)) * mult))
+		_set_intent(ctrl, "heavy", hv)
+		ctrl.hud._log("🎴 庄家收注：重击 ×%s（%d）" % [mult, hv])
+		return
 	if type != "jam":
 		return
 	var col: int = _declared_reel(ctrl)
 	ctrl.request_jam(col)
 	ctrl.apply_debuff("backlash", int(_params.get("backlash_turns", 2)))
-	ctrl.hud._log("🎴 庄家发牌：第 %d 列注废，反噬 %d 回合（换符号/净化可解）" % [
-		col + 1, int(_params.get("backlash_turns", 2))])
+	ctrl.hud._log("🎴 庄家发牌：第 %d 列注废，反噬 %d 回合（每次 %d%% maxHP；换符号/净化可解）" % [
+		col + 1, int(_params.get("backlash_turns", 2)), int(round(float(_params.get("backlash_pct", 0.03)) * 100.0))])
 
 
 # ---------------------------------------------------------------------------
