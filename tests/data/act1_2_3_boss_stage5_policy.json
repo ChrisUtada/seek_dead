@@ -1,0 +1,219 @@
+{
+  "stage": 5,
+  "scope": "ACT1/ACT2/ACT3 regular bosses only (12)",
+  "start_head": "d02c46ae",
+  "date": "2026-12-18",
+  "caliber": {
+    "standard_build": "S3",
+    "player_hp": 110,
+    "seeds": "2001-2020",
+    "turn_rule": "常规 BOSS 可高于精英难度；目标长度 8-13 回合仅方向不硬卡；每只至少 1 个真实 S3 通关样本，不得 100% 死亡；无未预告满血一击、无法操作、无通关样本",
+    "target_turn_range": [
+      8,
+      13
+    ],
+    "target_turn_direction_only": true,
+    "net_loss_band_pct": [
+      20,
+      35
+    ],
+    "net_loss_direction_only": true,
+    "hard_fail": [
+      "无法操作",
+      "无通关样本",
+      "未预告满血一击"
+    ],
+    "no_clear_rule": "每只常规 BOSS 至少 1 个真实 S3 通关样本，死亡 100% 即无通关样本硬失败；若某只仍 100% 死亡/无通关样本，先修这一只（可调 ATK/机制/HP），不能靠加 HP 过长度",
+    "bosses_may_be_harder_than_elites": true,
+    "a2_record_only": true
+  },
+  "levers": {
+    "rule": "只做 12 只常规 BOSS（ACT1 4 / ACT2 5 / ACT3 3）；每只一个主提交、一个 diff、可独立回退；不整类乘 HP/ATK；不给已完成 BOSS 追加第二套补偿机制；不改普通/精英/最终 BOSS/玩家侧/BOSS 奖励/信物/主题武器/单槽信物规则",
+    "forbidden": [
+      "整类乘 HP/ATK 倍率",
+      "锁血 / 复活 / 伤害上限",
+      "换种子或删样本",
+      "改玩家侧系统",
+      "以大幅加 HP 越过 2/长度线",
+      "给已完成 BOSS 追加第二套补偿机制",
+      "修改最终 BOSS",
+      "修改 BOSS 奖励/信物/主题武器",
+      "回退单槽信物规则",
+      "永久 allowlist 豁免"
+    ]
+  },
+  "hp_limits": {
+    "frozen_urn": 220,
+    "acid_ghoul": 220,
+    "brittle_gargoyle": 270,
+    "cocoon_sentinel": 205,
+    "whispering_cultist": 300,
+    "maze_whisperer": 330,
+    "manic_elementalist": 325,
+    "scale_inquisitor": 285,
+    "nameless_void": 300,
+    "abyss_watcher": 480,
+    "shattered_king": 600,
+    "grand_inquisitor": 430
+  },
+  "monsters": {
+    "frozen_urn": {
+      "name": "冰封铁瓮",
+      "act": 1,
+      "hp_base": 220,
+      "atk_base": 17,
+      "armor_base": 24,
+      "old_hp": 185,
+      "old_atk": 17,
+      "old_armor": 20,
+      "lever": "hp_armor_mechanism",
+      "note": "HP 185→220；入场甲 20→24；每 3 拍叠甲 +8→+10（上限3层）；ATK17 不变；P2<50% 冻结2列并提前1拍预告"
+    },
+    "acid_ghoul": {
+      "name": "酸蚀恶鬼",
+      "act": 1,
+      "hp_base": 220,
+      "atk_base": 15,
+      "armor_base": 10,
+      "old_hp": 204,
+      "old_atk": 14,
+      "old_armor": 10,
+      "lever": "hp_atk",
+      "note": "HP 204→220；ATK 14→15；10层爆炸 -30 不变；暴露拍仍攻击"
+    },
+    "brittle_gargoyle": {
+      "name": "碎裂石像鬼",
+      "act": 1,
+      "hp_base": 270,
+      "atk_base": 25,
+      "armor_base": 8,
+      "old_hp": 289,
+      "old_atk": 25,
+      "old_armor": 8,
+      "lever": "hp_only",
+      "note": "HP 289→270；ATK25 不变；石壳反弹/石翼多段固定轮换与击杀一击不反弹保持"
+    },
+    "cocoon_sentinel": {
+      "name": "茧居石雕",
+      "act": 1,
+      "hp_base": 205,
+      "atk_base": 16,
+      "armor_base": 50,
+      "old_hp": 185,
+      "old_atk": 15,
+      "old_armor": 45,
+      "lever": "hp_armor_atk_mechanism",
+      "note": "HP 185→205；护甲 45→50；闭合回血 6→4；ATK 15→16；开合拍强制重击保持"
+    },
+    "whispering_cultist": {
+      "name": "呓语教徒",
+      "act": 2,
+      "hp_base": 300,
+      "atk_base": 20,
+      "armor_base": 25,
+      "old_hp": 290,
+      "old_atk": 20,
+      "old_armor": 25,
+      "lever": "hp_mechanism",
+      "note": "HP 290→300；锁后强化倍率 ×1.5→×1.6；其余不变"
+    },
+    "maze_whisperer": {
+      "name": "迷宫低语者",
+      "act": 2,
+      "hp_base": 330,
+      "atk_base": 18,
+      "armor_base": 25,
+      "old_hp": 345,
+      "old_atk": 16,
+      "old_armor": 25,
+      "lever": "hp_atk",
+      "note": "HP 345→330；ATK 16→18；每次干扰后必接攻击；P2 混乱替换注废保持"
+    },
+    "manic_elementalist": {
+      "name": "躁怒元素使",
+      "act": 2,
+      "hp_base": 325,
+      "atk_base": 18,
+      "armor_base": 15,
+      "old_hp": 325,
+      "old_atk": 18,
+      "old_armor": 15,
+      "lever": "hp_phase_mechanism",
+      "note": "HP×1.00=325；P1 自损 5%→4%；P2 攻击 ×0.85→×0.90；P2 护甲45不变"
+    },
+    "scale_inquisitor": {
+      "name": "天平审判官",
+      "act": 2,
+      "hp_base": 285,
+      "atk_base": 17,
+      "armor_base": 25,
+      "old_hp": 265,
+      "old_atk": 17,
+      "old_armor": 20,
+      "lever": "hp_armor",
+      "note": "HP 265→285；护甲 20→25；律法按真实带生成；违逆重击 ×2 只乘一次保持"
+    },
+    "nameless_void": {
+      "name": "无名虚空",
+      "act": 2,
+      "hp_base": 300,
+      "atk_base": 18,
+      "armor_base": 20,
+      "old_hp": 280,
+      "old_atk": 18,
+      "old_armor": 20,
+      "lever": "hp_mechanism",
+      "note": "HP 280→300；封锁拍攻击 ×0.7→×0.8；P1封护符、P2护符/技能交替、到期恢复保持"
+    },
+    "abyss_watcher": {
+      "name": "深渊监视者",
+      "act": 3,
+      "hp_base": 480,
+      "atk_base": 27,
+      "armor_base": 35,
+      "old_hp": 460,
+      "old_atk": 27,
+      "old_armor": 35,
+      "lever": "hp_phase_mechanism",
+      "note": "HP 460→480；P3 攻击 ×1.3→×1.4；注废上限/预告强制重转/应对拍保持"
+    },
+    "shattered_king": {
+      "name": "碎裂魔王",
+      "act": 3,
+      "hp_base": 600,
+      "atk_base": 24,
+      "armor_base": 20,
+      "old_hp": 668,
+      "old_atk": 24,
+      "old_armor": 20,
+      "lever": "hp_phase_mechanism",
+      "note": "HP 668→600；P2 每回合叠甲 +6→+8（上限45）；所有阶段切换拍仍攻击"
+    },
+    "grand_inquisitor": {
+      "name": "耻辱审判官",
+      "act": 3,
+      "hp_base": 430,
+      "atk_base": 26,
+      "armor_base": 25,
+      "old_hp": 450,
+      "old_atk": 26,
+      "old_armor": 25,
+      "lever": "hp_phase_mechanism",
+      "note": "HP 450→430；每层罪业攻击加成 +8%→+10%；P2 剥盾预告与 P3 罪业清零/低血增幅保持"
+    }
+  },
+  "median_exceptions": {},
+  "reporting": {
+    "if_no_clear": "真实 S3 通关样本为 0（死亡 100%）即硬失败；先修这一只（可调 ATK/机制/HP），不得靠加 HP 过长度",
+    "if_turn_or_net_outside": "目标长度 8-13 与净损 20-35% 仅作方向记录，不硬卡，但不得靠大 HP 越线",
+    "forbidden": [
+      "换种子",
+      "删样本",
+      "用 1M HP damage_taken 冒充净损",
+      "永久 allowlist 豁免",
+      "以大幅加 HP 越过 2/长度线",
+      "改玩家侧",
+      "修改最终 BOSS"
+    ]
+  }
+}
