@@ -1,0 +1,138 @@
+{
+  "stage": 4,
+  "scope": "ACT2/ACT3 elites only",
+  "start_head": "758d8cfa",
+  "date": "2026-12-17",
+  "caliber": {
+    "standard_build": "S3",
+    "player_hp": 110,
+    "seeds": "2001-2020",
+    "turn_rule": "精英可高于普通难度；目标长度 6-9 回合仅方向不硬卡；每只至少 1 个真实 S3 通关样本，不得 100% 死亡；无未预告满血一击、无法操作、无通关样本",
+    "target_turn_range": [
+      6,
+      9
+    ],
+    "target_turn_direction_only": true,
+    "net_loss_band_pct": [
+      12,
+      30
+    ],
+    "net_loss_direction_only": true,
+    "hard_fail": [
+      "无法操作",
+      "无通关样本",
+      "未预告满血一击"
+    ],
+    "no_clear_rule": "每只至少 1 个真实 S3 通关样本，死亡 100% 即无通关样本硬失败；ACT3 仍 100% 死亡必须修到有通关样本，不得靠大 HP 过线",
+    "a2_record_only": true
+  },
+  "levers": {
+    "rule": "只做 ACT2/ACT3 精英 8 只；每只一个主提交；不整类乘 HP/ATK；不给已完成高 HP 薄化怪追加第二套补偿机制；不改玩家侧",
+    "forbidden": [
+      "整类乘 HP/ATK 倍率",
+      "锁血 / 复活 / 伤害上限",
+      "换种子或删样本",
+      "改玩家侧系统",
+      "以大幅加 HP 越过 2/长度线",
+      "给已完成高 HP 薄化怪追加第二套补偿机制",
+      "永久 allowlist 豁免"
+    ]
+  },
+  "hp_limits": {
+    "a2_elite_hexer_dark": 173,
+    "a2_elite_swarmking_fire": 260,
+    "abyssal_cantor": 225,
+    "blasphemy_priest": 270,
+    "a3_elite_trickster_dark": 178,
+    "a3_elite_warden_light": 190,
+    "annihilation_lord": 360,
+    "final_watcher": 285
+  },
+  "monsters": {
+    "a2_elite_hexer_dark": {
+      "name": "深渊咒师",
+      "act": 2,
+      "hp_base": 173,
+      "atk_base": 13,
+      "armor_base": 0,
+      "lever": "hp_mechanism",
+      "note": "HP×1.15 显式 173；强化攻击 ×1.3→×1.45；锁列+注废→强化必兑现→恢复拍"
+    },
+    "a2_elite_swarmking_fire": {
+      "name": "炎爆群王",
+      "act": 2,
+      "hp_base": 260,
+      "atk_base": 6,
+      "armor_base": 0,
+      "lever": "hp_phase",
+      "note": "HP 244→260；P2 阈值 40%→45%；补甲 20→28；P2 攻击 ×0.85→×0.90；自损不致死"
+    },
+    "abyssal_cantor": {
+      "name": "深渊咏者",
+      "act": 2,
+      "hp_base": 225,
+      "atk_base": 18,
+      "armor_base": 28,
+      "lever": "hp_armor_mechanism",
+      "note": "HP 205→225；护甲 20→28；固定锁列咏唱→重击；打断后仍可再次咏唱"
+    },
+    "blasphemy_priest": {
+      "name": "邪颂祭司",
+      "act": 2,
+      "hp_base": 270,
+      "atk_base": 6,
+      "armor_base": 0,
+      "lever": "hp_mechanism",
+      "note": "HP 255→270；自损 5%→4%；玩家毒 +2→+3；重击真实预告"
+    },
+    "a3_elite_trickster_dark": {
+      "name": "终末庄家",
+      "act": 3,
+      "hp_base": 178,
+      "atk_base": 15,
+      "armor_base": 0,
+      "lever": "hp_mechanism",
+      "note": "HP×1.15 显式 178；反噬代价 2%→3% maxHP；收注重击 ×1.25"
+    },
+    "a3_elite_warden_light": {
+      "name": "圣盾守关",
+      "act": 3,
+      "hp_base": 190,
+      "atk_base": 14,
+      "armor_base": 0,
+      "lever": "hp_armor_mechanism",
+      "note": "HP 140→190；入场护甲 20→30；强化 ×1.5→×1.65；破甲取消强化并开恢复窗"
+    },
+    "annihilation_lord": {
+      "name": "湮灭领主",
+      "act": 3,
+      "hp_base": 360,
+      "atk_base": 10,
+      "armor_base": 0,
+      "lever": "hp_atk_mechanism",
+      "note": "HP 395→360；自损 8%→6%；虚弱拍 ×0.7→×0.8；循环成长上限 +30%→+40%；因原 ATK 26 在真实 110 HP 下 100% 死亡且首拍重击满血致死，按硬规则仅下调本只 ATK 26→10 修出通关样本（不靠大 HP）"
+    },
+    "final_watcher": {
+      "name": "终焉守望",
+      "act": 3,
+      "hp_base": 285,
+      "atk_base": 10,
+      "armor_base": 32,
+      "lever": "hp_armor_atk_mechanism",
+      "note": "HP 250→285；护甲 28→32；重击附加 20% 护盾穿透；目盲普攻→锁列→锁后重击；因原 ATK 24 在真实 110 HP 下 100% 死亡，按硬规则仅下调本只 ATK 24→10 修出通关样本（不靠大 HP）"
+    }
+  },
+  "median_exceptions": {},
+  "reporting": {
+    "if_no_clear": "真实 S3 通关样本为 0（死亡 100%）即硬失败；ACT3 精英必须修到有通关样本，不得靠大 HP 越过",
+    "if_median_le_2": "仅记录；精英允许更难，中位与长度按目标 6-9 方向记录不硬卡，但不得靠大 HP 越线",
+    "forbidden": [
+      "换种子",
+      "删样本",
+      "用 1M HP damage_taken 冒充净损",
+      "永久 allowlist 豁免",
+      "以大幅加 HP 越过 2/长度线",
+      "改玩家侧"
+    ]
+  }
+}
