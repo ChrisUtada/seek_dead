@@ -19,14 +19,14 @@ const EXPECTED := {
 	"毒疫术士": ["w9_elite_gimmick", 1, "A 拍双路挂毒", "8层爆炸-30", "清净/抢攻"],
 	"锈铁傀儡": ["w9_elite_gimmick", 1, "A 拍补甲", "冻结+腐蚀", "破甲/清净"],
 	"腐殖巨蠕": ["w9_elite_gimmick", 1, "持续毒压", "预告剥离增益", "提前用增益/清净"],
-	"深渊咒师": ["w9_elite_gimmick", 2, "L 拍锁列+污染", "强化攻击×1.3", "净化/爆发"],
+	"深渊咒师": ["w9_elite_gimmick", 2, "L 拍锁列+污染", "强化攻击×1.45", "净化/爆发"],
 	"炎爆群王": ["w9_elite_gimmick", 2, "P1 每3拍自损", "P2 切冰补甲+换循环", "抢攻/破甲"],
 	"深渊咏者": ["w9_elite_gimmick", 2, "固定锁列咏唱", "另外两列打断", "two_cols/净化"],
-	"邪颂祭司": ["w9_elite_gimmick", 2, "每4拍第2拍自损", "自损5%→+2毒→强化重击", "逼自损/清净"],
-	"终末庄家": ["w9_elite_gimmick", 3, "J 拍发牌", "注废+反噬2回合", "换符号/净化"],
-	"圣盾守关": ["w9_elite_gimmick", 3, "L 拍补甲+锁列", "强化重击×1.5", "破甲/净化"],
-	"湮灭领主": ["w9_elite_gimmick", 3, "H 拍重击", "每循环+10% 自损8%", "防御/利用恢复窗"],
-	"终焉守望": ["w9_elite_gimmick", 3, "A 拍目盲", "锁轮后重击", "看当前格/净化"],
+	"邪颂祭司": ["w9_elite_gimmick", 2, "每4拍第2拍自损", "自损4%→+3毒→强化重击", "逼自损/清净"],
+	"终末庄家": ["w9_elite_gimmick", 3, "J 拍发牌", "注废+反噬3%maxHP+收注重击×1.25", "换符号/净化"],
+	"圣盾守关": ["w9_elite_gimmick", 3, "L 拍补甲+锁列", "强化重击×1.65", "破甲/净化"],
+	"湮灭领主": ["w9_elite_gimmick", 3, "H 拍重击", "每循环+10%上限+40% 自损6% 虚弱×0.8", "防御/利用恢复窗"],
+	"终焉守望": ["w9_elite_gimmick", 3, "A 拍目盲", "锁轮后重击+20%护盾穿透", "看当前格/净化"],
 }
 
 const DUEL_SCENE := "res://scenes/duel/duel.tscn"
@@ -127,17 +127,17 @@ func _behavior(duel: DuelController, g, nm: String) -> void:
 			_check(int(duel.pending_lock_reel) >= 0, "咒师 L 拍锁列")
 			_at(duel, 2)
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy"
-				and int(duel.enemy_intent.get("value", 0)) == int(round(float(duel.enemy_atk) * 2.0 * 1.3)),
-				"咒师强化攻击 ×1.3 必兑现")
+				and int(duel.enemy_intent.get("value", 0)) == int(round(float(duel.enemy_atk) * 2.0 * 1.45)),
+				"咒师强化攻击 ×1.45 必兑现")
 		"炎爆群王":
 			duel.enemy_hp_max = 1000
 			duel.enemy_hp = 1000
 			_at(duel, 3)
 			_check(int(duel.enemy_hp) == 970, "群王 P1 每 3 拍自损 3%")
-			duel.enemy_hp = 390
+			duel.enemy_hp = 450
 			duel.current_gimmick.on_hp_changed(duel)
 			_check(bool(duel.current_gimmick._phase2) and String(duel.enemy_element) == "ice"
-				and int(duel.enemy_armor) >= 20, "群王 P2 切冰+补甲 20")
+				and int(duel.enemy_armor) >= 28, "群王 P2 切冰+补甲 28")
 			_at(duel, 2)
 			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "群王 P2 第 2 拍改为重击")
 		"深渊咏者":
@@ -151,8 +151,8 @@ func _behavior(duel: DuelController, g, nm: String) -> void:
 				if cc == col:
 					continue
 				duel.grid[cc][0] = sym2
-			duel.enemy_armor = 20
-			duel.enemy_armor_max = 20
+			duel.enemy_armor = 28
+			duel.enemy_armor_max = 28
 			_at(duel, 2)
 			_check(String(duel.enemy_intent.get("type", "")) == "attack" and int(duel.enemy_armor) == 0,
 				"咏者另外两列成对 → 打断+清甲")
@@ -161,16 +161,21 @@ func _behavior(duel: DuelController, g, nm: String) -> void:
 			duel.enemy_hp = 1000
 			duel.player_status = {}
 			_at(duel, 2)
-			_check(int(duel.enemy_hp) == 950 and int(duel.player_status.get("poison", 0)) == 2,
-				"邪颂第 2 拍自损 5% + 2 毒")
+			_check(int(duel.enemy_hp) == 960 and int(duel.player_status.get("poison", 0)) == 3,
+				"邪颂第 2 拍自损 4% + 3 毒")
 			_check(int(duel.enemy_intent.get("value", 0)) > int(round(float(duel.enemy_atk) * 2.0)),
 				"邪颂本次重击强化")
 		"终末庄家":
 			_at(duel, 1)
-			_check(int(duel.pending_jam_reel) >= 0 and duel.debuffs.has("backlash"),
-				"庄家 J 拍注废+反噬")
+			_check(int(duel.pending_jam_reel) >= 0 and duel.debuffs.has("backlash")
+				and is_equal_approx(float(duel.backlash_hp_pct), 0.03),
+				"庄家 J 拍注废+反噬 3% maxHP")
+			_at(duel, 3)
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy"
+				and int(duel.enemy_intent.get("value", 0)) == int(round(float(duel.enemy_atk) * 2.0 * 1.25)),
+				"庄家收注重击 ×1.25")
 		"圣盾守关":
-			_check(int(duel.enemy_armor) >= 20, "守关入场护甲（%d）" % int(duel.enemy_armor))
+			_check(int(duel.enemy_armor) >= 30, "守关入场护甲 ≥30（%d）" % int(duel.enemy_armor))
 			var base: int = int(duel.enemy_armor)
 			_at(duel, 1)
 			_check(int(duel.enemy_armor) == base + 10 and int(duel.pending_lock_reel) >= 0, "守关 L 拍补甲+锁列")
@@ -178,11 +183,11 @@ func _behavior(duel: DuelController, g, nm: String) -> void:
 			duel.enemy_hp_max = 1000
 			duel.enemy_hp = 1000
 			_at(duel, 1)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy" and int(duel.enemy_self_damage_after) == 80,
-				"领主重击+自损 8%")
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy" and int(duel.enemy_self_damage_after) == 60,
+				"领主重击+自损 6%")
 			_at(duel, 2)
-			_check(int(duel.enemy_intent.get("value", 0)) == int(round(float(duel.enemy_atk) * 0.7)),
-				"领主虚弱拍 ×0.7")
+			_check(int(duel.enemy_intent.get("value", 0)) == int(round(float(duel.enemy_atk) * 0.8)),
+				"领主虚弱拍 ×0.8")
 		"终焉守望":
 			_at(duel, 1)
 			_check(duel.debuffs.has("blind") and String(duel.enemy_intent.get("type", "")) == "attack",
@@ -190,7 +195,8 @@ func _behavior(duel: DuelController, g, nm: String) -> void:
 			_at(duel, 2)
 			_check(int(duel.pending_lock_reel) >= 0, "终焉锁轮拍")
 			_at(duel, 3)
-			_check(String(duel.enemy_intent.get("type", "")) == "heavy", "终焉锁后重击")
+			_check(String(duel.enemy_intent.get("type", "")) == "heavy"
+				and is_equal_approx(float(duel.enemy_attack_pierce_pct), 0.2), "终焉锁后重击+20%护盾穿透")
 
 
 func _at(duel: DuelController, n: int) -> void:

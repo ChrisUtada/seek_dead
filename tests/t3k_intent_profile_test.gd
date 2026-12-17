@@ -69,7 +69,11 @@ const LOCK := "res://resources/intents/lock.tres"
 # 2026-12-16 阶段 3 复核修复：虚空回响 ATK 20→10（仅本只，HP 160/机制不变）进入快照，
 #   168a2c9e...f7cfa → 04ce810f...c514（两次独立进程复核一致；
 #   rooms 61 / archetypes 21 / probes 75 / chars 28280）。
-const EXPECTED_SNAPSHOT := "04ce810f01536d3db9d187d3ab3493ee4dce1202e4cb75b4994903deae8ec514"
+# 2026-12-17 阶段 4 ACT2/ACT3 精英 8 只重做：HP/ATK/护甲/机制参数与摘要进入快照
+#   （机制类型不改；领主/守望因真实 110 HP 原 100% 死亡各下调本只 ATK 至 10），
+#   04ce810f...c514 → d3abeceb...1b8a（两次独立进程复核一致；
+#   rooms 61 / archetypes 21 / probes 75 / chars 28353）。
+const EXPECTED_SNAPSHOT := "d3abeceb91f6f472c0650215deaebfbfd629d0fb65baaffd2185a67159ea1b8a"
 
 var _checks := 0
 var _fails := 0

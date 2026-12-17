@@ -1,14 +1,4 @@
 {
-  "圣盾守关": {
-    "config_id": "a3_elite_warden_light",
-    "act": 3,
-    "kind": "elite",
-    "class": "未落带（阶段 0 实测）",
-    "reason": "中位 13.0 > 上限 12（旧口径击杀回合）；±1 覆盖 75.0% < 80.0%",
-    "turn_med": 13.0,
-    "near_pct": 75.0,
-    "hp_eff_max": 680
-  },
   "余烬傀儡": {
     "config_id": "ember_golem",
     "act": 1,
@@ -18,5 +8,15 @@
     "turn_med": 4.0,
     "near_pct": 75.0,
     "hp_eff_max": 128
+  },
+  "圣盾守关": {
+    "config_id": "a3_elite_warden_light",
+    "act": 3,
+    "kind": "elite",
+    "class": "未落带（阶段 4 实测）",
+    "reason": "中位 16.0 > 上限 14（旧口径击杀回合）；±1 覆盖 25.0% < 80.0%",
+    "turn_med": 16.0,
+    "near_pct": 25.0,
+    "hp_eff_max": 923
   }
 }

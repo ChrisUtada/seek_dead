@@ -11,12 +11,12 @@ extends Node
 #   B 首触发：每只的机制在首个应触发拍真实生效。
 #   C 循环第二次：周期性机制下一轮循环再次生效（不是一次性）。
 #   D 两种应对：counter_tags 的每个标签都有一条真实可执行的应对路径。
-#   E C1 护甲：寒铁叠甲封顶 2 层 / 锈铁 26 / 咏者 20 / 圣盾入场 20；
+#   E C1 护甲：寒铁叠甲封顶 2 层 / 锈铁 26 / 咏者 28 / 圣盾入场 30；
 #     破甲钩子真的触发；共享行为族 armor_base 仍为 0，12 只精英的护甲只来自 RoomData/params。
 #   F R2 计数：精英房循环化后回退房覆写计数 == 0；打印各分类计数。
 #   G 双拍：12 只精英不得出现「同一回合两次干扰落地」或「连续两拍同类干扰」。
 #   H 口径：咏者按 3 列 × 1 行判定「另外两列」（不改 reel/counts 格级域）；
-#     寒铁 ×1.6 / 领主每循环 +10% 封顶 +30% / 圣盾破甲恢复窗 / 邪颂重击强化 / 群王 P2 直伤 ×0.85。
+#     寒铁 ×1.6 / 领主每循环 +10% 封顶 +40% / 圣盾破甲恢复窗 / 邪颂重击强化 / 群王 P2 直伤 ×0.90。
 #   I 不越界：只做直接攻击 ↔ 直接攻击的交换；同一拍数重复起局结果一致（循环路径零 RNG）。
 #
 # 纪律：本套件只读产品行为；不改数值、不消耗额外 RNG 作为断言手段。
@@ -44,7 +44,7 @@ const EXPECTED := {
 	"炎爆群王": {"trait": "yan_bao", "cycle": ["attack", "attack", "heavy"], "duty": "output",
 		"tags": ["burst", "armor_break"], "armor": 0, "act": 2},
 	"深渊咏者": {"trait": "yong_zhe", "cycle": ["lock", "heavy", "attack"], "duty": "operation",
-		"tags": ["purify", "two_cols"], "armor": 20, "act": 2},
+		"tags": ["purify", "two_cols"], "armor": 28, "act": 2},
 	"邪颂祭司": {"trait": "xie_song", "cycle": ["attack", "heavy", "attack", "attack"], "duty": "output",
 		"tags": ["cleanse", "burst"], "armor": 0, "act": 2},
 	"终末庄家": {"trait": "zhuang_jia", "cycle": ["jam", "attack", "heavy"], "duty": "operation",
@@ -54,7 +54,7 @@ const EXPECTED := {
 	"湮灭领主": {"trait": "yan_mie", "cycle": ["heavy", "attack", "attack"], "duty": "output",
 		"tags": ["defense", "burst"], "armor": 0, "act": 3},
 	"终焉守望": {"trait": "zhong_yan", "cycle": ["attack", "lock", "heavy"], "duty": "operation",
-		"tags": ["purify", "defense"], "armor": 28, "act": 3},
+		"tags": ["purify", "defense"], "armor": 32, "act": 3},
 }
 
 var _checks := 0
@@ -192,7 +192,7 @@ func _group_b_first() -> void:
 	_check(not bool(_duel.current_gimmick._preview_strip) and _duel.player_buffs.is_empty(),
 		"B 腐殖下一拍真的剥离")
 
-	# 5 咒师：L 拍锁列+注废 → H 拍 ×1.3。
+	# 5 咒师：L 拍锁列+注废 → H 拍 ×1.45。
 	var hexer := _room("深渊咒师")
 	_start(hexer)
 	_turn(hexer, 1)
@@ -205,25 +205,25 @@ func _group_b_first() -> void:
 				trash = true
 	_check(trash, "B 咒师锁列同时注入 1 废铁")
 	_turn(hexer, 2)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.3)),
-		"B 咒师下一拍强化攻击 ×1.3 必兑现（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.45)),
+		"B 咒师下一拍强化攻击 ×1.45 必兑现（%d）" % _intent_value())
 
-	# 6 群王：P1 每 3 拍自损 3% → <40% 切冰+20 甲 → P2 循环 A H A。
+	# 6 群王：P1 每 3 拍自损 3% → <45% 切冰+28 甲 → P2 循环 A H A（直伤 ×0.90）。
 	var king := _room("炎爆群王")
 	_start(king)
 	_duel.enemy_hp_max = 1000
 	_duel.enemy_hp = 1000
 	_turn(king, 3)
 	_check(int(_duel.enemy_hp) == 970, "B 群王 P1 每 3 拍自损 3%%（%d）" % int(_duel.enemy_hp))
-	_duel.enemy_hp = 390
+	_duel.enemy_hp = 450
 	_duel.current_gimmick.on_hp_changed(_duel)
 	_check(bool(_duel.current_gimmick._phase2) and String(_duel.enemy_element) == "ice"
-		and int(_duel.enemy_armor) >= 20, "B 群王 <40% 切冰并补甲 20")
+		and int(_duel.enemy_armor) >= 28, "B 群王 <45% 切冰并补甲 28")
 	_turn(king, 2)
 	_check(_intent_type() == "heavy", "B 群王 P2 第 2 拍改为重击")
 	_turn(king, 3)
-	_check(_intent_type() == "attack" and _intent_value() == int(round(float(_duel.enemy_atk) * 0.85)),
-		"B 群王 P2 直伤 ×0.85（%d）" % _intent_value())
+	_check(_intent_type() == "attack" and _intent_value() == int(round(float(_duel.enemy_atk) * 0.90)),
+		"B 群王 P2 直伤 ×0.90（%d）" % _intent_value())
 
 	# 7 咏者：固定锁列咏唱 → 另外两列成对即打断。
 	var yong := _room("深渊咏者")
@@ -239,34 +239,38 @@ func _group_b_first() -> void:
 			continue
 		_duel.grid[cc][0] = pair
 		_duel.grid_elem[cc][0] = "none"
-	_duel.enemy_armor = 20
-	_duel.enemy_armor_max = 20
+	_duel.enemy_armor = 28
+	_duel.enemy_armor_max = 28
 	_turn(yong, 2)
 	_check(_intent_type() == "attack" and int(_duel.enemy_armor) == 0,
 		"B 咏者另外两列成对 → 打断+清甲+退化为普通攻击")
 
-	# 8 邪颂：每 4 拍第 2 拍自损 5% → +2 毒 → 本次重击 ×1.5。
+	# 8 邪颂：每 4 拍第 2 拍自损 4% → +3 毒 → 本次重击 ×1.5。
 	var xie := _room("邪颂祭司")
 	_start(xie)
 	_duel.enemy_hp_max = 1000
 	_duel.enemy_hp = 1000
 	_turn(xie, 2)
-	_check(int(_duel.enemy_hp) == 950 and int(_duel.player_status.get("poison", 0)) == 2,
-		"B 邪颂第 2 拍自损 5%% + 2 毒（hp=%d）" % int(_duel.enemy_hp))
+	_check(int(_duel.enemy_hp) == 960 and int(_duel.player_status.get("poison", 0)) == 3,
+		"B 邪颂第 2 拍自损 4%% + 3 毒（hp=%d）" % int(_duel.enemy_hp))
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.5)),
 		"B 邪颂本次重击 ×1.5（%d）" % _intent_value())
 
-	# 9 庄家：J 拍注废+反噬 2 回合。
+	# 9 庄家：J 拍注废+反噬 2 回合（3% maxHP）→ H 拍收注重击 ×1.25。
 	var zhuang := _room("终末庄家")
 	_start(zhuang)
 	_turn(zhuang, 1)
-	_check(int(_duel.pending_jam_reel) >= 0 and _duel.debuffs.has("backlash"),
-		"B 庄家 J 拍注废 1 列并施加反噬")
+	_check(int(_duel.pending_jam_reel) >= 0 and _duel.debuffs.has("backlash")
+		and is_equal_approx(float(_duel.backlash_hp_pct), 0.03),
+		"B 庄家 J 拍注废 1 列并施加 3%% maxHP 反噬")
+	_turn(zhuang, 3)
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.25)),
+		"B 庄家收注重击 ×1.25（%d）" % _intent_value())
 
-	# 10 圣盾：入场 ≥20 甲（params entry_armor 20 + 既有 elite_warden 行为族）→ L 拍再 +10 并锁列 → H 拍 ×1.5。
+	# 10 圣盾：入场 ≥30 甲（params entry_armor 30 + 既有 elite_warden 行为族）→ L 拍再 +10 并锁列 → H 拍 ×1.65。
 	var dun := _room("圣盾守关")
 	_start(dun)
-	_check(int(_duel.enemy_armor) >= 20, "B 圣盾入场护甲 ≥20（%d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) >= 30, "B 圣盾入场护甲 ≥30（%d）" % int(_duel.enemy_armor))
 	base = int(_duel.enemy_armor)
 	_turn(dun, 1)
 	_check(int(_duel.enemy_armor) == base + 10 and int(_duel.pending_lock_reel) >= 0,
@@ -275,23 +279,23 @@ func _group_b_first() -> void:
 	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),
 		"B 圣盾真实攻击拍不追加压力")
 	_turn(dun, 3)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.5)),
-		"B 圣盾强化重击 ×1.5（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.65)),
+		"B 圣盾强化重击 ×1.65（%d）" % _intent_value())
 
-	# 11 领主：H 拍重击+自损 8% → A 拍 ×0.7。
+	# 11 领主：H 拍重击+自损 6% → A 拍 ×0.8。
 	var lord := _room("湮灭领主")
 	_start(lord)
 	_duel.enemy_hp_max = 1000
 	_duel.enemy_hp = 1000
 	_turn(lord, 1)
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0))
-		and int(_duel.enemy_self_damage_after) == 80,
-		"B 领主重击 + 行动后自损 8%%（%d）" % int(_duel.enemy_self_damage_after))
+		and int(_duel.enemy_self_damage_after) == 60,
+		"B 领主重击 + 行动后自损 6%%（%d）" % int(_duel.enemy_self_damage_after))
 	_turn(lord, 2)
-	_check(_intent_type() == "attack" and _intent_value() == int(round(float(_duel.enemy_atk) * 0.7)),
-		"B 领主虚弱拍 ×0.7（%d）" % _intent_value())
+	_check(_intent_type() == "attack" and _intent_value() == int(round(float(_duel.enemy_atk) * 0.8)),
+		"B 领主虚弱拍 ×0.8（%d）" % _intent_value())
 
-	# 12 终焉：A 拍目盲 → L 拍锁列 → H 拍重击。
+	# 12 终焉：A 拍目盲 → L 拍锁列 → H 拍重击（20% 护盾穿透）。
 	var zhong := _room("终焉守望")
 	_start(zhong)
 	_turn(zhong, 1)
@@ -300,7 +304,8 @@ func _group_b_first() -> void:
 	_turn(zhong, 2)
 	_check(int(_duel.pending_lock_reel) >= 0, "B 终焉锁轮拍")
 	_turn(zhong, 3)
-	_check(_intent_type() == "heavy", "B 终焉锁后重击")
+	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.2),
+		"B 终焉锁后重击并附加 20%% 护盾穿透")
 
 
 # ---------------------------------------------------------------------------
@@ -353,10 +358,10 @@ func _group_c_second() -> void:
 	_turn(hexer, 4)
 	_check(int(_duel.pending_lock_reel) >= 0, "C 咒师第二轮 L 拍再锁列")
 	_turn(hexer, 5)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.3)),
-		"C 咒师第二轮强化攻击 ×1.3（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.45)),
+		"C 咒师第二轮强化攻击 ×1.45（%d）" % _intent_value())
 
-	# 领主：每循环 +10%，第 4 拍 +10%，第 10 拍 +30%，第 13 拍封顶仍 +30%。
+	# 领主：每循环 +10%，第 4 拍 +10%，第 10 拍 +30%，第 13 拍 +40%，第 16 拍封顶仍 +40%。
 	var lord := _room("湮灭领主")
 	_start(lord)
 	_turn(lord, 4)
@@ -369,7 +374,11 @@ func _group_c_second() -> void:
 	_check(plus30 == int(round(float(_duel.enemy_atk) * 2.0 * 1.3)), "C 领主第 4 循环 +30%%（%d）" % plus30)
 	_start(lord)
 	_turn(lord, 13)
-	_check(_intent_value() == plus30, "C 领主成长封顶 +30%%（%d）" % _intent_value())
+	var plus40 := _intent_value()
+	_check(plus40 == int(round(float(_duel.enemy_atk) * 2.0 * 1.4)), "C 领主第 5 循环 +40%%（%d）" % plus40)
+	_start(lord)
+	_turn(lord, 16)
+	_check(_intent_value() == plus40, "C 领主成长封顶 +40%%（%d）" % _intent_value())
 
 	# 终焉：第二轮 A 拍再目盲。
 	var zhong := _room("终焉守望")
@@ -377,14 +386,22 @@ func _group_c_second() -> void:
 	_turn(zhong, 4)
 	_check(_duel.debuffs.has("blind") and _intent_type() == "attack", "C 终焉第二轮 A 拍再目盲")
 
-	# 咏者：第二轮 L 拍仍锁同一列（固定列）。
+	# 咏者：第二轮 L 拍仍锁同一列（固定列），且打断后仍可再次咏唱重击。
 	var yong := _room("深渊咏者")
 	_start(yong)
 	_turn(yong, 1)
 	var locked := int(_duel.current_gimmick._lock_col)
 	_turn(yong, 4)
-	_check(int(_duel.current_gimmick._lock_col) == locked and int(_duel.pending_lock_reel) == locked,
-		"C 咏者第二轮仍锁同一列（第 %d 列）" % (locked + 1))
+	_check(int(_duel.current_gimmick._lock_col) == locked and int(_duel.pending_lock_reel) == locked
+		and bool(_duel.current_gimmick._chanting),
+		"C 咏者第二轮仍锁同一列（第 %d 列）并再次进入咏唱" % (locked + 1))
+	for cc in DuelController.REELS:
+		if cc == locked:
+			continue
+		_duel.grid[cc][0] = SymbolData.new()
+		_duel.grid_elem[cc][0] = "none"
+	_turn(yong, 5)
+	_check(_intent_type() == "heavy", "C 咏者被打断后下一轮再次咏唱并重击")
 
 	# 庄家：第二轮 J 拍再发牌。
 	var zhuang := _room("终末庄家")
@@ -418,7 +435,7 @@ func _group_c_second() -> void:
 	_duel.enemy_hp_max = 1000
 	_duel.enemy_hp = 1000
 	_turn(xie, 6)
-	_check(int(_duel.enemy_hp) == 950 and int(_duel.player_status.get("poison", 0)) == 2
+	_check(int(_duel.enemy_hp) == 960 and int(_duel.player_status.get("poison", 0)) == 3
 		and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.5)),
 		"C 邪颂第二轮第 6 拍再献祭")
 
@@ -511,20 +528,20 @@ func _group_e_c1_armor() -> void:
 	_duel.enemy_armor_max = 50
 	_duel.combat.on_counter("special")
 	_check(int(_duel.enemy_armor) < 50, "E 锈铁破甲钩子真的触发")
-	# 咏者：RoomData 护甲 20，破甲清空。
+	# 咏者：RoomData 护甲 28，破甲清空。
 	var yong := _room("深渊咏者")
-	_check(int(yong.armor) == 20, "E 咏者 RoomData.armor = 20")
+	_check(int(yong.armor) == 28, "E 咏者 RoomData.armor = 28")
 	_start(yong)
-	_check(int(_duel.enemy_armor) >= 20, "E 咏者入场护甲非 0（%d，ACT2 有幕内缩放）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) >= 28, "E 咏者入场护甲非 0（%d，ACT2 有幕内缩放）" % int(_duel.enemy_armor))
 	_duel.enemy_armor = 50
 	_duel.enemy_armor_max = 50
 	_duel.combat.on_counter("special")
 	_check(int(_duel.enemy_armor) < 50, "E 咏者破甲钩子真的触发")
-	# 圣盾：入场护甲 = params entry_armor 20 + 既有 elite_warden 行为族 18（W9 不改共享行为族）。
+	# 圣盾：入场护甲 = params entry_armor 30 + 既有 elite_warden 行为族 18（W9 不改共享行为族）。
 	var dun := _room("圣盾守关")
 	_start(dun)
-	_check(int(_duel.enemy_armor) >= 20 and int(dun.gimmick_params.get("entry_armor", 0)) == 20,
-		"E 圣盾入场护甲 ≥ entry_armor 20（%d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) >= 30 and int(dun.gimmick_params.get("entry_armor", 0)) == 30,
+		"E 圣盾入场护甲 ≥ entry_armor 30（%d）" % int(_duel.enemy_armor))
 	# 共享行为族保持原样（护甲不写进共享行为族）。
 	for an in ["heavy_brawler", "bulwark"]:
 		var arch: EnemyArchetype = load("res://resources/archetypes/%s.tres" % an)
@@ -664,11 +681,11 @@ func _group_h_caliber() -> void:
 	_turn(xie, 10)
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.5)),
 		"H 邪颂每个重击拍都是献祭拍（t%4==2），均 ×1.5")
-	# 群王：P2 直伤 ×0.85、重击 1 拍，符合「直伤降低、重击更密」口径。
+	# 群王：P2 直伤 ×0.90、重击 1 拍，符合「直伤降低、重击更密」口径。
 	var king := _room("炎爆群王")
 	_start(king)
 	_duel.enemy_hp_max = 1000
-	_duel.enemy_hp = 390
+	_duel.enemy_hp = 450
 	_duel.current_gimmick.on_hp_changed(_duel)
 	var heavies := 0
 	for n in range(1, 7):
