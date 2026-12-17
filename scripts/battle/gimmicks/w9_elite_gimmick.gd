@@ -26,7 +26,7 @@ const ICON := "⚔"
 #   zhuang_jia 终末庄家   J A H   发牌（注废+反噬 2 回合，每次 3% maxHP）→ 跟注 → 收注重击 ×1.25
 #   sheng_dun  圣盾守关   L A H   入场 30 甲/补甲+锁列 → 真实攻击 → 强化重击 ×1.65；破甲=取消强化+恢复 1 拍
 #   yan_mie    湮灭领主   H A A   重击（每循环 +10%，上限 +40%）→ ×0.8 虚弱拍 → 普通；自损 6%
-#   zhong_yan  终焉守望   A L H   目盲拍只普通攻击 → 锁 1 列 → 锁后重击
+#   zhong_yan  终焉守望   A L H   目盲拍只普通攻击 → 锁 1 列 → 锁后重击（附加 20% 护盾穿透）
 # ============================================================================
 
 const DIRECT := ["attack", "heavy", "double"]
@@ -100,7 +100,7 @@ func _intro() -> String:
 		"zhuang_jia": return "庄家发牌：注废 1 列并施加反噬 %d 回合（每次 %d%% maxHP）→ 跟注 → 收注重击 ×%s" % [int(_params.get("backlash_turns", 2)), int(round(float(_params.get("backlash_pct", 0.03)) * 100.0)), _params.get("heavy_mult", 1.25)]
 		"sheng_dun": return "守关节律：入场 %d 甲；锁轮拍补甲+锁列 → 真实攻击 → 强化重击 ×%s；破甲取消强化并开 1 拍恢复窗" % [int(_params.get("entry_armor", 30)), _params.get("boost", 1.65)]
 		"yan_mie": return "湮灭重击：重击（每循环 +%d%%，上限 +%d%%）→ ×%s 虚弱拍 → 普通攻击；重击后自损 %d%%（不致死）" % [int(round(float(_params.get("heavy_step", 0.1)) * 100.0)), int(round(float(_params.get("heavy_cap", 0.4)) * 100.0)), _params.get("weak_mult", 0.8), int(round(float(_params.get("self_pct", 0.06)) * 100.0))]
-		"zhong_yan": return "终焉节律：目盲拍只普通攻击 → 锁 1 列 → 锁后重击"
+		"zhong_yan": return "终焉节律：目盲拍只普通攻击 → 锁 1 列 → 锁后重击（附加 %d%% 护盾穿透）" % int(round(float(_params.get("heavy_pierce_pct", 0.2)) * 100.0))
 	return "精英机制"
 
 
@@ -520,6 +520,11 @@ func _zhong_yan(ctrl, t: int, type: String) -> void:
 		var col: int = _declared_reel(ctrl)
 		ctrl.request_lock(col)
 		ctrl.hud._log("🔒 终焉锁轮：第 %d 列被锁定，下一拍重击" % (col + 1))
+		return
+	if idx == 2 and type == "heavy":
+		var pierce: float = float(_params.get("heavy_pierce_pct", 0.2))
+		ctrl.enemy_attack_pierce_pct = pierce
+		ctrl.hud._log("🔒→💢 终焉收束：重击附加 %d%% 护盾穿透" % int(round(pierce * 100.0)))
 
 
 # ---------------------------------------------------------------------------

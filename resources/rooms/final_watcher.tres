@@ -7,18 +7,18 @@
 [resource]
 script = ExtResource("1")
 name = "终焉守望"
-hp = 250
-atk = 24
+hp = 285
+atk = 10
 element = "light"
 attack_element_by_type = {"heavy": "light"}
 kind = "elite"
 gimmick_script = ExtResource("2")
 act = 3
-armor = 28
+armor = 32
 art = ExtResource("art_room")
 art_scale = 2.5
 intent_cycle = Array[String](["attack", "lock", "heavy"])
 duty = "operation"
 counter_tags = Array[String](["purify", "defense"])
-gimmick_params = {"trait": "zhong_yan"}
-mechanic_summary = "目盲拍只普通攻击 → 锁1列 → 锁轮后接重击；不再出现目盲回合重击/夺轮/乱权。"
+gimmick_params = {"trait": "zhong_yan", "heavy_pierce_pct": 0.2}
+mechanic_summary = "目盲拍只普通攻击 → 锁1列 → 锁轮后接重击（附加20%护盾穿透）；不再出现目盲回合重击/夺轮/乱权。"
