@@ -160,4 +160,4 @@ func recovery_title(_ctrl) -> String:
 
 
 func recovery_detail(_ctrl) -> String:
-	return "封锁拍攻击降至 70% 且不追加干扰；但本拍护符/技能被封锁，可用基本符号与消耗品过渡。"
+	return "封锁拍攻击降至 %d%% 且不追加干扰；但本拍护符/技能被封锁，可用基本符号与消耗品过渡。" % int(round(_seal_no_attack_mult * 100.0))
