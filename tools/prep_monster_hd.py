@@ -536,7 +536,11 @@ def main():
     filt = Image.LANCZOS if args.resample == "lanczos" else Image.BOX
     if args.pixel_grid > 1:
         g = args.pixel_grid
-        art = premultiplied_resize(content, (max(1, round(tw / g)), max(1, round(th / g))), Image.BOX)
+        # 目标尺寸先对齐到 g 的整数倍：否则（如 131 奇数宽）最近邻放大倍率非整数，
+        # 逻辑像素块宽窄不一（1/2/3px 混排），实机 240→120 LINEAR+mipmap 缩采时会糊成渐变
+        tw = max(g, round(tw / g) * g)
+        th = max(g, round(th / g) * g)
+        art = premultiplied_resize(content, (max(1, tw // g), max(1, th // g)), Image.BOX)
         art = premultiplied_resize(art, (tw, th), Image.NEAREST)
     else:
         art = premultiplied_resize(content, (tw, th), filt)
@@ -611,7 +615,13 @@ def main():
         art = final_clean(art, grey_lum=args.grey_rim_lum)
 
     canvas = Image.new("RGBA", (args.canvas, args.canvas), (0, 0, 0, 0))
-    canvas.alpha_composite(art, ((args.canvas - tw) // 2, (args.canvas - th) // 2))
+    ox = (args.canvas - tw) // 2
+    oy = (args.canvas - th) // 2
+    if args.pixel_grid > 1:
+        # 粘贴偏移也要对齐 g，否则逻辑像素块和 0.5 缩采相位错开同样发糊
+        ox = ox // args.pixel_grid * args.pixel_grid
+        oy = oy // args.pixel_grid * args.pixel_grid
+    canvas.alpha_composite(art, (ox, oy))
 
     name = args.name or f"{args.eid}_hd.png"
     out_path = os.path.join(args.out, name)
