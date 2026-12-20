@@ -1,0 +1,2438 @@
+{
+  "schema": "stage8_balance_targets_readonly_v1",
+  "stage": "阶段 8 · 难度目标决策表（只读）",
+  "status": "待用户裁决；未改任何数值/机制；推荐 B 但推荐不代表已批准",
+  "start_head": "352632ce",
+  "branch": "master",
+  "as_of": "2026-12-20",
+  "read_only": true,
+  "scope": {
+    "changed": "仅新增 docs/_evidence/... 分析文件（可选只读 tools 脚本）；不改 scripts/resources/tests/tests/data；不重跑/覆盖阶段 7 raw；不改 W12BAND/例外/常量",
+    "forbidden": [
+      "改怪物数值/机制/资源",
+      "改玩家侧（ria/商店/遗物/奖励/装备/房间/Draft/治疗/护盾）",
+      "改 0.21、P3 三路和解、P3 血锁",
+      "把目标包当已批准",
+      "删样本/换种子让数字好看",
+      "用 1M HP damage_taken 冒充净损血"
+    ]
+  },
+  "sources": {
+    "stage7_report": "docs/_evidence/monster_stage7_2026-12-20/report.md",
+    "stage7_acceptance": "docs/_evidence/monster_stage7_2026-12-20/acceptance_summary.json",
+    "stage7_baseline": "docs/_evidence/monster_stage7_2026-12-20/baseline_61.json",
+    "stage7_final_table": "docs/_evidence/monster_stage7_2026-12-20/final_61_table.md",
+    "stage7_raw_s3_real": "docs/_evidence/monster_stage7_2026-12-20/raw/s3_real_actall.json",
+    "stage7_a2": "docs/_evidence/monster_stage7_2026-12-20/a2_node/survival_results.json",
+    "stage6_active_snapshot": "docs/_evidence/monster_stage7_2026-12-20/archive_stage6_active.json",
+    "stage6_to_stage7_diff": "docs/_evidence/monster_stage7_2026-12-20/stage6_to_stage7_diff.json",
+    "stage7_verify": "STAGE7VERIFY|checks=668 fails=0 PASS（阶段 7 报告/acceptance_summary）"
+  },
+  "conventions": {
+    "s3_real": "标准 S3、真实 110 HP、种子 2001–2020；双节点普通配置 real 40 场，其余 20 场；S3 real 共 1460 行",
+    "clear": "terminal in WON / WON_PEACE；death = LOST；cap = CAP（阶段 7 S3 real 全部 0 CAP）",
+    "group_turn_median": "组级 S3 真实中位回合 = 该组 S3 real 全部行 turns 中位（含败局）；单怪 = 活跃基线 real_turn_med",
+    "net_hp": "真实净损 = raw net_hp_loss；中位同时给封顶（min(net,110)）与原始值；不使用 1M HP 口径",
+    "stage6_active": "阶段 6 旧活跃快照 archive_stage6_active.json；阶段 6 raw 含跨配置残留已被阶段 7 唯一 raw 取代，不作当前口径",
+    "affected_config_count": "目标段位未达标时，段内 real_win_pct 低于目标下限的配置数；段位已达下限则记 0（仅保持不回归）",
+    "range_endpoints": "B/C 为区间目标；后续调值单默认以区间下限为最低验收线、上限为参考目标，用户另填以用户为准",
+    "turn_old_vs_real": "s3_old_turn_med 为 final_61_table 的 S3 中位（旧口径/god），s3_real_turn_med 为 S3 真实中位；本表主用真实口径，旧口径仅留作对照"
+  },
+  "current_segments": [
+    {
+      "id": "act1_normal",
+      "label": "ACT1 normal",
+      "act": 1,
+      "kind": "normal",
+      "group_key": "normal1",
+      "configs": 12,
+      "config_ids": [
+        "a1_brute_none",
+        "a1_bulwark_poison",
+        "a1_hexer_none",
+        "a1_striker_light",
+        "a1_swarm_ice",
+        "a1_trickster_dark",
+        "corrupted_slime",
+        "cracked_statue",
+        "ember_golem",
+        "frost_bat",
+        "rust_blind_bat",
+        "toxin_spore"
+      ],
+      "s3_real_runs": 320,
+      "clear_runs": 320,
+      "death_runs": 0,
+      "cap_runs": 0,
+      "clear_pct": 100.0,
+      "death_pct": 0.0,
+      "s3_real_turn_med_all_runs": 2.0,
+      "s3_real_turn_med_config_median": 2.0,
+      "s3_old_turn_med_config_median": 2.0,
+      "real_net_hp_med_capped": 7.0,
+      "real_net_hp_med_raw": 7.0,
+      "death_intent_top": [],
+      "band_or_exception": "带 1–4（中位 2）；例外 1：余烬傀儡",
+      "band": "带 1–4（中位 2）",
+      "exceptions": [
+        "余烬傀儡"
+      ],
+      "stage6_active_snapshot": {
+        "clear_runs": 320,
+        "s3_real_runs": 320,
+        "clear_pct": 100.0
+      },
+      "stage6_to_stage7_clear_delta_runs": 0,
+      "stage6_to_stage7_clear_delta_pct": 0.0,
+      "stage6_to_stage7_note": "无变化（阶段 6→7 均为 320/320）",
+      "target_option_eligibility": {
+        "A": "保持现状",
+        "B": "不在 B 目标包（当前 100%，保持）",
+        "C": "不在 C 目标包（保持现状）"
+      }
+    },
+    {
+      "id": "act1_elite",
+      "label": "ACT1 elite",
+      "act": 1,
+      "kind": "elite",
+      "group_key": "elite1",
+      "configs": 4,
+      "config_ids": [
+        "a1_elite_brute_ice",
+        "a1_elite_caster_poison",
+        "acid_golem",
+        "humus_worm"
+      ],
+      "s3_real_runs": 80,
+      "clear_runs": 80,
+      "death_runs": 0,
+      "cap_runs": 0,
+      "clear_pct": 100.0,
+      "death_pct": 0.0,
+      "s3_real_turn_med_all_runs": 2.0,
+      "s3_real_turn_med_config_median": 2.0,
+      "s3_old_turn_med_config_median": 2.0,
+      "real_net_hp_med_capped": 15.0,
+      "real_net_hp_med_raw": 15.0,
+      "death_intent_top": [],
+      "band_or_exception": "带 1–3（中位 2）",
+      "band": "带 1–3（中位 2）",
+      "exceptions": [],
+      "stage6_active_snapshot": {
+        "clear_runs": 80,
+        "s3_real_runs": 80,
+        "clear_pct": 100.0
+      },
+      "stage6_to_stage7_clear_delta_runs": 0,
+      "stage6_to_stage7_clear_delta_pct": 0.0,
+      "stage6_to_stage7_note": "无变化（阶段 6→7 均为 80/80）",
+      "target_option_eligibility": {
+        "A": "保持现状",
+        "B": "不在 B 目标包（当前 100%，保持）",
+        "C": "不在 C 目标包（保持现状）"
+      }
+    },
+    {
+      "id": "act1_boss",
+      "label": "ACT1 boss",
+      "act": 1,
+      "kind": "boss",
+      "group_key": "boss1",
+      "configs": 4,
+      "config_ids": [
+        "acid_ghoul",
+        "brittle_gargoyle",
+        "cocoon_sentinel",
+        "frozen_urn"
+      ],
+      "s3_real_runs": 80,
+      "clear_runs": 80,
+      "death_runs": 0,
+      "cap_runs": 0,
+      "clear_pct": 100.0,
+      "death_pct": 0.0,
+      "s3_real_turn_med_all_runs": 2.0,
+      "s3_real_turn_med_config_median": 2.5,
+      "s3_old_turn_med_config_median": 2.5,
+      "real_net_hp_med_capped": 35.0,
+      "real_net_hp_med_raw": 35.0,
+      "death_intent_top": [],
+      "band_or_exception": "带 1–3（中位 2）",
+      "band": "带 1–3（中位 2）",
+      "exceptions": [],
+      "stage6_active_snapshot": {
+        "clear_runs": 80,
+        "s3_real_runs": 80,
+        "clear_pct": 100.0
+      },
+      "stage6_to_stage7_clear_delta_runs": 0,
+      "stage6_to_stage7_clear_delta_pct": 0.0,
+      "stage6_to_stage7_note": "无变化（阶段 6→7 均为 80/80）",
+      "target_option_eligibility": {
+        "A": "保持现状",
+        "B": "不在 B 目标包（当前 100%，保持）",
+        "C": "不在 C 目标包（保持现状）"
+      }
+    },
+    {
+      "id": "act2_normal",
+      "label": "ACT2 normal",
+      "act": 2,
+      "kind": "normal",
+      "group_key": "normal2",
+      "configs": 12,
+      "config_ids": [
+        "a2_brute_dark",
+        "a2_brute_none",
+        "a2_bulwark_light",
+        "a2_bulwark_none",
+        "a2_caster_poison",
+        "a2_striker_dark",
+        "a2_swarm_fire",
+        "a2_trickster_none",
+        "beguiling_lantern",
+        "defiled_scribe",
+        "shadow_acolyte",
+        "void_whisperer"
+      ],
+      "s3_real_runs": 320,
+      "clear_runs": 320,
+      "death_runs": 0,
+      "cap_runs": 0,
+      "clear_pct": 100.0,
+      "death_pct": 0.0,
+      "s3_real_turn_med_all_runs": 3.0,
+      "s3_real_turn_med_config_median": 3.0,
+      "s3_old_turn_med_config_median": 3.0,
+      "real_net_hp_med_capped": 19.5,
+      "real_net_hp_med_raw": 19.5,
+      "death_intent_top": [],
+      "band_or_exception": "带 2–4（中位 3）",
+      "band": "带 2–4（中位 3）",
+      "exceptions": [],
+      "stage6_active_snapshot": {
+        "clear_runs": 320,
+        "s3_real_runs": 320,
+        "clear_pct": 100.0
+      },
+      "stage6_to_stage7_clear_delta_runs": 0,
+      "stage6_to_stage7_clear_delta_pct": 0.0,
+      "stage6_to_stage7_note": "无变化（阶段 6→7 均为 320/320）",
+      "target_option_eligibility": {
+        "A": "保持现状",
+        "B": "不在 B 目标包（当前 100%，保持）",
+        "C": "不在 C 目标包（保持现状）"
+      }
+    },
+    {
+      "id": "act2_elite",
+      "label": "ACT2 elite",
+      "act": 2,
+      "kind": "elite",
+      "group_key": "elite2",
+      "configs": 4,
+      "config_ids": [
+        "a2_elite_hexer_dark",
+        "a2_elite_swarmking_fire",
+        "abyssal_cantor",
+        "blasphemy_priest"
+      ],
+      "s3_real_runs": 80,
+      "clear_runs": 74,
+      "death_runs": 6,
+      "cap_runs": 0,
+      "clear_pct": 92.5,
+      "death_pct": 7.5,
+      "s3_real_turn_med_all_runs": 5.0,
+      "s3_real_turn_med_config_median": 5.0,
+      "s3_old_turn_med_config_median": 5.0,
+      "real_net_hp_med_capped": 19.0,
+      "real_net_hp_med_raw": 19.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 6
+        }
+      ],
+      "band_or_exception": "带 4–6（中位 5）",
+      "band": "带 4–6（中位 5）",
+      "exceptions": [],
+      "stage6_active_snapshot": {
+        "clear_runs": 74,
+        "s3_real_runs": 80,
+        "clear_pct": 92.5
+      },
+      "stage6_to_stage7_clear_delta_runs": 0,
+      "stage6_to_stage7_clear_delta_pct": 0.0,
+      "stage6_to_stage7_note": "clear 不变（74/80；a2_elite_hexer_dark 仍 14/20）",
+      "target_option_eligibility": {
+        "A": "保持现状",
+        "B": "目标段位",
+        "C": "不在 C 目标包（保持现状）"
+      }
+    },
+    {
+      "id": "act2_boss",
+      "label": "ACT2 boss",
+      "act": 2,
+      "kind": "boss",
+      "group_key": "boss2",
+      "configs": 5,
+      "config_ids": [
+        "manic_elementalist",
+        "maze_whisperer",
+        "nameless_void",
+        "scale_inquisitor",
+        "whispering_cultist"
+      ],
+      "s3_real_runs": 100,
+      "clear_runs": 39,
+      "death_runs": 61,
+      "cap_runs": 0,
+      "clear_pct": 39.0,
+      "death_pct": 61.0,
+      "s3_real_turn_med_all_runs": 7.0,
+      "s3_real_turn_med_config_median": 6.0,
+      "s3_old_turn_med_config_median": 7.0,
+      "real_net_hp_med_capped": 110.0,
+      "real_net_hp_med_raw": 115.5,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 58
+        },
+        {
+          "intent": "attack",
+          "count": 3
+        }
+      ],
+      "band_or_exception": "带 6–8（中位 7）",
+      "band": "带 6–8（中位 7）",
+      "exceptions": [],
+      "stage6_active_snapshot": {
+        "clear_runs": 36,
+        "s3_real_runs": 100,
+        "clear_pct": 36.0
+      },
+      "stage6_to_stage7_clear_delta_runs": 3,
+      "stage6_to_stage7_clear_delta_pct": 3.0,
+      "stage6_to_stage7_note": "旧活跃快照 36/100（36.0%）→39/100（39.0%）；whispering_cultist 5%→20%；manic_elementalist 旧活跃行 near_pct 95→100、turn_max 10→7、builds 刷新（仍 5/20）；scale_inquisitor 净损 146→122 等",
+      "target_option_eligibility": {
+        "A": "保持现状",
+        "B": "目标段位",
+        "C": "目标段位（未列 ACT2 精英时保持现状）"
+      }
+    },
+    {
+      "id": "act3_normal",
+      "label": "ACT3 normal",
+      "act": 3,
+      "kind": "normal",
+      "group_key": "normal3",
+      "configs": 12,
+      "config_ids": [
+        "a3_brute_light",
+        "a3_brute_none",
+        "a3_bulwark_fire",
+        "a3_bulwark_none",
+        "a3_caster_ice",
+        "a3_striker_light",
+        "a3_swarm_poison",
+        "a3_trickster_dark",
+        "annihilation_apostle",
+        "collapsing_core",
+        "riftsoul_wanderer",
+        "void_echo"
+      ],
+      "s3_real_runs": 320,
+      "clear_runs": 320,
+      "death_runs": 0,
+      "cap_runs": 0,
+      "clear_pct": 100.0,
+      "death_pct": 0.0,
+      "s3_real_turn_med_all_runs": 5.0,
+      "s3_real_turn_med_config_median": 5.0,
+      "s3_old_turn_med_config_median": 5.0,
+      "real_net_hp_med_capped": 51.0,
+      "real_net_hp_med_raw": 51.0,
+      "death_intent_top": [],
+      "band_or_exception": "带 3–6（中位 5）",
+      "band": "带 3–6（中位 5）",
+      "exceptions": [],
+      "stage6_active_snapshot": {
+        "clear_runs": 320,
+        "s3_real_runs": 320,
+        "clear_pct": 100.0
+      },
+      "stage6_to_stage7_clear_delta_runs": 0,
+      "stage6_to_stage7_clear_delta_pct": 0.0,
+      "stage6_to_stage7_note": "无变化（阶段 6→7 均为 320/320）",
+      "target_option_eligibility": {
+        "A": "保持现状",
+        "B": "不在 B 目标包（当前 100%，保持）",
+        "C": "不在 C 目标包（保持现状）"
+      }
+    },
+    {
+      "id": "act3_elite",
+      "label": "ACT3 elite",
+      "act": 3,
+      "kind": "elite",
+      "group_key": "elite3",
+      "configs": 4,
+      "config_ids": [
+        "a3_elite_trickster_dark",
+        "a3_elite_warden_light",
+        "annihilation_lord",
+        "final_watcher"
+      ],
+      "s3_real_runs": 80,
+      "clear_runs": 13,
+      "death_runs": 67,
+      "cap_runs": 0,
+      "clear_pct": 16.25,
+      "death_pct": 83.75,
+      "s3_real_turn_med_all_runs": 7.0,
+      "s3_real_turn_med_config_median": 6.5,
+      "s3_old_turn_med_config_median": 12.25,
+      "real_net_hp_med_capped": 110.0,
+      "real_net_hp_med_raw": 127.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 67
+        }
+      ],
+      "band_or_exception": "带 11–14（中位 11）；例外 1：圣盾守关",
+      "band": "带 11–14（中位 11）",
+      "exceptions": [
+        "圣盾守关"
+      ],
+      "stage6_active_snapshot": {
+        "clear_runs": 13,
+        "s3_real_runs": 80,
+        "clear_pct": 16.25
+      },
+      "stage6_to_stage7_clear_delta_runs": 0,
+      "stage6_to_stage7_clear_delta_pct": 0.0,
+      "stage6_to_stage7_note": "clear 不变（13/80）；a3_elite_warden_light 仅辅助 builds 刷新，仍例外/4/20",
+      "target_option_eligibility": {
+        "A": "保持现状",
+        "B": "目标段位",
+        "C": "目标段位（未列 ACT2 精英时保持现状）"
+      }
+    },
+    {
+      "id": "act3_boss",
+      "label": "ACT3 boss",
+      "act": 3,
+      "kind": "boss",
+      "group_key": "boss3",
+      "configs": 3,
+      "config_ids": [
+        "abyss_watcher",
+        "grand_inquisitor",
+        "shattered_king"
+      ],
+      "s3_real_runs": 60,
+      "clear_runs": 15,
+      "death_runs": 45,
+      "cap_runs": 0,
+      "clear_pct": 25.0,
+      "death_pct": 75.0,
+      "s3_real_turn_med_all_runs": 11.0,
+      "s3_real_turn_med_config_median": 11.0,
+      "s3_old_turn_med_config_median": 12.0,
+      "real_net_hp_med_capped": 110.0,
+      "real_net_hp_med_raw": 122.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 31
+        },
+        {
+          "intent": "attack",
+          "count": 14
+        }
+      ],
+      "band_or_exception": "带 10–13（中位 12）",
+      "band": "带 10–13（中位 12）",
+      "exceptions": [],
+      "stage6_active_snapshot": {
+        "clear_runs": 16,
+        "s3_real_runs": 60,
+        "clear_pct": 26.67
+      },
+      "stage6_to_stage7_clear_delta_runs": -1,
+      "stage6_to_stage7_clear_delta_pct": -1.67,
+      "stage6_to_stage7_note": "旧活跃快照 16/60（26.67%）→15/60（25.0%）；shattered_king 30%→25%、real_turn_med 9→11、净损 116→129 等",
+      "target_option_eligibility": {
+        "A": "保持现状",
+        "B": "目标段位",
+        "C": "目标段位（未列 ACT2 精英时保持现状）"
+      }
+    },
+    {
+      "id": "final_boss",
+      "label": "最终 BOSS（hero_shadow）",
+      "act": 3,
+      "kind": "boss",
+      "group_key": "final_boss",
+      "configs": 1,
+      "config_ids": [
+        "hero_shadow"
+      ],
+      "s3_real_runs": 20,
+      "clear_runs": 9,
+      "death_runs": 11,
+      "cap_runs": 0,
+      "clear_pct": 45.0,
+      "death_pct": 55.0,
+      "s3_real_turn_med_all_runs": 15.5,
+      "s3_real_turn_med_config_median": 15.5,
+      "s3_old_turn_med_config_median": 15.0,
+      "real_net_hp_med_capped": 110.0,
+      "real_net_hp_med_raw": 111.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 9
+        },
+        {
+          "intent": "attack",
+          "count": 2
+        }
+      ],
+      "band_or_exception": "只记录（不设硬带）",
+      "band": "只记录（不设硬带）",
+      "exceptions": [],
+      "stage6_active_snapshot": {
+        "clear_runs": 9,
+        "s3_real_runs": 20,
+        "clear_pct": 45.0
+      },
+      "stage6_to_stage7_clear_delta_runs": 0,
+      "stage6_to_stage7_clear_delta_pct": 0.0,
+      "stage6_to_stage7_note": "clear 45% 不变（9/20）；净损中位 114→111，死亡意图 heavy10/attack1→heavy9/attack2（阶段 7 干净 raw）",
+      "target_option_eligibility": {
+        "A": "保持现状",
+        "B": "目标段位",
+        "C": "目标段位（未列 ACT2 精英时保持现状）"
+      }
+    }
+  ],
+  "a2_record_only": {
+    "source": "docs/_evidence/monster_stage7_2026-12-20/a2_node/survival_results.json + a2_node.md",
+    "status": "只记录、不设目标；阶段 7 与阶段 6 逐字段一致（60 acts / 433 rows）",
+    "mode": "node 含成长存活（尺子 B，真实 110 HP，种子 2001–2020，每幕独立起局）",
+    "acts_total": 60,
+    "acts_dead": 58,
+    "dead_by_act": {
+      "1": {
+        "runs": 20,
+        "dead": 18
+      },
+      "2": {
+        "runs": 20,
+        "dead": 20
+      },
+      "3": {
+        "runs": 20,
+        "dead": 20
+      }
+    },
+    "criterion_a_passed": 0,
+    "criterion_a_total": 60,
+    "criterion_b_passed": 23,
+    "criterion_b_windows": 300,
+    "criterion_b_pct": 7.7,
+    "criterion_b_by_act": {
+      "1": {
+        "passed": 23,
+        "windows": 100
+      },
+      "2": {
+        "passed": 0,
+        "windows": 100
+      },
+      "3": {
+        "passed": 0,
+        "windows": 100
+      }
+    },
+    "three_room_no_death": {
+      "passed": 45,
+      "total": 300
+    },
+    "three_room_no_heal": {
+      "passed": 180,
+      "total": 300
+    },
+    "cap": 4,
+    "band_or_exception": "不适用（A2 非 W12BAND；只记录）",
+    "stage6_to_stage7": "identical（60 acts / 433 rows）"
+  },
+  "low_clear_summary": {
+    "total_configs_61": 61,
+    "configs_below_100pct": 13,
+    "configs_below_100pct_ids": [
+      "a2_elite_hexer_dark",
+      "whispering_cultist",
+      "manic_elementalist",
+      "nameless_void",
+      "scale_inquisitor",
+      "a3_elite_trickster_dark",
+      "final_watcher",
+      "a3_elite_warden_light",
+      "annihilation_lord",
+      "grand_inquisitor",
+      "shattered_king",
+      "abyss_watcher",
+      "hero_shadow"
+    ],
+    "groups_in_list": [
+      "act2_elite",
+      "act2_boss",
+      "act3_elite",
+      "act3_boss",
+      "final_boss"
+    ],
+    "groups_listed_configs": 17,
+    "context_100pct_configs": [
+      "a2_elite_swarmking_fire",
+      "abyssal_cantor",
+      "blasphemy_priest",
+      "maze_whisperer"
+    ],
+    "by_group": {
+      "act2_elite": {
+        "configs": 4,
+        "below_100pct_configs": 1,
+        "clear_runs": 74,
+        "s3_real_runs": 80,
+        "clear_pct": 92.5
+      },
+      "act2_boss": {
+        "configs": 5,
+        "below_100pct_configs": 4,
+        "clear_runs": 39,
+        "s3_real_runs": 100,
+        "clear_pct": 39.0
+      },
+      "act3_elite": {
+        "configs": 4,
+        "below_100pct_configs": 4,
+        "clear_runs": 13,
+        "s3_real_runs": 80,
+        "clear_pct": 16.25
+      },
+      "act3_boss": {
+        "configs": 3,
+        "below_100pct_configs": 3,
+        "clear_runs": 15,
+        "s3_real_runs": 60,
+        "clear_pct": 25.0
+      },
+      "final_boss": {
+        "configs": 1,
+        "below_100pct_configs": 1,
+        "clear_runs": 9,
+        "s3_real_runs": 20,
+        "clear_pct": 45.0
+      }
+    }
+  },
+  "low_clear_configs": [
+    {
+      "config_id": "a2_elite_hexer_dark",
+      "name": "深渊咒师",
+      "group_id": "act2_elite",
+      "group_label": "ACT2 elite",
+      "act": 2,
+      "kind": "elite",
+      "duty": "operation",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 14,
+      "real_death_samples": 6,
+      "real_cap_samples": 0,
+      "real_clear_pct": 70.0,
+      "real_death_pct": 30.0,
+      "real_net_hp_med_raw": 61.0,
+      "real_net_hp_med_capped": 61.0,
+      "s3_real_turn_med": 5.0,
+      "s3_old_turn_med": 5.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 6
+        }
+      ],
+      "band_or_exception": "带 4–6",
+      "band_ok": true,
+      "counter_tags": [
+        "purify",
+        "burst"
+      ],
+      "intent_cycle": [
+        "lock",
+        "heavy",
+        "attack"
+      ],
+      "mechanic_summary": "锁轮拍锁1列并向该列注1废铁；锁后强化攻击×1.45必兑现 → 恢复拍。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 70.0,
+        "real_net_hp_med_raw": 61.0,
+        "s3_real_turn_med": 5.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 6
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "机制兑现",
+        "伤害过高"
+      ],
+      "bottleneck": "锁列后强化攻击×1.45 必兑现重击；6/6 死亡意图均为 heavy，5 回合内决出，非长度/阶段问题。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险低（短局 5 回合）；无法操作风险低（须保留锁列预告/恢复窗）；A2 只记录、重跑可能变化；RunD 固定轨迹可能变；非最终 BOSS P1/P2 投影直连，但共享 w9_elite_gimmick 脚本改动须回归全部精英。"
+    },
+    {
+      "config_id": "a2_elite_swarmking_fire",
+      "name": "炎爆群王",
+      "group_id": "act2_elite",
+      "group_label": "ACT2 elite",
+      "act": 2,
+      "kind": "elite",
+      "duty": "output",
+      "final_boss": false,
+      "below_100pct": false,
+      "real_runs": 20,
+      "real_clear_samples": 20,
+      "real_death_samples": 0,
+      "real_cap_samples": 0,
+      "real_clear_pct": 100.0,
+      "real_death_pct": 0.0,
+      "real_net_hp_med_raw": 17.0,
+      "real_net_hp_med_capped": 17.0,
+      "s3_real_turn_med": 6.0,
+      "s3_old_turn_med": 6.0,
+      "death_intent_top": [],
+      "band_or_exception": "带 4–6",
+      "band_ok": true,
+      "counter_tags": [
+        "burst",
+        "armor_break"
+      ],
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "mechanic_summary": "P1每3拍自损3%（不致死）；HP<45%切冰、补甲28、循环改为 A H A，直伤×0.90但重击更密。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 100.0,
+        "real_net_hp_med_raw": 17.0,
+        "s3_real_turn_med": 6.0,
+        "death_intent_top": []
+      },
+      "bottleneck_categories": [
+        "无（当前 100%）"
+      ],
+      "bottleneck": "20/20 通关、无死亡；段内 100% 对照，不主动调。",
+      "levers": [
+        "不主动调"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "无需调；若共享 w9_elite_gimmick 脚本被动改动，可能破坏 100% 基线与其余精英；A2/RunD 只读回归；无最终 BOSS 投影直连。"
+    },
+    {
+      "config_id": "abyssal_cantor",
+      "name": "深渊咏者",
+      "group_id": "act2_elite",
+      "group_label": "ACT2 elite",
+      "act": 2,
+      "kind": "elite",
+      "duty": "operation",
+      "final_boss": false,
+      "below_100pct": false,
+      "real_runs": 20,
+      "real_clear_samples": 20,
+      "real_death_samples": 0,
+      "real_cap_samples": 0,
+      "real_clear_pct": 100.0,
+      "real_death_pct": 0.0,
+      "real_net_hp_med_raw": 44.0,
+      "real_net_hp_med_capped": 44.0,
+      "s3_real_turn_med": 5.0,
+      "s3_old_turn_med": 5.0,
+      "death_intent_top": [],
+      "band_or_exception": "带 4–6",
+      "band_ok": true,
+      "counter_tags": [
+        "purify",
+        "two_cols"
+      ],
+      "intent_cycle": [
+        "lock",
+        "heavy",
+        "attack"
+      ],
+      "mechanic_summary": "固定锁同一列并咏唱（被打断后下一轮仍可再次咏唱）→ 下一拍重击；用另外两列满足「对子或同元素」即打断、清空护甲并退化为普通攻击。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 100.0,
+        "real_net_hp_med_raw": 44.0,
+        "s3_real_turn_med": 5.0,
+        "death_intent_top": []
+      },
+      "bottleneck_categories": [
+        "无（当前 100%）"
+      ],
+      "bottleneck": "20/20 通关、无死亡；段内 100% 对照，不主动调。",
+      "levers": [
+        "不主动调"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "无需调；若共享 w9_elite_gimmick 脚本被动改动，可能破坏 100% 基线；A2/RunD 只读回归；无最终 BOSS 投影直连。"
+    },
+    {
+      "config_id": "blasphemy_priest",
+      "name": "邪颂祭司",
+      "group_id": "act2_elite",
+      "group_label": "ACT2 elite",
+      "act": 2,
+      "kind": "elite",
+      "duty": "output",
+      "final_boss": false,
+      "below_100pct": false,
+      "real_runs": 20,
+      "real_clear_samples": 20,
+      "real_death_samples": 0,
+      "real_cap_samples": 0,
+      "real_clear_pct": 100.0,
+      "real_death_pct": 0.0,
+      "real_net_hp_med_raw": 19.0,
+      "real_net_hp_med_capped": 19.0,
+      "s3_real_turn_med": 4.0,
+      "s3_old_turn_med": 4.0,
+      "death_intent_top": [],
+      "band_or_exception": "带 4–6",
+      "band_ok": true,
+      "counter_tags": [
+        "cleanse",
+        "burst"
+      ],
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack",
+        "attack"
+      ],
+      "mechanic_summary": "每4拍第2拍自损4%（不致死）→ 玩家+3毒 → 本次重击×1.5（真实预告）。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 100.0,
+        "real_net_hp_med_raw": 19.0,
+        "s3_real_turn_med": 4.0,
+        "death_intent_top": []
+      },
+      "bottleneck_categories": [
+        "无（当前 100%）"
+      ],
+      "bottleneck": "20/20 通关、无死亡；段内 100% 对照，不主动调。",
+      "levers": [
+        "不主动调"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "无需调；若共享 w9_elite_gimmick 脚本被动改动，可能破坏 100% 基线；A2 只记录（既有 CAP/败局不等于该怪需调）；RunD 只读回归；无最终 BOSS 投影直连。"
+    },
+    {
+      "config_id": "whispering_cultist",
+      "name": "呓语教徒",
+      "group_id": "act2_boss",
+      "group_label": "ACT2 boss",
+      "act": 2,
+      "kind": "boss",
+      "duty": "operation",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 4,
+      "real_death_samples": 16,
+      "real_cap_samples": 0,
+      "real_clear_pct": 20.0,
+      "real_death_pct": 80.0,
+      "real_net_hp_med_raw": 173.0,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 5.0,
+      "s3_old_turn_med": 7.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 16
+        }
+      ],
+      "band_or_exception": "带 6–8",
+      "band_ok": true,
+      "counter_tags": [
+        "purify",
+        "burst"
+      ],
+      "intent_cycle": [
+        "lock",
+        "heavy",
+        "attack"
+      ],
+      "mechanic_summary": "固定循环 锁轮→强化攻击×1.6（必兑现）→普通攻击；锁后不追加干扰。锁轮拍锁1列（宣告期定列），净化、利用锁符、间隙输出。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 5.0,
+        "real_net_hp_med_raw": 195.0,
+        "s3_real_turn_med": 5.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 19
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "伤害过高",
+        "机制兑现",
+        "长度"
+      ],
+      "bottleneck": "锁轮后重击×1.6 必兑现；16/16 死亡意图 heavy，原始净损 173、溢杀 80%；少数胜局 16–34 回合（中位 29.5），败局集中 5 回合。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险高（胜局已 16–34 回合，若只降重击伤害而拖长应对会变血牛）；无法操作风险中（锁轮预告/反制间隙不可删）；A2 只记录；RunD 可能变；最终 BOSS P1 投影含 whisper_lock_gimmick 且与迷宫低语者共享脚本（须保投影/迷宫 100% 基线）。"
+    },
+    {
+      "config_id": "manic_elementalist",
+      "name": "躁怒元素使",
+      "group_id": "act2_boss",
+      "group_label": "ACT2 boss",
+      "act": 2,
+      "kind": "boss",
+      "duty": "output",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 5,
+      "real_death_samples": 15,
+      "real_cap_samples": 0,
+      "real_clear_pct": 25.0,
+      "real_death_pct": 75.0,
+      "real_net_hp_med_raw": 112.5,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 12.0,
+      "s3_old_turn_med": 7.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 12
+        },
+        {
+          "intent": "attack",
+          "count": 3
+        }
+      ],
+      "band_or_exception": "带 6–8",
+      "band_ok": true,
+      "counter_tags": [
+        "switch_symbol",
+        "armor_break"
+      ],
+      "intent_cycle": [
+        "attack",
+        "steal",
+        "heavy"
+      ],
+      "mechanic_summary": "P1 攻击×2、每3拍自损4%（不致死）；HP<50%切冰、补甲45、攻击×0.90并引入夺轮（循环 A S H）。P1抢攻，P2换火系/破甲。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 25.0,
+        "real_net_hp_med_raw": 112.5,
+        "s3_real_turn_med": 12.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 12
+          },
+          {
+            "intent": "attack",
+            "count": 3
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "长度",
+        "阶段",
+        "伤害过高"
+      ],
+      "bottleneck": "真实 S3 中位 12 回合（胜局 7–12/败局 12–16）；P2 半血切冰补甲并引入夺轮，阶段拖长；死亡 heavy12/attack3，原始净损 112.5 近满血线。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险中（P2 护甲/夺轮若只靠加 HP/甲拖长会更严重）；无法操作风险中（P2 转换/夺轮须保持提前预告与可解，勿叠禁搭）；A2 只记录、可能影响 ACT2 BOSS 段；RunD 可能变；最终 BOSS P1 投影含 bipolar_phase_gimmick（改共享脚本须保投影单拍 P1 路径，0.21 不动）。"
+    },
+    {
+      "config_id": "nameless_void",
+      "name": "无名虚空",
+      "group_id": "act2_boss",
+      "group_label": "ACT2 boss",
+      "act": 2,
+      "kind": "boss",
+      "duty": "output",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 5,
+      "real_death_samples": 15,
+      "real_cap_samples": 0,
+      "real_clear_pct": 25.0,
+      "real_death_pct": 75.0,
+      "real_net_hp_med_raw": 138.0,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 6.0,
+      "s3_old_turn_med": 7.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 15
+        }
+      ],
+      "band_or_exception": "带 6–8",
+      "band_ok": true,
+      "counter_tags": [
+        "burst",
+        "defense"
+      ],
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "mechanic_summary": "每3拍封锁1拍（提前1拍预告、到期自动恢复）：封锁拍攻击×0.8，P1封护符、P2封锁升级为护符/技能交替。依靠武器/消耗品与集中输出。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 25.0,
+        "real_net_hp_med_raw": 138.0,
+        "s3_real_turn_med": 6.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 15
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "伤害过高",
+        "机制兑现"
+      ],
+      "bottleneck": "每 3 拍封锁 1 拍后接重击；15/15 死亡意图 heavy，原始净损 138、溢杀 75%，6 回合内决出，非长度问题。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险低–中（败局 6 回合，若改靠加 HP 拖长会变血牛）；无法操作风险低–中（封锁拍须保留预告与武器/消耗品应对，勿叠加无法操作）；A2 只记录；RunD 可能变；最终 BOSS P1 投影含 emotional_vacuum_gimmick（改共享脚本须保投影路径）。"
+    },
+    {
+      "config_id": "scale_inquisitor",
+      "name": "天平审判官",
+      "group_id": "act2_boss",
+      "group_label": "ACT2 boss",
+      "act": 2,
+      "kind": "boss",
+      "duty": "operation",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 5,
+      "real_death_samples": 15,
+      "real_cap_samples": 0,
+      "real_clear_pct": 25.0,
+      "real_death_pct": 75.0,
+      "real_net_hp_med_raw": 122.0,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 6.0,
+      "s3_old_turn_med": 8.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 15
+        }
+      ],
+      "band_or_exception": "带 6–8",
+      "band_ok": true,
+      "counter_tags": [
+        "switch_symbol",
+        "purify"
+      ],
+      "intent_cycle": [
+        "rule",
+        "attack",
+        "heavy"
+      ],
+      "mechanic_summary": "循环 律法→攻击→重击：宣告拍同时0.5×攻击，按真实带选可达律法；达成下次攻击×0.5，违逆重击×2（只乘一次）；HP<50%补甲并锁消耗品槽。遵律、换符号、防御。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 25.0,
+        "real_net_hp_med_raw": 146.0,
+        "s3_real_turn_med": 6.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 15
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "伤害过高",
+        "机制兑现"
+      ],
+      "bottleneck": "违律重击×2 惩罚重；15/15 死亡意图 heavy，原始净损 122、溢杀 75%，6 回合内决出；P2 半血补甲并锁消耗品槽加重压力。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险低（6 回合短局）；无法操作风险低–中（须保律法可达/提前预告，若削弱惩罚需防律法身份被抹平）；A2 只记录；RunD 可能变；最终 BOSS P1 投影含 compulsion_rule_gimmick（改共享脚本须保投影路径）。"
+    },
+    {
+      "config_id": "maze_whisperer",
+      "name": "迷宫低语者",
+      "group_id": "act2_boss",
+      "group_label": "ACT2 boss",
+      "act": 2,
+      "kind": "boss",
+      "duty": "operation",
+      "final_boss": false,
+      "below_100pct": false,
+      "real_runs": 20,
+      "real_clear_samples": 20,
+      "real_death_samples": 0,
+      "real_cap_samples": 0,
+      "real_clear_pct": 100.0,
+      "real_death_pct": 0.0,
+      "real_net_hp_med_raw": 51.0,
+      "real_net_hp_med_capped": 51.0,
+      "s3_real_turn_med": 7.0,
+      "s3_old_turn_med": 7.0,
+      "death_intent_top": [],
+      "band_or_exception": "带 6–8",
+      "band_ok": true,
+      "counter_tags": [
+        "purify",
+        "burst"
+      ],
+      "intent_cycle": [
+        "jam",
+        "attack",
+        "lock",
+        "attack",
+        "scramble",
+        "attack"
+      ],
+      "mechanic_summary": "6拍轮转：注废→攻击→锁轮→强化攻击×1.5→乱权→攻击，每次干扰后必接直接攻击；HP<50%用混乱替换注废，无隐性随机乱权。净化、锁后强化拍防御、间隙输出。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 100.0,
+        "real_net_hp_med_raw": 51.0,
+        "s3_real_turn_med": 7.0,
+        "death_intent_top": []
+      },
+      "bottleneck_categories": [
+        "无（当前 100%）"
+      ],
+      "bottleneck": "20/20 通关、无死亡；段内 100% 对照，不主动调。",
+      "levers": [
+        "不主动调"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "无需调；共享 whisper_lock_gimmick，若随呓语教徒改脚本须回归本只 100% 基线与最终 BOSS P1 投影；A2 只记录；RunD 可能变。"
+    },
+    {
+      "config_id": "a3_elite_trickster_dark",
+      "name": "终末庄家",
+      "group_id": "act3_elite",
+      "group_label": "ACT3 elite",
+      "act": 3,
+      "kind": "elite",
+      "duty": "operation",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 1,
+      "real_death_samples": 19,
+      "real_cap_samples": 0,
+      "real_clear_pct": 5.0,
+      "real_death_pct": 95.0,
+      "real_net_hp_med_raw": 152.0,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 6.0,
+      "s3_old_turn_med": 13.5,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 19
+        }
+      ],
+      "band_or_exception": "带 11–14",
+      "band_ok": true,
+      "counter_tags": [
+        "switch_symbol",
+        "purify"
+      ],
+      "intent_cycle": [
+        "jam",
+        "attack",
+        "heavy"
+      ],
+      "mechanic_summary": "发牌（注废1列+反噬2回合，每次3% maxHP）→ 跟注（玩家决定换不换符号）→ 收注（重击×1.25）。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 5.0,
+        "real_net_hp_med_raw": 152.0,
+        "s3_real_turn_med": 6.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 19
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "伤害过高",
+        "机制兑现"
+      ],
+      "bottleneck": "发牌注废+反噬叠压后收注重击×1.25；19/19 死亡意图 heavy，原始净损 152、溢杀 95%，95% 死亡；败局 6 回合、胜局 12 回合，问题不在血量长度。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险低–中（短局，非血量问题）；无法操作风险中（跟注选择、发牌/反噬与收注须保持可读可反制，不能以加控制补难度）；大幅调整可能削弱‘庄家’身份；A2 只记录；RunD 可能变；无最终 BOSS P1/P2 投影直连，但共享 w9_elite_gimmick 脚本改动须回归全部精英。"
+    },
+    {
+      "config_id": "final_watcher",
+      "name": "终焉守望",
+      "group_id": "act3_elite",
+      "group_label": "ACT3 elite",
+      "act": 3,
+      "kind": "elite",
+      "duty": "operation",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 3,
+      "real_death_samples": 17,
+      "real_cap_samples": 0,
+      "real_clear_pct": 15.0,
+      "real_death_pct": 85.0,
+      "real_net_hp_med_raw": 128.0,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 9.0,
+      "s3_old_turn_med": 11.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 17
+        }
+      ],
+      "band_or_exception": "带 11–14",
+      "band_ok": true,
+      "counter_tags": [
+        "purify",
+        "defense"
+      ],
+      "intent_cycle": [
+        "attack",
+        "lock",
+        "heavy"
+      ],
+      "mechanic_summary": "目盲拍只普通攻击 → 锁1列 → 锁轮后接重击（附加20%护盾穿透）；不再出现目盲回合重击/夺轮/乱权。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 15.0,
+        "real_net_hp_med_raw": 128.0,
+        "s3_real_turn_med": 9.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 17
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "伤害过高",
+        "机制兑现"
+      ],
+      "bottleneck": "目盲/锁列组合后接重击并附加 20% 护盾穿透；17/17 死亡意图 heavy，原始净损 128、溢杀 75%；败局 9–15 回合、胜局 10–11 回合。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险中（若靠加 HP/甲拖长会变长）；无法操作风险中（目盲+锁列+穿透重击组合须保持预告与可读，避免叠成无法操作）；A2 只记录；RunD 可能变；无最终 BOSS 投影直连，但共享 w9_elite_gimmick 脚本改动须回归全部精英。"
+    },
+    {
+      "config_id": "a3_elite_warden_light",
+      "name": "圣盾守关",
+      "group_id": "act3_elite",
+      "group_label": "ACT3 elite",
+      "act": 3,
+      "kind": "elite",
+      "duty": "output",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 4,
+      "real_death_samples": 16,
+      "real_cap_samples": 0,
+      "real_clear_pct": 20.0,
+      "real_death_pct": 80.0,
+      "real_net_hp_med_raw": 174.5,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 6.0,
+      "s3_old_turn_med": 16.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 16
+        }
+      ],
+      "band_or_exception": "例外",
+      "band_ok": false,
+      "counter_tags": [
+        "armor_break",
+        "purify"
+      ],
+      "intent_cycle": [
+        "lock",
+        "attack",
+        "heavy"
+      ],
+      "mechanic_summary": "锁轮拍补甲并锁1列 → 真实攻击必兑现 → 强化重击×1.65；破甲取消强化攻击并开1拍恢复窗。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 20.0,
+        "real_net_hp_med_raw": 174.5,
+        "s3_real_turn_med": 6.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 16
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "伤害过高",
+        "机制兑现"
+      ],
+      "bottleneck": "锁轮补甲后真实攻击必兑现、再接强化重击×1.65；破甲可取消强化攻击并开恢复窗，但 16/16 死亡意图 heavy、原始净损 174.5、溢杀 80%；当前 W12BAND 例外。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险中–高（胜局 14–18 回合，若只加甲/HP 或拖长循环会变血牛；现为例外/带外）；无法操作风险低–中（破甲取消强化并开恢复窗的反制必须保留，不得删）；A2 只记录；RunD 可能变；无最终 BOSS 投影直连，但共享 w9_elite_gimmick 脚本改动须回归全部精英。"
+    },
+    {
+      "config_id": "annihilation_lord",
+      "name": "湮灭领主",
+      "group_id": "act3_elite",
+      "group_label": "ACT3 elite",
+      "act": 3,
+      "kind": "elite",
+      "duty": "output",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 5,
+      "real_death_samples": 15,
+      "real_cap_samples": 0,
+      "real_clear_pct": 25.0,
+      "real_death_pct": 75.0,
+      "real_net_hp_med_raw": 123.0,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 7.0,
+      "s3_old_turn_med": 11.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 15
+        }
+      ],
+      "band_or_exception": "带 11–14",
+      "band_ok": true,
+      "counter_tags": [
+        "defense",
+        "burst"
+      ],
+      "intent_cycle": [
+        "heavy",
+        "attack",
+        "attack"
+      ],
+      "mechanic_summary": "高倍率重击（每循环+10%，上限+40%，行动后自损6%不致死）→ 虚弱拍×0.8不追加干扰 → 普通攻击。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 25.0,
+        "real_net_hp_med_raw": 123.0,
+        "s3_real_turn_med": 7.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 15
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "伤害过高"
+      ],
+      "bottleneck": "高倍率重击每循环递增（上限 +40%）并自损 6%；15/15 死亡意图 heavy，原始净损 123、溢杀 75%；败局 7 回合、胜局 9–11 回合，卡点是重击伤害而非血量长度。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险中（若靠加 HP/甲拖长，自损与高倍率循环都会放大）；无法操作风险低（虚弱拍/预告须保留）；A2 只记录；RunD 可能变；无最终 BOSS 投影直连，但共享 w9_elite_gimmick 脚本改动须回归全部精英。"
+    },
+    {
+      "config_id": "grand_inquisitor",
+      "name": "耻辱审判官",
+      "group_id": "act3_boss",
+      "group_label": "ACT3 boss",
+      "act": 3,
+      "kind": "boss",
+      "duty": "operation",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 4,
+      "real_death_samples": 16,
+      "real_cap_samples": 0,
+      "real_clear_pct": 20.0,
+      "real_death_pct": 80.0,
+      "real_net_hp_med_raw": 135.0,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 8.0,
+      "s3_old_turn_med": 12.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 16
+        }
+      ],
+      "band_or_exception": "带 10–13",
+      "band_ok": true,
+      "counter_tags": [
+        "focus_fire",
+        "switch_symbol"
+      ],
+      "intent_cycle": [
+        "attack",
+        "heavy",
+        "attack"
+      ],
+      "mechanic_summary": "循环 A H A；罪业只记空转与重复同符号（攻击×(1+罪业×0.10)）；P2<66% 提前1拍预告、下回合剥盾，剥盾后一回合不剥盾（攻击×0.9）；P3<33% 罪业归零、低血伤害×2、攻击不停。少空转、避重复、抓间隙输出。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 20.0,
+        "real_net_hp_med_raw": 135.0,
+        "s3_real_turn_med": 8.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 16
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "伤害过高",
+        "阶段",
+        "机制兑现"
+      ],
+      "bottleneck": "罪业叠伤后重击与 P2 剥盾/P3 低血伤害×2；16/16 死亡意图 heavy，原始净损 135、溢杀 80%；通关局 12 回合、败局 8–14 回合。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只"
+      ],
+      "risk": "血牛风险中（若靠加盾/HP 拖长罪业循环会变血牛）；无法操作风险中（P2 提前预告剥盾、P3 高伤须保留间隙与可读，避免叠加封锁）；A2 只记录；RunD 可能变；最终 BOSS 无 P1/P2 投影直连（shame_counter_gimmick 独有）。"
+    },
+    {
+      "config_id": "shattered_king",
+      "name": "碎裂魔王",
+      "group_id": "act3_boss",
+      "group_label": "ACT3 boss",
+      "act": 3,
+      "kind": "boss",
+      "duty": "output",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 5,
+      "real_death_samples": 15,
+      "real_cap_samples": 0,
+      "real_clear_pct": 25.0,
+      "real_death_pct": 75.0,
+      "real_net_hp_med_raw": 129.0,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 11.0,
+      "s3_old_turn_med": 10.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 15
+        }
+      ],
+      "band_or_exception": "带 10–13",
+      "band_ok": true,
+      "counter_tags": [
+        "armor_break",
+        "cleanse"
+      ],
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "mechanic_summary": "P1 循环 A A H、火属性高攻；P2<66% 切冰、循环 A H A、每回合叠甲+8（上限45）；P3<33% 切毒、循环 A A H、每回合挂毒2层；切换拍僵直不叠甲、不挂新毒，切换拍仍攻击。按阶段换元素、破甲、清净。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 30.0,
+        "real_net_hp_med_raw": 116.0,
+        "s3_real_turn_med": 9.0,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 14
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "伤害过高",
+        "阶段",
+        "长度"
+      ],
+      "bottleneck": "P2 切冰每回合叠甲至上限 45、P3 切毒每回合挂毒；15/15 死亡意图 heavy，原始净损 129、溢杀 75%；回合中位 11（败局 11、胜局 10–11），阶段消耗与伤害并存。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险中（P2 叠甲/P3 毒已拉长，若只加 HP/甲会更像血牛）；无法操作风险中（阶段切换拍僵直仍攻击，元素/阶段须保持预告与可读，P3 不能无预告满血一击）；A2 只记录；RunD 可能变；最终 BOSS P2 投影含 split_ego_gimmick（改共享脚本须保 P2 投影与 0.21）。"
+    },
+    {
+      "config_id": "abyss_watcher",
+      "name": "深渊监视者",
+      "group_id": "act3_boss",
+      "group_label": "ACT3 boss",
+      "act": 3,
+      "kind": "boss",
+      "duty": "operation",
+      "final_boss": false,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 6,
+      "real_death_samples": 14,
+      "real_cap_samples": 0,
+      "real_clear_pct": 30.0,
+      "real_death_pct": 70.0,
+      "real_net_hp_med_raw": 111.0,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 11.0,
+      "s3_old_turn_med": 13.0,
+      "death_intent_top": [
+        {
+          "intent": "attack",
+          "count": 14
+        }
+      ],
+      "band_or_exception": "带 10–13",
+      "band_ok": true,
+      "counter_tags": [
+        "two_cols",
+        "purify"
+      ],
+      "intent_cycle": [
+        "attack",
+        "attack",
+        "heavy"
+      ],
+      "mechanic_summary": "循环 A A H，每回合注废（宣告期定列）；P2<66% 每3拍预告、下拍停轮强制重转，注废×1.5、护甲40；P3<33% 注废×2、攻击×1.4、护甲45；强制重转/吞噬后一回合不追加注废。净化、留攻击列、空档爆发。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 30.0,
+        "real_net_hp_med_raw": 111.0,
+        "s3_real_turn_med": 11.0,
+        "death_intent_top": [
+          {
+            "intent": "attack",
+            "count": 14
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "控制",
+        "长度",
+        "伤害过高"
+      ],
+      "bottleneck": "每回合注废，P2/P3 护甲 40/45、注废×1.5/×2、强制重转，P3 攻击×1.4；14/14 死亡意图 attack（非单发重击），原始净损 111；败局 11 回合、胜局 13–16 回合。",
+      "levers": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只",
+        "本类"
+      ],
+      "risk": "血牛风险中–高（胜局 13–16 回合，若靠堆甲/HP 拉长会变血牛）；无法操作风险中（强制重转/吞噬后一回合不追加注废等反制窗须保留，避免连控不可操作）；A2 只记录；RunD 可能变；最终 BOSS P2 投影含 abyss_erosion_gimmick（改共享脚本须保 P2 投影与 0.21）。"
+    },
+    {
+      "config_id": "hero_shadow",
+      "name": "勇者的阴影",
+      "group_id": "final_boss",
+      "group_label": "最终 BOSS（hero_shadow）",
+      "act": 3,
+      "kind": "boss",
+      "duty": "none",
+      "final_boss": true,
+      "below_100pct": true,
+      "real_runs": 20,
+      "real_clear_samples": 9,
+      "real_death_samples": 11,
+      "real_cap_samples": 0,
+      "real_clear_pct": 45.0,
+      "real_death_pct": 55.0,
+      "real_net_hp_med_raw": 111.0,
+      "real_net_hp_med_capped": 110.0,
+      "s3_real_turn_med": 15.5,
+      "s3_old_turn_med": 15.0,
+      "death_intent_top": [
+        {
+          "intent": "heavy",
+          "count": 9
+        },
+        {
+          "intent": "attack",
+          "count": 2
+        }
+      ],
+      "band_or_exception": "只记录（不设硬带）",
+      "band_ok": false,
+      "counter_tags": [],
+      "intent_cycle": [],
+      "mechanic_summary": "P1每2回合复刻前8个BOSS机制之一；P2<66%追加Act3机制并回敬符号；P3<20%放下武器，无法击杀——任意三连/治疗符号/恢复净化消耗品即和解通关。",
+      "stage6_active_snapshot": {
+        "real_win_pct": 45.0,
+        "real_net_hp_med_raw": 114.0,
+        "s3_real_turn_med": 15.5,
+        "death_intent_top": [
+          {
+            "intent": "heavy",
+            "count": 10
+          },
+          {
+            "intent": "attack",
+            "count": 1
+          }
+        ]
+      },
+      "bottleneck_categories": [
+        "伤害过高",
+        "阶段",
+        "机制兑现"
+      ],
+      "bottleneck": "P1/P2 投影叠加造成 attrition；死亡 heavy9/attack2，原始净损中位 111 近满血线；通关 9 场全部进 P3 且 WON_PEACE（三路和解执行），通关 14–19 回合、全部 10–22 回合（中位 15.5）。",
+      "levers": [
+        "ATK",
+        "伤害系数（0.21 除外）",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "impact_scope": [
+        "本只"
+      ],
+      "risk": "血牛风险低–中（回合 15.5，不宜靠加 HP 拖长）；无法操作风险中（P1/P2 投影预告、P3 放下武器、三路和解、1 HP 钳制不可破坏，禁未预告满血一击）；A2 无该怪遭遇，直接影响 A2 为 0、A2 仍只记录；RunD 末房与回合可能变，后续调值单须回归/必要时重钉常量；本只即最终 BOSS 链，0.21/三路和解/P3 血锁锁定。"
+    }
+  ],
+  "target_options": {
+    "A": {
+      "id": "A",
+      "label": "A · 保持现状",
+      "summary": "不改任何数值/机制；接受当前曲线。",
+      "status": "pending_user_decision",
+      "target_status": "hold_current",
+      "affected_config_count": 0,
+      "affected_configs": [],
+      "affected_segment_ids": [],
+      "segments": [
+        {
+          "segment_id": "act1_normal",
+          "label": "ACT1 normal",
+          "current_clear_runs": 320,
+          "current_s3_real_runs": 320,
+          "current_clear_pct": 100.0,
+          "target_text": "保持现状（不设目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无"
+        },
+        {
+          "segment_id": "act1_elite",
+          "label": "ACT1 elite",
+          "current_clear_runs": 80,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 100.0,
+          "target_text": "保持现状（不设目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无"
+        },
+        {
+          "segment_id": "act1_boss",
+          "label": "ACT1 boss",
+          "current_clear_runs": 80,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 100.0,
+          "target_text": "保持现状（不设目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无"
+        },
+        {
+          "segment_id": "act2_normal",
+          "label": "ACT2 normal",
+          "current_clear_runs": 320,
+          "current_s3_real_runs": 320,
+          "current_clear_pct": 100.0,
+          "target_text": "保持现状（不设目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无"
+        },
+        {
+          "segment_id": "act2_elite",
+          "label": "ACT2 elite",
+          "current_clear_runs": 74,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 92.5,
+          "target_text": "保持现状（不设目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无"
+        },
+        {
+          "segment_id": "act2_boss",
+          "label": "ACT2 boss",
+          "current_clear_runs": 39,
+          "current_s3_real_runs": 100,
+          "current_clear_pct": 39.0,
+          "target_text": "保持现状（不设目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无"
+        },
+        {
+          "segment_id": "act3_normal",
+          "label": "ACT3 normal",
+          "current_clear_runs": 320,
+          "current_s3_real_runs": 320,
+          "current_clear_pct": 100.0,
+          "target_text": "保持现状（不设目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无"
+        },
+        {
+          "segment_id": "act3_elite",
+          "label": "ACT3 elite",
+          "current_clear_runs": 13,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 16.25,
+          "target_text": "保持现状（不设目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无"
+        },
+        {
+          "segment_id": "act3_boss",
+          "label": "ACT3 boss",
+          "current_clear_runs": 15,
+          "current_s3_real_runs": 60,
+          "current_clear_pct": 25.0,
+          "target_text": "保持现状（不设目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无"
+        },
+        {
+          "segment_id": "final_boss",
+          "label": "最终 BOSS（hero_shadow）",
+          "current_clear_runs": 9,
+          "current_s3_real_runs": 20,
+          "current_clear_pct": 45.0,
+          "target_text": "保持现状（不设目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无"
+        }
+      ],
+      "a2_target": "保持只记录、不设目标",
+      "a2_record_only": true,
+      "overall_adjustment_magnitude": "无（不调）",
+      "levers_allowed_monster_only": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "levers_forbidden": [
+        "奖励/玩家侧不改",
+        "ria",
+        "0.21",
+        "三路和解",
+        "P3 血锁"
+      ],
+      "high_challenge_fair_counterplay": "完整保留现有高挑战与反制设计；代价是 ACT3 精英 16.25%、ACT3 BOSS 25%、最终 BOSS 45% 与 A2 58/60 死亡维持现状，低通关段不改善。",
+      "a2_runD_final_boss_risk": "零改动：A2/RunD/最终 BOSS 链均无新增风险；最终 BOSS 0.21、三路和解、P3 血锁保持。",
+      "constraints_unchanged": "不改玩家侧、不改 ria、不改 0.21/三路和解/P3 血锁；A2 仍只记录、不设目标。",
+      "needed_new_clears_total_arithmetic": {
+        "min": 0,
+        "max": 0,
+        "note": "仅目标段位算术合计；各段分母不同，不作合计通过率"
+      }
+    },
+    "B": {
+      "id": "B",
+      "label": "B · 温和提升（建议起点，不是结论）",
+      "summary": "按段位温和提高低通关段的通过率；保留怪物机制、反制与高挑战感，仅怪物侧杠杆。",
+      "status": "pending_user_decision",
+      "target_status": "pending_user_decision",
+      "affected_config_count": 12,
+      "affected_configs": [
+        "a3_elite_trickster_dark",
+        "a3_elite_warden_light",
+        "abyss_watcher",
+        "annihilation_lord",
+        "final_watcher",
+        "grand_inquisitor",
+        "hero_shadow",
+        "manic_elementalist",
+        "nameless_void",
+        "scale_inquisitor",
+        "shattered_king",
+        "whispering_cultist"
+      ],
+      "affected_segment_ids": [
+        "act2_boss",
+        "act3_boss",
+        "act3_elite",
+        "final_boss"
+      ],
+      "segments": [
+        {
+          "segment_id": "act1_normal",
+          "label": "ACT1 normal",
+          "current_clear_runs": 320,
+          "current_s3_real_runs": 320,
+          "current_clear_pct": 100.0,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act1_elite",
+          "label": "ACT1 elite",
+          "current_clear_runs": 80,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 100.0,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act1_boss",
+          "label": "ACT1 boss",
+          "current_clear_runs": 80,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 100.0,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act2_normal",
+          "label": "ACT2 normal",
+          "current_clear_runs": 320,
+          "current_s3_real_runs": 320,
+          "current_clear_pct": 100.0,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act2_elite",
+          "label": "ACT2 elite",
+          "current_clear_runs": 74,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 92.5,
+          "target_text": "≥90%",
+          "target_min_pct": 90.0,
+          "target_max_pct": 90.0,
+          "meets_target": true,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（已达标）"
+        },
+        {
+          "segment_id": "act2_boss",
+          "label": "ACT2 boss",
+          "current_clear_runs": 39,
+          "current_s3_real_runs": 100,
+          "current_clear_pct": 39.0,
+          "target_text": "≥45–50%",
+          "target_min_pct": 45.0,
+          "target_max_pct": 50.0,
+          "meets_target": false,
+          "needed_new_clears_min": 6,
+          "needed_new_clears_max": 11,
+          "affected_configs": [
+            "manic_elementalist",
+            "nameless_void",
+            "scale_inquisitor",
+            "whispering_cultist"
+          ],
+          "affected_config_count": 4,
+          "adjustment_magnitude": "小"
+        },
+        {
+          "segment_id": "act3_normal",
+          "label": "ACT3 normal",
+          "current_clear_runs": 320,
+          "current_s3_real_runs": 320,
+          "current_clear_pct": 100.0,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act3_elite",
+          "label": "ACT3 elite",
+          "current_clear_runs": 13,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 16.25,
+          "target_text": "≥30–40%",
+          "target_min_pct": 30.0,
+          "target_max_pct": 40.0,
+          "meets_target": false,
+          "needed_new_clears_min": 11,
+          "needed_new_clears_max": 19,
+          "affected_configs": [
+            "a3_elite_trickster_dark",
+            "a3_elite_warden_light",
+            "annihilation_lord",
+            "final_watcher"
+          ],
+          "affected_config_count": 4,
+          "adjustment_magnitude": "中"
+        },
+        {
+          "segment_id": "act3_boss",
+          "label": "ACT3 boss",
+          "current_clear_runs": 15,
+          "current_s3_real_runs": 60,
+          "current_clear_pct": 25.0,
+          "target_text": "≥35–45%",
+          "target_min_pct": 35.0,
+          "target_max_pct": 45.0,
+          "meets_target": false,
+          "needed_new_clears_min": 6,
+          "needed_new_clears_max": 12,
+          "affected_configs": [
+            "abyss_watcher",
+            "grand_inquisitor",
+            "shattered_king"
+          ],
+          "affected_config_count": 3,
+          "adjustment_magnitude": "中"
+        },
+        {
+          "segment_id": "final_boss",
+          "label": "最终 BOSS（hero_shadow）",
+          "current_clear_runs": 9,
+          "current_s3_real_runs": 20,
+          "current_clear_pct": 45.0,
+          "target_text": "≥50–60%",
+          "target_min_pct": 50.0,
+          "target_max_pct": 60.0,
+          "meets_target": false,
+          "needed_new_clears_min": 1,
+          "needed_new_clears_max": 3,
+          "affected_configs": [
+            "hero_shadow"
+          ],
+          "affected_config_count": 1,
+          "adjustment_magnitude": "小"
+        }
+      ],
+      "a2_target": "仍只记录、不设目标；若设 A2 目标需另行裁决",
+      "a2_record_only": true,
+      "overall_adjustment_magnitude": "中（ACT2 BOSS/最终 BOSS 小；ACT3 精英/ACT3 BOSS 中；局部都为小步）",
+      "levers_allowed_monster_only": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "levers_forbidden": [
+        "奖励/玩家侧不改",
+        "ria",
+        "0.21",
+        "三路和解",
+        "P3 血锁"
+      ],
+      "high_challenge_fair_counterplay": "保留预告、反制窗与机制身份；把最惩罚性的伤害/拖长阶段收敛到可反制范围。ACT3 精英 30–40% 仍非轻松、最终 BOSS 50–60% 仍约四成失败，维持‘高挑战但公平’。主要代价是需逐只校准，若一刀切降伤会抹平怪物差异。",
+      "a2_runD_final_boss_risk": "中低：不把 A2 当目标，A2 只记录且调后只读复核；RunD 固定种子路线/回合可能变化，后续调值单须回归并按规则处理常量；最终 BOSS 链须特别回归 P1/P2 共享投影（manic/nameless/scale/whispering 在 P1，abyss/shattered 在 P2），任何共享 gimmick 改动都不得触碰 0.21、三路和解、P3 血锁。",
+      "constraints_unchanged": "只动怪物侧；不改玩家侧/奖励/ria；不改 0.21/三路和解/P3 血锁；不把 A2 变硬门槛。",
+      "needed_new_clears_total_arithmetic": {
+        "min": 24,
+        "max": 45,
+        "note": "仅目标段位算术合计；各段分母不同，不作合计通过率"
+      }
+    },
+    "C": {
+      "id": "C",
+      "label": "C · 明显提升",
+      "summary": "在 B 之上显著提高瓶颈段通过率，尤其 ACT3 精英/常规 BOSS；需要更大幅度怪物侧重构式调值。",
+      "status": "pending_user_decision",
+      "target_status": "pending_user_decision",
+      "affected_config_count": 12,
+      "affected_configs": [
+        "a3_elite_trickster_dark",
+        "a3_elite_warden_light",
+        "abyss_watcher",
+        "annihilation_lord",
+        "final_watcher",
+        "grand_inquisitor",
+        "hero_shadow",
+        "manic_elementalist",
+        "nameless_void",
+        "scale_inquisitor",
+        "shattered_king",
+        "whispering_cultist"
+      ],
+      "affected_segment_ids": [
+        "act2_boss",
+        "act3_boss",
+        "act3_elite",
+        "final_boss"
+      ],
+      "segments": [
+        {
+          "segment_id": "act1_normal",
+          "label": "ACT1 normal",
+          "current_clear_runs": 320,
+          "current_s3_real_runs": 320,
+          "current_clear_pct": 100.0,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act1_elite",
+          "label": "ACT1 elite",
+          "current_clear_runs": 80,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 100.0,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act1_boss",
+          "label": "ACT1 boss",
+          "current_clear_runs": 80,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 100.0,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act2_normal",
+          "label": "ACT2 normal",
+          "current_clear_runs": 320,
+          "current_s3_real_runs": 320,
+          "current_clear_pct": 100.0,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act2_elite",
+          "label": "ACT2 elite",
+          "current_clear_runs": 74,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 92.5,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act2_boss",
+          "label": "ACT2 boss",
+          "current_clear_runs": 39,
+          "current_s3_real_runs": 100,
+          "current_clear_pct": 39.0,
+          "target_text": "≥55–60%",
+          "target_min_pct": 55.0,
+          "target_max_pct": 60.0,
+          "meets_target": false,
+          "needed_new_clears_min": 16,
+          "needed_new_clears_max": 21,
+          "affected_configs": [
+            "manic_elementalist",
+            "nameless_void",
+            "scale_inquisitor",
+            "whispering_cultist"
+          ],
+          "affected_config_count": 4,
+          "adjustment_magnitude": "中–大"
+        },
+        {
+          "segment_id": "act3_normal",
+          "label": "ACT3 normal",
+          "current_clear_runs": 320,
+          "current_s3_real_runs": 320,
+          "current_clear_pct": 100.0,
+          "target_text": "未列入本目标包（保持现状/不新增目标）",
+          "target_min_pct": null,
+          "target_max_pct": null,
+          "meets_target": null,
+          "needed_new_clears_min": 0,
+          "needed_new_clears_max": 0,
+          "affected_configs": [],
+          "affected_config_count": 0,
+          "adjustment_magnitude": "无（保持）"
+        },
+        {
+          "segment_id": "act3_elite",
+          "label": "ACT3 elite",
+          "current_clear_runs": 13,
+          "current_s3_real_runs": 80,
+          "current_clear_pct": 16.25,
+          "target_text": "≥45–55%",
+          "target_min_pct": 45.0,
+          "target_max_pct": 55.0,
+          "meets_target": false,
+          "needed_new_clears_min": 23,
+          "needed_new_clears_max": 31,
+          "affected_configs": [
+            "a3_elite_trickster_dark",
+            "a3_elite_warden_light",
+            "annihilation_lord",
+            "final_watcher"
+          ],
+          "affected_config_count": 4,
+          "adjustment_magnitude": "大"
+        },
+        {
+          "segment_id": "act3_boss",
+          "label": "ACT3 boss",
+          "current_clear_runs": 15,
+          "current_s3_real_runs": 60,
+          "current_clear_pct": 25.0,
+          "target_text": "≥45–55%",
+          "target_min_pct": 45.0,
+          "target_max_pct": 55.0,
+          "meets_target": false,
+          "needed_new_clears_min": 12,
+          "needed_new_clears_max": 18,
+          "affected_configs": [
+            "abyss_watcher",
+            "grand_inquisitor",
+            "shattered_king"
+          ],
+          "affected_config_count": 3,
+          "adjustment_magnitude": "大"
+        },
+        {
+          "segment_id": "final_boss",
+          "label": "最终 BOSS（hero_shadow）",
+          "current_clear_runs": 9,
+          "current_s3_real_runs": 20,
+          "current_clear_pct": 45.0,
+          "target_text": "≥60–65%",
+          "target_min_pct": 60.0,
+          "target_max_pct": 65.0,
+          "meets_target": false,
+          "needed_new_clears_min": 3,
+          "needed_new_clears_max": 4,
+          "affected_configs": [
+            "hero_shadow"
+          ],
+          "affected_config_count": 1,
+          "adjustment_magnitude": "中–大"
+        }
+      ],
+      "a2_target": "仍只记录、不设目标；若设 A2 目标需另行裁决",
+      "a2_record_only": true,
+      "overall_adjustment_magnitude": "大（ACT3 精英/ACT3 BOSS 大；ACT2 BOSS/最终 BOSS 中–大）；需要的目标段位新增通关总数约为 B 的 2 倍以上",
+      "levers_allowed_monster_only": [
+        "ATK",
+        "伤害系数",
+        "HP/甲",
+        "机制/阶段"
+      ],
+      "levers_forbidden": [
+        "奖励/玩家侧不改",
+        "ria",
+        "0.21",
+        "三路和解",
+        "P3 血锁"
+      ],
+      "high_challenge_fair_counterplay": "可明显降低挫败，但更可能削弱高挑战与怪物机制身份；大幅砍伤害可能让机制变成摆设，靠加 HP/甲硬拖则易造出血牛。公平反制要求更高：必须保留预告、反制窗与可读意图，不能用隐性随机/连控/无法操作补难度。",
+      "a2_runD_final_boss_risk": "中高：A2 仍只记录、不设目标（A2 的 58/60 死亡不因低通关 BOSS/精英变弱而自动达标；若给 A2 设目标需另行裁决/另开单）；RunD 路线与回合变化概率更高，后续调值单必须回归/必要时重钉常量；最终 BOSS 链需更严格回归 P1/P2 投影共享脚本与 9/20 基线，且 0.21/三路和解/P3 血锁绝不改。",
+      "constraints_unchanged": "只动怪物侧；不改玩家侧/奖励/ria；不改 0.21/三路和解/P3 血锁；不把 A2 变硬门槛。",
+      "needed_new_clears_total_arithmetic": {
+        "min": 54,
+        "max": 74,
+        "note": "仅目标段位算术合计；各段分母不同，不作合计通过率"
+      }
+    }
+  },
+  "recommendation": {
+    "option": "B",
+    "label": "推荐 B（温和提升）",
+    "status": "推荐，不代表已批准；待用户选择 A/B/C",
+    "approved": false,
+    "why_recommend": [
+      "B 只收敛最惩罚性的伤害/拖长阶段，保留机制反制与高挑战身份；ACT3 精英 30–40%、最终 BOSS 50–60% 仍是高挑战目标。",
+      "B 所需新增通关数低于 C（目标段位算术合计 24–45 vs 54–74），更容易在单次调值单内验证且少伤及最终 BOSS 投影/RunD。",
+      "A 保持现状会把 16.25%/25% 的低通关与近硬线单怪风险原样带入下一阶段；C 的改动量级与反制/投影风险明显更高。"
+    ],
+    "why_not_direct_tuning": [
+      "当前 ACT3 精英 16.25%、ACT3 BOSS 25%，段内单怪真实通关最低仅 1/20（5%），已接近不可再退的观测边缘。",
+      "没有获批的目标区间就直接调值，会因‘够不够’没有预设门槛而反复移动目标，导致数值/机制/投影/RunD 来回改动。",
+      "目标选择会直接改变受影响怪物数量、改动量级与最终 BOSS/投影回归范围，必须先用本只读表让用户裁决。"
+    ]
+  },
+  "pending_user_fields": [
+    {
+      "key": "target_option",
+      "prompt": "选择目标包 A / B / C",
+      "choices": [
+        "A（保持现状）",
+        "B（温和提升）",
+        "C（明显提升）"
+      ],
+      "current": "待用户裁决",
+      "required": true
+    },
+    {
+      "key": "a2_target",
+      "prompt": "是否给 A2 设目标？",
+      "choices": [
+        "否：A2 继续只记录、不设目标（A/B/C 均如此）",
+        "是：另行裁决/另开单，不纳入当前 A/B/C 自动执行"
+      ],
+      "current": "待用户裁决（本表不把 A2 改成硬门槛）",
+      "required": true
+    },
+    {
+      "key": "keep_final_boss_0_21",
+      "prompt": "是否接受最终 BOSS 0.21 继续保持？",
+      "choices": [
+        "是：接受 0.21 保持，A/B/C 均不改",
+        "否：需另行开单重新明确约束；不属于本表 A/B/C 授权"
+      ],
+      "current": "待用户确认（本表约束默认锁定不改）",
+      "required": true
+    }
+  ],
+  "optional_notes": [
+    "B/C 包内每段给的是目标区间；若选 B/C 未另行指定，后续调值单默认以区间下限为最低验收线、上限为参考目标。",
+    "C 包未列 ACT2 精英；当前 92.5% 已满足 B 的 ≥90% 定义，默认保持现状；若要给 ACT2 精英另设更高目标，请在选 C 时说明。",
+    "最终 BOSS 的 0.21/三路和解/P3 血锁为硬约束；若选择否（不接受 0.21 保持），不能在 A/B/C 中自动改，需另开单。"
+  ]
+}
