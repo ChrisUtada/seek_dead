@@ -1,0 +1,89 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+WARNING: res://scenes/ui/loadout_scene.tscn:9 - ext_resource, invalid UID: uid://dbrhpr1f4bp17 - using text path instead: res://assets/camp_bg.png
+   at: load (scene/resources/resource_format_text.cpp:501)
+T3K|PASS|A1/A4 legal_intent_profile 同 room 幂等、返回副本、调用前后 RNG 流不变
+T3K|PASS|A4 对照：roll_intent 确实消耗随机（检测方法有效）
+T3K|ACT1|attack=75,heavy=25
+T3K|ACT1E|attack=70,heavy=30
+T3K|ACT2|attack=65,chaos=4.0,heavy=20,jam=8.0,lock=5.0
+T3K|ACT3|attack=60,auto_stop=5.0,chaos=4.0,heavy=20,jam=8.0,lock=5.0
+T3K|PASS|A4 Act1 只有 attack/heavy；Act2 增 jam/lock/chaos 且无 auto_stop；Act3 增 auto_stop
+T3K|PASS|A4 行为族纯干扰剖面在 Act1 被过滤并回落默认表
+T3K|PASS|A1 抗扰系数只折扣可净化意图（jam 8→4，attack 65 不变）
+T3K|PASS|A1 deprived>=1 时抗扰被剥离（jam 恢复 8）
+T3K|PASS|A1 房间显式表保持逃生口优先级（Act1 BOSS 显式 jam/lock 不被幕过滤）
+T3K|DIST|n=20000|max_diff=0.0041|attack 0.636/0.637 heavy 0.200/0.196 jam 0.074/0.078 lock 0.050/0.049 chaos 0.040/0.039
+T3K|PASS|A4 roll_intent 大样本分布与 legal_intent_profile 一致（n=20000，最大偏差 0.0041）
+T3K|DIST_RF|max_diff=0.0028
+T3K|PASS|A4 抗扰折扣下抽样分布仍与 profile 一致（最大偏差 0.0028）
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+生涯定向解锁迁移：旧账本 0/0、老点 0 → 统一余额 0（取较大值，不求和）
+已为你预选默认配装（可自由调整后再开战）
+🎛 P1 预设：readable（速度 慢化 / 预览 2 / 视觉落点 开 / 缓冲 开 / 反馈 开）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+▶ 回合 1 开始
+▶ 进入房间 1/25：重锤蛮兵（HP 144，攻击 16）
+T3K|PASS|F 可启动战斗实例
+T3K|PASS|F1 首遇导览 API 已移除
+T3K|PASS|F2 可行动比例标签 API 已移除
+T3K|PASS|F3 可行动面板展开状态已移除
+T3K|PASS|F4 敌情按钮与导览内容接口已移除
+T3K|PASS|F5 意图比例归一化接口已移除
+T3K|PASS|F6 seen_enemy_profiles 持久化已移除
+T3K|PASS|F7 敌人机制说明 tooltip 为空
+T3K|PASS|F8 下一意图不再附对策提示（仅允许循环进度；实测「循环 1/3」）
+T3K|PASS|F9 目标推荐行不输出任何建议
+T3K|PASS|F10 局末不再给下一局建议
+T3K|PASS|F11 首局四条教学已移除
+T3K|PASS|F12 清房后不再公开首领机制
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+生涯定向解锁迁移：旧账本 0/0、老点 0 → 统一余额 0（取较大值，不求和）
+已为你预选默认配装（可自由调整后再开战）
+🎛 P1 预设：readable（速度 慢化 / 预览 2 / 视觉落点 开 / 缓冲 开 / 反馈 开）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+🟢 腐化史莱姆：毒液——每 3 拍第 3 拍攻击附带中毒 1 层（清净可解）
+▶ 回合 1 开始
+▶ 进入房间 1/25：腐化史莱姆（HP 110，攻击 13）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+🟢 腐化史莱姆：毒液——每 3 拍第 3 拍攻击附带中毒 1 层（清净可解）
+▶ 回合 1 开始
+▶ 进入房间 1/25：腐化史莱姆（HP 1，攻击 13）
+转轮旋转中——按【空格】逐列停止，或点击某一列单独停下（不停就一直转）
+✦ 元素共鸣：同元素3格，充能+1；本回合状态+1
+⚡ 三连触发
+🔍 伤害分解
+   🔥 火斩·火  基础18(=10+8) × 连线3 × 克制×1.5 = 162（⚡暴击 ×2）
+   合计 = 162
+连线造成 162 伤害 [克制]（护甲剩 0）
+★ 击败 腐化史莱姆！
+⚒ 熟练 火焰剑 +1（R1 · 1/3）
+金币 +6（清房 5 + 利息 1，共 31）
+T3K|K6_ONEKILL|res=OK|turn=1|enemy_hp=0|hp=110/110|state=1
+T3K|PASS|D1 低血普通怪一回合击杀；玩家先结算、敌人死亡后本回合不再行动、展示不延长战斗
+铁砧元进度已载入：点数 0（历史）/ 定向解锁 0
+已为你预选默认配装（可自由调整后再开战）
+🎛 P1 预设：readable（速度 慢化 / 预览 2 / 视觉落点 开 / 缓冲 开 / 反馈 开）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+🟢 腐化史莱姆：毒液——每 3 拍第 3 拍攻击附带中毒 1 层（清净可解）
+▶ 回合 1 开始
+▶ 进入房间 1/25：腐化史莱姆（HP 110，攻击 13）
+T3K|K6_ACT|ok=true
+T3K|PASS|D1 干扰意图按幕开放（Act1 普通/精英无 jam/lock/chaos/auto_stop）
+护符已装配：伤害+0 / 开局护盾+0 / 每回合护盾+0 / 每回合回血+0 / 抗扰+0
+🕳 深渊侵蚀：循环 A A H，每回合向转轮注入废铁，池越大/血越低注入越多；HP<66% 闪回暴走（每3拍预告，下拍强制重转），HP<33% 深渊吞噬（废铁×2+高攻×1.3）
+▶ 回合 1 开始
+🕳 深渊侵蚀 +1 废铁（注废列 2，池 6，HP 100%）
+▶ 进入房间 1/25：深渊监视者（HP 1361，攻击 11）
+T3K|K6_PRESSURE|boss_gimmick=true|hp=1361|atk=11|rows=2
+T3K|PASS|D1 精英/Boss 压力保留（Boss 机制仍实例化、HP/攻击/合法意图非空）
+T3K|PASS|D2 首遇集合与持久化已从控制器移除
+T3K|SNAPSHOT|hash=8522297f2cf0b2e8d035e47e8421bc153facb452ddca2a834d0339174ec4447a|rooms=61|archetypes=21|probes=75|chars=28348
+T3K|PASS|E1 敌人数值/意图/按幕/抗扰快照哈希与基线一致
+T3K|RESULT PASS (checks=27 fails=0)
+ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 1 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+WARNING: 15 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 47 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)

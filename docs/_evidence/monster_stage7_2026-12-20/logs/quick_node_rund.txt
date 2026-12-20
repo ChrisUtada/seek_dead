@@ -1,0 +1,4 @@
+16213:PASS  Run D 房数常量 = 28（实测 28）
+16214:PASS  Run D 到达 ACT3 常规 BOSS（≥房 24；实测 ACT3 房28，WON_GAME，已胜28房）
+16215:PASS  Run D 会通关的 bot 打穿整局（terminal=WON_GAME @ 已胜28房）
+16216:PASS  Run D 回合常量 = 275（实测 275；漂移即红）

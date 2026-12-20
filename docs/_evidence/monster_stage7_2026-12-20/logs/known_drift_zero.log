@@ -1,0 +1,7 @@
+# 阶段 7 KNOWN_DRIFT 清零证据（2026-12-20）
+## tools/ 全部文件 KNOWN_DRIFT 检索（期望 0 命中）
+(0 matches)
+## 阶段 7 证据 logs/*.log 中 STAGE6MERGE|KNOWN_DRIFT 检索（期望 0 命中）
+(0 matches)
+## merge 工具旧行/旧 cell 保留特例检索（期望 0 命中）
+(0 matches)

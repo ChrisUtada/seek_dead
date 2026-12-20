@@ -1,0 +1,28 @@
+STAGE7ISO|progress 50/732 matched=50 mismatched=0 elapsed=162s
+STAGE7ISO|progress 100/732 matched=100 mismatched=0 elapsed=314s
+STAGE7ISO|progress 150/732 matched=150 mismatched=0 elapsed=470s
+STAGE7ISO|progress 200/732 matched=200 mismatched=0 elapsed=608s
+STAGE7ISO|progress 250/732 matched=250 mismatched=0 elapsed=761s
+STAGE7ISO|progress 300/732 matched=300 mismatched=0 elapsed=960s
+STAGE7ISO|progress 350/732 matched=350 mismatched=0 elapsed=1079s
+STAGE7ISO|progress 400/732 matched=400 mismatched=0 elapsed=1205s
+STAGE7ISO|progress 450/732 matched=450 mismatched=0 elapsed=1297s
+STAGE7ISO|progress 500/732 matched=500 mismatched=0 elapsed=1392s
+STAGE7ISO|progress 550/732 matched=550 mismatched=0 elapsed=1539s
+STAGE7ISO|progress 600/732 matched=600 mismatched=0 elapsed=1668s
+STAGE7ISO|progress 650/732 matched=650 mismatched=0 elapsed=1808s
+STAGE7ISO|progress 700/732 matched=700 mismatched=0 elapsed=1943s
+STAGE7ISO|progress 732/732 matched=732 mismatched=0 elapsed=1996s
+STAGE7ISO|FILE|s3_god|configs=61|tasks_ok=61|rows=1460|matched=1460
+STAGE7ISO|FILE|s3_real|configs=61|tasks_ok=61|rows=1460|matched=1460
+STAGE7ISO|FILE|s4_god|configs=61|tasks_ok=61|rows=1460|matched=1460
+STAGE7ISO|FILE|s4_real|configs=61|tasks_ok=61|rows=1460|matched=1460
+STAGE7ISO|FILE|initial_god|configs=61|tasks_ok=61|rows=730|matched=730
+STAGE7ISO|FILE|initial_real|configs=61|tasks_ok=61|rows=730|matched=730
+STAGE7ISO|FILE|burst_god|configs=61|tasks_ok=61|rows=730|matched=730
+STAGE7ISO|FILE|burst_real|configs=61|tasks_ok=61|rows=730|matched=730
+STAGE7ISO|FILE|defense_god|configs=61|tasks_ok=61|rows=730|matched=730
+STAGE7ISO|FILE|defense_real|configs=61|tasks_ok=61|rows=730|matched=730
+STAGE7ISO|FILE|floor_god|configs=61|tasks_ok=61|rows=730|matched=730
+STAGE7ISO|FILE|floor_real|configs=61|tasks_ok=61|rows=730|matched=730
+STAGE7ISO|RESULT PASS (files=12 configs=61 tasks=732 rows=11680 matched=11680 elapsed=1996s)

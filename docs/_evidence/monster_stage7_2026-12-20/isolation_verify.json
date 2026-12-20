@@ -1,0 +1,6692 @@
+{
+  "stage": 7,
+  "date": "2026-12-20",
+  "goal": "每个 config 单独进程单独跑与 61 全量唯一 raw 逐场逐字段一致（无跨配置残留）",
+  "project": "D:\\Games\\yd\\sd\\seek_dead",
+  "manifest": "res://docs/_evidence/monster_stage7_2026-12-20/manifest.json",
+  "raw": "D:\\Games\\yd\\sd\\seek_dead\\docs\\_evidence\\monster_stage7_2026-12-20\\raw",
+  "tasks_total": 732,
+  "tasks_ok": 732,
+  "tasks_failed": 0,
+  "configs": 61,
+  "builds": [
+    "s3",
+    "s4",
+    "initial",
+    "burst",
+    "defense",
+    "floor"
+  ],
+  "calibers": [
+    "god",
+    "real"
+  ],
+  "rows_total": 11680,
+  "rows_matched": 11680,
+  "rows_mismatched": 0,
+  "per_file": {
+    "s3_god": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 1460,
+      "rows_matched": 1460
+    },
+    "s3_real": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 1460,
+      "rows_matched": 1460
+    },
+    "s4_god": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 1460,
+      "rows_matched": 1460
+    },
+    "s4_real": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 1460,
+      "rows_matched": 1460
+    },
+    "initial_god": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 730,
+      "rows_matched": 730
+    },
+    "initial_real": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 730,
+      "rows_matched": 730
+    },
+    "burst_god": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 730,
+      "rows_matched": 730
+    },
+    "burst_real": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 730,
+      "rows_matched": 730
+    },
+    "defense_god": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 730,
+      "rows_matched": 730
+    },
+    "defense_real": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 730,
+      "rows_matched": 730
+    },
+    "floor_god": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 730,
+      "rows_matched": 730
+    },
+    "floor_real": {
+      "configs": 61,
+      "tasks_ok": 61,
+      "rows": 730,
+      "rows_matched": 730
+    }
+  },
+  "elapsed_sec": 1996,
+  "results": [
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a1_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a1_striker_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a2_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a3_brute_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a3_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a3_striker_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "abyss_watcher",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "acid_ghoul",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "acid_golem",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "annihilation_lord",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "collapsing_core",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "corrupted_slime",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "cracked_statue",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "defiled_scribe",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "ember_golem",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "final_watcher",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "frost_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "frozen_urn",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "hero_shadow",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "humus_worm",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "manic_elementalist",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "maze_whisperer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "nameless_void",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "shattered_king",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "toxin_spore",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "void_echo",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "void_whisperer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "god",
+      "config_id": "whispering_cultist",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a1_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a1_striker_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a2_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a3_brute_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a3_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a3_striker_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "abyss_watcher",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "acid_ghoul",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "acid_golem",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "annihilation_lord",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "collapsing_core",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "corrupted_slime",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "cracked_statue",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "defiled_scribe",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "ember_golem",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "final_watcher",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "frost_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "frozen_urn",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "hero_shadow",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "humus_worm",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "manic_elementalist",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "maze_whisperer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "nameless_void",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "shattered_king",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "toxin_spore",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "void_echo",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "void_whisperer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s3",
+      "caliber": "real",
+      "config_id": "whispering_cultist",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a1_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a1_striker_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a2_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a3_brute_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a3_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a3_striker_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "abyss_watcher",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "acid_ghoul",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "acid_golem",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "annihilation_lord",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "collapsing_core",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "corrupted_slime",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "cracked_statue",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "defiled_scribe",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "ember_golem",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "final_watcher",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "frost_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "frozen_urn",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "hero_shadow",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "humus_worm",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "manic_elementalist",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "maze_whisperer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "nameless_void",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "shattered_king",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "toxin_spore",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "void_echo",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "void_whisperer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "god",
+      "config_id": "whispering_cultist",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a1_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a1_striker_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a2_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a3_brute_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a3_brute_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a3_striker_light",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "abyss_watcher",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "acid_ghoul",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "acid_golem",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "annihilation_lord",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "collapsing_core",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "corrupted_slime",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "cracked_statue",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "defiled_scribe",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "ember_golem",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "final_watcher",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "frost_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "frozen_urn",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "hero_shadow",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "humus_worm",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "manic_elementalist",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "maze_whisperer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "nameless_void",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "shattered_king",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "toxin_spore",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "void_echo",
+      "expected_rows": 40,
+      "actual_rows": 40,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "void_whisperer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "s4",
+      "caliber": "real",
+      "config_id": "whispering_cultist",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a1_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a1_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a2_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a3_brute_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a3_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a3_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "abyss_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "acid_ghoul",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "acid_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "annihilation_lord",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "collapsing_core",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "corrupted_slime",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "cracked_statue",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "defiled_scribe",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "ember_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "final_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "frost_bat",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "frozen_urn",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "hero_shadow",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "humus_worm",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "manic_elementalist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "maze_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "nameless_void",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "shattered_king",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "toxin_spore",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "void_echo",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "void_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "god",
+      "config_id": "whispering_cultist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a1_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a1_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a2_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a3_brute_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a3_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a3_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "abyss_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "acid_ghoul",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "acid_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "annihilation_lord",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "collapsing_core",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "corrupted_slime",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "cracked_statue",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "defiled_scribe",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "ember_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "final_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "frost_bat",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "frozen_urn",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "hero_shadow",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "humus_worm",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "manic_elementalist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "maze_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "nameless_void",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "shattered_king",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "toxin_spore",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "void_echo",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "void_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "initial",
+      "caliber": "real",
+      "config_id": "whispering_cultist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a1_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a1_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a2_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a3_brute_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a3_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a3_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "abyss_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "acid_ghoul",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "acid_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "annihilation_lord",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "collapsing_core",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "corrupted_slime",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "cracked_statue",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "defiled_scribe",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "ember_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "final_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "frost_bat",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "frozen_urn",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "hero_shadow",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "humus_worm",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "manic_elementalist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "maze_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "nameless_void",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "shattered_king",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "toxin_spore",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "void_echo",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "void_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "god",
+      "config_id": "whispering_cultist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a1_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a1_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a2_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a3_brute_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a3_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a3_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "abyss_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "acid_ghoul",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "acid_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "annihilation_lord",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "collapsing_core",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "corrupted_slime",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "cracked_statue",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "defiled_scribe",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "ember_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "final_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "frost_bat",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "frozen_urn",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "hero_shadow",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "humus_worm",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "manic_elementalist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "maze_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "nameless_void",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "shattered_king",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "toxin_spore",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "void_echo",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "void_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "burst",
+      "caliber": "real",
+      "config_id": "whispering_cultist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a1_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a1_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a2_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a3_brute_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a3_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a3_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "abyss_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "acid_ghoul",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "acid_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "annihilation_lord",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "collapsing_core",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "corrupted_slime",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "cracked_statue",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "defiled_scribe",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "ember_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "final_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "frost_bat",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "frozen_urn",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "hero_shadow",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "humus_worm",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "manic_elementalist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "maze_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "nameless_void",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "shattered_king",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "toxin_spore",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "void_echo",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "void_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "god",
+      "config_id": "whispering_cultist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a1_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a1_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a2_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a3_brute_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a3_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a3_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "abyss_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "acid_ghoul",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "acid_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "annihilation_lord",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "collapsing_core",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "corrupted_slime",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "cracked_statue",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "defiled_scribe",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "ember_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "final_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "frost_bat",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "frozen_urn",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "hero_shadow",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "humus_worm",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "manic_elementalist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "maze_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "nameless_void",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "shattered_king",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "toxin_spore",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "void_echo",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "void_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "defense",
+      "caliber": "real",
+      "config_id": "whispering_cultist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a1_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a1_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a2_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a3_brute_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a3_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a3_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "abyss_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "acid_ghoul",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "acid_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "annihilation_lord",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "collapsing_core",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "corrupted_slime",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "cracked_statue",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "defiled_scribe",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "ember_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "final_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "frost_bat",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "frozen_urn",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "hero_shadow",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "humus_worm",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "manic_elementalist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "maze_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "nameless_void",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "shattered_king",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "toxin_spore",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "void_echo",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "void_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "god",
+      "config_id": "whispering_cultist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a1_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a1_bulwark_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a1_elite_brute_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a1_elite_caster_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a1_hexer_none",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a1_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a1_swarm_ice",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a1_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a2_brute_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a2_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a2_bulwark_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a2_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a2_caster_poison",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a2_elite_hexer_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a2_elite_swarmking_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a2_striker_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a2_swarm_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a2_trickster_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a3_brute_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a3_brute_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a3_bulwark_fire",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a3_bulwark_none",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a3_caster_ice",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a3_elite_trickster_dark",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a3_elite_warden_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a3_striker_light",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a3_swarm_poison",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "a3_trickster_dark",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "abyss_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "abyssal_cantor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "acid_ghoul",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "acid_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "annihilation_apostle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "annihilation_lord",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "beguiling_lantern",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "blasphemy_priest",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "brittle_gargoyle",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "cocoon_sentinel",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "collapsing_core",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "corrupted_slime",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "cracked_statue",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "defiled_scribe",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "ember_golem",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "final_watcher",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "frost_bat",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "frozen_urn",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "grand_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "hero_shadow",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "humus_worm",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "manic_elementalist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "maze_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "nameless_void",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "riftsoul_wanderer",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "rust_blind_bat",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "scale_inquisitor",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "shadow_acolyte",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "shattered_king",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "toxin_spore",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "void_echo",
+      "expected_rows": 20,
+      "actual_rows": 20,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "void_whisperer",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    },
+    {
+      "build": "floor",
+      "caliber": "real",
+      "config_id": "whispering_cultist",
+      "expected_rows": 10,
+      "actual_rows": 10,
+      "mismatches": [],
+      "ok": true
+    }
+  ]
+}
