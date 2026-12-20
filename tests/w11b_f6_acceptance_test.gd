@@ -11,9 +11,10 @@ extends Node
 #   C：3 种代表构筑（输出/防御/治疗）在真实 P3 对局中各 5 个固定种子尝试，
 #      记录达成回合数、成功率、失败原因；每种构筑固定种子至少一次真实和解，
 #      同种子复跑读数一致（可复现）。
-#   B3：① P1/P2 正常推进（D 组读数）；② P3 有效三连通关（C 组）；
-#       ③ P3 长期不三连——战斗继续、血锁 1、不误解和。
+#   B3：① P1/P2 正常推进（D 组读数）；② P3 有效三连/三路和解通关（C 组）；
+#       ③ P3 长期不三连/不触发和解——战斗继续、血锁不破、不误解和、玩家不受击。
 #
+# 阶段 6（2026-12-20）：P3 放下武器（非攻击 peace 意图），三路和解=三连/治疗符号/恢复净化消耗品。
 # 纪律：只读产品行为 + 复用既有 bot 操作入口；不改随机袋/投影池/P3 判定/血锁/数值。
 # ============================================================================
 
@@ -231,7 +232,8 @@ func _check_d_run(st: Dictionary) -> bool:
 	var tag := "D seed%d" % seed_v
 	_check(String(st["terminal"]) == "WON_GAME" and int(st["rooms_won"]) == 25,
 		"%s 完整流程 25 房通关（%s / 胜%d）" % [tag, st["terminal"], st["rooms_won"]])
-	_check(bool(st["p3_win"]), "%s P3 有效三连通关" % tag)
+	_check(bool(st["p3_win"]), "%s P3 有效三连/三路和解通关" % tag)
+	_check(int(st["dmg_p3"]) == 0, "%s 最终 BOSS P3 玩家未受击（dmg_p3=%d）" % [tag, int(st["dmg_p3"])])
 	_check(int(st["p2_turn"]) > int(st["p1_turn"]) and int(st["p3_turn"]) >= int(st["p2_turn"]),
 		"%s 阶段按 P1→P2→P3 推进（%d→%d→%d）" % [tag, st["p1_turn"], st["p2_turn"], st["p3_turn"]])
 	_check(int(st["preview_bad"]) == 0 and int(st["preview_ok"]) > 0,
@@ -358,8 +360,16 @@ func _path_p3_no_triple() -> void:
 	_check(not duel.peaceful_win, "B3 长期不三连：没有误解和")
 	_check(int(duel.enemy_hp) == hp_entry and int(duel.enemy_hp) >= 1,
 		"B3 长期不三连：失谐拍无伤害、血锁不破（%d→%d）" % [hp_entry, int(duel.enemy_hp)])
-	_check(int(duel.turn_count) == spins and intent_type in ["attack", "heavy"],
-		"B3 长期不三连：敌人按 P3 确定性攻击（intent=%s，回合=%d）" % [intent_type, int(duel.turn_count)])
+	_check(int(duel.turn_count) == spins
+		and intent_type == "none" and bool(duel.enemy_intent.get("peace", false)),
+		"B3 长期不和解：P3 敌人放下武器（intent=%s peace=%s，回合=%d）" % [
+			intent_type, str(bool(duel.enemy_intent.get("peace", false))), int(duel.turn_count)])
+	_check(int(duel.player_hp) == hp_start, "B3 长期不和解：P3 玩家不受击（HP %d→%d）" % [hp_start, int(duel.player_hp)])
+	_check(int(duel.pending_jam_reel) == -1 and int(duel.pending_lock_reel) == -1
+		and int(duel.pending_steal_reel) == -1 and int(duel.pending_confuse_reel) == -1
+		and not bool(duel.pending_chaos) and not bool(duel.pending_auto_stop)
+		and duel.frozen_cols.is_empty() and int(duel.player_frost) == 0,
+		"B3 长期不和解：P3 无强控残留")
 	duel.queue_free()
 	await get_tree().process_frame
 
@@ -523,7 +533,8 @@ func _lock_distinct(duel: DuelController) -> void:
 			var cell = strip[i]
 			var sym = cell[0] if cell is Array else cell
 			var p := String(sym.resource_path) if sym != null else ""
-			if p != "" and not used.has(p):
+			# 阶段 6：避开治疗符号，确保 B3 只验证「长期不达成任何和解条件」，不误解和。
+			if p != "" and not used.has(p) and String(sym.kind) != "heal":
 				pick = i
 				used[p] = true
 				break

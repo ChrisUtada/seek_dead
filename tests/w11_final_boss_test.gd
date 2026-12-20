@@ -18,9 +18,11 @@ extends Node
 #         brief 文案与单拍实际效果一致。
 #   F3-2：P2 镜像抽样零全局 RNG（≥8 拍）。
 #   F3-3：袋里只剩 1 个不兼容项时移出本轮袋，重装后不连续顺延。
-#   F4：P3 三连终局——五条扣血路径先同步阶段再钳 1；进入时清理封死三连的 pending；
-#       退出投影/镜像、确定性 attack/heavy；仅有效三连通关（单治疗符号/恢复净化消耗品不再通关）；
+#   F4：P3 终局——五条扣血路径先同步阶段再钳 1；进入时清理封死和解的 pending；
 #       失败无效域 11 类收益全部无效、既有 DoT/护盾/房间状态保留；通关幂等。
+#   阶段 6（方案 §9）：HP 535/阈值；P2 追加与不重掷；P3 放下武器（无攻击/无强控/玩家不受击）；
+#       1 HP 钳制与不可直接击杀；三路和解（有效三连/任意治疗符号/heal_potion·purify_potion 实际消耗）；
+#       统一 _check_p3_reconciliation 幂等；不影响 P1/P2 阶段；常规 BOSS 无 P3 血锁；最终奖励/遗物不变。
 #   F5：状态呈现——HUD 常驻状态与 gimmick.status_snapshot() 同源（投影组/下次预告/镜像层/
 #       P3 血锁与三连进度）；预告=生效连续 3 周期；无 modal/暂停/新增窗口；失谐无效域
 #       有「本次 SPIN 无效」提示且零伤害/治疗飘字；长文本不截断。
@@ -33,6 +35,35 @@ const ShadowG = preload("res://scripts/battle/gimmicks/shadow_projection_gimmick
 const FIRE := "res://resources/symbols/fire_slash.tres"
 const ICE := "res://resources/symbols/ice_shot.tres"
 const HEAL := "res://resources/symbols/heal.tres"
+const LIGHT := "res://resources/symbols/holy_bolt.tres"
+const HEAL_SYMBOLS := [
+	"res://resources/symbols/heal.tres",
+	"res://resources/symbols/herbal_tonic.tres",
+	"res://resources/symbols/life_siphon.tres",
+	"res://resources/symbols/mend.tres",
+	"res://resources/symbols/miracle.tres",
+	"res://resources/symbols/prayer.tres",
+	"res://resources/symbols/renewal.tres",
+]
+const HEAL_POTION := "res://resources/consumables/heal_potion.tres"
+const PURIFY_POTION := "res://resources/consumables/purify_potion.tres"
+const GREATER_HEAL_POTION := "res://resources/consumables/greater_heal_potion.tres"
+const CLEANSE_POTION := "res://resources/consumables/cleanse_potion.tres"
+const FLAME_FLASK := "res://resources/consumables/flame_flask.tres"
+const ATONEMENT_WATER := "res://resources/consumables/atonement_water.tres"
+const SILENCING_DRAUGHT := "res://resources/consumables/silencing_draught.tres"
+const POLICY := "res://tests/data/final_boss_stage6_policy.json"
+const RELIC_PATH := "res://resources/charms/hero_emblem_relic.tres"
+
+# 阶段 6：和解双入口/重复输入只结算一次的探针（duck typing）。
+class ReconcileSpy extends RefCounted:
+	var grid: Array = []
+	var grid_elem: Array = []
+	var peaceful_win := false
+	var calls := 0
+	func resolve_peaceful_win() -> void:
+		calls += 1
+		peaceful_win = true
 
 var _checks := 0
 var _fails := 0
@@ -61,6 +92,7 @@ func _run() -> void:
 	_group_i_bag_exclusion()
 	await _group_j_p3_finale()
 	await _group_k_f5_status()
+	_group_l_stage6()
 	print("---")
 	print("W11F|RESULT %s (checks=%d fails=%d)"
 		% ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
@@ -322,6 +354,8 @@ func _group_g_lock_col() -> void:
 # H · F3-1 投影效果兑现（每次应用必出 brief 机制）
 # ---------------------------------------------------------------------------
 func _group_h_effects() -> void:
+	# 阶段 6：最终 BOSS 的 P1/P2 出击伤害系数会叠在投影机制给出的倍率上（最终 boss_atk_mult = 机制倍率 × 系数）。
+	var p1p2_scale: float = float(ShadowG.P1_P2_DAMAGE_MULT)
 	# 0 熔铸护甲：叠甲 + 冻结 1 列
 	var g0 = _start_forced(0, 8100)
 	var armor0: int = int(_duel.enemy_armor)
@@ -341,8 +375,9 @@ func _group_h_effects() -> void:
 	var php1: int = int(_duel.player_hp)
 	_duel.enemy_hp = _duel.enemy_hp_max
 	g1.on_damaged(_duel, 100)
-	_check(int(_duel.player_hp) == php1 - 5,
-		"H 石屑反弹 -5（上限 5，HP %d→%d）" % [php1, int(_duel.player_hp)])
+	var reflect1: int = int(round(5.0 * p1p2_scale))
+	_check(int(_duel.player_hp) == php1 - reflect1,
+		"H 石屑反弹 -%d（上限 5×系数 %.2f，HP %d→%d）" % [reflect1, p1p2_scale, php1, int(_duel.player_hp)])
 	_check(g1.preview_text().contains("反弹"), "H brief 说明本拍反弹")
 
 	# 2 酸蚀挂毒：立即挂毒（不依赖攻击）
@@ -369,7 +404,7 @@ func _group_h_effects() -> void:
 	_beat(g4)
 	_check(int(_duel.pending_lock_reel) >= 0, "H 呓语锁轮：pending_lock_reel 已写（%d）" % int(_duel.pending_lock_reel))
 	_check(int(_duel.pending_lock_reel) == g4.pending_lock_col(), "H 锁列 = 预告拍定下的列（预告=生效）")
-	_check(abs(float(_duel.boss_atk_mult) - 1.5) < 0.001, "H 呓语锁轮：攻击 ×1.5")
+	_check(abs(float(_duel.boss_atk_mult) - 1.5 * p1p2_scale) < 0.001, "H 呓语锁轮：攻击 ×1.5×%.2f（阶段6 系数）" % p1p2_scale)
 
 	# 5 躁抑交替：高攻 + 每拍自损（不复制房级阶段切换）
 	var g5 = _start_forced(5, 8105)
@@ -378,7 +413,7 @@ func _group_h_effects() -> void:
 	_beat(g5)
 	_check(int(_duel.enemy_hp) == hp5 - self5,
 		"H 躁抑交替：自损 %d（%d→%d）" % [self5, hp5, int(_duel.enemy_hp)])
-	_check(abs(float(_duel.boss_atk_mult) - 2.0) < 0.001, "H 躁抑交替：攻击 ×2.0")
+	_check(abs(float(_duel.boss_atk_mult) - 2.0 * p1p2_scale) < 0.001, "H 躁抑交替：攻击 ×2.0×%.2f（阶段6 系数）" % p1p2_scale)
 	_check(String(_duel.enemy_element) == "none", "H 躁抑交替：不复制 P2 冰系切换（%s）" % String(_duel.enemy_element))
 
 	# 6 律法强迫：宣告本拍律法
@@ -392,7 +427,7 @@ func _group_h_effects() -> void:
 	var g7 = _start_forced(7, 8107)
 	_beat(g7)
 	_check(int(_duel.deprived_level) == 1, "H 情感剥离：护符封锁 deprived_level=1")
-	_check(abs(float(_duel.boss_atk_mult) - 0.7) < 0.001, "H 情感剥离：攻击 ×0.7")
+	_check(abs(float(_duel.boss_atk_mult) - 0.7 * p1p2_scale) < 0.001, "H 情感剥离：攻击 ×0.7×%.2f（阶段6 系数）" % p1p2_scale)
 	g7.on_turn_resolved(_duel)
 	_check(int(_duel.deprived_level) == 0, "H 情感剥离：封锁只持续本拍（收口恢复）")
 
@@ -408,7 +443,7 @@ func _group_h_effects() -> void:
 	_beat(g9)
 	_check(String(_duel.enemy_intent.get("type", "")) in ["attack", "heavy"],
 		"H 人格裂变：本拍攻击（%s）" % String(_duel.enemy_intent.get("type", "")))
-	_check(abs(float(_duel.boss_atk_mult) - 1.15) < 0.001, "H 人格裂变：攻击 ×1.15")
+	_check(abs(float(_duel.boss_atk_mult) - 1.15 * p1p2_scale) < 0.001, "H 人格裂变：攻击 ×1.15×%.2f（阶段6 系数）" % p1p2_scale)
 	_check(g9.preview_text().contains("攻击"), "H brief 与实际效果一致")
 
 
@@ -488,9 +523,14 @@ func _group_j_p3_finale() -> void:
 	_duel.pending_chaos = true
 	_duel.pending_auto_stop = true
 	_duel.pending_confuse_reel = 0
+	_duel.pending_attune = true
 	_duel.confused_cols.append(0)
 	_duel.frozen_cols.append(1)
 	_duel.player_frost = 3
+	_duel.enemy_extra_attacks.append({"value": 99, "type": "attack"})
+	_duel.enemy_attack_poison = 4
+	_duel.enemy_attack_pierce_pct = 0.5
+	_duel.enemy_self_damage_after = 77
 	_duel.sync_phase_before_clamp()
 	_check(gp.p3_finale_active() and int(_duel.pending_jam_reel) == -1
 		and int(_duel.pending_lock_reel) == -1 and int(_duel.pending_steal_reel) == -1,
@@ -499,31 +539,48 @@ func _group_j_p3_finale() -> void:
 		and int(_duel.pending_confuse_reel) == -1 and _duel.confused_cols.is_empty(),
 		"J P3 清理乱权/自动停/混乱列")
 	_check(_duel.frozen_cols.is_empty() and int(_duel.player_frost) == 0, "J P3 清理冻结列")
+	_check(not bool(_duel.pending_attune) and _duel.enemy_extra_attacks.is_empty()
+		and int(_duel.enemy_attack_poison) == 0 and absf(float(_duel.enemy_attack_pierce_pct)) < 0.001
+		and int(_duel.enemy_self_damage_after) == 0,
+		"J P3 清理同调与追加攻击/毒针/穿透/自损残留")
 
-	# —— J3 P3 退出投影/镜像，恢复攻击 ——
+	# —— J3 P3 退出投影/镜像，放下武器（非攻击）——
 	var g3 = _start(9102)
 	_p3_prepare(g3, 100)
 	_duel.sync_phase_before_clamp()
-	_set_grid([FIRE, ICE, HEAL], ["fire", "ice", "none"])
+	_set_grid([FIRE, ICE, LIGHT], ["fire", "ice", "light"])
 	_duel.boss_atk_mult = 1.0
 	_beat(g3)
 	_check(g3.draw_count() == 0 and g3.applied_count() == 0, "J P3 不再抽/应用投影")
 	_check(abs(float(_duel.boss_atk_mult) - 1.0) < 0.001, "J P3 不再镜像（倍率 1.0）")
-	_check(String(_duel.enemy_intent.get("type", "")) in ["attack", "heavy"],
-		"J P3 意图 attack/heavy（%s）" % String(_duel.enemy_intent.get("type", "")))
-	_check(g3.preview_text().contains("三连"), "J P3 预告显示仅三连通关（%s）" % g3.preview_text())
+	_check(String(_duel.enemy_intent.get("type", "")) == "none"
+		and bool(_duel.enemy_intent.get("peace", false))
+		and int(_duel.enemy_intent.get("value", -1)) == 0,
+		"J P3 放下武器：和平 none 意图（%s peace=%s value=%d）" % [
+			String(_duel.enemy_intent.get("type", "")), str(bool(_duel.enemy_intent.get("peace", false))),
+			int(_duel.enemy_intent.get("value", -1))])
+	_check(g3.preview_text().contains("放下武器") and g3.preview_text().contains("有效三连")
+		and g3.preview_text().contains("治疗符号") and g3.preview_text().contains("恢复·净化消耗品"),
+		"J P3 预告显示放下武器与三路和解条件（%s）" % g3.preview_text())
+	_check(_duel.hud.enemy_intent_label.text.contains("放下武器"),
+		"J P3 HUD 意图行显示放下武器（%s）" % _duel.hud.enemy_intent_label.text)
 
-	# —— J4 意图确定性 attack/attack/heavy（零 RNG 干扰类）——
+	# —— J4 意图确定性：6 拍全程无攻击/无强控（零 RNG 干扰类）——
 	var g4 = _start(9103)
 	_p3_prepare(g4, 100)
 	_duel.sync_phase_before_clamp()
+	var banned := ["attack", "heavy", "double", "rule", "jam", "lock", "chaos", "auto_stop", "scramble", "steal", "attune", "confuse", "poison"]
 	var intent_ok := true
 	for i in 6:
 		_beat(g4)
 		var t := String(_duel.enemy_intent.get("type", ""))
-		if not (t in ["attack", "heavy"]) or (t == "heavy") != (g4._turns % 3 == 0):
+		if t != "none" or not bool(_duel.enemy_intent.get("peace", false)) or t in banned:
 			intent_ok = false
-	_check(intent_ok, "J P3 意图确定性 attack/attack/heavy（6 拍）")
+		if int(_duel.enemy_intent.get("value", -1)) != 0:
+			intent_ok = false
+		if not (String(_duel.enemy_intent.get("attack_element", "x")) == "none"):
+			intent_ok = false
+	_check(intent_ok, "J P3 6 拍全程 none/peace，无攻击/无强控（零 RNG）")
 
 	# —— J5 失败无效域：非三连时本次 SPIN 的收益全部无效（0-D）——
 	var g5 = _start(9104)
@@ -552,24 +609,24 @@ func _group_j_p3_finale() -> void:
 	_check(bool(_duel.peaceful_win) and _duel.game_state == DuelController.FlowState.WON,
 		"J 通关幂等（重复回调不二次结算）")
 
-	# —— J7 单治疗符号 / 消耗品不再通关 ——
+	# —— J7 非有效三连、无治疗符号/消耗品时不自动通关（三路正例见 L 组）——
 	var g7 = _start(9106)
 	_p3_prepare(g7, 100)
 	_duel.sync_phase_before_clamp()
-	_set_grid([HEAL, FIRE, ICE], ["none", "fire", "ice"])
+	_set_grid([FIRE, ICE, FIRE], ["fire", "ice", "fire"])
 	g7.on_turn_resolved(_duel)
-	_check(not bool(_duel.peaceful_win), "J 单个治疗符号不再通关")
-	g7.on_consumable_used(_duel, "heal")
-	g7.on_consumable_used(_duel, "purify")
-	g7.on_consumable_used(_duel, "cleanse")
-	_check(not bool(_duel.peaceful_win), "J 恢复/净化消耗品不再通关")
-	# on_special_triple 只认 grid 口径的有效三连（不被 acc["triple"] 绕过）
+	_check(not bool(_duel.peaceful_win), "J 非有效三连且无治疗符号不通关")
+	g7.on_consumable_used(_duel, "cleanse", "cleanse_potion")
+	g7.on_consumable_used(_duel, "heal", "greater_heal_potion")
+	g7.on_consumable_used(_duel, "attack", "flame_flask")
+	_check(not bool(_duel.peaceful_win), "J 非和解消耗品不触发通关")
+	# on_special_triple 同样必须满足和解条件才能通关（不被 acc["triple"] 绕过）
 	var g7b = _start(9106)
 	_p3_prepare(g7b, 100)
 	_duel.sync_phase_before_clamp()
-	_set_grid([FIRE, ICE, HEAL], ["fire", "ice", "none"])
+	_set_grid([FIRE, ICE, FIRE], ["fire", "ice", "fire"])
 	g7b.on_special_triple(_duel)
-	_check(not bool(_duel.peaceful_win), "J on_special_triple 非有效三连不通关")
+	_check(not bool(_duel.peaceful_win), "J on_special_triple 不满足和解条件不通关")
 
 
 # ---------------------------------------------------------------------------
@@ -618,14 +675,16 @@ func _group_k_f5_status() -> void:
 	_check(bool(s3.get("p3_lock", false)) and int(s3.get("p3_cols", -1)) == 2 and not bool(s3.get("p3_ok", true)),
 		"K C1 P3 血锁/进度 2/3 未达成（%d）" % int(s3.get("p3_cols", -1)))
 	_duel.hud._refresh_meta()
-	_check(lbl.text.contains("P3 血锁") and lbl.text.contains("2/3") and lbl.text.contains("三连未达成"),
-		"K C1 HUD 显示 P3 血锁与进度（%s）" % lbl.text)
+	_check(lbl.text.contains("P3 血锁") and lbl.text.contains("放下武器")
+		and lbl.text.contains("2/3") and lbl.text.contains("三连未达成"),
+		"K C1 HUD 显示 P3 血锁/放下武器与进度（%s）" % lbl.text)
 	_set_grid([HEAL, HEAL, HEAL], ["none", "none", "none"])
 	var s3b: Dictionary = g3.status_snapshot(_duel)
-	_check(int(s3b.get("p3_cols", -1)) == 3 and bool(s3b.get("p3_ok", false)),
-		"K C1 P3 有效三连达成 3/3")
+	_check(int(s3b.get("p3_cols", -1)) == 3 and bool(s3b.get("p3_ok", false))
+		and bool(s3b.get("p3_heal", false)),
+		"K C1 P3 治疗三连/和解达成 3/3")
 	_duel.hud._refresh_meta()
-	_check(lbl.text.contains("有效三连 3/3"), "K C1 HUD 显示有效三连 3/3（%s）" % lbl.text)
+	_check(lbl.text.contains("和解达成 3/3"), "K C1 HUD 显示和解达成 3/3（%s）" % lbl.text)
 	_check(int(s3b.get("mirror_layers", -1)) == 0, "K C1 P3 镜像 0 层")
 
 	# —— K2 C2：预告=生效，连续 3 个周期 ——
@@ -759,7 +818,8 @@ func _p3_eval_prepare(g, valid_triple: bool) -> void:
 	if valid_triple:
 		_set_grid([HEAL, HEAL, HEAL], ["none", "none", "none"])
 	else:
-		_set_grid([FIRE, ICE, HEAL], ["fire", "ice", "none"])
+		# 阶段 6：失败用例必须既非有效三连也不含治疗符号（否则会正常和解）。
+		_set_grid([FIRE, ICE, FIRE], ["fire", "ice", "fire"])
 
 
 func _set_grid(paths: Array, elems: Array) -> void:
@@ -901,6 +961,435 @@ func _same_names(a: Array[String], b: Array[String]) -> bool:
 			return false
 	return true
 
+
+
+# ---------------------------------------------------------------------------
+# L · 阶段 6 最终 BOSS 口径（HP 535 / P3 放下武器 / 三路和解 / 反例可捕获）
+# ---------------------------------------------------------------------------
+func _group_l_stage6() -> void:
+	# —— L1/L9 HP 535、ATK/护甲/阈值/奖励/口径文件 ——
+	var room := _room()
+	_check(room != null and int(room.hp) == 535 and int(room.atk) == 30 and int(room.armor) == 40,
+		"L1 最终 BOSS HP535/ATK30/护甲40（%d/%d/%d）" % [int(room.hp), int(room.atk), int(room.armor)])
+	_check(bool(room.final_boss), "L1 final_boss=true")
+	_check(String(room.boss_relic_path) == RELIC_PATH,
+		"L9 最终 BOSS boss_relic_path 仍为 hero_emblem_relic（%s）" % String(room.boss_relic_path))
+	var relic = load(RELIC_PATH)
+	_check(relic != null and String(relic.item_id) == "hero_emblem_relic"
+		and is_equal_approx(float(relic.mult_value), 1.5),
+		"L9 最终 BOSS 奖励/信物不变：hero_emblem_relic ×1.5")
+	_check(FileAccess.file_exists(POLICY), "L1 阶段 6 口径文件存在")
+	if FileAccess.file_exists(POLICY):
+		var pol = JSON.parse_string(FileAccess.get_file_as_string(POLICY))
+		_check(pol is Dictionary, "L1 口径文件为合法 JSON")
+		if pol is Dictionary:
+			var fb: Dictionary = pol.get("final_boss", {})
+			_check(int(fb.get("hp_old", 0)) == 515 and int(fb.get("hp_new", 0)) == 535
+				and int(fb.get("atk", 0)) == 30 and int(fb.get("armor", 0)) == 40,
+				"L1 口径文件 HP 515→535 / ATK30 / 护甲40")
+			_check(absf(float(fb.get("phase2_hp_ratio", 0.0)) - 0.66) < 0.001
+				and absf(float(fb.get("phase3_hp_ratio", 0.0)) - 0.2) < 0.001,
+				"L1 口径文件 P2 66% / P3 20%")
+			var p3p: Dictionary = fb.get("p3", {})
+			var rec: Array = p3p.get("reconciliation", [])
+			_check(rec.has("valid_triple") and rec.has("heal_symbol")
+				and rec.has("heal_potion") and rec.has("purify_potion")
+				and bool(p3p.get("weapons_down", false)) and not bool(p3p.get("direct_kill_allowed", true)),
+				"L1 口径文件 P3 放下武器 + 三路和解 + 不可直接击杀")
+			var inv: Dictionary = pol.get("invariants", {})
+			_check(int(inv.get("regular_boss_hp_floor", 0)) == -1 and int(inv.get("regular_boss_count", 0)) == 12,
+				"L1 口径文件常规 BOSS 无血锁")
+	# 阈值当拍：535 × 0.66 = 353.1→353；535 × 0.20 = 107
+	var g = _start(9601)
+	_duel.enemy_hp_max = 535
+	_duel.enemy_armor = 0
+	_duel.enemy_armor_max = 0
+	g._phase2 = false
+	g._phase3 = false
+	_duel.enemy_hp = 354
+	g.on_damaged(_duel, 0)
+	_check(not g._phase2 and not g._phase3, "L1 535×66%% 阈值：HP354 不进 P2（hp2=%d）" % int(535 * 0.66))
+	_duel.enemy_hp = 353
+	g.on_damaged(_duel, 0)
+	_check(g._phase2 and not g._phase3, "L1 HP353 当拍进 P2 不进 P3")
+	_duel.enemy_hp = 108
+	g.on_damaged(_duel, 0)
+	_check(g._phase2 and not g._phase3, "L1 535×20%% 阈值：HP108 不进 P3（hp3=%d）" % int(535 * 0.2))
+	_duel.enemy_hp = 107
+	g.on_damaged(_duel, 0)
+	_check(g._phase3 and int(_duel.enemy_hp) == 107
+		and String(_duel.enemy_intent.get("type", "")) == "none"
+		and bool(_duel.enemy_intent.get("peace", false)),
+		"L1 HP107 当拍进 P3：放下武器、HP 不低于 1（%d）" % int(_duel.enemy_hp))
+	_check(int(g.hp_floor(_duel)) == 1, "L1 P3 hp_floor=1（最终 BOSS 唯一血锁）")
+	# 阶段 6 真实 110 HP S3 硬线：P1/P2 最终 BOSS 出击伤害系数（只压本 BOSS 伤害，不改 ATK 字段）
+	var gsc = _start(9608)
+	var scale_const := float(gsc.get_script().get_script_constant_map().get("P1_P2_DAMAGE_MULT", 1.0))
+	_duel.player_hp_max = 110
+	_duel.player_hp = 110
+	_duel.player_shield = 0
+	_beat(gsc)
+	var raw_heavy := int(round(float(_duel.enemy_atk) * 2.0))
+	var eff_p1: int = _duel.combat.enemy_attack_effective(raw_heavy, false)
+	_check(absf(scale_const - 0.21) < 0.001 and float(_duel.boss_atk_mult) < 1.0
+		and eff_p1 > 0 and eff_p1 < 110,
+		"L1b P1 出击伤害系数 %.2f 生效：满血 110 不吃重击一击（eff=%d）" % [scale_const, eff_p1])
+	gsc._phase2 = true
+	gsc._phase3 = false
+	_set_grid([FIRE, ICE, LIGHT], ["fire", "ice", "light"])
+	_beat(gsc)
+	var eff_p2: int = _duel.combat.enemy_attack_effective(raw_heavy, false)
+	_check(eff_p2 > 0 and eff_p2 < 110,
+		"L1b P2 镜像后单拍重击仍 <110（eff=%d，mult=%.2f）" % [eff_p2, float(_duel.boss_atk_mult)])
+
+	# —— L2 P1 投影攻击元素只读显式声明；绝不读 RoomData.element / enemy_element ——
+	var g2 = _start(9602)
+	_check(g2._projection_attack_elements.is_empty(), "L2 勇者的阴影投影攻击元素表默认空")
+	_duel.enemy_element = "fire"
+	var room_old_elem: String = String(room.element)
+	room.element = "fire"
+	_duel.enemy_intent = {"data": null, "type": "attack", "value": 30}
+	g2._stamp_projection_attack_element(_duel, 0)
+	_check(String(_duel.enemy_intent.get("attack_element", "x")) == "none",
+		"L2 无显式声明时投影攻击元素= none（不读 RoomData.element/enemy_element）")
+	g2._projection_attack_elements = ["ice"]
+	_duel.enemy_intent = {"data": null, "type": "attack", "value": 30}
+	g2._stamp_projection_attack_element(_duel, 0)
+	_check(String(_duel.enemy_intent.get("attack_element", "x")) == "ice",
+		"L2 投影攻击元素只读显式声明表（%s）" % String(_duel.enemy_intent.get("attack_element", "x")))
+	g2._projection_attack_elements = []
+	room.element = room_old_elem
+	_duel.enemy_element = "none"
+
+	# —— L3 P2：追加 ACT3 机制 + 回敬符号；切换不重置既有状态/不重掷当前意图 ——
+	var g2p = _start(9603)
+	_duel.enemy_hp_max = 535
+	_duel.enemy_armor = 24
+	_duel.enemy_armor_max = 60
+	_duel.enemy_status.clear()
+	_duel.enemy_status["poison"] = 2
+	_duel.enemy_intent = {"data": null, "type": "attack", "value": 30, "marker": "keep"}
+	g2p._phase2 = false
+	g2p._phase3 = false
+	_duel.enemy_hp = 353
+	var turns_before: int = int(g2p._turns)
+	g2p.on_damaged(_duel, 0)
+	_check(g2p._phase2 and int(_duel.enemy_armor) == 24
+		and int(_duel.enemy_status.get("poison", 0)) == 2
+		and String(_duel.enemy_intent.get("type", "")) == "attack"
+		and String(_duel.enemy_intent.get("marker", "")) == "keep"
+		and int(g2p._turns) == turns_before,
+		"L3 P2 切换不重置既有状态/不重掷当前意图")
+	var p2_bag := {}
+	for b in g2p._bag:
+		p2_bag[int(b)] = true
+	_check(g2p._bag.size() == 10 and p2_bag.has(8) and p2_bag.has(9),
+		"L3 P2 袋追加 ACT3 机制（10 项，含 abyss_erosion/split_ego）")
+	_duel.grid[0][0] = load(FIRE)
+	_duel.boss_atk_mult = 1.0
+	g2p._apply_mirror(_duel)
+	_check(float(_duel.boss_atk_mult) > 1.0,
+		"L3 P2 回敬玩家停轮符号（倍率 %.2f）" % float(_duel.boss_atk_mult))
+
+	# —— L4 P3：进入清理攻击/强控残留；6 拍无攻击/无强控、玩家不会被攻击 ——
+	var g3 = _start(9604)
+	_p3_prepare(g3, 100)
+	_duel.player_hp_max = 110
+	_duel.player_hp = 110
+	_duel.player_shield = 0
+	_duel.player_status.clear()
+	_duel.enemy_status.clear()
+	_duel.pending_jam_reel = 1
+	_duel.pending_lock_reel = 2
+	_duel.pending_steal_reel = 0
+	_duel.pending_chaos = true
+	_duel.pending_auto_stop = true
+	_duel.pending_confuse_reel = 0
+	_duel.pending_attune = true
+	_duel.confused_cols.append(0)
+	_duel.frozen_cols.append(1)
+	_duel.player_frost = 3
+	_duel.enemy_extra_attacks.append({"value": 30, "type": "attack"})
+	_duel.enemy_attack_poison = 2
+	_duel.enemy_attack_pierce_pct = 0.5
+	_duel.enemy_self_damage_after = 50
+	_duel.sync_phase_before_clamp()
+	_check(g3._phase3 and int(_duel.player_hp) == 110 and _duel.enemy_extra_attacks.is_empty()
+		and int(_duel.enemy_attack_poison) == 0 and absf(float(_duel.enemy_attack_pierce_pct)) < 0.001
+		and int(_duel.enemy_self_damage_after) == 0 and not bool(_duel.pending_attune)
+		and int(_duel.pending_jam_reel) == -1 and int(_duel.pending_lock_reel) == -1
+		and int(_duel.pending_steal_reel) == -1 and not bool(_duel.pending_chaos)
+		and not bool(_duel.pending_auto_stop) and int(_duel.pending_confuse_reel) == -1
+		and _duel.frozen_cols.is_empty() and int(_duel.player_frost) == 0,
+		"L4 P3 进入清理全部攻击残留与强控")
+	_set_grid([FIRE, ICE, LIGHT], ["fire", "ice", "light"])
+	var p3_ok := true
+	var no_hit := true
+	for i in 6:
+		_beat(g3)
+		var it: Dictionary = _duel.enemy_intent
+		var t := String(it.get("type", ""))
+		if t != "none" or not bool(it.get("peace", false)) or int(it.get("value", -1)) != 0:
+			p3_ok = false
+		if t in ["attack", "heavy", "double", "rule", "jam", "lock", "chaos", "auto_stop", "scramble", "steal", "attune", "confuse", "poison"]:
+			p3_ok = false
+		_duel.enemy_system.take_turn(false)
+		if int(_duel.player_hp) != 110 or int(_duel.player_shield) != 0 or not _duel.player_status.is_empty():
+			no_hit = false
+		if int(_duel.pending_jam_reel) != -1 or int(_duel.pending_lock_reel) != -1 \
+			or int(_duel.pending_steal_reel) != -1 or bool(_duel.pending_chaos) \
+			or bool(_duel.pending_auto_stop) or not _duel.frozen_cols.is_empty():
+			no_hit = false
+	_check(p3_ok, "L4 P3 6 拍意图全为 none/peace（无 attack/heavy/强控）")
+	_check(no_hit, "L4 P3 敌人行动 6 拍：玩家 HP/护盾/状态不变、无强控")
+	_check(int(_duel.enemy_hp) == 100, "L4 P3 敌人 HP 保持 100（未被攻击/未被直接击杀）")
+
+	# —— L5 P3 1 HP 钳制：致死直击/旁路归 0 均钳 1、不可直接击杀 ——
+	var g4 = _start(9605)
+	_duel.enemy_hp_max = 535
+	_duel.enemy_armor = 0
+	_duel.enemy_armor_max = 0
+	g4._phase2 = false
+	g4._phase3 = false
+	_duel.enemy_hp = 150
+	g4.on_damaged(_duel, 0)
+	_check(g4._phase2 and not g4._phase3, "L5 HP150/535 在 P2 区间，未进 P3")
+	_set_grid([FIRE, ICE, LIGHT], ["fire", "ice", "light"])
+	_duel.combat.apply_enemy_damage(99999.0, true)
+	_duel.apply_enemy_hp_floor()
+	_check(g4._phase3 and int(_duel.enemy_hp) == 1 and not bool(_duel.peaceful_win),
+		"L5 P2 中途致死直击 → P3、HP 钳 1、不可直接击杀不通关（hp=%d）" % int(_duel.enemy_hp))
+	_duel.enemy_hp = 0
+	_duel.apply_enemy_hp_floor()
+	_duel.sync_phase_before_clamp()
+	_check(int(_duel.enemy_hp) == 1 and int(g4.hp_floor(_duel)) == 1 and not bool(_duel.peaceful_win),
+		"L5 旁路归 0 被 1 HP 钳制收口，仍不可击杀")
+	_check(_duel.game_state == DuelController.FlowState.PLAYING,
+		"L5 P3 致死钳 1 后仍在战斗（未跳过和解直接胜利）")
+
+	# —— L6 三条和解路径各自单独成功 ——
+	# 路径 1：有效三连（无治疗符号）
+	var ga = _start(9606)
+	_p3_prepare(ga, 100)
+	_duel.sync_phase_before_clamp()
+	_set_grid([FIRE, FIRE, FIRE], ["fire", "fire", "fire"])
+	ga.on_turn_resolved(_duel)
+	_check(bool(_duel.peaceful_win) and _duel.game_state == DuelController.FlowState.WON,
+		"L6 路径1：有效三连（无治疗符号）和解")
+	# 路径 2：任意治疗符号（7 种 kind=heal 全部单独验证，不要求三连）
+	var heal_all_ok := true
+	for i in HEAL_SYMBOLS.size():
+		var hpth := String(HEAL_SYMBOLS[i])
+		if String(load(hpth).kind) != "heal":
+			heal_all_ok = false
+			continue
+		var gh = _start(9607 + i)
+		_p3_prepare(gh, 100)
+		_duel.sync_phase_before_clamp()
+		_set_grid([hpth, ICE, LIGHT], ["none", "ice", "light"])
+		gh.on_turn_resolved(_duel)
+		if not bool(_duel.peaceful_win) or _duel.game_state != DuelController.FlowState.WON:
+			heal_all_ok = false
+	_check(heal_all_ok, "L6 路径2：7 种治疗符号任意单个出现即和解（不要求三连）")
+	# 治疗符号在任意列都算；旧 SPIN 格不算
+	var gn = _start(9620)
+	_p3_prepare(gn, 100)
+	_duel.sync_phase_before_clamp()
+	_set_grid([ICE, LIGHT, HEAL], ["ice", "light", "none"])
+	gn.on_turn_resolved(_duel)
+	_check(bool(_duel.peaceful_win), "L6 治疗符号位于第 3 列（非首列）同样触发和解")
+	var go = _start(9621)
+	_p3_prepare(go, 100)
+	_set_grid([HEAL, ICE, LIGHT], ["none", "ice", "light"])
+	_duel.sync_phase_before_clamp()
+	_check(go._phase3 and not bool(_duel.peaceful_win), "L6 进 P3 当拍旧 grid 治疗符号不自动结算")
+	_set_grid([FIRE, ICE, LIGHT], ["fire", "ice", "light"])
+	go.on_turn_resolved(_duel)
+	_check(not bool(_duel.peaceful_win), "L6 当前最终 grid 无和解条件不通关（不读旧 SPIN）")
+	# on_special_triple 与 on_turn_resolved 共用 _check_p3_reconciliation
+	var gs = _start(9622)
+	_p3_prepare(gs, 100)
+	_duel.sync_phase_before_clamp()
+	_set_grid([HEAL, ICE, LIGHT], ["none", "ice", "light"])
+	gs.on_special_triple(_duel)
+	_check(bool(_duel.peaceful_win), "L6 on_special_triple 共享 _check_p3_reconciliation（单治疗符号通关）")
+	# 路径 3：heal_potion / purify_potion 实际消耗（现有 consumable_system.use 路径）
+	var gc = _start(9623)
+	_arm_p3_belt(gc, [HEAL_POTION])
+	_duel.hud._refresh_meta()
+	_duel.consumable_system.refresh_panel()
+	_duel.consumable_system.use("no_such_uid")
+	_check(not bool(_duel.peaceful_win) and _duel.consumable_slots.size() == 1
+		and int(_duel.consumable_slots[0]["charges"]) == 1,
+		"L6 恢复·净化消耗品：查看/刷新/无效 uid 不触发和解、不扣次")
+	_duel.consumable_system.use("s6_0")
+	_check(bool(_duel.peaceful_win) and _duel.game_state == DuelController.FlowState.WON
+		and _duel.consumable_slots.is_empty(),
+		"L6 路径3a：heal_potion 实际消耗即和解（不等下一拍）并扣次移除")
+	_check(String(_duel.hud._pending_boss_relic_path()) == RELIC_PATH,
+		"L9 和解通关待入账 BOSS 遗物仍为勇者之证")
+	gc.on_turn_resolved(_duel)
+	gc.on_special_triple(_duel)
+	gc.on_consumable_used(_duel, "heal", "heal_potion")
+	_check(bool(_duel.peaceful_win) and _duel.game_state == DuelController.FlowState.WON,
+		"L7 消耗品和解后重复回调/重复输入保持幂等（WON 只结算一次）")
+	var gp = _start(9624)
+	_arm_p3_belt(gp, [PURIFY_POTION])
+	_duel.consumable_system.use("s6_0")
+	_check(bool(_duel.peaceful_win) and _duel.game_state == DuelController.FlowState.WON
+		and _duel.consumable_slots.is_empty(),
+		"L6 路径3b：purify_potion 实际消耗即和解并扣次移除")
+	# 非和解消耗品（真实 use 路径）不触发
+	var neg_specs := [
+		{"path": GREATER_HEAL_POTION, "label": "大治疗药剂", "after": 0},
+		{"path": CLEANSE_POTION, "label": "清净药剂", "after": 0},
+		{"path": FLAME_FLASK, "label": "攻击消耗品", "after": 0},
+		{"path": ATONEMENT_WATER, "label": "其它治疗类消耗品", "after": 1},
+		{"path": SILENCING_DRAUGHT, "label": "其它净化类消耗品", "after": 1},
+	]
+	for j in neg_specs.size():
+		var spec: Dictionary = neg_specs[j]
+		var gneg = _start(9625 + j)
+		_arm_p3_belt(gneg, [String(spec["path"])])
+		if String(spec["path"]) == CLEANSE_POTION:
+			_duel.player_frost = 1
+			_duel.player_status["poison"] = 2
+		_duel.consumable_system.use("s6_0")
+		var rem: int = int(spec["after"])
+		var belt_ok: bool = _duel.consumable_slots.is_empty() if rem == 0 \
+			else (_duel.consumable_slots.size() == 1 and int(_duel.consumable_slots[0]["charges"]) == rem)
+		_check(not bool(_duel.peaceful_win)
+			and _duel.game_state == DuelController.FlowState.PLAYING
+			and belt_ok,
+			"L6 %s 不触发 P3 和解（实际消耗后仍 PLAYING，剩次=%d）" % [String(spec["label"]), rem])
+
+	# —— L7 不影响 P1/P2 阶段状态；非 P3 使用消耗品不触发和解 ——
+	var g1 = _start(9635)
+	_set_belt([HEAL_POTION])
+	_duel.in_loadout = false
+	_duel.in_interroom = false
+	_duel._busy = false
+	_duel.game_state = DuelController.FlowState.PLAYING
+	_duel.player_hp_max = 1000
+	_duel.player_hp = 50
+	_duel.heal_consumable_used_this_room = false
+	_duel.consumable_system.use("s6_0")
+	_check(not bool(_duel.peaceful_win) and not bool(g1._phase3) and not bool(g1._phase2)
+		and not bool(g1._p3_consumable_reconcile),
+		"L7 P1 使用 heal_potion 不触发和解、不改阶段状态")
+	var g2b = _start(9636)
+	_duel.enemy_hp_max = 535
+	g2b._phase2 = false
+	g2b._phase3 = false
+	_duel.enemy_hp = 353
+	g2b.on_damaged(_duel, 0)
+	_check(g2b._phase2 and not g2b._phase3, "L7 P2 状态就位（HP353）")
+	_set_belt([HEAL_POTION])
+	_duel.in_loadout = false
+	_duel.in_interroom = false
+	_duel._busy = false
+	_duel.game_state = DuelController.FlowState.PLAYING
+	_duel.player_hp_max = 1000
+	_duel.player_hp = 50
+	_duel.heal_consumable_used_this_room = false
+	_duel.consumable_system.use("s6_0")
+	_check(not bool(_duel.peaceful_win) and bool(g2b._phase2) and not bool(g2b._phase3)
+		and not bool(g2b._p3_consumable_reconcile),
+		"L7 P2 使用 heal_potion 不触发和解、阶段仍 P2")
+	var g2c = _start(9637)
+	_duel.enemy_hp_max = 535
+	g2c._phase2 = false
+	g2c._phase3 = false
+	_duel.enemy_hp = 353
+	g2c.on_damaged(_duel, 0)
+	_set_grid([HEAL, ICE, LIGHT], ["none", "ice", "light"])
+	g2c.on_turn_resolved(_duel)
+	_check(not bool(_duel.peaceful_win) and not bool(g2c._phase3),
+		"L7 P2 最终 grid 含治疗符号不触发 P3 和解/不切 P3")
+	# 幂等探针：同一入口重复调用只结算一次（共享 _check_p3_reconciliation）
+	var gspy = _start(9640)
+	gspy._phase3 = true
+	gspy._p3_consumable_reconcile = false
+	var spy := ReconcileSpy.new()
+	spy.grid = [[load(FIRE)], [load(FIRE)], [load(FIRE)]]
+	spy.grid_elem = [["fire"], ["fire"], ["fire"]]
+	gspy.on_turn_resolved(spy)
+	gspy.on_turn_resolved(spy)
+	gspy.on_special_triple(spy)
+	_check(spy.calls == 1 and spy.peaceful_win,
+		"L7 三连和解双入口/重复回调只结算一次（calls=%d）" % spy.calls)
+	var spy2 := ReconcileSpy.new()
+	spy2.grid = [[load(HEAL)], [load(ICE)], [load(LIGHT)]]
+	spy2.grid_elem = [["none"], ["ice"], ["light"]]
+	gspy.on_special_triple(spy2)
+	gspy.on_turn_resolved(spy2)
+	gspy.on_special_triple(spy2)
+	_check(spy2.calls == 1 and spy2.peaceful_win,
+		"L7 治疗符号经共享 _check_p3_reconciliation 只结算一次（calls=%d）" % spy2.calls)
+
+	# —— L8 其他 12 只常规 BOSS 仍可击杀、无 P3 血锁 ——
+	var regular_n := 0
+	for r in _duel.ALL_ROOMS:
+		if String(r.kind) != "boss" or bool(r.final_boss) or String(r.name) == ROOM_NAME:
+			continue
+		regular_n += 1
+		var gr = _start_other(r, 9641 + regular_n)
+		_check(gr != null, "L8 常规 BOSS %s 机制实例化" % String(r.name))
+		if gr == null:
+			continue
+		_duel.enemy_hp_max = 100
+		_duel.enemy_hp = 30
+		_duel.combat.apply_enemy_damage(9999.0, true)
+		_duel.apply_enemy_hp_floor()
+		_check(int(_duel.enemy_hp) <= 0,
+			"L8 常规 BOSS %s 直接击杀有效（hp=%d）" % [String(r.name), int(_duel.enemy_hp)])
+		_check(int(gr.hp_floor(_duel)) == -1, "L8 常规 BOSS %s 无 P3 血锁" % String(r.name))
+	_check(regular_n == 12, "L8 覆盖全部 12 只常规 BOSS（实测 %d）" % regular_n)
+
+
+func _set_belt(paths: Array) -> void:
+	_duel.consumable_slots.clear()
+	for i in paths.size():
+		var p := String(paths[i])
+		var d = load(p)
+		_duel.consumable_slots.append({
+			"path": p, "item_id": String(d.item_id), "charges": int(d.charges), "uid": "s6_%d" % i,
+		})
+
+
+func _arm_p3_belt(g, paths: Array) -> void:
+	_p3_prepare(g, 100)
+	_duel.sync_phase_before_clamp()
+	_set_grid([FIRE, ICE, LIGHT], ["fire", "ice", "light"])
+	_set_belt(paths)
+	_duel.in_loadout = false
+	_duel.in_interroom = false
+	_duel._busy = false
+	_duel.game_state = DuelController.FlowState.PLAYING
+	_duel.player_hp_max = 1000
+	_duel.player_hp = 50
+	_duel.player_frost = 0
+	_duel.player_status.clear()
+	_duel.heal_consumable_used_this_room = false
+
+
+func _start_other(room: RoomData, seed_v: int):
+	var saved: Script = room.gimmick_script
+	room.gimmick_script = null
+	_duel.current_gimmick = null
+	_duel.ROOMS.clear()
+	_duel.ROOMS.append(room)
+	_duel.shop_run_seed = seed_v
+	_duel.start_room_data(room, 0, 0, false)
+	room.gimmick_script = saved
+	var g = saved.new() if saved != null else null
+	_duel.current_gimmick = g
+	_duel.shop_run_seed = seed_v
+	if g != null:
+		g.on_room_start(_duel)
+	_reset_state()
+	_duel.current_gimmick = g
+	return g
 
 func _check(cond: bool, msg: String) -> void:
 	_checks += 1

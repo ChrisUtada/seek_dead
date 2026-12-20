@@ -120,7 +120,7 @@ func _check_row(r: Dictionary, exc: Dictionary, bands: Dictionary) -> void:
 		_check_nodes(r, room, final, name)
 	_ok(String(r.get("gimmick", "")).strip_edges() != "", "%s 记录 gimmick" % name)
 	var src := String(r.get("measure_source", ""))
-	_ok(src.contains("stage0") or src.contains("stage1") or src.contains("stage2") or src.contains("stage3") or src.contains("stage4") or src.contains("stage5"),
+	_ok(src.contains("stage0") or src.contains("stage1") or src.contains("stage2") or src.contains("stage3") or src.contains("stage4") or src.contains("stage5") or src.contains("stage6"),
 		"%s 标记阶段测量来源（%s）" % [name, src])
 	_ok(r.get("turn_med", null) != null, "%s 有 S3 中位回合" % name)
 	_ok(r.get("net_hp_med", null) != null, "%s 有真实净 HP 读数" % name)

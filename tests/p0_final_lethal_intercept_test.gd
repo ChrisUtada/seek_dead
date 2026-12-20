@@ -2,8 +2,9 @@ extends Node
 
 # P0-FINAL 真·最终 Boss 致死前置拦截专项测试。
 # 仅针对勇者的阴影：任何直击/穿透/DoT/元素爆发致死时先钳 HP=1 并进入 P3，
-# 禁止归 0 击杀跳过和解；P3 恢复攻击（W11b F4）；唯一通关出口 = 有效三连；
-# 奖励只在和解后出现；不重复触发阶段、不消耗额外 RNG；其他 Boss 直接击杀行为不变。
+# 禁止归 0 击杀跳过和解；阶段 6 P3 放下武器（非攻击 peace 意图）；
+# 三路和解 = 有效三连 / 治疗符号 / heal_potion·purify_potion 实际消耗；
+# 奖励只在和解后出现；不重复触发阶段、不消耗额外 RNG；其他 12 只常规 BOSS 直接击杀行为不变。
 # 隔离 APPDATA 运行。
 
 const TestRooms := preload("res://tests/helpers/test_rooms.gd")
@@ -54,8 +55,10 @@ func _run() -> void:
 	duel.apply_enemy_hp_floor()
 	_check(duel.enemy_hp == 1, "满血巨额直击：HP 钳制为 1（不归 0）")
 	_check(bool(g._phase2) and bool(g._phase3), "满血巨额直击：P2/P3 均进入")
-	_check(String(duel.enemy_intent.get("type", "")) in ["attack", "heavy"],
-		"满血巨额直击：P3 恢复攻击（意图 %s）" % String(duel.enemy_intent.get("type", "")))
+	_check(String(duel.enemy_intent.get("type", "")) == "none"
+		and bool(duel.enemy_intent.get("peace", false)),
+		"满血巨额直击：P3 放下武器（意图 %s peace=%s）" % [
+			String(duel.enemy_intent.get("type", "")), str(bool(duel.enemy_intent.get("peace", false)))])
 	_check(near_one(duel.boss_atk_mult), "P3：boss_atk_mult 归 1")
 	_check(not bool(duel.peaceful_win), "仅进入 P3 不算和解，不直接通关")
 	# 阶段切换不重复触发：重复收口不应改变 HP 或阶段标志（幂等，且实现无 RNG 调用）
@@ -96,30 +99,45 @@ func _run() -> void:
 	_check(duel.enemy_hp == 1, "元素爆发致死：HP 钳制为 1")
 	_check(bool(g._phase3), "元素爆发致死：进入 P3")
 
-	# 场景5：唯一通关出口 = 有效三连（W11b F4 起没有替代出口）
+	# 场景5：阶段 6 三条和解路径——有效三连 / 治疗符号 / heal_potion·purify_potion 实际消耗
 	# a) 三列同符号（有效三连）
 	_start_room(duel, "勇者的阴影")
 	g = duel.current_gimmick
 	_to_p3(duel, g)
 	_fill_same(duel, DAMAGE)
 	g.on_special_triple(duel)
-	_check(bool(duel.peaceful_win), "和解唯一出口：有效三连通关")
+	_check(bool(duel.peaceful_win), "和解路径1：有效三连通关")
 	_check(duel.game_state == duel.FlowState.WON, "三连后 game_state=WON")
-	# b) 单个治疗符号不再通关（旧条件 b 已移除）
+	# b) 单个治疗符号（不要求三连）即和解
 	_start_room(duel, "勇者的阴影")
 	g = duel.current_gimmick
 	_to_p3(duel, g)
 	_fill_same(duel, DAMAGE)
 	duel.grid[0][0] = load(HEAL)
 	g.on_turn_resolved(duel)
-	_check(not bool(duel.peaceful_win), "单个治疗符号不再通关")
-	# c) 恢复/净化消耗品不再通关（旧条件 c 已移除）
+	_check(bool(duel.peaceful_win) and duel.game_state == duel.FlowState.WON, "和解路径2：单个治疗符号通关")
+	# c) heal_potion / purify_potion 实际消耗即和解
 	_start_room(duel, "勇者的阴影")
 	g = duel.current_gimmick
 	_to_p3(duel, g)
 	_fill_same(duel, DAMAGE)
-	g.on_consumable_used(duel, "cleanse")
-	_check(not bool(duel.peaceful_win), "净化消耗品不再通关")
+	g.on_consumable_used(duel, "heal", "heal_potion")
+	_check(bool(duel.peaceful_win), "和解路径3a：heal_potion 实际消耗即和解")
+	_start_room(duel, "勇者的阴影")
+	g = duel.current_gimmick
+	_to_p3(duel, g)
+	_fill_same(duel, DAMAGE)
+	g.on_consumable_used(duel, "purify", "purify_potion")
+	_check(bool(duel.peaceful_win), "和解路径3b：purify_potion 实际消耗即和解")
+	# d) 非和解消耗品不触发：cleanse / greater_heal
+	_start_room(duel, "勇者的阴影")
+	g = duel.current_gimmick
+	_to_p3(duel, g)
+	_fill_same(duel, DAMAGE)
+	g.on_consumable_used(duel, "cleanse", "cleanse_potion")
+	_check(not bool(duel.peaceful_win), "清净消耗品不触发和解")
+	g.on_consumable_used(duel, "heal", "greater_heal_potion")
+	_check(not bool(duel.peaceful_win), "大治疗消耗品不触发和解")
 	# 治疗三连仍可通关（§9.5.7：治疗/护盾/增益三连有效）
 	_start_room(duel, "勇者的阴影")
 	g = duel.current_gimmick
@@ -149,7 +167,7 @@ func _run() -> void:
 	_start_room(duel, "勇者的阴影")
 	g = duel.current_gimmick
 	_to_p3(duel, g)
-	g.on_consumable_used(duel, "attack")
+	g.on_consumable_used(duel, "attack", "flame_flask")
 	_check(not bool(duel.peaceful_win), "攻击消耗品不触发和解")
 
 	# 场景6：和解前不通关/不发奖、和解后只结算一次（幂等）
@@ -167,19 +185,23 @@ func _run() -> void:
 	g.on_special_triple(duel)
 	_check(bool(duel.peaceful_win) and duel.game_state == duel.FlowState.WON, "和解成功：状态 WON")
 	g.on_special_triple(duel)   # 重复和解回调
-	g.on_consumable_used(duel, "heal")
+	g.on_consumable_used(duel, "heal", "heal_potion")
 	_check(bool(duel.peaceful_win), "重复和解回调：标志保持 true（幂等，不二次结算）")
 
-	# 场景7：其他 Boss 直接击杀行为不变（用普通 BOSS 房举例）
-	var other = _first_non_shadow_boss(duel)
-	if other != null:
-		var g2 = _start_room(duel, String(other.name))
+	# 场景7：其他 12 只常规 Boss 直接击杀行为不变，且无 P3 血锁
+	var regular_n := 0
+	for r in duel.ALL_ROOMS:
+		if String(r.kind) != "boss" or bool(r.final_boss) or String(r.name) == "勇者的阴影":
+			continue
+		regular_n += 1
+		var g2 = _start_room(duel, String(r.name))
 		duel.enemy_hp_max = 100
 		duel.enemy_hp = 30
 		duel.combat.apply_enemy_damage(9999, true)
 		duel.apply_enemy_hp_floor()
-		_check(duel.enemy_hp <= 0, "其他 Boss：直接击杀有效（不受 P0-FINAL 影响）")
-		_check(int(g2.hp_floor(duel)) == -1, "其他 Boss：无血锁下限")
+		_check(duel.enemy_hp <= 0, "其他 Boss %s：直接击杀有效（不受 P0-FINAL 影响）" % String(r.name))
+		_check(int(g2.hp_floor(duel)) == -1, "其他 Boss %s：无血锁下限" % String(r.name))
+	_check(regular_n == 12, "常规 BOSS 共 12 只全部覆盖（实测 %d）" % regular_n)
 
 	# 场景8（P3 建池做实）：poison_dagger 单武器建池 → build_strips → 真实三列锁定 → 结算和解。
 	# 负向三废铁已由 5c 覆盖，不再重复。T3-1（2026-11-26）起 poison_dagger 已迁移：

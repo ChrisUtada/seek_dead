@@ -8,7 +8,7 @@ extends Node
 # C2：U 触发时 W/T/签名被抑制（字段全空），基础符号结算照常；
 # C3：不新增 U 频率读数（测量债仍挂账）。
 # D1：终局管道（I7 同口径）胜负两条路径各跑一次，不卡死、不重复结算；
-# D2：最终 Boss「勇者的阴影」阶段窗口（HP<66% 深渊镜像 / HP<20% 终极和解）与治疗窗口按现有配置出现。
+# D2：最终 Boss「勇者的阴影」阶段窗口（HP<66% 深渊镜像 / HP<20% 终极和解放下武器）与三路和解按阶段 6 口径出现。
 # E1：老档六改造技能 + 已装备回路可续跑，其它字段不变；
 # E2：导出预设真实构建一次——隔离 APPDATA 下模板不可用则如实记 blocked，不写成通过。
 # 本测试只验证，不改任何数值/内容。
@@ -346,15 +346,17 @@ func _test_d2_boss_phase_window() -> void:
 	_duel.enemy_hp = int(float(_duel.enemy_hp_max) * 0.66)
 	g._sync_phase_by_hp(_duel)
 	_check(bool(g.get("_phase2")) and not bool(g.get("_phase3")), "D2 HP≤66% 进入深渊镜像窗口")
-	# P3：HP 触及 20% → 终极和解，HP 锁 1、恢复攻击（W11b F4）
+	# P3：HP 触及 20% → 终极和解，HP 锁 1、放下武器（阶段 6 / 方案 §9）
 	_duel.enemy_hp = int(float(_duel.enemy_hp_max) * 0.20)
 	g._sync_phase_by_hp(_duel)
 	_check(bool(g.get("_phase3")) and int(_duel.enemy_hp) >= 1,
 		"D2 HP≤20%% 进入终极和解窗口且 HP 锁 1（%d）" % int(_duel.enemy_hp))
 	g.on_turn_begin(_duel)
-	_check(String(_duel.enemy_intent.get("type", "")) in ["attack", "heavy"],
-		"D2 和解期敌人恢复预告攻击（%s）" % String(_duel.enemy_intent.get("type", "")))
-	# 治疗窗口：有效三连（此处治疗三列同符号）即和解通关；单治疗符号不再通关。
+	_check(String(_duel.enemy_intent.get("type", "")) == "none"
+		and bool(_duel.enemy_intent.get("peace", false)),
+		"D2 和解期敌人放下武器（意图 %s peace=%s）" % [
+			String(_duel.enemy_intent.get("type", "")), str(bool(_duel.enemy_intent.get("peace", false)))])
+	# 和解窗口：有效三连（此处治疗三列同符号）/ 治疗符号 / 恢复·净化消耗品任一即和解通关。
 	for r in 3:
 		_duel.grid[r][0] = load(SYM_HEAL)
 	g.on_turn_resolved(_duel)

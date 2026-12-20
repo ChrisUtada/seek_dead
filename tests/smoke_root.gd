@@ -10,8 +10,8 @@ extends Node
 #   Run A「生存局」（完全原生数值）——朴素策略的自然天花板基线；终局分支合法即可。
 #   Run B「通关局」（神装 HP + 伤害 ×40）——必须打穿 24+1 房至元进度三选一（流程正确性）。
 #   Run C「公平通关局」（仅神装 HP，伤害原生）——证明真实战斗链路能清空全部房型与常规 BOSS；
-#       真·最终 P3 血锁走和解通道（W16 注：F4 之后唯一出口是「有效三连」，随机尾可长达 ~200 拍，
-#       末房预算统一为常规值；见 _room_budget）。
+#       真·最终 P3 血锁走和解通道（阶段 6：放下武器 + 有效三连 / 任意治疗符号 /
+#       heal_potion·purify_potion 实际消耗任一即和解；末房预算统一为常规值；见 _room_budget）。
 # L3 十三个 gimmick 定向探针——压血跨相位阈值调 on_damaged，断言 _phase* 置位/保持 + 全钩子无崩溃。
 #
 # 断言三类：① 状态不变式（仅在 PLAYING 回合严格判定；WON/LOST 过渡回合允许击杀溢出负血）
@@ -31,7 +31,7 @@ const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
 # Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const RUN_D_EXPECT_TOTAL_TURNS := 225   # 实测钉死（seed=404，2026-12-18 阶段 5 后两次独立读数；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS := 245   # 实测钉死（seed=404，2026-12-20 阶段 6 后两次独立读数；漂移即红）
 # 节点模式（2026-12-12 九节点骨架）：三幕 × 9 节点 + 真·最终 = 28 房。
 # 固定 7 战/幕（4 普通 + 2 精英 + 1 Boss）；回合数按节点路线实跑两次独立读数钉死。
 const RUN_D_EXPECT_ROOMS_NODE := 28
@@ -43,7 +43,7 @@ const RUN_D_EXPECT_ROOMS_NODE := 28
 # 2026-12-12 Stage 2 奖励方向：节点 2/3/6 的战后 Draft 按 reward_tag ×2.5，
 # 固定种子 bot 的构筑轨迹改变；重测（seed=404，rooms=28）total_turns=219。
 # 2026-12-13 难度中档爬坡：ria 按幕×节点抬高，同种子整局多 1 回合到 215。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 271   # 实测钉死（seed=404，2026-12-18 阶段 5 后两次独立读数；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 275   # 实测钉死（seed=404，2026-12-20 阶段 6 后两次独立读数；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -213,7 +213,11 @@ const P3_TRIPLE_BOT := true
 # HP/ATK/甲/机制参数改变固定种子 bot 的战斗轨迹；首次 legacy 独立 smoke_root 实测
 # checks=4128 / total_checks=4130 / fails=2（就是本条与 Run D 回合常量本身）/ skipped=13；
 # Run D 固定 rooms=25 / total_turns=225。
-const EXPECTED_CHECKS := 4128  # 2026-12-18 阶段 5 后重定（两次独立运行一致；详见上方段）
+# 2026-12-20 阶段 6 最终 BOSS 勇者的阴影重做（第十九次改道）：HP 515→535、P1/P2 出击伤害
+# 系数 0.21、P3 放下武器与三路和解改变固定种子 bot 轨迹；首次 legacy 独立 smoke_root 实测
+# checks=4261 / total_checks=4263 / fails=2（就是本条与 Run D 回合常量本身）/ skipped=13；
+# Run D 固定 rooms=25 / total_turns=245（末房 peaceful 和解，旧 225）。
+const EXPECTED_CHECKS := 4261  # 2026-12-20 阶段 6 后重定（两次独立运行一致；详见上方段）
 # 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
 # rooms=31 / max_room=31 / total_turns=612。
@@ -273,7 +277,11 @@ const EXPECTED_CHECKS := 4128  # 2026-12-18 阶段 5 后重定（两次独立运
 # 2026-12-18 阶段 5 ACT1/ACT2/ACT3 常规 BOSS 12 只重做（第十八次改道）：首次 node 独立 smoke_root 实测
 # checks=5885 / total_checks=5887 / fails=2（本条 + Run D 回合常量）/ skipped=13；
 # Run D rooms=28 / total_turns=271。
-const EXPECTED_CHECKS_NODE := 5885
+# 2026-12-20 阶段 6 最终 BOSS 勇者的阴影重做（第十九次改道）：HP 515→535、P1/P2 出击伤害
+# 系数 0.21、P3 放下武器与三路和解改变固定种子 bot 轨迹；首次 node 独立 smoke_root 实测
+# checks=6067 / total_checks=6069 / fails=2（本条 + Run D 回合常量）/ skipped=13；
+# Run D rooms=28 / total_turns=275（末房 peaceful 和解，旧 271）。
+const EXPECTED_CHECKS_NODE := 6067
 
 var _fails := 0
 var _checks := 0
@@ -531,11 +539,10 @@ func _before_next_room(_duel: DuelController) -> void:
 
 
 func _room_budget(duel: DuelController, assist: bool) -> int:
-	# W16（2026-12-09）：真·最终 P3 的唯一出口是「有效三连」（F4 之后恢复/净化消耗品通道已移除，
-	# TripleRule grid 口径：前三列首格同符号且非废铁/金币），本 bot 的固定停列节奏每回合自然命中
-	# 概率约 1/60，尾部长——基线实测 Run C 58 回合、Run D 191 回合才摸到三连。assist 的 150
-	# 回合预算只用于常规房防卡死；末房对一切驱动统一用常规预算，否则 Run B 会随 RNG 流改道偶发假红
-	# （2026-11-28 已登记的同类偶发，W16 的 HP/ATK 改动改道后复现：seed=202 末房 151 回合未成三连）。
+	# 阶段 6（2026-12-20）：真·最终 P3 放下武器，和解 = 有效三连 / 治疗符号 / 恢复·净化消耗品任一。
+	# 本 bot 仍以三连策略为主（TripleRule grid 口径：前三列首格同符号且非废铁/金币）；
+	# god 驱动末房会通过 _spam_consumables_for_peace 实际消耗 heal/purify 立即和解。
+	# assist 的 150 回合预算只用于常规房防卡死；末房对一切驱动统一用常规预算，防卡死上限不变。
 	# 节点模式（2026-12-11 迁移收口）：节点路线改变了构筑与随机流，400 回合仍可能错过三连；
 	# 末房另给防挂死上限，命中回合数仍由固定种子决定，不改变任何正确性判据。
 	if _node_mode and duel._is_run_final(duel.room_index):
@@ -876,7 +883,7 @@ func _node_bot_pick(cands: Array) -> int:
 	return 0
 
 
-# 真·最终 BOSS 的 P3（终极和解：血锁 1，仅有效三连通关）判定。
+# 真·最终 BOSS 的 P3（终极和解：血锁 1；有效三连 / 治疗符号 / 恢复·净化消耗品任一即和解）判定。
 # 只看脚本身份 + 机制私有状态；不读种子、不为 Run D 特判。
 func _p3_active(duel: DuelController) -> bool:
 	var g = duel.current_gimmick
@@ -1002,13 +1009,9 @@ func _auto_consume(duel: DuelController) -> void:
 
 
 func _spam_consumables_for_peace(duel: DuelController) -> void:
-	# 真·最终 P3：HP 锁 1 后普通伤害无法击杀，需以恢复/净化类消耗品达成非暴力和解——
-	# 只刷「恢复/净化」两类（设计定义的和解触发物）；重转卷轴等会启动异步转轮的物品不在此列。
-	# 2026-11-28：P3 之前不得使用恢复品。治疗消耗品每房限一次，若在敌人 HP 尚未锁 1 时
-	# 提前用掉，血锁期就只剩「有效三连」一条路，Run B 会偶发卡到 150 回合预算。
-	# W16（2026-12-09）注：F4 之后恢复/净化消耗品已不再是和解出口（见 shadow_projection
-	# on_turn_resolved 的注释），本函数只作为腰带物品使用链路的覆盖探针；末房预算改由
-	# _room_budget() 统一放宽到常规值，不再依赖提前保留恢复品来压回合数。
+	# 真·最终 P3：HP 锁 1 后普通伤害无法击杀；阶段 6 起 P3 放下武器，heal_potion / purify_potion
+	# 实际消耗（经 consumable_system.use 成功路径）立即触发和解，本函数在末房 P3 用真实消耗链路
+	# 覆盖该路径；cleanse 仍保留作腰带使用链路探针（不触发和解）。重转卷轴等异步物品不在此列。
 	# 以 gimmick 的 _phase3（P3 是否已进入）为准，而不是敌人 HP 比例。
 	# 2026-12-03：_phase3 同名不同义——只有「勇者的阴影」是和解，abyss_erosion 等是战斗阶段。
 	# 调用点已由 duel._is_run_final() 限定在末房，今天行为不变；此处按脚本身份收口，

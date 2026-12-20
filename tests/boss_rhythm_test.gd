@@ -8,7 +8,7 @@ extends Node
 # ① 13 个 BOSS 的脚本 / 幕 / 机制摘要齐全，摘要写明真实恢复窗与应对；
 # ② 每个 BOSS 至少一个「高压 → 恢复」窗口：恢复窗口为真、标题不是通用占位；
 # ③ 四元组与替换：呓语锁轮由呓语教徒/迷宫低语者共享但 P2 行为不同；
-# ④ 勇者的阴影：投影生效、P3 血锁不可绕过、仅有效三连通关（单治疗/净化消耗品不再通关）；
+# ④ 勇者的阴影：投影生效、P3 血锁不可绕过、放下武器 + 三连/治疗符号/恢复·净化消耗品三路和解；
 # ⑤ 除勇者的阴影 P3 外无锁血。
 # ============================================================================
 
@@ -262,9 +262,10 @@ func _shadow_checks(duel: DuelController, g) -> void:
 	g.on_damaged(duel, 0)
 	_check(bool(g._phase3), "勇者的阴影：HP<20% 进入终极和解")
 	_check(int(g.hp_floor(duel)) == 1, "勇者的阴影：P3 血锁下限 1")
-	# W11b F4：P3 恢复明确预告的攻击（attack/heavy，零干扰），不再放下武器。
-	_check(String(duel.enemy_intent.get("type", "")) in ["attack", "heavy"],
-		"勇者的阴影：P3 恢复预告攻击（意图 %s）" % String(duel.enemy_intent.get("type", "")))
+	# 阶段 6：P3 放下武器——和平 none 意图，不攻击/不施加强控制。
+	_check(String(duel.enemy_intent.get("type", "")) == "none" and bool(duel.enemy_intent.get("peace", false)),
+		"勇者的阴影：P3 放下武器（意图 %s peace=%s）" % [
+			String(duel.enemy_intent.get("type", "")), str(bool(duel.enemy_intent.get("peace", false)))])
 	duel.enemy_hp = 0
 	duel.apply_enemy_hp_floor()
 	_check(int(duel.enemy_hp) == 1, "勇者的阴影：旁路扣血被血锁收口")
@@ -280,27 +281,46 @@ func _shadow_checks(duel: DuelController, g) -> void:
 	g.on_turn_resolved(duel)
 	_check(bool(duel.peaceful_win) and duel.game_state == DuelController.FlowState.WON,
 		"勇者的阴影：三连成功只结算一次（幂等）")
-	# W11b F4：单个治疗符号不再通关（旧和解条件 b 已移除）
+	# 阶段 6：单个治疗符号（kind=heal，不要求三连）即达成和解
 	_start_room(duel, _room_by_name(duel, "勇者的阴影"))
 	g = duel.current_gimmick
 	_to_p3(duel, g)
 	_fill_damage_row(duel)
 	duel.grid[0][0] = load(HEAL)
 	g.on_turn_resolved(duel)
-	_check(not bool(duel.peaceful_win), "勇者的阴影：单个治疗符号不再通关")
-	# W11b F4：恢复/净化类消耗品不再通关（旧和解条件 c 已移除）
+	_check(bool(duel.peaceful_win), "勇者的阴影：单个治疗符号达成和解")
+	# 阶段 6：heal_potion 实际消耗即达成和解
 	_start_room(duel, _room_by_name(duel, "勇者的阴影"))
 	g = duel.current_gimmick
 	_to_p3(duel, g)
 	_fill_damage_row(duel)
-	g.on_consumable_used(duel, "cleanse")
-	_check(not bool(duel.peaceful_win), "勇者的阴影：清净消耗品不再通关")
-	# 非恢复类消耗品同样不触发
+	g.on_consumable_used(duel, "heal", "heal_potion")
+	_check(bool(duel.peaceful_win), "勇者的阴影：治疗药剂 heal_potion 达成和解")
+	# 阶段 6：purify_potion 实际消耗即达成和解
 	_start_room(duel, _room_by_name(duel, "勇者的阴影"))
 	g = duel.current_gimmick
 	_to_p3(duel, g)
 	_fill_damage_row(duel)
-	g.on_consumable_used(duel, "attack")
+	g.on_consumable_used(duel, "purify", "purify_potion")
+	_check(bool(duel.peaceful_win), "勇者的阴影：净化药剂 purify_potion 达成和解")
+	# 其余消耗品（清净/大治疗/攻击）不触发
+	_start_room(duel, _room_by_name(duel, "勇者的阴影"))
+	g = duel.current_gimmick
+	_to_p3(duel, g)
+	_fill_damage_row(duel)
+	g.on_consumable_used(duel, "cleanse", "cleanse_potion")
+	_check(not bool(duel.peaceful_win), "勇者的阴影：清净药剂不触发和解")
+	_start_room(duel, _room_by_name(duel, "勇者的阴影"))
+	g = duel.current_gimmick
+	_to_p3(duel, g)
+	_fill_damage_row(duel)
+	g.on_consumable_used(duel, "heal", "greater_heal_potion")
+	_check(not bool(duel.peaceful_win), "勇者的阴影：大治疗药剂不触发和解")
+	_start_room(duel, _room_by_name(duel, "勇者的阴影"))
+	g = duel.current_gimmick
+	_to_p3(duel, g)
+	_fill_damage_row(duel)
+	g.on_consumable_used(duel, "attack", "flame_flask")
 	_check(not bool(duel.peaceful_win), "勇者的阴影：攻击消耗品不触发和解")
 
 
