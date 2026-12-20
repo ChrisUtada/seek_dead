@@ -51,6 +51,8 @@ const P2_INTENTS := [
 #       3) 实际消耗 heal_potion 或 purify_potion（consumable_system 使用成功回调，传 item_id）。
 #   · 1 HP 钳制保留，仍是最终 BOSS 唯一血锁；其他常规 BOSS 仍可击杀。
 
+# 阶段 6：P1/P2 出击伤害系数（见 on_turn_begin 说明）；P3 放下武器不缩放。
+const P1_P2_DAMAGE_MULT := 0.21
 const PROJECTION_P1 := [
 	preload("res://scripts/battle/gimmicks/rust_armor_gimmick.gd"),
 	preload("res://scripts/battle/gimmicks/glass_cannon_gimmick.gd"),
@@ -216,6 +218,10 @@ func on_turn_begin(ctrl) -> void:
 	# W14-E1：投影攻击元素只由本次生效投影的显式声明决定；无声明即 none。
 	# 只读本表，绝不读 RoomData.element / enemy_element（E0 §5.1 裁定 4）。
 	_stamp_projection_attack_element(ctrl, _active_idx)
+	# 阶段 6（2026-12-20）：P1/P2 最终 BOSS 出击伤害系数（真实 110 HP S3 硬线：至少 1 个
+	# 非作弊通关、不得 100% 死亡）。只压本 BOSS 的伤害倍率；RoomData 的 ATK 30 / 护甲 /
+	# 阈值 / 投影 / 镜像 / 玩家侧 / 奖励全部不变；P3 提前 return 且拍首归 1，不吃本系数。
+	ctrl.boss_atk_mult *= P1_P2_DAMAGE_MULT
 
 
 # F3-2：镜像抽样走投影专用 RNG（零全局 RNG）；单独成函数便于 W11F 直接验证。

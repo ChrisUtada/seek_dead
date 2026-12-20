@@ -261,5 +261,6 @@ func resolve_peaceful_win() -> void:
 	_ctrl.hud._popup("🤝 和解！", Palette.POP_HEAL, _ctrl.hud._player_sprite_anchor())
 	_ctrl.hud._show_reward_screen(_ctrl._is_boss_room(_ctrl.room_index))
 	_ctrl.hud._refresh_meta()
-	_ctrl._busy = false
+	# 阶段 6：和解不在此提前解锁 _busy——SPIN 协程在 evaluate 返回后由 on_spin_pressed 统一收口，
+	# 否则探针/快速重开下一房时会留下仍在 await 的旧回合协程并在新房间补一次敌人攻击。
 	_ctrl.invalidate_state()

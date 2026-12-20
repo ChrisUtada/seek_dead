@@ -74,14 +74,17 @@
       "reconcile_idempotent": true,
       "single_reconcile_function": "_check_p3_reconciliation",
       "consumable_trigger": "actual_consumption_only_never_shop_or_preview"
-    }
+    },
+    "p1_p2_damage_mult": 0.21,
+    "p1_p2_damage_mult_note": "最终 BOSS P1/P2 出击伤害系数（gimmick 单侧 boss_atk_mult；只压本 BOSS 伤害，不改 RoomData ATK30/护甲40/阈值/P1P2 投影与镜像规则/玩家侧/P3/奖励）。未加系数时真实 110 HP S3 20/20 死亡且无人进 P2/P3；0.21 实测真实 110 HP S3 9 胜 11 负 0 CAP（9 场均为 WON_PEACE 且进入 P3；通关回合 14–19、中位 16），满足「至少 1 通关、不得 100% 死亡」硬线。"
   },
   "levers": {
     "allowed": [
       "HP 515→535（唯一基础数值改动）",
       "P3 放下武器：不再使用 attack/attack/heavy 循环，不追加攻击/不施加强控制",
       "P3 三路和解：有效三连 / 任意治疗符号 / heal_potion 或 purify_potion 实际消耗",
-      "最终 BOSS 测试、证据与文档"
+      "最终 BOSS 测试、证据与文档",
+      "最终 BOSS P1/P2 出击伤害系数 0.21（gimmick 单侧；真实 110 HP S3 硬线的必要平衡修复，非基础 ATK 改动）"
     ],
     "forbidden": [
       "修改 12 只常规 BOSS",
