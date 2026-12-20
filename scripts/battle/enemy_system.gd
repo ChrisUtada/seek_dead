@@ -70,7 +70,11 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		"auto_stop", "steal": _do_steal(it)
 		"attune":          _do_attune(it)
 		"confuse":         _do_confuse(it)
-		"none":            _ctrl.hud._log("敌人意图落空（已被净化）")
+		"none":
+			if bool(it.get("peace", false)):
+				_ctrl.hud._log("🕊 勇者的阴影放下武器，本拍不行动")
+			else:
+				_ctrl.hud._log("敌人意图落空（已被净化）")
 	# 阶段 1（2026-12-14）：复合干扰拍的追加 0.5× 攻击。仍走 _do_attack → 唯一伤害闸口，
 	# 不新增意图条目、不额外抽样；只有本拍真的执行了干扰意图才会带有该字段。
 	_resolve_compound_attack(it)

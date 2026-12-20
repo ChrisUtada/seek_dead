@@ -2884,7 +2884,8 @@ func _refresh_meta() -> void:
 				# 阶段 1：复合干扰拍把追加的真实攻击值一并显示，SPIN 前可见。
 				var rider := _compound_rider_text(controller.state.enemy_intent)
 				enemy_intent_label.text = "%s%s%s%s" % [icon if icon != "" else "☣", name_txt, col_txt, rider]
-			"none":   enemy_intent_label.text = "—"
+			"none":
+				enemy_intent_label.text = "🕊 放下武器" if bool(controller.state.enemy_intent.get("peace", false)) else "—"
 			_:        enemy_intent_label.text = "%s%s%s" % [icon if icon != "" else "", name_txt,
 				_compound_rider_text(controller.state.enemy_intent)]
 		# 2026-12-01：删除重击预警与净化提示——下一意图只保留名称/图标/数值，

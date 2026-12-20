@@ -15,9 +15,9 @@ const P2_INTENTS := [
 #   不调 on_room_start——房级副作用（剥护符/重置 boss_trash）不触发）。
 # P2 深渊与创伤的镜像（HP<66% 一次性）：投影池追加 Act3 机制（abyss_erosion 注废/split_ego 人格切换）
 #   + 每回合镜像玩家停轮符号（boss_atk_mult ×（1 + base×mirror_base_per））+ 意图 attack 40/heavy 30/chaos 30。
-# P3 终极和解（HP<20% 一次性，非暴力）：enemy_hp 锁 1（无法击杀）+ 恢复确定性攻击——不再投影/镜像。
-#   W11b F4 起唯一通关出口 = 有效三连（TripleRule：三列 resource_path 相同、跨武器计入；
-#   攻击/治疗/护盾/增益有效；MISS/废铁/金币不算）。单个治疗符号、恢复/净化消耗品不再通关。
+# P3 终极和解（HP<20% 一次性，非暴力）：enemy_hp 锁 1（无法击杀）+ 放下武器（和平 none 意图，
+#   不攻击/不施加强控制/不追加攻击与干扰）——不再投影/镜像。
+#   和解条件（阶段 6 / 方案 §9）：有效三连 / 治疗符号 / 恢复·净化消耗品（heal_potion / purify_potion）。
 # 组合型新解法规范豁免：真·最终 = 复刻验收（前 11 个 BOSS 全部组合型新解法之和），不新增内容（2026-08-10 拍板）。
 # T24 参数化：projection_every/mirror_base_per/phase2_hp_ratio/phase3_hp_ratio 读 gimmick_params。
 # 单侧性纪律：只操作本 BOSS 的 enemy_hp/enemy_intent/boss_atk_mult（敌人侧），复刻机制由既有 gimmick 自管。
@@ -176,7 +176,7 @@ func on_turn_begin(ctrl) -> void:
 	_turns += 1
 	_force_attack_this_turn = false
 	if _phase3:
-		# F4：P3 退出投影/预告/镜像，恢复确定性攻击（attack/attack/heavy，零 RNG）。
+		# 阶段 6（方案 §9）：P3 放下武器——退出投影/预告/镜像，只发和平 none 意图（不攻击/不施加强控制）。
 		# F5：新一拍开始清除上一拍的「本次 SPIN 无效」呈现状态。
 		_spin_invalid = false
 		_pending_idx = -1
@@ -185,6 +185,10 @@ func on_turn_begin(ctrl) -> void:
 		_active_idx = -1
 		_preview_text = ""
 		ctrl.boss_atk_mult = 1.0
+		ctrl.enemy_extra_attacks.clear()
+		ctrl.enemy_attack_poison = 0
+		ctrl.enemy_attack_pierce_pct = 0.0
+		ctrl.enemy_self_damage_after = 0
 		_apply_p3_intent(ctrl)
 		_refresh_hud(ctrl)
 		return
@@ -228,7 +232,7 @@ func on_turn_resolved(ctrl) -> void:
 	# 单治疗符号（旧条件 b）与恢复/净化消耗品（旧条件 c）已移除，不再作为替代出口。
 	var valid: bool = TripleRule.is_valid_triple(g, ctrl.grid_elem)
 	_spin_invalid = not valid
-	_preview_text = "终极和解：本拍%s — 仅有效三连通关" % ("有效三连！" if valid else "未形成三连")
+	_preview_text = "终极和解：本拍%s — 有效三连 / 治疗符号 / 恢复·净化消耗品即和解" % ("有效三连！" if valid else "未形成三连")
 	_refresh_hud(ctrl)
 	if valid:
 		ctrl.resolve_peaceful_win()
@@ -288,14 +292,20 @@ func _sync_phase_by_hp(ctrl) -> void:
 		ctrl.pending_chaos = false
 		ctrl.pending_auto_stop = false
 		ctrl.pending_confuse_reel = -1
+		ctrl.pending_attune = false
 		ctrl.confused_cols.clear()
 		ctrl.pending_interf_types.clear()
 		ctrl.frozen_cols.clear()
 		ctrl.player_frost = 0
+		# 阶段 6：进入 P3 时一并清理追加攻击/毒针/穿透/自损残留，保证玩家不会被攻击或被强控。
+		ctrl.enemy_extra_attacks.clear()
+		ctrl.enemy_attack_poison = 0
+		ctrl.enemy_attack_pierce_pct = 0.0
+		ctrl.enemy_self_damage_after = 0
 		ctrl.boss_atk_mult = 1.0
 		ctrl.enemy_hp = maxi(1, ctrl.enemy_hp)   # 非暴力：HP 锁 1，无法击杀
 		_apply_p3_intent(ctrl)
-		ctrl.hud._log("🌕 终极和解：勇者放下武器——HP 锁 1；仅有效三连通关（单个治疗符号 / 恢复净化消耗品不再通关）")
+		ctrl.hud._log("🌕 终极和解：勇者放下武器——HP 锁 1；有效三连 / 治疗符号 / 恢复·净化消耗品即和解")
 		ctrl.hud._popup("🌕 终极和解……", Palette.POP_HEAL, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
 	if _phase3:
@@ -369,18 +379,12 @@ func _p3_triple_cols(ctrl) -> int:
 	return mini(3, best)
 
 
-# F4：P3 恢复明确预告的攻击——确定性 attack / attack / heavy 循环（零 RNG），
-# 不含 jam/freeze/steal/confusion/强制重转。意图在 SPIN 前写入，HUD 照常预告。
+# 阶段 6（方案 §9）：P3 放下武器——确定性和平 none 意图（零 RNG），
+# 不攻击、不施加强控制（jam/freeze/steal/confusion/规则）、不追加攻击与毒针/穿透/自损。
+# 意图在 SPIN 前写入，HUD 照常预告（显示「🕊 放下武器」）。
 func _apply_p3_intent(ctrl) -> void:
-	if _turns % 3 == 0:
-		var sd: IntentData = ctrl.status_system.intent_def("heavy")
-		var v: int = int(ctrl.enemy_atk * sd.value_mult) if sd != null else int(ctrl.enemy_atk) * 2
-		ctrl.enemy_intent = {"data": sd, "type": "heavy", "value": v, "attack_element": "none"}
-		_preview_text = "终极和解：仅有效三连通关 — 本拍重击（%d）" % v
-	else:
-		var sd2: IntentData = ctrl.status_system.intent_def("attack")
-		ctrl.enemy_intent = {"data": sd2, "type": "attack", "value": int(ctrl.enemy_atk), "attack_element": "none"}
-		_preview_text = "终极和解：仅有效三连通关 — 本拍攻击（%d）" % int(ctrl.enemy_atk)
+	ctrl.enemy_intent = {"data": null, "type": "none", "value": 0, "peace": true, "attack_element": "none"}
+	_preview_text = "终极和解：勇者放下武器 — 有效三连 / 治疗符号 / 恢复·净化消耗品即和解"
 
 
 # W14-E1：投影拍的攻击元素声明。idx < 0（非投影拍）不写，交回 IntentDirector.finalize
