@@ -2772,9 +2772,15 @@ func _refresh_meta() -> void:
 				"生效" if bool(snap.get("mirror_on", false)) else "未生效",
 				int(snap.get("mirror_layers", 0))])
 		if bool(snap.get("p3_lock", false)):
-			mech_parts.append("P3 血锁 · %s %d/3" % [
-				"有效三连" if bool(snap.get("p3_ok", false)) else "三连未达成",
-				int(snap.get("p3_cols", 0))])
+			var p3_state := "和解达成"
+			if not bool(snap.get("p3_ok", false)):
+				p3_state = "三连未达成"
+				if bool(snap.get("p3_heal", false)):
+					p3_state = "治疗符号"
+				elif bool(snap.get("p3_consumable", false)):
+					p3_state = "恢复·净化"
+			mech_parts.append("P3 血锁 · 放下武器 · %s %d/3" % [
+				p3_state, int(snap.get("p3_cols", 0))])
 			if bool(snap.get("spin_invalid", false)):
 				mech_parts.append("本次 SPIN 无效")
 	var enrage_lv: int = controller.enrage_level()

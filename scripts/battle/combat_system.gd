@@ -391,13 +391,13 @@ func evaluate() -> void:
 			_ctrl._telemetry.on_attune_result(not detuned)
 		if int(_ctrl.pending_confuse_reel) >= 0:
 			_ctrl._telemetry.on_interf_applied("confuse")
-	# W11b F4（§9.5.7 / F0 0-D）：P3 失败无效域——勇者的阴影进入 P3 后，未形成有效三连时
-	# 本次 SPIN 新产生的 11 类收益全部无效。与同调失谐共用 `_phase_turn_close` 收口
-	#（tick_buffs / debuff 计时 / gimmick.on_turn_resolved / 血锁 / 既有 DoT 照常）。
-	var p3_failed: bool = false
-	if _ctrl.current_gimmick != null and _ctrl.current_gimmick.has_method("p3_finale_active") \
-			and bool(_ctrl.current_gimmick.p3_finale_active()):
-		p3_failed = not TripleRule.is_valid_triple(_ctrl.grid, _ctrl.grid_elem)
+	# 阶段 6 / F0 0-D：P3 失败无效域——勇者的阴影进入 P3 后，未达成和解条件
+	#（有效三连 / 治疗符号 / 恢复·净化消耗品）时本次 SPIN 新产生的收益无效；
+	# 满足任一和解条件则不进入失败域（正常结算后由 on_turn_resolved 统一和解）。
+	# 与同调失谐共用 `_phase_turn_close` 收口（tick_buffs / debuff 计时 / on_turn_resolved / 血锁 / DoT 照常）。
+	var p3_failed: bool = bool(_ctrl.current_gimmick != null
+		and _ctrl.current_gimmick.has_method("p3_finale_active")
+		and bool(_ctrl.current_gimmick.p3_finale_active(_ctrl)))
 	if p3_failed:
 		acc["p3_failed"] = true
 	var counts := {}

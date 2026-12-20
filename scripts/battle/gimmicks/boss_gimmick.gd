@@ -42,8 +42,9 @@ func on_turn_resolved(ctrl) -> void:
 func consume_flashback() -> bool:
 	return false
 
-# 玩家使用消耗品后调用（effect = 消耗品 effect 字段；勇者的阴影 P3 和解检测用；显式判空）
-func on_consumable_used(ctrl, effect: String) -> void:
+# 玩家使用消耗品后调用（effect = 消耗品 effect 字段；item_id = 实际消耗的物品 id；
+# 勇者的阴影 P3 和解检测用 heal_potion / purify_potion；显式判空）
+func on_consumable_used(ctrl, effect: String, item_id: String = "") -> void:
 	pass
 
 # 玩家打出 special 三连时调用（rust_armor 等据此清层数）
@@ -84,8 +85,8 @@ func sync_phase_before_clamp(ctrl) -> void:
 
 # W11b F4（2026-12-08）/ F0 0-D：P3 终局失败无效域的 opt-in 声明。
 # 默认 false = 不启用；勇者的阴影在 P3 返回 true，combat_system.evaluate() 据此在
-# 「未形成有效三连」时跳过本次 SPIN 的全部新收益（既有 DoT/护盾/房间状态/护符照常）。
-func p3_finale_active() -> bool:
+# 「未达成和解条件」时跳过本次 SPIN 的全部新收益（既有 DoT/护盾/房间状态/护符照常）。
+func p3_finale_active(ctrl = null) -> bool:
 	return false
 
 

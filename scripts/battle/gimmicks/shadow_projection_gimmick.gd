@@ -40,11 +40,16 @@ const P2_INTENTS := [
 #
 # W11b F4（2026-12-08，§9.5.7）：
 #   · 血锁：所有扣血路径（直击/穿透/DoT/核爆/自损）先经 sync_phase_before_clamp 同步 P2/P3，再钳 1。
-#   · P3 退出投影/镜像；清理会封死三连的 pending（注废/锁轮/乱权/自动停/混乱列/冻结列）；
-#     恢复确定性 attack/heavy 攻击（零 RNG）。
-#   · 通关唯一出口 = TripleRule 有效三连（on_special_triple / on_turn_resolved 双入口，幂等）；
-#     单个治疗符号、恢复/净化消耗品不再通关。
-#   · 失败无效域：combat_system.evaluate() 经 p3_finale_active() 跳过本次 SPIN 的全部新收益。
+#   · P3 退出投影/镜像；清理会封死和解的 pending（注废/锁轮/乱权/自动停/混乱列/冻结列/同调）。
+#   · 失败无效域：combat_system.evaluate() 经 p3_finale_active(ctrl) 跳过未达成和解的 SPIN 新收益。
+#
+# 阶段 6（2026-12-20，方案 §9）：
+#   · HP 515→535（唯一基础数值改动）；P1/P2/P3 阈值与投影规则不变。
+#   · P3 放下武器：和平 none 意图（peace=true，零 RNG），不攻击/不施加强控制/不追加攻击。
+#   · P3 三条和解路径（统一 _check_p3_reconciliation，幂等）：
+#       1) 有效三连（TripleRule）；2) 结算后最终 grid 出现任意治疗符号（kind=="heal"）；
+#       3) 实际消耗 heal_potion 或 purify_potion（consumable_system 使用成功回调，传 item_id）。
+#   · 1 HP 钳制保留，仍是最终 BOSS 唯一血锁；其他常规 BOSS 仍可击杀。
 
 const PROJECTION_P1 := [
 	preload("res://scripts/battle/gimmicks/rust_armor_gimmick.gd"),
@@ -126,8 +131,10 @@ var _defer_stats := {}
 var _draw_count := 0
 var _applied_count := 0
 var _refill_count := 0
-# —— W11b F5：P3 本拍 SPIN 是否无效（纯呈现状态，判定仍来自 TripleRule）——
+# —— W11b F5：P3 本拍 SPIN 是否无效（纯呈现状态，判定仍来自 TripleRule 与三条和解路径）——
 var _spin_invalid := false
+# 阶段 6：P3 恢复/净化消耗品实际消耗后置位，直到进入下一场战斗重置。
+var _p3_consumable_reconcile := false
 
 func on_room_start(ctrl) -> void:
 	var p: Dictionary = ctrl.ROOMS[ctrl.room_index].gimmick_params if (ctrl.room_index >= 0 and ctrl.room_index < ctrl.ROOMS.size()) else {}
@@ -169,8 +176,9 @@ func on_room_start(ctrl) -> void:
 	_applied_count = 0
 	_refill_count = 0
 	_spin_invalid = false
+	_p3_consumable_reconcile = false
 	_rebuild_bag(false)
-	ctrl.hud._log("🌘 勇者的阴影：万象投影——每 %d 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<%d%% 深渊镜像，HP<%d%% 终极和解：仅有效三连通关）" % [_projection_every, int(_phase2_hp_ratio * 100), int(_phase3_hp_ratio * 100)])
+	ctrl.hud._log("🌘 勇者的阴影：万象投影——每 %d 回合复刻 1 个 BOSS 机制（提前一拍预告；HP<%d%% 深渊镜像，HP<%d%% 终极和解：放下武器，三连/治疗符号/恢复·净化消耗品即和解）" % [_projection_every, int(_phase2_hp_ratio * 100), int(_phase3_hp_ratio * 100)])
 
 func on_turn_begin(ctrl) -> void:
 	_turns += 1
@@ -227,21 +235,78 @@ func on_turn_resolved(ctrl) -> void:
 	if not _phase3:
 		return
 	var g: Array = ctrl.grid
-	# F4（§9.5.7 / 0-F）：通关唯一出口 = 有效三连（TripleRule：三列 resource_path 相同、
-	# 排除 MISS/废铁/金币；治疗/护盾/增益三连同样有效；同元素不同符号不算）。
-	# 单治疗符号（旧条件 b）与恢复/净化消耗品（旧条件 c）已移除，不再作为替代出口。
+	# 阶段 6（方案 §9）：三条和解路径统一走 _check_p3_reconciliation（幂等）。
+	# 治疗符号只读本次 SPIN 结算后的最终 grid[r][0]（不读旧 SPIN/冻结/剔除格）。
 	var valid: bool = TripleRule.is_valid_triple(g, ctrl.grid_elem)
-	_spin_invalid = not valid
-	_preview_text = "终极和解：本拍%s — 有效三连 / 治疗符号 / 恢复·净化消耗品即和解" % ("有效三连！" if valid else "未形成三连")
-	_refresh_hud(ctrl)
+	var heal: bool = _grid_has_heal_symbol(g)
+	var reconciled: bool = valid or heal or _p3_consumable_reconcile
+	_spin_invalid = not reconciled
+	var result_txt := "未满足和解条件"
 	if valid:
-		ctrl.resolve_peaceful_win()
+		result_txt = "有效三连！"
+	elif heal:
+		result_txt = "治疗符号！"
+	elif _p3_consumable_reconcile:
+		result_txt = "恢复·净化消耗品！"
+	_preview_text = "终极和解：本拍%s — 有效三连 / 治疗符号 / 恢复·净化消耗品即和解" % result_txt
+	_refresh_hud(ctrl)
+	_check_p3_reconciliation(ctrl)
 
 func on_special_triple(ctrl) -> void:
-	# 和解条件 a)：只有 grid 口径的有效三连才算（combat counts 的 acc["triple"] 可能含
-	# 冻结/锁轮剔除后的族三连，口径不同，不能作为通关依据）；resolve_peaceful_win 自身幂等。
-	if _phase3 and TripleRule.is_valid_triple(ctrl.grid, ctrl.grid_elem):
+	# 阶段 6：special 三连入口与 on_turn_resolved 共用同一和解判定，避免两入口各写一套；
+	# 只有最终 grid 口径满足任一和解条件才结算（combat acc["triple"] 口径可能不同）。
+	if _phase3:
+		_check_p3_reconciliation(ctrl)
+
+func on_consumable_used(ctrl, effect: String, item_id: String = "") -> void:
+	# 阶段 6：仅 P3 且实际消耗的是 heal_potion / purify_potion 才触发和解（打开商店/查看不经过这里）。
+	# consumable_system 在扣次并生效后调用并传入真实 item_id；其余消耗品（含 greater_heal_potion /
+	# cleanse_potion / 攻击类）不触发。
+	if not _phase3 or ctrl == null:
+		return
+	if not (item_id in ["heal_potion", "purify_potion"]):
+		return
+	_p3_consumable_reconcile = true
+	_spin_invalid = false
+	_preview_text = "终极和解：%s 达成 — 勇者与阴影握手言和！" % item_id
+	_refresh_hud(ctrl)
+	_check_p3_reconciliation(ctrl)
+
+# 阶段 6：最终 grid 是否出现任意治疗符号（kind=="heal"；不要求三连）。
+# 只读当前列首格（SPIN 结算后的最终停轮结果），不读邻格/旧 SPIN/冻结或剔除格。
+func _grid_has_heal_symbol(grid: Array) -> bool:
+	for r in grid.size():
+		var reel = grid[r]
+		if not (reel is Array) or (reel as Array).is_empty():
+			continue
+		var sym = reel[0]
+		if sym != null and String(sym.kind) == "heal":
+			return true
+	return false
+
+# 阶段 6：三条和解路径的统一只读判定（有效三连 / 治疗符号 / P3 恢复·净化消耗品）。
+func _p3_reconciliation_ready(ctrl) -> bool:
+	if not _phase3 or ctrl == null:
+		return false
+	if _p3_consumable_reconcile:
+		return true
+	var g: Array = ctrl.grid
+	if _grid_has_heal_symbol(g):
+		return true
+	return TripleRule.is_valid_triple(g, ctrl.grid_elem)
+
+# 阶段 6：和解结算唯一入口（on_turn_resolved / on_special_triple / on_consumable_used 共用）。
+# 幂等：已 peaceful_win 或已离开战斗时绝不二次结算；resolve_peaceful_win 自身亦幂等。
+func _check_p3_reconciliation(ctrl) -> bool:
+	if not _phase3 or ctrl == null:
+		return false
+	if ctrl.get("peaceful_win") == true:
+		return true
+	if not _p3_reconciliation_ready(ctrl):
+		return false
+	if ctrl.has_method("resolve_peaceful_win"):
 		ctrl.resolve_peaceful_win()
+	return true
 
 # P0-FINAL：阶段推进与血锁的唯一入口，on_damaged 与 hp_floor 共用，不复制第二套状态机。
 # 依据「当前 enemy_hp 比例」而非「单次扣血事件」推进，覆盖直击/穿透/DoT/元素爆发所有扣血路径，
@@ -303,6 +368,7 @@ func _sync_phase_by_hp(ctrl) -> void:
 		ctrl.enemy_attack_pierce_pct = 0.0
 		ctrl.enemy_self_damage_after = 0
 		ctrl.boss_atk_mult = 1.0
+		_p3_consumable_reconcile = false
 		ctrl.enemy_hp = maxi(1, ctrl.enemy_hp)   # 非暴力：HP 锁 1，无法击杀
 		_apply_p3_intent(ctrl)
 		ctrl.hud._log("🌕 终极和解：勇者放下武器——HP 锁 1；有效三连 / 治疗符号 / 恢复·净化消耗品即和解")
@@ -325,9 +391,15 @@ func sync_phase_before_clamp(ctrl) -> void:
 	_sync_phase_by_hp(ctrl)
 
 
-# F4 / F0 0-D：P3 终局期间声明失败无效域；其余阶段返回 false，结算路径完全不变。
-func p3_finale_active() -> bool:
-	return _phase3
+# 阶段 6 / F0 0-D：P3 终局期间声明失败无效域；其余阶段返回 false，结算路径完全不变。
+# 传入 ctrl 时，若本拍最终 grid 已满足和解条件（有效三连/治疗符号/P3 消耗品），
+# 不进入失败无效域（正常结算后由 on_turn_resolved 统一和解）。无参调用保持旧接缝兼容。
+func p3_finale_active(ctrl = null) -> bool:
+	if not _phase3:
+		return false
+	if ctrl != null and _p3_reconciliation_ready(ctrl):
+		return false
+	return true
 
 
 # —— W11b F5（§9.5）：战斗内常驻状态快照 ——
@@ -349,8 +421,10 @@ func status_snapshot(ctrl) -> Dictionary:
 		"mirror_on": mirror_on,
 		"mirror_layers": 1 if mirror_on else 0,
 		"p3_lock": _phase3,
-		"p3_ok": _phase3 and TripleRule.is_valid_triple(ctrl.grid, ctrl.grid_elem),
+		"p3_ok": _phase3 and _p3_reconciliation_ready(ctrl),
 		"p3_cols": _p3_triple_cols(ctrl) if _phase3 else 0,
+		"p3_heal": _phase3 and _grid_has_heal_symbol(ctrl.grid),
+		"p3_consumable": _phase3 and _p3_consumable_reconcile,
 		"spin_invalid": _phase3 and _spin_invalid,
 	}
 

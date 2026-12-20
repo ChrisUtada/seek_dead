@@ -30,6 +30,7 @@ func use(uid: String) -> void:
 	if target < 0:
 		return
 	var slot = _ctrl.consumable_slots[target]
+	var item_id: String = String(slot["item_id"])
 	if slot["charges"] <= 0:
 		_ctrl.hud._log("「%s」已用尽" % slot["item_id"])
 		return
@@ -63,9 +64,10 @@ func use(uid: String) -> void:
 		"attack":  use_attack(data)
 		"armor_shred": use_armor_shred(data)
 		"trim_belt": use_trim_belt(data)
-	# 勇者的阴影 P3 和解检测（heal/purify/cleanse 消耗品使用通知；显式判空）
+	# 阶段 6：勇者的阴影 P3 和解检测——仅在扣次并生效后回调，并传真实 item_id；
+	# 只有 heal_potion / purify_potion 会被 P3 和解识别，打开商店/查看不经过此路径。
 	if _ctrl.current_gimmick != null:
-		_ctrl.current_gimmick.on_consumable_used(_ctrl, str(data.effect))
+		_ctrl.current_gimmick.on_consumable_used(_ctrl, str(data.effect), item_id)
 	refresh_panel()
 	if slot["charges"] <= 0:
 		_ctrl.consumable_slots.remove_at(target)
