@@ -1,0 +1,11 @@
+STAGE0|rows=61 bands={'boss': 3, 'elite': 3, 'normal': 3} classes={'达标': 58, '例外': 2, '最终 BOSS（只记录，不设硬带）': 1} anomalies=48
+STAGE0|BAND|normal|act1|1-4|med=2.00|in_band=100.0%|cap(±1)=80%
+STAGE0|BAND|normal|act2|2-4|med=3.00|in_band=100.0%|cap(±1)=80%
+STAGE0|BAND|normal|act3|3-6|med=5.00|in_band=100.0%|cap(±1)=80%
+STAGE0|BAND|elite|act1|1-3|med=2.00|in_band=100.0%|cap(±1)=80%
+STAGE0|BAND|elite|act2|4-6|med=5.00|in_band=100.0%|cap(±1)=80%
+STAGE0|BAND|elite|act3|11-14|med=11.00|in_band=75.0%|cap(±1)=80%
+STAGE0|BAND|boss|act1|1-3|med=2.00|in_band=100.0%|cap(±1)=50%
+STAGE0|BAND|boss|act2|6-8|med=7.00|in_band=100.0%|cap(±1)=50%
+STAGE0|BAND|boss|act3|10-13|med=12.00|in_band=100.0%|cap(±1)=50%
+STAGE0|RESULT PASS

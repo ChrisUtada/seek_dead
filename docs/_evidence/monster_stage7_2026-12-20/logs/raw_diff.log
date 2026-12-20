@@ -1,0 +1,24 @@
+STAGE7RAWDIFF|rows_new=11680|same=11494|changed=186|only_old=0|only_new=0|configs_changed=10
+STAGE7RAWDIFF|FILE|burst_god_actall.json|same=730|changed=0|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|burst_real_actall.json|same=726|changed=4|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|defense_god_actall.json|same=729|changed=1|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|defense_real_actall.json|same=689|changed=41|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|floor_god_actall.json|same=729|changed=1|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|floor_real_actall.json|same=725|changed=5|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|initial_god_actall.json|same=729|changed=1|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|initial_real_actall.json|same=725|changed=5|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|s3_god_actall.json|same=1459|changed=1|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|s3_real_actall.json|same=1397|changed=63|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|s4_god_actall.json|same=1460|changed=0|only_old=0|only_new=0
+STAGE7RAWDIFF|FILE|s4_real_actall.json|same=1396|changed=64|only_old=0|only_new=0
+STAGE7RAWDIFF|CONFIG|a3_elite_warden_light|rows_changed=5|fields={"damage_blocked": 5, "damage_taken": 5, "exit_hp": 5, "net_hp_loss": 5, "action_counts": 1, "heal_total": 1, "intent_seq": 1, "turns": 1}|files={"s3_real_actall.json": 1, "s4_real_actall.json": 1, "initial_real_actall.json": 1, "defense_real_actall.json": 1, "floor_real_actall.json": 1}
+STAGE7RAWDIFF|CONFIG|a3_striker_light|rows_changed=1|fields={"damage_blocked": 1, "damage_taken": 1, "exit_hp": 1, "heal_total": 1, "net_hp_loss": 1}|files={"defense_real_actall.json": 1}
+STAGE7RAWDIFF|CONFIG|abyssal_cantor|rows_changed=1|fields={"damage_blocked": 1, "damage_taken": 1, "exit_hp": 1, "net_hp_loss": 1}|files={"floor_real_actall.json": 1}
+STAGE7RAWDIFF|CONFIG|acid_golem|rows_changed=2|fields={"damage_blocked": 2, "damage_taken": 2, "exit_hp": 2, "net_hp_loss": 2}|files={"initial_real_actall.json": 1, "floor_real_actall.json": 1}
+STAGE7RAWDIFF|CONFIG|hero_shadow|rows_changed=18|fields={"damage_taken": 18, "exit_hp": 18, "intent_seq": 18, "net_hp_loss": 18, "action_counts": 17, "damage_blocked": 17, "turns": 16, "death_intent": 11, "phases": 9, "terminal": 9, "heal_total": 8}|files={"s3_real_actall.json": 1, "s4_real_actall.json": 3, "initial_real_actall.json": 1, "burst_real_actall.json": 4, "defense_real_actall.json": 8, "floor_real_actall.json": 1}
+STAGE7RAWDIFF|CONFIG|manic_elementalist|rows_changed=6|fields={"damage_blocked": 6, "damage_taken": 6, "exit_hp": 6, "net_hp_loss": 6, "action_counts": 4, "intent_seq": 4, "turns": 4, "heal_total": 3, "death_intent": 1, "terminal": 1}|files={"s3_god_actall.json": 1, "s3_real_actall.json": 1, "initial_god_actall.json": 1, "defense_god_actall.json": 1, "defense_real_actall.json": 1, "floor_god_actall.json": 1}
+STAGE7RAWDIFF|CONFIG|maze_whisperer|rows_changed=1|fields={"damage_blocked": 1, "damage_taken": 1, "exit_hp": 1, "net_hp_loss": 1}|files={"initial_real_actall.json": 1}
+STAGE7RAWDIFF|CONFIG|scale_inquisitor|rows_changed=50|fields={"damage_blocked": 50, "damage_taken": 50, "exit_hp": 50, "net_hp_loss": 50, "heal_total": 12, "action_counts": 10, "intent_seq": 10, "turns": 10, "death_intent": 4, "phases": 4, "terminal": 4}|files={"s3_real_actall.json": 20, "s4_real_actall.json": 20, "defense_real_actall.json": 10}
+STAGE7RAWDIFF|CONFIG|shattered_king|rows_changed=50|fields={"damage_blocked": 50, "damage_taken": 50, "exit_hp": 50, "net_hp_loss": 50, "action_counts": 47, "intent_seq": 47, "phases": 36, "turns": 31, "death_intent": 24, "terminal": 24, "heal_total": 18}|files={"s3_real_actall.json": 20, "s4_real_actall.json": 20, "defense_real_actall.json": 10}
+STAGE7RAWDIFF|CONFIG|whispering_cultist|rows_changed=52|fields={"damage_blocked": 52, "damage_taken": 52, "exit_hp": 52, "net_hp_loss": 52, "heal_total": 14, "action_counts": 7, "intent_seq": 7, "turns": 7, "death_intent": 5, "terminal": 5}|files={"s3_real_actall.json": 20, "s4_real_actall.json": 20, "initial_real_actall.json": 1, "defense_real_actall.json": 10, "floor_real_actall.json": 1}
+STAGE7RAWDIFF|RESULT PASS

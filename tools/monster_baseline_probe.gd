@@ -101,12 +101,7 @@ func _ready() -> void:
 		print("MATRIX|FAIL|manifest_61|%s" % MANIFEST)
 		get_tree().quit(1)
 		return
-	SaveSystem.reset_lobby_data()
-	duel = load("res://scenes/duel/duel.tscn").instantiate() as DuelController
-	duel.demo_config.enabled = false
-	add_child(duel)
-	await get_tree().process_frame
-	await get_tree().process_frame
+	await _spawn_duel()
 	await _measure_all()
 	_write_output()
 	var ok := _fails == 0 and not rows.is_empty()
@@ -117,9 +112,28 @@ func _ready() -> void:
 	get_tree().quit(0 if ok else 1)
 
 
+# 阶段 7 探针隔离：每个 config 从干净 run 状态起跑。
+# 销毁上一配置的 DuelController、清空大厅存档并重新实例化，避免上一配置的战斗遗留
+# （大厅/图鉴/生涯/元进度、槽位上限 maxi 累积、挂起节点与内部计数等）改变本配置的
+# 初始化随机流消耗或房间状态；同一配置内多节点/多场仍按原口径连续测量（与单配置单独跑一致）。
+func _spawn_duel() -> void:
+	if duel != null:
+		duel.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		duel = null
+	SaveSystem.reset_lobby_data()
+	duel = load("res://scenes/duel/duel.tscn").instantiate() as DuelController
+	duel.demo_config.enabled = false
+	add_child(duel)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func _measure_all() -> void:
 	var seeds: Array = _seeds_for_build()
 	var per_config := {}
+	var measured_configs := 0
 	for r in manifest.get("rows", []):
 		if not (r is Dictionary):
 			continue
@@ -128,6 +142,9 @@ func _measure_all() -> void:
 			continue
 		if not ONLY_CONFIGS.is_empty() and not ONLY_CONFIGS.has(String(r.get("config_id", ""))):
 			continue
+		if measured_configs > 0:
+			await _spawn_duel()
+		measured_configs += 1
 		var room: RoomData = load(String(r.get("room_path", "")))
 		if room == null:
 			_fails += 1

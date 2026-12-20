@@ -1,0 +1,2261 @@
+{
+  "stage": 7,
+  "old_raw": "docs/_evidence/monster_stage7_2026-12-20/archive_stage6_raw",
+  "new_raw": "docs/_evidence/monster_stage7_2026-12-20/raw",
+  "files": {
+    "s3_god_actall.json": {
+      "rows_old": 1460,
+      "rows_new": 1460,
+      "same": 1459,
+      "changed": 1,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "s3_real_actall.json": {
+      "rows_old": 1460,
+      "rows_new": 1460,
+      "same": 1397,
+      "changed": 63,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "s4_god_actall.json": {
+      "rows_old": 1460,
+      "rows_new": 1460,
+      "same": 1460,
+      "changed": 0,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "s4_real_actall.json": {
+      "rows_old": 1460,
+      "rows_new": 1460,
+      "same": 1396,
+      "changed": 64,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "initial_god_actall.json": {
+      "rows_old": 730,
+      "rows_new": 730,
+      "same": 729,
+      "changed": 1,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "initial_real_actall.json": {
+      "rows_old": 730,
+      "rows_new": 730,
+      "same": 725,
+      "changed": 5,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "burst_god_actall.json": {
+      "rows_old": 730,
+      "rows_new": 730,
+      "same": 730,
+      "changed": 0,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "burst_real_actall.json": {
+      "rows_old": 730,
+      "rows_new": 730,
+      "same": 726,
+      "changed": 4,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "defense_god_actall.json": {
+      "rows_old": 730,
+      "rows_new": 730,
+      "same": 729,
+      "changed": 1,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "defense_real_actall.json": {
+      "rows_old": 730,
+      "rows_new": 730,
+      "same": 689,
+      "changed": 41,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "floor_god_actall.json": {
+      "rows_old": 730,
+      "rows_new": 730,
+      "same": 729,
+      "changed": 1,
+      "only_old": 0,
+      "only_new": 0
+    },
+    "floor_real_actall.json": {
+      "rows_old": 730,
+      "rows_new": 730,
+      "same": 725,
+      "changed": 5,
+      "only_old": 0,
+      "only_new": 0
+    }
+  },
+  "totals": {
+    "rows_new": 11680,
+    "same": 11494,
+    "changed": 186,
+    "only_old": 0,
+    "only_new": 0
+  },
+  "configs_changed": {
+    "a3_elite_warden_light": {
+      "rows_changed": 5,
+      "fields": {
+        "damage_blocked": 5,
+        "damage_taken": 5,
+        "exit_hp": 5,
+        "net_hp_loss": 5,
+        "action_counts": 1,
+        "heal_total": 1,
+        "intent_seq": 1,
+        "turns": 1
+      },
+      "per_file": {
+        "s3_real_actall.json": 1,
+        "s4_real_actall.json": 1,
+        "initial_real_actall.json": 1,
+        "defense_real_actall.json": 1,
+        "floor_real_actall.json": 1
+      }
+    },
+    "a3_striker_light": {
+      "rows_changed": 1,
+      "fields": {
+        "damage_blocked": 1,
+        "damage_taken": 1,
+        "exit_hp": 1,
+        "heal_total": 1,
+        "net_hp_loss": 1
+      },
+      "per_file": {
+        "defense_real_actall.json": 1
+      }
+    },
+    "abyssal_cantor": {
+      "rows_changed": 1,
+      "fields": {
+        "damage_blocked": 1,
+        "damage_taken": 1,
+        "exit_hp": 1,
+        "net_hp_loss": 1
+      },
+      "per_file": {
+        "floor_real_actall.json": 1
+      }
+    },
+    "acid_golem": {
+      "rows_changed": 2,
+      "fields": {
+        "damage_blocked": 2,
+        "damage_taken": 2,
+        "exit_hp": 2,
+        "net_hp_loss": 2
+      },
+      "per_file": {
+        "initial_real_actall.json": 1,
+        "floor_real_actall.json": 1
+      }
+    },
+    "hero_shadow": {
+      "rows_changed": 18,
+      "fields": {
+        "damage_taken": 18,
+        "exit_hp": 18,
+        "intent_seq": 18,
+        "net_hp_loss": 18,
+        "action_counts": 17,
+        "damage_blocked": 17,
+        "turns": 16,
+        "death_intent": 11,
+        "phases": 9,
+        "terminal": 9,
+        "heal_total": 8
+      },
+      "per_file": {
+        "s3_real_actall.json": 1,
+        "s4_real_actall.json": 3,
+        "initial_real_actall.json": 1,
+        "burst_real_actall.json": 4,
+        "defense_real_actall.json": 8,
+        "floor_real_actall.json": 1
+      }
+    },
+    "manic_elementalist": {
+      "rows_changed": 6,
+      "fields": {
+        "damage_blocked": 6,
+        "damage_taken": 6,
+        "exit_hp": 6,
+        "net_hp_loss": 6,
+        "action_counts": 4,
+        "intent_seq": 4,
+        "turns": 4,
+        "heal_total": 3,
+        "death_intent": 1,
+        "terminal": 1
+      },
+      "per_file": {
+        "s3_god_actall.json": 1,
+        "s3_real_actall.json": 1,
+        "initial_god_actall.json": 1,
+        "defense_god_actall.json": 1,
+        "defense_real_actall.json": 1,
+        "floor_god_actall.json": 1
+      }
+    },
+    "maze_whisperer": {
+      "rows_changed": 1,
+      "fields": {
+        "damage_blocked": 1,
+        "damage_taken": 1,
+        "exit_hp": 1,
+        "net_hp_loss": 1
+      },
+      "per_file": {
+        "initial_real_actall.json": 1
+      }
+    },
+    "scale_inquisitor": {
+      "rows_changed": 50,
+      "fields": {
+        "damage_blocked": 50,
+        "damage_taken": 50,
+        "exit_hp": 50,
+        "net_hp_loss": 50,
+        "heal_total": 12,
+        "action_counts": 10,
+        "intent_seq": 10,
+        "turns": 10,
+        "death_intent": 4,
+        "phases": 4,
+        "terminal": 4
+      },
+      "per_file": {
+        "s3_real_actall.json": 20,
+        "s4_real_actall.json": 20,
+        "defense_real_actall.json": 10
+      }
+    },
+    "shattered_king": {
+      "rows_changed": 50,
+      "fields": {
+        "damage_blocked": 50,
+        "damage_taken": 50,
+        "exit_hp": 50,
+        "net_hp_loss": 50,
+        "action_counts": 47,
+        "intent_seq": 47,
+        "phases": 36,
+        "turns": 31,
+        "death_intent": 24,
+        "terminal": 24,
+        "heal_total": 18
+      },
+      "per_file": {
+        "s3_real_actall.json": 20,
+        "s4_real_actall.json": 20,
+        "defense_real_actall.json": 10
+      }
+    },
+    "whispering_cultist": {
+      "rows_changed": 52,
+      "fields": {
+        "damage_blocked": 52,
+        "damage_taken": 52,
+        "exit_hp": 52,
+        "net_hp_loss": 52,
+        "heal_total": 14,
+        "action_counts": 7,
+        "intent_seq": 7,
+        "turns": 7,
+        "death_intent": 5,
+        "terminal": 5
+      },
+      "per_file": {
+        "s3_real_actall.json": 20,
+        "s4_real_actall.json": 20,
+        "initial_real_actall.json": 1,
+        "defense_real_actall.json": 10,
+        "floor_real_actall.json": 1
+      }
+    }
+  },
+  "hero_manic_details": {
+    "hero_shadow": [
+      {
+        "file": "s3_real_actall.json",
+        "seed": 2001,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 3,
+              "heavy": 4,
+              "jam": 2,
+              "rule": 1
+            },
+            "new": {
+              "attack": 5,
+              "heavy": 5,
+              "jam": 1,
+              "rule": 1
+            }
+          },
+          "damage_blocked": {
+            "old": 64,
+            "new": 108
+          },
+          "damage_taken": {
+            "old": 148,
+            "new": 142
+          },
+          "death_intent": {
+            "old": "heavy",
+            "new": "attack"
+          },
+          "exit_hp": {
+            "old": -8,
+            "new": -2
+          },
+          "intent_seq": {
+            "old": [
+              "jam",
+              "attack",
+              "heavy",
+              "rule",
+              "attack",
+              "attack",
+              "heavy",
+              "jam",
+              "heavy",
+              "heavy"
+            ],
+            "new": [
+              "jam",
+              "heavy",
+              "heavy",
+              "rule",
+              "heavy",
+              "attack",
+              "heavy",
+              "heavy",
+              "attack",
+              "attack",
+              "attack",
+              "attack"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 118,
+            "new": 112
+          },
+          "turns": {
+            "old": 10,
+            "new": 12
+          }
+        }
+      },
+      {
+        "file": "s4_real_actall.json",
+        "seed": 2001,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 7,
+              "chaos": 1,
+              "jam": 1,
+              "rule": 1
+            },
+            "new": {
+              "attack": 6,
+              "chaos": 2,
+              "heavy": 5,
+              "jam": 2,
+              "rule": 2
+            }
+          },
+          "damage_blocked": {
+            "old": 36,
+            "new": 151
+          },
+          "damage_taken": {
+            "old": 83,
+            "new": 141
+          },
+          "death_intent": {
+            "old": "",
+            "new": "attack"
+          },
+          "exit_hp": {
+            "old": 57,
+            "new": -1
+          },
+          "intent_seq": {
+            "old": [
+              "attack",
+              "attack",
+              "attack",
+              "rule",
+              "attack",
+              "jam",
+              "chaos",
+              "attack",
+              "attack",
+              "attack"
+            ],
+            "new": [
+              "jam",
+              "heavy",
+              "heavy",
+              "rule",
+              "heavy",
+              "heavy",
+              "attack",
+              "heavy",
+              "chaos",
+              "jam",
+              "attack",
+              "attack",
+              "chaos",
+              "rule",
+              "attack",
+              "attack",
+              "attack"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 53,
+            "new": 111
+          },
+          "phases": {
+            "old": {
+              "_phase2": true,
+              "_phase3": true
+            },
+            "new": {
+              "_phase2": true,
+              "_phase3": false
+            }
+          },
+          "terminal": {
+            "old": "WON_PEACE",
+            "new": "LOST"
+          },
+          "turns": {
+            "old": 10,
+            "new": 17
+          }
+        }
+      },
+      {
+        "file": "s4_real_actall.json",
+        "seed": 2002,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 2,
+              "heavy": 4,
+              "jam": 4
+            },
+            "new": {
+              "attack": 5,
+              "heavy": 10,
+              "jam": 3
+            }
+          },
+          "damage_blocked": {
+            "old": 70,
+            "new": 396
+          },
+          "damage_taken": {
+            "old": 110,
+            "new": 0
+          },
+          "death_intent": {
+            "old": "heavy",
+            "new": ""
+          },
+          "exit_hp": {
+            "old": 0,
+            "new": 110
+          },
+          "intent_seq": {
+            "old": [
+              "heavy",
+              "heavy",
+              "jam",
+              "jam",
+              "attack",
+              "jam",
+              "attack",
+              "heavy",
+              "jam",
+              "heavy"
+            ],
+            "new": [
+              "heavy",
+              "heavy",
+              "heavy",
+              "jam",
+              "heavy",
+              "heavy",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "jam",
+              "heavy",
+              "jam",
+              "attack",
+              "attack",
+              "attack",
+              "heavy",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 110,
+            "new": 0
+          },
+          "phases": {
+            "old": {
+              "_phase2": true,
+              "_phase3": false
+            },
+            "new": {
+              "_phase2": true,
+              "_phase3": true
+            }
+          },
+          "terminal": {
+            "old": "LOST",
+            "new": "WON_PEACE"
+          },
+          "turns": {
+            "old": 10,
+            "new": 18
+          }
+        }
+      },
+      {
+        "file": "s4_real_actall.json",
+        "seed": 2003,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "damage_taken": {
+            "old": 178,
+            "new": 170
+          },
+          "exit_hp": {
+            "old": -38,
+            "new": -30
+          },
+          "intent_seq": {
+            "old": [
+              "heavy",
+              "heavy",
+              "attack",
+              "heavy",
+              "heavy",
+              "rule",
+              "attack",
+              "attack",
+              "heavy",
+              "heavy"
+            ],
+            "new": [
+              "attack",
+              "attack",
+              "heavy",
+              "heavy",
+              "heavy",
+              "rule",
+              "attack",
+              "heavy",
+              "heavy",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 148,
+            "new": 140
+          }
+        }
+      },
+      {
+        "file": "initial_real_actall.json",
+        "seed": 3001,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 4,
+              "heavy": 4,
+              "jam": 5,
+              "none": 1
+            },
+            "new": {
+              "attack": 5,
+              "heavy": 3
+            }
+          },
+          "damage_blocked": {
+            "old": 42,
+            "new": 27
+          },
+          "damage_taken": {
+            "old": 156,
+            "new": 145
+          },
+          "exit_hp": {
+            "old": -16,
+            "new": -5
+          },
+          "intent_seq": {
+            "old": [
+              "jam",
+              "none",
+              "jam",
+              "heavy",
+              "heavy",
+              "heavy",
+              "attack",
+              "jam",
+              "jam",
+              "attack",
+              "attack",
+              "attack",
+              "jam",
+              "heavy"
+            ],
+            "new": [
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "attack",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 126,
+            "new": 115
+          },
+          "turns": {
+            "old": 14,
+            "new": 8
+          }
+        }
+      },
+      {
+        "file": "burst_real_actall.json",
+        "seed": 3001,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 4,
+              "heavy": 3,
+              "jam": 3
+            },
+            "new": {
+              "attack": 4,
+              "heavy": 1,
+              "jam": 1,
+              "none": 1
+            }
+          },
+          "damage_blocked": {
+            "old": 29,
+            "new": 9
+          },
+          "damage_taken": {
+            "old": 156,
+            "new": 86
+          },
+          "death_intent": {
+            "old": "heavy",
+            "new": ""
+          },
+          "exit_hp": {
+            "old": -16,
+            "new": 54
+          },
+          "intent_seq": {
+            "old": [
+              "heavy",
+              "jam",
+              "heavy",
+              "attack",
+              "jam",
+              "attack",
+              "attack",
+              "jam",
+              "attack",
+              "heavy"
+            ],
+            "new": [
+              "jam",
+              "none",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 126,
+            "new": 56
+          },
+          "phases": {
+            "old": {
+              "_phase2": true,
+              "_phase3": false
+            },
+            "new": {
+              "_phase2": true,
+              "_phase3": true
+            }
+          },
+          "terminal": {
+            "old": "LOST",
+            "new": "WON_PEACE"
+          },
+          "turns": {
+            "old": 10,
+            "new": 7
+          }
+        }
+      },
+      {
+        "file": "burst_real_actall.json",
+        "seed": 3002,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 3,
+              "heavy": 4,
+              "jam": 2,
+              "rule": 1
+            },
+            "new": {
+              "attack": 4,
+              "chaos": 1,
+              "heavy": 4,
+              "jam": 2,
+              "rule": 1
+            }
+          },
+          "damage_blocked": {
+            "old": 40,
+            "new": 57
+          },
+          "damage_taken": {
+            "old": 153,
+            "new": 140
+          },
+          "death_intent": {
+            "old": "heavy",
+            "new": "attack"
+          },
+          "exit_hp": {
+            "old": -14,
+            "new": 0
+          },
+          "intent_seq": {
+            "old": [
+              "jam",
+              "heavy",
+              "jam",
+              "heavy",
+              "heavy",
+              "attack",
+              "attack",
+              "rule",
+              "attack",
+              "heavy"
+            ],
+            "new": [
+              "heavy",
+              "jam",
+              "heavy",
+              "attack",
+              "attack",
+              "jam",
+              "heavy",
+              "rule",
+              "chaos",
+              "heavy",
+              "attack",
+              "attack"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 124,
+            "new": 110
+          },
+          "turns": {
+            "old": 10,
+            "new": 12
+          }
+        }
+      },
+      {
+        "file": "burst_real_actall.json",
+        "seed": 3003,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 3,
+              "chaos": 2,
+              "heavy": 2,
+              "rule": 1
+            },
+            "new": {
+              "attack": 3,
+              "chaos": 3,
+              "heavy": 6,
+              "rule": 1
+            }
+          },
+          "damage_blocked": {
+            "old": 18,
+            "new": 78
+          },
+          "damage_taken": {
+            "old": 102,
+            "new": 159
+          },
+          "death_intent": {
+            "old": "",
+            "new": "heavy"
+          },
+          "exit_hp": {
+            "old": 38,
+            "new": -19
+          },
+          "intent_seq": {
+            "old": [
+              "heavy",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "rule",
+              "chaos",
+              "chaos"
+            ],
+            "new": [
+              "heavy",
+              "attack",
+              "heavy",
+              "heavy",
+              "attack",
+              "rule",
+              "chaos",
+              "attack",
+              "chaos",
+              "heavy",
+              "chaos",
+              "heavy",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 72,
+            "new": 129
+          },
+          "phases": {
+            "old": {
+              "_phase2": true,
+              "_phase3": true
+            },
+            "new": {
+              "_phase2": true,
+              "_phase3": false
+            }
+          },
+          "terminal": {
+            "old": "WON_PEACE",
+            "new": "LOST"
+          },
+          "turns": {
+            "old": 8,
+            "new": 13
+          }
+        }
+      },
+      {
+        "file": "burst_real_actall.json",
+        "seed": 3004,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 3,
+              "chaos": 2,
+              "heavy": 1,
+              "jam": 2
+            },
+            "new": {
+              "attack": 2,
+              "chaos": 2,
+              "heavy": 2,
+              "jam": 2
+            }
+          },
+          "damage_blocked": {
+            "old": 9,
+            "new": 12
+          },
+          "damage_taken": {
+            "old": 79,
+            "new": 94
+          },
+          "exit_hp": {
+            "old": 61,
+            "new": 46
+          },
+          "intent_seq": {
+            "old": [
+              "heavy",
+              "attack",
+              "jam",
+              "attack",
+              "attack",
+              "jam",
+              "chaos",
+              "chaos"
+            ],
+            "new": [
+              "attack",
+              "jam",
+              "attack",
+              "jam",
+              "heavy",
+              "heavy",
+              "chaos",
+              "chaos"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 49,
+            "new": 64
+          }
+        }
+      },
+      {
+        "file": "defense_real_actall.json",
+        "seed": 3001,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 11,
+              "chaos": 1,
+              "heavy": 7,
+              "jam": 2,
+              "rule": 1
+            },
+            "new": {
+              "attack": 4,
+              "heavy": 10,
+              "jam": 3
+            }
+          },
+          "damage_blocked": {
+            "old": 425,
+            "new": 157
+          },
+          "damage_taken": {
+            "old": 33,
+            "new": 230
+          },
+          "death_intent": {
+            "old": "",
+            "new": "heavy"
+          },
+          "exit_hp": {
+            "old": 110,
+            "new": 0
+          },
+          "heal_total": {
+            "old": 33,
+            "new": 120
+          },
+          "intent_seq": {
+            "old": [
+              "attack",
+              "heavy",
+              "jam",
+              "attack",
+              "jam",
+              "attack",
+              "heavy",
+              "heavy",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "rule",
+              "attack",
+              "heavy",
+              "chaos",
+              "heavy",
+              "attack",
+              "attack"
+            ],
+            "new": [
+              "heavy",
+              "heavy",
+              "jam",
+              "attack",
+              "heavy",
+              "heavy",
+              "heavy",
+              "attack",
+              "attack",
+              "jam",
+              "jam",
+              "heavy",
+              "heavy",
+              "heavy",
+              "heavy",
+              "attack",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 0,
+            "new": 110
+          },
+          "phases": {
+            "old": {
+              "_phase2": true,
+              "_phase3": true
+            },
+            "new": {
+              "_phase2": true,
+              "_phase3": false
+            }
+          },
+          "terminal": {
+            "old": "WON_PEACE",
+            "new": "LOST"
+          },
+          "turns": {
+            "old": 22,
+            "new": 17
+          }
+        }
+      },
+      {
+        "file": "defense_real_actall.json",
+        "seed": 3002,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 10,
+              "chaos": 3,
+              "heavy": 8,
+              "jam": 2,
+              "rule": 1
+            },
+            "new": {
+              "attack": 11,
+              "chaos": 1,
+              "heavy": 13,
+              "jam": 2,
+              "rule": 1
+            }
+          },
+          "damage_blocked": {
+            "old": 182,
+            "new": 266
+          },
+          "damage_taken": {
+            "old": 278,
+            "new": 296
+          },
+          "exit_hp": {
+            "old": -8,
+            "new": -6
+          },
+          "heal_total": {
+            "old": 160,
+            "new": 180
+          },
+          "intent_seq": {
+            "old": [
+              "attack",
+              "heavy",
+              "jam",
+              "jam",
+              "attack",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "heavy",
+              "chaos",
+              "rule",
+              "attack",
+              "attack",
+              "chaos",
+              "attack",
+              "heavy",
+              "heavy",
+              "chaos",
+              "heavy",
+              "attack",
+              "heavy",
+              "attack",
+              "heavy"
+            ],
+            "new": [
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "heavy",
+              "heavy",
+              "heavy",
+              "heavy",
+              "chaos",
+              "rule",
+              "heavy",
+              "jam",
+              "attack",
+              "heavy",
+              "heavy",
+              "attack",
+              "attack",
+              "jam",
+              "attack",
+              "heavy",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 118,
+            "new": 116
+          },
+          "turns": {
+            "old": 24,
+            "new": 28
+          }
+        }
+      },
+      {
+        "file": "defense_real_actall.json",
+        "seed": 3003,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 12,
+              "chaos": 2,
+              "heavy": 6,
+              "jam": 2,
+              "rule": 2
+            },
+            "new": {
+              "attack": 9,
+              "chaos": 2,
+              "heavy": 14,
+              "jam": 2,
+              "rule": 2
+            }
+          },
+          "damage_blocked": {
+            "old": 176,
+            "new": 724
+          },
+          "damage_taken": {
+            "old": 310,
+            "new": 0
+          },
+          "death_intent": {
+            "old": "heavy",
+            "new": ""
+          },
+          "exit_hp": {
+            "old": -40,
+            "new": 110
+          },
+          "heal_total": {
+            "old": 160,
+            "new": 0
+          },
+          "intent_seq": {
+            "old": [
+              "attack",
+              "jam",
+              "attack",
+              "attack",
+              "attack",
+              "rule",
+              "heavy",
+              "jam",
+              "attack",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "heavy",
+              "chaos",
+              "attack",
+              "chaos",
+              "attack",
+              "heavy",
+              "rule",
+              "attack",
+              "attack",
+              "heavy",
+              "heavy"
+            ],
+            "new": [
+              "heavy",
+              "attack",
+              "heavy",
+              "heavy",
+              "attack",
+              "rule",
+              "heavy",
+              "heavy",
+              "heavy",
+              "attack",
+              "jam",
+              "jam",
+              "attack",
+              "attack",
+              "chaos",
+              "attack",
+              "heavy",
+              "attack",
+              "heavy",
+              "attack",
+              "heavy",
+              "heavy",
+              "chaos",
+              "rule",
+              "heavy",
+              "heavy",
+              "attack",
+              "heavy",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 150,
+            "new": 0
+          },
+          "phases": {
+            "old": {
+              "_phase2": true,
+              "_phase3": false
+            },
+            "new": {
+              "_phase2": true,
+              "_phase3": true
+            }
+          },
+          "terminal": {
+            "old": "LOST",
+            "new": "WON_PEACE"
+          },
+          "turns": {
+            "old": 24,
+            "new": 29
+          }
+        }
+      },
+      {
+        "file": "defense_real_actall.json",
+        "seed": 3004,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 7,
+              "chaos": 4,
+              "heavy": 9,
+              "jam": 3
+            },
+            "new": {
+              "attack": 17,
+              "chaos": 1,
+              "heavy": 8,
+              "jam": 3,
+              "rule": 1
+            }
+          },
+          "damage_blocked": {
+            "old": 412,
+            "new": 244
+          },
+          "damage_taken": {
+            "old": 20,
+            "new": 259
+          },
+          "exit_hp": {
+            "old": 110,
+            "new": 43
+          },
+          "heal_total": {
+            "old": 20,
+            "new": 192
+          },
+          "intent_seq": {
+            "old": [
+              "attack",
+              "attack",
+              "heavy",
+              "heavy",
+              "heavy",
+              "heavy",
+              "heavy",
+              "heavy",
+              "attack",
+              "jam",
+              "chaos",
+              "heavy",
+              "attack",
+              "jam",
+              "chaos",
+              "heavy",
+              "chaos",
+              "jam",
+              "heavy",
+              "attack",
+              "chaos",
+              "attack",
+              "attack"
+            ],
+            "new": [
+              "heavy",
+              "attack",
+              "jam",
+              "attack",
+              "attack",
+              "heavy",
+              "heavy",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "attack",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "jam",
+              "attack",
+              "attack",
+              "attack",
+              "rule",
+              "heavy",
+              "attack",
+              "chaos",
+              "jam",
+              "attack",
+              "attack",
+              "heavy",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 0,
+            "new": 67
+          },
+          "turns": {
+            "old": 23,
+            "new": 30
+          }
+        }
+      },
+      {
+        "file": "defense_real_actall.json",
+        "seed": 3005,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 4,
+              "chaos": 1,
+              "heavy": 8,
+              "jam": 4,
+              "rule": 1
+            },
+            "new": {
+              "attack": 10,
+              "chaos": 5,
+              "heavy": 6,
+              "jam": 3,
+              "rule": 1
+            }
+          },
+          "damage_blocked": {
+            "old": 136,
+            "new": 175
+          },
+          "damage_taken": {
+            "old": 243,
+            "new": 220
+          },
+          "death_intent": {
+            "old": "heavy",
+            "new": ""
+          },
+          "exit_hp": {
+            "old": -1,
+            "new": 46
+          },
+          "heal_total": {
+            "old": 132,
+            "new": 156
+          },
+          "intent_seq": {
+            "old": [
+              "heavy",
+              "rule",
+              "heavy",
+              "heavy",
+              "jam",
+              "jam",
+              "attack",
+              "heavy",
+              "heavy",
+              "attack",
+              "jam",
+              "attack",
+              "attack",
+              "heavy",
+              "chaos",
+              "jam",
+              "heavy",
+              "heavy"
+            ],
+            "new": [
+              "jam",
+              "rule",
+              "attack",
+              "heavy",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "heavy",
+              "chaos",
+              "attack",
+              "chaos",
+              "attack",
+              "attack",
+              "attack",
+              "chaos",
+              "jam",
+              "attack",
+              "jam",
+              "chaos",
+              "attack",
+              "chaos",
+              "heavy",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 111,
+            "new": 64
+          },
+          "phases": {
+            "old": {
+              "_phase2": true,
+              "_phase3": false
+            },
+            "new": {
+              "_phase2": true,
+              "_phase3": true
+            }
+          },
+          "terminal": {
+            "old": "LOST",
+            "new": "WON_PEACE"
+          },
+          "turns": {
+            "old": 18,
+            "new": 25
+          }
+        }
+      },
+      {
+        "file": "defense_real_actall.json",
+        "seed": 3006,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 7,
+              "chaos": 1,
+              "heavy": 7,
+              "jam": 1,
+              "rule": 3
+            },
+            "new": {
+              "attack": 3,
+              "heavy": 8,
+              "jam": 1,
+              "rule": 1
+            }
+          },
+          "damage_blocked": {
+            "old": 428,
+            "new": 109
+          },
+          "damage_taken": {
+            "old": 0,
+            "new": 210
+          },
+          "death_intent": {
+            "old": "",
+            "new": "heavy"
+          },
+          "exit_hp": {
+            "old": 110,
+            "new": -5
+          },
+          "heal_total": {
+            "old": 0,
+            "new": 96
+          },
+          "intent_seq": {
+            "old": [
+              "heavy",
+              "heavy",
+              "attack",
+              "attack",
+              "attack",
+              "rule",
+              "jam",
+              "attack",
+              "heavy",
+              "heavy",
+              "attack",
+              "heavy",
+              "chaos",
+              "heavy",
+              "attack",
+              "heavy",
+              "attack",
+              "rule",
+              "rule"
+            ],
+            "new": [
+              "heavy",
+              "heavy",
+              "heavy",
+              "heavy",
+              "attack",
+              "rule",
+              "heavy",
+              "heavy",
+              "attack",
+              "attack",
+              "jam",
+              "heavy",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 0,
+            "new": 115
+          },
+          "phases": {
+            "old": {
+              "_phase2": true,
+              "_phase3": true
+            },
+            "new": {
+              "_phase2": true,
+              "_phase3": false
+            }
+          },
+          "terminal": {
+            "old": "WON_PEACE",
+            "new": "LOST"
+          },
+          "turns": {
+            "old": 19,
+            "new": 13
+          }
+        }
+      },
+      {
+        "file": "defense_real_actall.json",
+        "seed": 3007,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 6,
+              "chaos": 1,
+              "heavy": 3,
+              "jam": 2,
+              "rule": 2
+            },
+            "new": {
+              "attack": 9,
+              "heavy": 4,
+              "jam": 4,
+              "rule": 2
+            }
+          },
+          "damage_blocked": {
+            "old": 83,
+            "new": 216
+          },
+          "damage_taken": {
+            "old": 212,
+            "new": 170
+          },
+          "death_intent": {
+            "old": "heavy",
+            "new": ""
+          },
+          "exit_hp": {
+            "old": 0,
+            "new": 51
+          },
+          "heal_total": {
+            "old": 102,
+            "new": 111
+          },
+          "intent_seq": {
+            "old": [
+              "jam",
+              "attack",
+              "heavy",
+              "attack",
+              "jam",
+              "rule",
+              "attack",
+              "attack",
+              "heavy",
+              "rule",
+              "chaos",
+              "attack",
+              "attack",
+              "heavy"
+            ],
+            "new": [
+              "jam",
+              "attack",
+              "jam",
+              "jam",
+              "heavy",
+              "rule",
+              "attack",
+              "attack",
+              "attack",
+              "rule",
+              "attack",
+              "attack",
+              "attack",
+              "heavy",
+              "heavy",
+              "jam",
+              "heavy",
+              "attack",
+              "attack"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 110,
+            "new": 59
+          },
+          "phases": {
+            "old": {
+              "_phase2": true,
+              "_phase3": false
+            },
+            "new": {
+              "_phase2": true,
+              "_phase3": true
+            }
+          },
+          "terminal": {
+            "old": "LOST",
+            "new": "WON_PEACE"
+          },
+          "turns": {
+            "old": 14,
+            "new": 19
+          }
+        }
+      },
+      {
+        "file": "defense_real_actall.json",
+        "seed": 3008,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 11,
+              "chaos": 2,
+              "heavy": 6,
+              "jam": 3,
+              "rule": 1
+            },
+            "new": {
+              "attack": 9,
+              "chaos": 3,
+              "heavy": 9,
+              "jam": 3,
+              "rule": 2
+            }
+          },
+          "damage_blocked": {
+            "old": 368,
+            "new": 210
+          },
+          "damage_taken": {
+            "old": 41,
+            "new": 236
+          },
+          "exit_hp": {
+            "old": 110,
+            "new": 48
+          },
+          "heal_total": {
+            "old": 41,
+            "new": 174
+          },
+          "intent_seq": {
+            "old": [
+              "attack",
+              "attack",
+              "attack",
+              "rule",
+              "jam",
+              "heavy",
+              "heavy",
+              "attack",
+              "heavy",
+              "jam",
+              "attack",
+              "attack",
+              "heavy",
+              "jam",
+              "chaos",
+              "attack",
+              "heavy",
+              "heavy",
+              "chaos",
+              "attack",
+              "attack",
+              "attack",
+              "attack"
+            ],
+            "new": [
+              "attack",
+              "attack",
+              "jam",
+              "rule",
+              "heavy",
+              "jam",
+              "attack",
+              "heavy",
+              "heavy",
+              "jam",
+              "heavy",
+              "heavy",
+              "heavy",
+              "heavy",
+              "attack",
+              "heavy",
+              "attack",
+              "rule",
+              "chaos",
+              "attack",
+              "chaos",
+              "heavy",
+              "chaos",
+              "attack",
+              "attack",
+              "attack"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 0,
+            "new": 62
+          },
+          "turns": {
+            "old": 23,
+            "new": 26
+          }
+        }
+      },
+      {
+        "file": "floor_real_actall.json",
+        "seed": 3001,
+        "node": 0,
+        "ria": 8,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 6,
+              "heavy": 2,
+              "jam": 6
+            },
+            "new": {
+              "attack": 3,
+              "heavy": 3,
+              "jam": 2
+            }
+          },
+          "damage_blocked": {
+            "old": 28,
+            "new": 27
+          },
+          "damage_taken": {
+            "old": 126,
+            "new": 116
+          },
+          "exit_hp": {
+            "old": -16,
+            "new": -7
+          },
+          "intent_seq": {
+            "old": [
+              "jam",
+              "attack",
+              "jam",
+              "jam",
+              "attack",
+              "jam",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "jam",
+              "attack",
+              "jam",
+              "heavy"
+            ],
+            "new": [
+              "attack",
+              "jam",
+              "heavy",
+              "heavy",
+              "jam",
+              "attack",
+              "attack",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 126,
+            "new": 117
+          },
+          "turns": {
+            "old": 14,
+            "new": 8
+          }
+        }
+      }
+    ],
+    "manic_elementalist": [
+      {
+        "file": "s3_god_actall.json",
+        "seed": 2001,
+        "node": 9,
+        "ria": 6,
+        "fields": {
+          "damage_blocked": {
+            "old": 121,
+            "new": 42
+          },
+          "damage_taken": {
+            "old": 44,
+            "new": 119
+          },
+          "exit_hp": {
+            "old": 999956,
+            "new": 999881
+          },
+          "net_hp_loss": {
+            "old": 44,
+            "new": 119
+          }
+        }
+      },
+      {
+        "file": "s3_real_actall.json",
+        "seed": 2001,
+        "node": 9,
+        "ria": 6,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 4,
+              "heavy": 3
+            },
+            "new": {
+              "attack": 6,
+              "heavy": 4,
+              "steal": 2
+            }
+          },
+          "damage_blocked": {
+            "old": 121,
+            "new": 102
+          },
+          "damage_taken": {
+            "old": 44,
+            "new": 147
+          },
+          "death_intent": {
+            "old": "",
+            "new": "heavy"
+          },
+          "exit_hp": {
+            "old": 66,
+            "new": -7
+          },
+          "heal_total": {
+            "old": 0,
+            "new": 30
+          },
+          "intent_seq": {
+            "old": [
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "heavy"
+            ],
+            "new": [
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "steal",
+              "heavy",
+              "attack",
+              "steal",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 44,
+            "new": 117
+          },
+          "terminal": {
+            "old": "WON",
+            "new": "LOST"
+          },
+          "turns": {
+            "old": 7,
+            "new": 12
+          }
+        }
+      },
+      {
+        "file": "initial_god_actall.json",
+        "seed": 3001,
+        "node": 9,
+        "ria": 6,
+        "fields": {
+          "damage_blocked": {
+            "old": 45,
+            "new": 39
+          },
+          "damage_taken": {
+            "old": 304,
+            "new": 310
+          },
+          "exit_hp": {
+            "old": 999696,
+            "new": 999690
+          },
+          "net_hp_loss": {
+            "old": 304,
+            "new": 310
+          }
+        }
+      },
+      {
+        "file": "defense_god_actall.json",
+        "seed": 3001,
+        "node": 9,
+        "ria": 6,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 7,
+              "heavy": 3,
+              "steal": 1
+            },
+            "new": {
+              "attack": 5,
+              "heavy": 4,
+              "steal": 1
+            }
+          },
+          "damage_blocked": {
+            "old": 150,
+            "new": 57
+          },
+          "damage_taken": {
+            "old": 68,
+            "new": 145
+          },
+          "exit_hp": {
+            "old": 999992,
+            "new": 999909
+          },
+          "heal_total": {
+            "old": 60,
+            "new": 54
+          },
+          "intent_seq": {
+            "old": [
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "steal",
+              "heavy",
+              "attack",
+              "attack"
+            ],
+            "new": [
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "steal",
+              "heavy",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 8,
+            "new": 91
+          },
+          "turns": {
+            "old": 11,
+            "new": 10
+          }
+        }
+      },
+      {
+        "file": "defense_real_actall.json",
+        "seed": 3001,
+        "node": 9,
+        "ria": 6,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 7,
+              "heavy": 3,
+              "steal": 1
+            },
+            "new": {
+              "attack": 5,
+              "heavy": 4,
+              "steal": 1
+            }
+          },
+          "damage_blocked": {
+            "old": 150,
+            "new": 57
+          },
+          "damage_taken": {
+            "old": 68,
+            "new": 145
+          },
+          "exit_hp": {
+            "old": 102,
+            "new": 49
+          },
+          "heal_total": {
+            "old": 60,
+            "new": 84
+          },
+          "intent_seq": {
+            "old": [
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "steal",
+              "heavy",
+              "attack",
+              "attack"
+            ],
+            "new": [
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "steal",
+              "heavy",
+              "heavy"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 8,
+            "new": 61
+          },
+          "turns": {
+            "old": 11,
+            "new": 10
+          }
+        }
+      },
+      {
+        "file": "floor_god_actall.json",
+        "seed": 3001,
+        "node": 9,
+        "ria": 6,
+        "fields": {
+          "action_counts": {
+            "old": {
+              "attack": 8,
+              "heavy": 6,
+              "steal": 2
+            },
+            "new": {
+              "attack": 10,
+              "heavy": 5,
+              "steal": 2
+            }
+          },
+          "damage_blocked": {
+            "old": 33,
+            "new": 39
+          },
+          "damage_taken": {
+            "old": 304,
+            "new": 310
+          },
+          "exit_hp": {
+            "old": 999696,
+            "new": 999690
+          },
+          "intent_seq": {
+            "old": [
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "steal",
+              "heavy",
+              "attack",
+              "steal",
+              "heavy",
+              "heavy"
+            ],
+            "new": [
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "attack",
+              "heavy",
+              "attack",
+              "steal",
+              "heavy",
+              "attack",
+              "steal",
+              "heavy",
+              "attack",
+              "attack"
+            ]
+          },
+          "net_hp_loss": {
+            "old": 304,
+            "new": 310
+          },
+          "turns": {
+            "old": 16,
+            "new": 17
+          }
+        }
+      }
+    ]
+  }
+}
