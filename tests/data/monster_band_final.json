@@ -1,33 +1,33 @@
 {
   "generated_by": "tools/monster_stage0_report.py",
-  "stage": "stage6_final_boss_reband",
+  "stage": "stage7_full_closeout",
   "reference_build": "s3",
   "turn_source": "god_caliber_kill_turns",
   "survival_source": "real_hp_caliber",
   "player_hp_base": 110,
   "ria_rule": "node (act×node, 2026-12-13 mid)",
   "bands": {
-    "normal": {
+    "boss": {
       "1": {
         "lo": 1,
-        "hi": 4,
+        "hi": 3,
         "med": 2.0,
         "coverage_pct": 100.0,
-        "cap_pct": 80.0
+        "cap_pct": 50.0
       },
       "2": {
-        "lo": 2,
-        "hi": 4,
-        "med": 3.0,
+        "lo": 6,
+        "hi": 8,
+        "med": 7.0,
         "coverage_pct": 100.0,
-        "cap_pct": 80.0
+        "cap_pct": 50.0
       },
       "3": {
-        "lo": 3,
-        "hi": 6,
-        "med": 5.0,
+        "lo": 10,
+        "hi": 13,
+        "med": 12.0,
         "coverage_pct": 100.0,
-        "cap_pct": 80.0
+        "cap_pct": 50.0
       }
     },
     "elite": {
@@ -53,27 +53,27 @@
         "cap_pct": 80.0
       }
     },
-    "boss": {
+    "normal": {
       "1": {
         "lo": 1,
-        "hi": 3,
+        "hi": 4,
         "med": 2.0,
         "coverage_pct": 100.0,
-        "cap_pct": 50.0
+        "cap_pct": 80.0
       },
       "2": {
-        "lo": 6,
-        "hi": 8,
-        "med": 7.0,
+        "lo": 2,
+        "hi": 4,
+        "med": 3.0,
         "coverage_pct": 100.0,
-        "cap_pct": 50.0
+        "cap_pct": 80.0
       },
       "3": {
-        "lo": 10,
-        "hi": 13,
-        "med": 12.0,
+        "lo": 3,
+        "hi": 6,
+        "med": 5.0,
         "coverage_pct": 100.0,
-        "cap_pct": 50.0
+        "cap_pct": 80.0
       }
     }
   },
@@ -211,7 +211,7 @@
       "softrage_pct": 0.0,
       "real_net_hp_med": 110.0,
       "real_net_pct_med": 100.0,
-      "real_death_pct": 56.7,
+      "real_death_pct": 51.7,
       "real_turn_med": 6.0
     },
     {
@@ -223,8 +223,8 @@
       "turn_p25": 7.0,
       "turn_p75": 7.0,
       "turn_min": 7,
-      "turn_max": 10,
-      "near_pct": 97.5,
+      "turn_max": 8,
+      "near_pct": 100.0,
       "softrage_pct": 0.0,
       "real_net_hp_med": 110.0,
       "real_net_pct_med": 100.0,
@@ -347,8 +347,8 @@
       "softrage_pct": 0.0,
       "real_net_hp_med": 110.0,
       "real_net_pct_med": 100.0,
-      "real_death_pct": 70.0,
-      "real_turn_med": 9.0
+      "real_death_pct": 75.0,
+      "real_turn_med": 11.0
     },
     {
       "act": 3,
@@ -715,7 +715,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a1_bulwark_poison",
@@ -995,7 +995,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a1_elite_brute_ice",
@@ -1275,7 +1275,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a1_elite_caster_poison",
@@ -1555,7 +1555,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a1_hexer_none",
@@ -1843,7 +1843,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a1_striker_light",
@@ -2123,7 +2123,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a1_swarm_ice",
@@ -2403,7 +2403,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a1_trickster_dark",
@@ -2691,7 +2691,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a2_brute_dark",
@@ -2971,7 +2971,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a2_brute_none",
@@ -3251,7 +3251,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a2_bulwark_light",
@@ -3531,7 +3531,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a2_bulwark_none",
@@ -3811,7 +3811,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a2_caster_poison",
@@ -4099,7 +4099,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a2_elite_hexer_dark",
@@ -4384,7 +4384,7 @@
           }
         }
       },
-      "measure_source": "stage4 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a2_elite_swarmking_fire",
@@ -4664,7 +4664,7 @@
           }
         }
       },
-      "measure_source": "stage4 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a2_striker_dark",
@@ -4952,7 +4952,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a2_swarm_fire",
@@ -5232,7 +5232,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a2_trickster_none",
@@ -5512,7 +5512,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a3_brute_light",
@@ -5792,7 +5792,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a3_brute_none",
@@ -6071,7 +6071,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a3_bulwark_fire",
@@ -6351,7 +6351,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a3_bulwark_none",
@@ -6631,7 +6631,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a3_caster_ice",
@@ -6919,7 +6919,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a3_elite_trickster_dark",
@@ -7204,7 +7204,7 @@
           }
         }
       },
-      "measure_source": "stage4 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a3_elite_warden_light",
@@ -7427,12 +7427,12 @@
           },
           "real": {
             "n": 10,
-            "turns_med": 9.0,
+            "turns_med": 6.0,
             "turns_p25": 6.0,
             "turns_p75": 17.25,
             "turns_min": 6,
             "turns_max": 25,
-            "net_hp_med": 146.0,
+            "net_hp_med": 156.5,
             "net_hp_capped_med": 110.0,
             "net_pct_med": 100.0,
             "overkill_pct": 70.0,
@@ -7441,8 +7441,8 @@
             "win_pct": 30.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 54.0,
-            "blocked_med": 187.0,
-            "softrage_pct": 50.0,
+            "blocked_med": 47.5,
+            "softrage_pct": 40.0,
             "max_non_attack_streak": 2
           }
         },
@@ -7489,7 +7489,7 @@
           }
         }
       },
-      "measure_source": "stage4 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a3_striker_light",
@@ -7769,7 +7769,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a3_swarm_poison",
@@ -8049,7 +8049,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "a3_trickster_dark",
@@ -8337,7 +8337,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "abyssal_cantor",
@@ -8555,22 +8555,22 @@
           },
           "real": {
             "n": 10,
-            "turns_med": 8.5,
+            "turns_med": 8.0,
             "turns_p25": 8.0,
             "turns_p75": 9.0,
             "turns_min": 7,
             "turns_max": 9,
-            "net_hp_med": 50.5,
-            "net_hp_capped_med": 50.5,
-            "net_pct_med": 45.91,
+            "net_hp_med": 52.0,
+            "net_hp_capped_med": 52.0,
+            "net_pct_med": 47.27,
             "overkill_pct": 0.0,
-            "damage_taken_med": 92.0,
+            "damage_taken_med": 88.0,
             "death_pct": 0.0,
             "win_pct": 100.0,
             "two_turn_win_pct": 0.0,
-            "heal_med": 39.0,
-            "blocked_med": 30.5,
-            "softrage_pct": 50.0,
+            "heal_med": 36.0,
+            "blocked_med": 25.5,
+            "softrage_pct": 40.0,
             "max_non_attack_streak": 2
           }
         },
@@ -8617,7 +8617,7 @@
           }
         }
       },
-      "measure_source": "stage4 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "acid_golem",
@@ -8756,16 +8756,16 @@
             "turns_p75": 7.0,
             "turns_min": 7,
             "turns_max": 7,
-            "net_hp_med": 60.0,
-            "net_hp_capped_med": 60.0,
-            "net_pct_med": 54.55,
+            "net_hp_med": 59.5,
+            "net_hp_capped_med": 59.5,
+            "net_pct_med": 54.09,
             "overkill_pct": 0.0,
-            "damage_taken_med": 90.0,
+            "damage_taken_med": 89.5,
             "death_pct": 0.0,
             "win_pct": 100.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 30.0,
-            "blocked_med": 8.0,
+            "blocked_med": 8.5,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 1
           }
@@ -8897,7 +8897,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "annihilation_apostle",
@@ -9178,7 +9178,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "annihilation_lord",
@@ -9463,7 +9463,7 @@
           }
         }
       },
-      "measure_source": "stage4 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "beguiling_lantern",
@@ -9751,7 +9751,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "blasphemy_priest",
@@ -10032,7 +10032,7 @@
           }
         }
       },
-      "measure_source": "stage4 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "collapsing_core",
@@ -10312,7 +10312,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "corrupted_slime",
@@ -10592,7 +10592,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "cracked_statue",
@@ -10880,7 +10880,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "defiled_scribe",
@@ -11168,7 +11168,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "ember_golem",
@@ -11448,7 +11448,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "final_watcher",
@@ -11592,16 +11592,16 @@
             "turns_p75": 7.0,
             "turns_min": 7,
             "turns_max": 21,
-            "net_hp_med": 113.5,
+            "net_hp_med": 112.0,
             "net_hp_capped_med": 110.0,
             "net_pct_med": 100.0,
             "overkill_pct": 80.0,
-            "damage_taken_med": 127.5,
+            "damage_taken_med": 126.0,
             "death_pct": 100.0,
             "win_pct": 0.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 30.0,
-            "blocked_med": 19.5,
+            "blocked_med": 21.0,
             "softrage_pct": 20.0,
             "max_non_attack_streak": 1
           }
@@ -11718,22 +11718,22 @@
             "turns_p75": 6.0,
             "turns_min": 6,
             "turns_max": 6,
-            "net_hp_med": 132.5,
+            "net_hp_med": 131.5,
             "net_hp_capped_med": 110.0,
             "net_pct_med": 100.0,
             "overkill_pct": 100.0,
-            "damage_taken_med": 116.5,
+            "damage_taken_med": 115.5,
             "death_pct": 100.0,
             "win_pct": 0.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 0.0,
-            "blocked_med": 9.5,
+            "blocked_med": 10.5,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 1
           }
         }
       },
-      "measure_source": "stage4 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "frost_bat",
@@ -12013,7 +12013,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "humus_worm",
@@ -12293,7 +12293,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "riftsoul_wanderer",
@@ -12581,7 +12581,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "rust_blind_bat",
@@ -12870,7 +12870,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "shadow_acolyte",
@@ -13151,7 +13151,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "toxin_spore",
@@ -13431,7 +13431,7 @@
           }
         }
       },
-      "measure_source": "stage1 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "void_echo",
@@ -13720,7 +13720,7 @@
           }
         }
       },
-      "measure_source": "stage3 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "void_whisperer",
@@ -14000,7 +14000,7 @@
           }
         }
       },
-      "measure_source": "stage2 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "abyss_watcher",
@@ -14285,7 +14285,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "acid_ghoul",
@@ -14565,7 +14565,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "brittle_gargoyle",
@@ -14845,7 +14845,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "cocoon_sentinel",
@@ -15126,7 +15126,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "frozen_urn",
@@ -15406,7 +15406,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "grand_inquisitor",
@@ -15691,7 +15691,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "hero_shadow",
@@ -15736,11 +15736,11 @@
       "near_cap_pct": null,
       "band_ok": false,
       "class": "最终 BOSS（只记录，不设硬带）",
-      "net_hp_med": 114.0,
+      "net_hp_med": 111.0,
       "net_hp_capped_med": 110.0,
       "net_pct_med": 100.0,
       "overkill_pct": 50.0,
-      "damage_taken_med": 144.0,
+      "damage_taken_med": 141.0,
       "death_pct": 55.0,
       "heal_med": 30.0,
       "blocked_med": 142.5,
@@ -15749,11 +15749,11 @@
       "real_death_intent_top": [
         [
           "heavy",
-          10
+          9
         ],
         [
           "attack",
-          1
+          2
         ]
       ],
       "god_win_pct": 100.0,
@@ -15786,20 +15786,20 @@
           "real": {
             "n": 20,
             "turns_med": 12.0,
-            "turns_p25": 10.0,
-            "turns_p75": 13.25,
+            "turns_p25": 11.0,
+            "turns_p75": 15.25,
             "turns_min": 10,
             "turns_max": 18,
             "net_hp_med": 101.0,
             "net_hp_capped_med": 101.0,
             "net_pct_med": 91.82,
-            "overkill_pct": 40.0,
-            "damage_taken_med": 116.0,
+            "overkill_pct": 45.0,
+            "damage_taken_med": 131.0,
             "death_pct": 50.0,
             "win_pct": 50.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 30.0,
-            "blocked_med": 86.0,
+            "blocked_med": 139.5,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 2
           }
@@ -15827,8 +15827,8 @@
           },
           "real": {
             "n": 10,
-            "turns_med": 13.0,
-            "turns_p25": 11.25,
+            "turns_med": 12.0,
+            "turns_p25": 10.25,
             "turns_p75": 51.75,
             "turns_min": 8,
             "turns_max": 112,
@@ -15841,7 +15841,7 @@
             "win_pct": 30.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 30.0,
-            "blocked_med": 41.0,
+            "blocked_med": 38.0,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 2
           }
@@ -15871,19 +15871,19 @@
             "n": 10,
             "turns_med": 9.0,
             "turns_p25": 8.0,
-            "turns_p75": 10.0,
-            "turns_min": 8,
-            "turns_max": 11,
-            "net_hp_med": 111.5,
+            "turns_p75": 11.0,
+            "turns_min": 7,
+            "turns_max": 13,
+            "net_hp_med": 109.0,
             "net_hp_capped_med": 109.0,
             "net_pct_med": 99.09,
-            "overkill_pct": 50.0,
-            "damage_taken_med": 141.5,
+            "overkill_pct": 40.0,
+            "damage_taken_med": 139.0,
             "death_pct": 50.0,
             "win_pct": 50.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 30.0,
-            "blocked_med": 32.0,
+            "blocked_med": 40.0,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 2
           }
@@ -15911,21 +15911,21 @@
           },
           "real": {
             "n": 10,
-            "turns_med": 23.0,
-            "turns_p25": 19.75,
-            "turns_p75": 23.75,
-            "turns_min": 14,
-            "turns_max": 24,
-            "net_hp_med": 0.0,
-            "net_hp_capped_med": 0.0,
-            "net_pct_med": 0.0,
-            "overkill_pct": 30.0,
-            "damage_taken_med": 37.0,
-            "death_pct": 40.0,
-            "win_pct": 60.0,
+            "turns_med": 24.5,
+            "turns_p25": 20.0,
+            "turns_p75": 27.5,
+            "turns_min": 13,
+            "turns_max": 30,
+            "net_hp_med": 63.0,
+            "net_hp_capped_med": 63.0,
+            "net_pct_med": 57.27,
+            "overkill_pct": 20.0,
+            "damage_taken_med": 215.0,
+            "death_pct": 30.0,
+            "win_pct": 70.0,
             "two_turn_win_pct": 0.0,
-            "heal_med": 37.0,
-            "blocked_med": 390.0,
+            "heal_med": 115.5,
+            "blocked_med": 230.0,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 2
           }
@@ -15953,16 +15953,16 @@
           },
           "real": {
             "n": 10,
-            "turns_med": 9.0,
+            "turns_med": 8.0,
             "turns_p25": 8.0,
-            "turns_p75": 10.75,
+            "turns_p75": 10.0,
             "turns_min": 7,
-            "turns_max": 14,
-            "net_hp_med": 125.5,
+            "turns_max": 11,
+            "net_hp_med": 123.0,
             "net_hp_capped_med": 110.0,
             "net_pct_med": 100.0,
             "overkill_pct": 100.0,
-            "damage_taken_med": 125.5,
+            "damage_taken_med": 123.0,
             "death_pct": 100.0,
             "win_pct": 0.0,
             "two_turn_win_pct": 0.0,
@@ -15973,7 +15973,7 @@
           }
         }
       },
-      "measure_source": "stage6 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "manic_elementalist",
@@ -16020,8 +16020,8 @@
       "turn_p25": 7.0,
       "turn_p75": 7.0,
       "turn_min": 7,
-      "turn_max": 10,
-      "near_pct": 95.0,
+      "turn_max": 7,
+      "near_pct": 100.0,
       "near_cap_pct": 50.0,
       "band_ok": true,
       "class": "达标",
@@ -16058,7 +16058,7 @@
             "turns_p25": 5.0,
             "turns_p75": 5.0,
             "turns_min": 5,
-            "turns_max": 8,
+            "turns_max": 5,
             "net_hp_med": 81.0,
             "net_hp_capped_med": 81.0,
             "net_pct_med": 0.01,
@@ -16142,7 +16142,7 @@
             "turns_p25": 4.0,
             "turns_p75": 4.0,
             "turns_min": 4,
-            "turns_max": 5,
+            "turns_max": 4,
             "net_hp_med": 61.0,
             "net_hp_capped_med": 61.0,
             "net_pct_med": 0.01,
@@ -16180,23 +16180,23 @@
         "defense": {
           "god": {
             "n": 10,
-            "turns_med": 11.0,
+            "turns_med": 10.0,
             "turns_p25": 10.0,
             "turns_p75": 11.0,
             "turns_min": 10,
-            "turns_max": 14,
-            "net_hp_med": 89.0,
-            "net_hp_capped_med": 89.0,
+            "turns_max": 11,
+            "net_hp_med": 91.0,
+            "net_hp_capped_med": 91.0,
             "net_pct_med": 0.01,
             "overkill_pct": 0.0,
             "damage_taken_med": 145.0,
             "death_pct": 0.0,
             "win_pct": 100.0,
             "two_turn_win_pct": 0.0,
-            "heal_med": 60.0,
-            "blocked_med": 63.5,
+            "heal_med": 54.0,
+            "blocked_med": 57.0,
             "softrage_pct": 0.0,
-            "max_non_attack_streak": 3
+            "max_non_attack_streak": 1
           },
           "real": {
             "n": 10,
@@ -16205,16 +16205,16 @@
             "turns_p75": 11.0,
             "turns_min": 10,
             "turns_max": 11,
-            "net_hp_med": 59.0,
-            "net_hp_capped_med": 59.0,
-            "net_pct_med": 53.64,
+            "net_hp_med": 61.0,
+            "net_hp_capped_med": 61.0,
+            "net_pct_med": 55.45,
             "overkill_pct": 0.0,
             "damage_taken_med": 145.0,
             "death_pct": 0.0,
             "win_pct": 100.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 84.0,
-            "blocked_med": 62.0,
+            "blocked_med": 57.0,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 1
           }
@@ -16236,9 +16236,9 @@
             "win_pct": 100.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 0.0,
-            "blocked_med": 36.0,
+            "blocked_med": 37.5,
             "softrage_pct": 0.0,
-            "max_non_attack_streak": 2
+            "max_non_attack_streak": 1
           },
           "real": {
             "n": 10,
@@ -16262,7 +16262,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "maze_whisperer",
@@ -16545,7 +16545,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "nameless_void",
@@ -16830,7 +16830,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "scale_inquisitor",
@@ -16882,14 +16882,14 @@
       "near_cap_pct": 50.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 146.0,
+      "net_hp_med": 122.0,
       "net_hp_capped_med": 110.0,
       "net_pct_med": 100.0,
       "overkill_pct": 75.0,
-      "damage_taken_med": 176.0,
+      "damage_taken_med": 152.0,
       "death_pct": 75.0,
       "heal_med": 30.0,
-      "blocked_med": 27.0,
+      "blocked_med": 51.0,
       "real_turn_med": 6.0,
       "real_win_pct": 25.0,
       "real_death_intent_top": [
@@ -16932,16 +16932,16 @@
             "turns_p75": 6.25,
             "turns_min": 6,
             "turns_max": 10,
-            "net_hp_med": 146.0,
+            "net_hp_med": 122.0,
             "net_hp_capped_med": 110.0,
             "net_pct_med": 100.0,
             "overkill_pct": 75.0,
-            "damage_taken_med": 176.0,
+            "damage_taken_med": 152.0,
             "death_pct": 75.0,
             "win_pct": 25.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 30.0,
-            "blocked_med": 27.0,
+            "blocked_med": 51.0,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 1
           }
@@ -17053,23 +17053,23 @@
           },
           "real": {
             "n": 10,
-            "turns_med": 6.0,
-            "turns_p25": 6.0,
-            "turns_p75": 6.0,
-            "turns_min": 6,
-            "turns_max": 6,
-            "net_hp_med": 153.0,
+            "turns_med": 8.0,
+            "turns_p25": 8.0,
+            "turns_p75": 11.0,
+            "turns_min": 8,
+            "turns_max": 11,
+            "net_hp_med": 134.0,
             "net_hp_capped_med": 110.0,
             "net_pct_med": 100.0,
-            "overkill_pct": 100.0,
-            "damage_taken_med": 183.0,
-            "death_pct": 100.0,
-            "win_pct": 0.0,
+            "overkill_pct": 60.0,
+            "damage_taken_med": 206.0,
+            "death_pct": 60.0,
+            "win_pct": 40.0,
             "two_turn_win_pct": 0.0,
-            "heal_med": 30.0,
-            "blocked_med": 27.0,
+            "heal_med": 72.0,
+            "blocked_med": 74.0,
             "softrage_pct": 0.0,
-            "max_non_attack_streak": 1
+            "max_non_attack_streak": 2
           }
         },
         "floor": {
@@ -17115,7 +17115,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "shattered_king",
@@ -17167,20 +17167,20 @@
       "near_cap_pct": 50.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 116.0,
+      "net_hp_med": 129.0,
       "net_hp_capped_med": 110.0,
       "net_pct_med": 100.0,
-      "overkill_pct": 70.0,
-      "damage_taken_med": 146.0,
-      "death_pct": 70.0,
+      "overkill_pct": 75.0,
+      "damage_taken_med": 159.0,
+      "death_pct": 75.0,
       "heal_med": 30.0,
-      "blocked_med": 39.0,
-      "real_turn_med": 9.0,
-      "real_win_pct": 30.0,
+      "blocked_med": 92.0,
+      "real_turn_med": 11.0,
+      "real_win_pct": 25.0,
       "real_death_intent_top": [
         [
           "heavy",
-          14
+          15
         ]
       ],
       "god_win_pct": 100.0,
@@ -17215,18 +17215,18 @@
             "turns_med": 8.0,
             "turns_p25": 8.0,
             "turns_p75": 8.0,
-            "turns_min": 7,
-            "turns_max": 8,
-            "net_hp_med": 112.0,
-            "net_hp_capped_med": 110.0,
-            "net_pct_med": 100.0,
-            "overkill_pct": 75.0,
-            "damage_taken_med": 142.0,
-            "death_pct": 75.0,
-            "win_pct": 25.0,
+            "turns_min": 8,
+            "turns_max": 10,
+            "net_hp_med": 63.0,
+            "net_hp_capped_med": 63.0,
+            "net_pct_med": 57.27,
+            "overkill_pct": 0.0,
+            "damage_taken_med": 93.0,
+            "death_pct": 0.0,
+            "win_pct": 100.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 30.0,
-            "blocked_med": 24.0,
+            "blocked_med": 37.0,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 0
           }
@@ -17338,21 +17338,21 @@
           },
           "real": {
             "n": 10,
-            "turns_med": 9.0,
-            "turns_p25": 9.0,
-            "turns_p75": 9.0,
-            "turns_min": 9,
-            "turns_max": 9,
-            "net_hp_med": 121.0,
+            "turns_med": 17.0,
+            "turns_p25": 17.0,
+            "turns_p75": 17.0,
+            "turns_min": 17,
+            "turns_max": 28,
+            "net_hp_med": 120.0,
             "net_hp_capped_med": 110.0,
             "net_pct_med": 100.0,
-            "overkill_pct": 100.0,
-            "damage_taken_med": 151.0,
-            "death_pct": 100.0,
-            "win_pct": 0.0,
+            "overkill_pct": 80.0,
+            "damage_taken_med": 246.0,
+            "death_pct": 80.0,
+            "win_pct": 20.0,
             "two_turn_win_pct": 0.0,
-            "heal_med": 30.0,
-            "blocked_med": 39.0,
+            "heal_med": 126.0,
+            "blocked_med": 146.0,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 0
           }
@@ -17400,7 +17400,7 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     },
     {
       "config_id": "whispering_cultist",
@@ -17452,20 +17452,20 @@
       "near_cap_pct": 50.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 195.0,
+      "net_hp_med": 173.0,
       "net_hp_capped_med": 110.0,
       "net_pct_med": 100.0,
-      "overkill_pct": 95.0,
-      "damage_taken_med": 225.0,
-      "death_pct": 95.0,
+      "overkill_pct": 80.0,
+      "damage_taken_med": 203.0,
+      "death_pct": 80.0,
       "heal_med": 30.0,
-      "blocked_med": 19.0,
+      "blocked_med": 41.5,
       "real_turn_med": 5.0,
-      "real_win_pct": 5.0,
+      "real_win_pct": 20.0,
       "real_death_intent_top": [
         [
           "heavy",
-          19
+          16
         ]
       ],
       "god_win_pct": 100.0,
@@ -17501,17 +17501,17 @@
             "turns_p25": 5.0,
             "turns_p75": 5.0,
             "turns_min": 5,
-            "turns_max": 6,
-            "net_hp_med": 193.0,
+            "turns_max": 24,
+            "net_hp_med": 173.0,
             "net_hp_capped_med": 110.0,
             "net_pct_med": 100.0,
-            "overkill_pct": 95.0,
-            "damage_taken_med": 223.0,
-            "death_pct": 95.0,
-            "win_pct": 5.0,
+            "overkill_pct": 90.0,
+            "damage_taken_med": 203.0,
+            "death_pct": 90.0,
+            "win_pct": 10.0,
             "two_turn_win_pct": 0.0,
             "heal_med": 30.0,
-            "blocked_med": 21.5,
+            "blocked_med": 41.5,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 1
           }
@@ -17627,17 +17627,17 @@
             "turns_p25": 5.0,
             "turns_p75": 5.0,
             "turns_min": 5,
-            "turns_max": 5,
-            "net_hp_med": 195.0,
+            "turns_max": 15,
+            "net_hp_med": 160.0,
             "net_hp_capped_med": 110.0,
             "net_pct_med": 100.0,
-            "overkill_pct": 100.0,
-            "damage_taken_med": 225.0,
-            "death_pct": 100.0,
-            "win_pct": 0.0,
+            "overkill_pct": 90.0,
+            "damage_taken_med": 208.0,
+            "death_pct": 90.0,
+            "win_pct": 10.0,
             "two_turn_win_pct": 0.0,
-            "heal_med": 30.0,
-            "blocked_med": 19.0,
+            "heal_med": 48.0,
+            "blocked_med": 36.0,
             "softrage_pct": 0.0,
             "max_non_attack_streak": 1
           }
@@ -17685,12 +17685,14 @@
           }
         }
       },
-      "measure_source": "stage5 god+real s3 seeds 2001-2020"
+      "measure_source": "stage7 god+real s3 seeds 2001-2020"
     }
   ],
-  "reband_scope": "ACT1/ACT2/ACT3 regular bosses only (2026-12-18)",
-  "final_boss_scope": "final boss hero_shadow only (2026-12-20)",
+  "reband_scope": "full 61 configs closeout (2026-12-20)",
+  "final_boss_scope": "final boss hero_shadow records only (no hard band)",
   "stage4_evidence": "docs/_evidence/monster_stage4_2026-12-17/",
   "stage5_evidence": "docs/_evidence/monster_stage5_2026-12-18/",
-  "stage6_evidence": "docs/_evidence/monster_stage6_2026-12-20/"
+  "stage6_evidence": "docs/_evidence/monster_stage6_2026-12-20/",
+  "stage7_evidence": "docs/_evidence/monster_stage7_2026-12-20/",
+  "active_raw": "docs/_evidence/monster_stage7_2026-12-20/raw"
 }

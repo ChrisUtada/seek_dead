@@ -1,0 +1,14 @@
+STAGE7MERGE|rows=61|old_stage=stage6_final_boss_reband|new_stage=stage7_full_closeout|row_sources=61|rows_changed(excl_source)=9|bands_same=True|cells_same=False|exc_same_numbers=True|exceptions=”‡Ω˝ø˛¿‹, •∂‹ ÿπÿ
+STAGE7MERGE|ROW_CHANGED|a3_elite_warden_light| •∂‹ ÿπÿ|keys=builds|details=1
+STAGE7MERGE|ROW_CHANGED|abyssal_cantor|…Ó‘®”Ω’ﬂ|keys=builds|details=1
+STAGE7MERGE|ROW_CHANGED|acid_golem|–‚Ã˙ø˛¿‹|keys=builds|details=1
+STAGE7MERGE|ROW_CHANGED|final_watcher|÷’—… ÿÕ˚|keys=builds|details=1
+STAGE7MERGE|ROW_CHANGED|hero_shadow|”¬’ﬂµƒ“ı”∞|keys=builds,damage_taken_med,net_hp_med,real_death_intent_top|details=4
+STAGE7MERGE|ROW_CHANGED|manic_elementalist|‘Í≈≠‘™Àÿ π|keys=builds,near_pct,turn_max|details=3
+STAGE7MERGE|ROW_CHANGED|scale_inquisitor|ÃÏ∆Ω…Û≈–πŸ|keys=blocked_med,builds,damage_taken_med,net_hp_med|details=4
+STAGE7MERGE|ROW_CHANGED|shattered_king|ÀÈ¡—ƒßÕı|keys=blocked_med,builds,damage_taken_med,death_pct,net_hp_med,overkill_pct,real_death_intent_top,real_turn_med,real_win_pct|details=9
+STAGE7MERGE|ROW_CHANGED|whispering_cultist|ﬂΩ”ÔΩÃÕΩ|keys=blocked_med,builds,damage_taken_med,death_pct,net_hp_med,overkill_pct,real_death_intent_top,real_win_pct|details=8
+STAGE7MERGE|CELL_CHANGED|act2|boss|operation|[{"path": "real_death_pct", "old": 56.7, "new": 51.7}]
+STAGE7MERGE|CELL_CHANGED|act2|boss|output|[{"path": "near_pct", "old": 97.5, "new": 100.0}, {"path": "turn_max", "old": 10, "new": 8}]
+STAGE7MERGE|CELL_CHANGED|act3|boss|output|[{"path": "real_death_pct", "old": 70.0, "new": 75.0}, {"path": "real_turn_med", "old": 9.0, "new": 11.0}]
+STAGE7MERGE|RESULT PASS

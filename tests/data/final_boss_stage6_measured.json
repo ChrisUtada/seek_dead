@@ -2,7 +2,7 @@
   "stage": 6,
   "scope": "final boss hero_shadow only (real S3 110 HP seeds 2001-2020)",
   "policy": "tests/data/final_boss_stage6_policy.json",
-  "real_raw": "docs/_evidence/monster_stage6_2026-12-20/raw/s3_real_actall.json",
+  "real_raw": "docs/_evidence/monster_stage7_2026-12-20/raw/s3_real_actall.json",
   "source_data": "tests/data/monster_band_final.json",
   "caliber": {
     "build": "s3",
@@ -32,17 +32,17 @@
     "turn_min": 10,
     "turn_max": 22,
     "win_turn_med": 16.0,
-    "net_hp_loss_med": 114.0,
+    "net_hp_loss_med": 111.0,
     "net_hp_capped_med": 110.0,
     "net_pct_capped_med": 100.0,
     "death_intent_top": [
       [
         "heavy",
-        10
+        9
       ],
       [
         "attack",
-        1
+        2
       ]
     ]
   },
@@ -50,30 +50,32 @@
     {
       "seed": 2001,
       "terminal": "LOST",
-      "turns": 10,
+      "turns": 12,
       "entry_hp": 110,
-      "exit_hp": -8,
-      "net_hp_loss": 118,
+      "exit_hp": -2,
+      "net_hp_loss": 112,
       "net_hp_capped": 110,
-      "damage_taken": 148,
-      "damage_blocked": 64,
+      "damage_taken": 142,
+      "damage_blocked": 108,
       "heal_total": 30,
       "enemy_hp_max": 3033,
       "enemy_atk": 69,
       "phase2": true,
       "phase3": false,
-      "death_intent": "heavy",
+      "death_intent": "attack",
       "intent_seq": [
         "jam",
-        "attack",
+        "heavy",
         "heavy",
         "rule",
-        "attack",
+        "heavy",
         "attack",
         "heavy",
-        "jam",
         "heavy",
-        "heavy"
+        "attack",
+        "attack",
+        "attack",
+        "attack"
       ]
     },
     {
