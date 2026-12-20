@@ -1,0 +1,114 @@
+{
+  "stage": 6,
+  "scope": "final boss hero_shadow only",
+  "start_head": "a7e06f45",
+  "date": "2026-12-20",
+  "caliber": {
+    "standard_build": "S3",
+    "player_hp": 110,
+    "seeds": "2001-2020",
+    "turn_rule": "最终 BOSS 目标长度 12-16 回合仅方向，不设 W12BAND 硬带；至少 1 个真实 110 HP S3 通关样本，不得 100% 死亡；不允许 P3 直接击杀、不允许未预告满血一击、不允许无法操作",
+    "target_turn_range": [
+      12,
+      16
+    ],
+    "target_turn_direction_only": true,
+    "a2_record_only": true,
+    "w12band_hard_gate": false,
+    "w12band_record_only": "最终 BOSS 计入 61 配置记录但不新增硬带；常规普通/精英/BOSS 带不变",
+    "hard_fail": [
+      "无法操作",
+      "无通关样本",
+      "未预告满血一击",
+      "P3 直接击杀"
+    ],
+    "real_clear_rule": "最终 BOSS 至少 1 个真实 110 HP S3 通关样本，不得 100% 死亡；P3 三条和解路径在真实跑局或定向场景各自验证"
+  },
+  "final_boss": {
+    "id": "hero_shadow",
+    "name": "勇者的阴影",
+    "room_path": "res://resources/rooms/hero_shadow.tres",
+    "gimmick_path": "res://scripts/battle/gimmicks/shadow_projection_gimmick.gd",
+    "hp_old": 515,
+    "hp_new": 535,
+    "atk": 30,
+    "armor": 40,
+    "phase2_hp_ratio": 0.66,
+    "phase3_hp_ratio": 0.2,
+    "projection_every": 2,
+    "mirror_base_per": 0.05,
+    "boss_relic_path": "res://resources/charms/hero_emblem_relic.tres",
+    "p1": {
+      "pool_size": 8,
+      "projection_every": 2,
+      "preview_one_turn_ahead": true,
+      "bag_no_duplicate_until_empty": true,
+      "refill_when_empty": true,
+      "attack_element_source": "explicit_table_only_never_roomdata_element"
+    },
+    "p2": {
+      "threshold": "HP < 66%",
+      "append_act3_projections": [
+        "abyss_erosion",
+        "split_ego"
+      ],
+      "mirror_reply_symbol": true,
+      "switch_does_not_reset_existing_state": true,
+      "switch_does_not_reroll_current_intent": true
+    },
+    "p3": {
+      "threshold": "HP < 20%",
+      "weapons_down": true,
+      "attack_intents": [
+        "none"
+      ],
+      "strong_control": false,
+      "hp_lock": 1,
+      "direct_kill_allowed": false,
+      "reconciliation": [
+        "valid_triple",
+        "heal_symbol",
+        "heal_potion",
+        "purify_potion"
+      ],
+      "reconcile_idempotent": true,
+      "single_reconcile_function": "_check_p3_reconciliation",
+      "consumable_trigger": "actual_consumption_only_never_shop_or_preview"
+    }
+  },
+  "levers": {
+    "allowed": [
+      "HP 515→535（唯一基础数值改动）",
+      "P3 放下武器：不再使用 attack/attack/heavy 循环，不追加攻击/不施加强控制",
+      "P3 三路和解：有效三连 / 任意治疗符号 / heal_potion 或 purify_potion 实际消耗",
+      "最终 BOSS 测试、证据与文档"
+    ],
+    "forbidden": [
+      "修改 12 只常规 BOSS",
+      "修改普通/精英敌人",
+      "修改玩家侧系统/消耗品效果/物品",
+      "修改最终 BOSS 奖励/遗物/主题武器",
+      "把 P3 改成更高伤害阶段",
+      "新增血锁/复活/伤害上限/第二套 P3 机制",
+      "给其他常规 BOSS 加 P3 血锁",
+      "取消和解或把和解改成必须三连",
+      "为了凑长度加 HP 过线",
+      "用 1M HP damage_taken 冒充净损血",
+      "未预告满血一击/无法操作/P3 直接击杀"
+    ]
+  },
+  "invariants": {
+    "regular_boss_count": 12,
+    "regular_boss_hp_floor": -1,
+    "only_p3_hp_lock": "hero_shadow",
+    "player_side_frozen": true,
+    "boss_reward_frozen": true,
+    "other_11_regular_bosses_killable": true
+  },
+  "negative_cases": [
+    "恢复 P3 attack/attack/heavy 循环 → P3 无攻击测试红",
+    "删除 P3 治疗符号或消耗品和解路径 → 三路和解测试红",
+    "允许直接击杀 P3（去掉 1 HP 钳制/绕过和解） → P3 1 HP 钳制测试红",
+    "给其他常规 BOSS 加 P3 血锁 → 常规 BOSS 可击杀测试红"
+  ]
+}
