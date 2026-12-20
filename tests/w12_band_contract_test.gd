@@ -56,6 +56,13 @@ func _ready() -> void:
 	var bands: Dictionary = data.get("bands", {})
 	_ok(rows.size() == 61, "读数表恰好 61 只（本次 %d）" % rows.size())
 	_ok(int(data.get("player_hp_base", 0)) > 0, "记录真实玩家 HP 基数")
+	# 阶段 7 全量收口：唯一活跃数据必须来自阶段 7 干净 raw，不再保留旧阶段行/旧 raw 并行来源。
+	_ok(String(data.get("stage", "")) == "stage7_full_closeout",
+		"唯一活跃数据为阶段 7 全量收口（%s）" % String(data.get("stage", "")))
+	_ok(String(data.get("active_raw", "")) == "docs/_evidence/monster_stage7_2026-12-20/raw",
+		"活跃数据指向唯一阶段 7 raw（%s）" % String(data.get("active_raw", "")))
+	_ok(String(data.get("stage7_evidence", "")) == "docs/_evidence/monster_stage7_2026-12-20/",
+		"活跃数据记录阶段 7 证据目录（%s）" % String(data.get("stage7_evidence", "")))
 	var seen_id := {}
 	var seen_name := {}
 	var cats := {"normal": 0, "elite": 0, "boss": 0, "final": 0}
@@ -120,8 +127,8 @@ func _check_row(r: Dictionary, exc: Dictionary, bands: Dictionary) -> void:
 		_check_nodes(r, room, final, name)
 	_ok(String(r.get("gimmick", "")).strip_edges() != "", "%s 记录 gimmick" % name)
 	var src := String(r.get("measure_source", ""))
-	_ok(src.contains("stage0") or src.contains("stage1") or src.contains("stage2") or src.contains("stage3") or src.contains("stage4") or src.contains("stage5") or src.contains("stage6"),
-		"%s 标记阶段测量来源（%s）" % [name, src])
+	_ok(src == "stage7 god+real s3 seeds 2001-2020",
+		"%s 标记阶段 7 测量来源（%s）" % [name, src])
 	_ok(r.get("turn_med", null) != null, "%s 有 S3 中位回合" % name)
 	_ok(r.get("net_hp_med", null) != null, "%s 有真实净 HP 读数" % name)
 	if final:

@@ -49,22 +49,13 @@ def main():
     def row_body(r):
         return {k: v for k, v in r.items() if k not in ("builds", "measure_source")}
 
-    # 阶段 6 透明备注：turn_flow 修复了旧和解提前解锁 _busy 留下的跨行协程泄漏；
-    # 阶段 5 raw 中 manic_elementalist 的少数读数受该旧泄漏污染，clean 重跑后该行读数变化
-    # （常规 BOSS 产品数值/机制未改）。为遵守「只改最终 BOSS」作用域，活跃数据只替换
-    # hero_shadow 行；manic_elementalist 差异仅记录，不写回活跃行/带/例外。
-    known_drift = {}
+    # 阶段 7 起移除旧行保留特例：非最终 BOSS 行若与新旧数据不一致即失败（不再保留阶段 5 旧值）。
     for cid, r0 in rows0.items():
         if is_final(r0):
             continue
         if json.dumps(row_body(r0), sort_keys=True) != json.dumps(row_body(rows6[cid]), sort_keys=True):
             diffs = [k for k in set(r0) | set(rows6[cid]) if r0.get(k) != rows6[cid].get(k)]
-            if cid == "manic_elementalist":
-                known_drift[cid] = diffs
-            else:
-                raise SystemExit("non-final row drifted: %s (%s)" % (cid, diffs))
-    for cid, diffs in known_drift.items():
-        print("STAGE6MERGE|KNOWN_DRIFT|%s|%s|scope=keep_stage5_row" % (cid, ",".join(sorted(diffs))))
+            raise SystemExit("non-final row drifted: %s (%s)" % (cid, diffs))
 
     if d0["bands"] != d6["bands"]:
         raise SystemExit("W12BAND bands drifted (常规带必须不变)")
@@ -75,14 +66,10 @@ def main():
     cells0 = {cell_key(c): c for c in d0["cells"]}
     cells6 = {cell_key(c): c for c in d6["cells"]}
     assert set(cells0) == set(cells6), "cells key mismatch"
-    kept_cells = []
     for k, c0 in cells0.items():
         if c0 != cells6[k]:
-            if k == (2, "boss", "output"):
-                kept_cells.append(str(k))
-                print("STAGE6MERGE|KNOWN_CELL_DRIFT|%s|scope=keep_stage5_cell" % (k,))
-            else:
-                raise SystemExit("cell drifted: %s" % (k,))
+            diffs = [kk for kk in set(c0) | set(cells6[k]) if c0.get(kk) != cells6[k].get(kk)]
+            raise SystemExit("cell drifted: %s (%s)" % (k, diffs))
 
     hero6 = rows6["hero_shadow"]
     assert int(hero6["hp_base"]) == 535 and int(hero6["atk_base"]) == 30 and int(hero6.get("armor", 0)) == 40
@@ -129,8 +116,8 @@ def main():
     dump(args.out_exc, e0)
 
     old = rows0["hero_shadow"]
-    print("STAGE6MERGE|rows=%d|final=%s|bands_same=true|cells_same=%s|exc_same=true|known_drift=%s" % (
-        len(merged["rows"]), ",".join(finals6), str(len(kept_cells) == 0), ",".join(sorted(known_drift))))
+    print("STAGE6MERGE|rows=%d|final=%s|bands_same=true|cells_same=true|exc_same=true" % (
+        len(merged["rows"]), ",".join(finals6)))
     print("STAGE6MERGE|FINAL_OLD|hp=%s turn_med=%s real_win=%s death=%s" % (
         old.get("hp_base"), old.get("turn_med"), old.get("real_win_pct"), old.get("death_pct")))
     print("STAGE6MERGE|FINAL_NEW|hp=%s atk=%s armor=%s hp_eff=%s atk_eff=%s turn_med=%s real_turn_med=%s "

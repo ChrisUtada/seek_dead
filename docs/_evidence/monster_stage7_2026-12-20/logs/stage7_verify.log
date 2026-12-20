@@ -1,0 +1,2 @@
+STAGE7VERIFY|checks=668 fails=0|rows=61|all_clear=True|not_100_death=True|no_s3_real_cap=True|hero=9/20,11 death,0 cap|act3_elite=[1, 5]|act3_boss=[4, 6]
+STAGE7VERIFY|RESULT PASS
