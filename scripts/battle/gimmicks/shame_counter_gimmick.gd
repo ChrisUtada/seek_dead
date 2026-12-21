@@ -1,6 +1,11 @@
 extends BossGimmick
 
 const ICON := "⚖"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
+# 三形态立绘（纯展示层，与阶段状态同步）：
+#   罪业清算（P1）= 房间默认 art（boss_96_hd）；拷问心防（P2）= torture_hd；终极审判（P3）= judgment_hd。
+const ART_TORTURE = preload("res://assets/characters/grand_inquisitor/torture_hd.png")
+const ART_JUDGMENT = preload("res://assets/characters/grand_inquisitor/judgment_hd.png")
+const ART_SCALE := 2.5
 # W11a（2026-12-07）：固定循环 A H A（房间 intent_cycle）；罪业只读「空转」与「重复同符号」。
 
 # 幕三 BOSS·耻辱审判官「罪业清算」（shame_counter，2026-08-10 定稿，草案原型 §11 毒性耻感）：
@@ -143,6 +148,16 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.hud._log("⚖ 终极审判：罪无可赦——罪业归零，攻击 ×%s，玩家血量 ≤%d%% 时伤害再 ×%s；循环 A H A 不停，本回合行动不变" % [_phase3_atk_mult, int(_low_hp_ratio * 100), _low_hp_mult])
 		ctrl.hud._popup("⚖ 终极审判！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
+	# 三形态立绘（纯展示层）：P2 拷问心防 / P3 终极审判；同一次扣血跨两阈值时只切最终形态。
+	if _phase3:
+		_show_art(ctrl, ART_JUDGMENT)
+	elif _phase2:
+		_show_art(ctrl, ART_TORTURE)
+
+
+func _show_art(ctrl, tex: Texture2D) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SCALE)
 
 
 func recovery_window(_ctrl) -> bool:
