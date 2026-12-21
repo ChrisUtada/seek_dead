@@ -1,6 +1,11 @@
 extends BossGimmick
 
 const ICON := "🕳"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
+# 三形态立绘（纯展示层，与阶段状态同步）：
+#   噩梦侵袭（P1）= 房间默认 art（idle_01_hd）；闪回暴走（P2）= flashback_hd；深渊吞噬（P3）= devour_hd。
+const ART_FLASHBACK = preload("res://assets/characters/abyss_watcher/flashback_hd.png")
+const ART_DEVOUR = preload("res://assets/characters/abyss_watcher/devour_hd.png")
+const ART_SCALE := 2.5
 # W11a（2026-12-07）：三阶段共用固定循环 A A H（房间 intent_cycle），不再使用按阶段意图表。
 # 注废（boss_trash）仍每拍追加；列号在宣告期用 declared_reel() 确定并随意图送出（零 RNG）。
 
@@ -147,6 +152,17 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.hud._log("🕳 深渊吞噬：废铁注入翻倍，攻击 ×%s，护甲 %d——终局降临；本回合行动不变" % [_phase3_atk_mult, _phase3_armor])
 		ctrl.hud._popup("🕳 深渊吞噬！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
+	# 三形态立绘（纯展示层）：P2 闪回暴走 / P3 深渊吞噬；同一次扣血跨两阈值时只切最终形态。
+	if _phase3:
+		_show_art(ctrl, ART_DEVOUR)
+	elif _phase2:
+		_show_art(ctrl, ART_FLASHBACK)
+
+
+func _show_art(ctrl, tex: Texture2D) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SCALE)
+
 
 # duel_controller 停轮后、结算前调用：返回 true 则本次停轮作废强制重转（消费标志，每回合至多一次）
 func consume_flashback() -> bool:
