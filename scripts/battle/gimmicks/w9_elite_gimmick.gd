@@ -1,6 +1,9 @@
 extends BossGimmick
 
 const ICON := "⚔"
+# 两形态立绘（纯展示层，仅炎爆群王）：P1 火焰 = 房间默认 art；P2<45% 转阶段切 ice_hd（寒冰形态）。
+const ART_SWARMKING_ICE = preload("res://assets/characters/a2_elite_swarmking_fire/ice_hd.png")
+const ART_SWARMKING_SCALE := 2.5
 
 # ============================================================================
 # W9 精英 12 只 · 专用机制模块（2026-12-07）
@@ -364,6 +367,13 @@ func on_hp_changed(ctrl) -> void:
 	ctrl.enemy_armor += armor
 	ctrl.hud._log("❄ 群王转阶段：切冰、补 %d 甲，循环改为 A H A（直伤 ×%s）" % [armor, _params.get("p2_atk_mult", 0.90)])
 	ctrl.hud._popup("❄ 群王转阶段！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
+	_show_art(ctrl, ART_SWARMKING_ICE)
+
+
+# 立绘切换（仅 yan_bao 转阶段调用；其他 11 只精英不经过此路径）。
+func _show_art(ctrl, tex: Texture2D) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SWARMKING_SCALE)
 
 
 # ---------------------------------------------------------------------------
