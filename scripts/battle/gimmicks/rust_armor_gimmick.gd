@@ -1,6 +1,9 @@
 extends BossGimmick
 
 const ICON := "🛡❄"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
+# 两形态立绘（纯展示层）：P1 熔铸护甲 = 房间默认 art（boss_96_hd）；P2 深冻·寒霜加重（<50%）= deepfreeze_hd。
+const ART_DEEPFREEZE = preload("res://assets/characters/frozen_urn/deepfreeze_hd.png")
+const ART_SCALE := 3.125
 
 # 幕一 BOSS·冰封铁瓮「熔铸护甲」（W10 2026-12-07 循环化）：
 # 护甲为扁平池（先破甲后掉血，见 DuelController._apply_enemy_damage）；
@@ -107,6 +110,12 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		_phase2 = true
 		ctrl.hud._log("❄ 寒潮升级：HP<%d%%——后续加压拍冻结 2 列，且提前 1 拍预告" % int(_phase2_hp_ratio * 100))
 		ctrl.hud._popup("❄ 寒潮升级！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
+		_show_art(ctrl, ART_DEEPFREEZE)
+
+
+func _show_art(ctrl, tex: Texture2D) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SCALE)
 
 
 # W11b F3：投影实例复用——按次预热到加压拍，并清空叠层上限，保证本次应用必出「叠甲 + 冻结 1 列」。
