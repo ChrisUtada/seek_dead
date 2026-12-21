@@ -1,6 +1,12 @@
 extends BossGimmick
 
 const ICON := "💔"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
+# 三形态立绘（纯展示层，与人格阶段同步）：
+#   愤怒（P1·火）= 房间默认 art（idle_01_hd）；恐惧（P2·冰）= fear_hd；悲伤（P3·毒）= grief_hd。
+const ART_ANGER = preload("res://assets/characters/shattered_king/idle_01_hd.png")
+const ART_FEAR = preload("res://assets/characters/shattered_king/fear_hd.png")
+const ART_GRIEF = preload("res://assets/characters/shattered_king/grief_hd.png")
+const ART_SCALE := 2.5
 # W11a（2026-12-07）：阶段循环确定性落地（零 RNG）。
 const P1_CYCLE := ["attack", "attack", "heavy"]
 const P2_CYCLE := ["attack", "heavy", "attack"]
@@ -138,6 +144,16 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.hud._log("☣ 悲伤人格：毒泪弥漫——属性→毒（弱光），每回合挂毒 %d 层（清净药剂可解）；本回合行动不变" % _grief_dot_per_turn)
 		ctrl.hud._popup("☣ 悲伤人格！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
+	# 三形态立绘（纯展示层）：P2 恐惧（冰）/ P3 悲伤（毒）；同一次扣血跨两阈值时只切最终形态。
+	if _phase3:
+		_show_art(ctrl, ART_GRIEF)
+	elif _phase2:
+		_show_art(ctrl, ART_FEAR)
+
+
+func _show_art(ctrl, tex: Texture2D) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SCALE)
 
 
 func recovery_window(_ctrl) -> bool:
