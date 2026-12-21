@@ -503,7 +503,9 @@ def main():
     ap.add_argument("--no-pink-clean", action="store_true", help="跳过 kill_pink / drop_pink_blobs（紫/粉本体配色的怪用了会挖洞）")
     ap.add_argument("--purge-pink-edge", type=int, default=-1, metavar="THR", help="清理贴着轮廓的洋红混色毛边（阈值，建议 10）")
     ap.add_argument("--despeckle", type=int, default=0, help="轮廓毛刺清理遍数（0=关；建议 2，仅清 raw 尺度的细碎毛刺）")
-    ap.add_argument("--pixel-grid", type=int, default=1, metavar="G", help=">1 时先 box 缩到 1/G 逻辑网格再最近邻放大到目标尺寸（去抖动噪点，保留硬像素块）")
+    ap.add_argument("--pixel-grid", type=int, default=1, metavar="G", help=">1 时先缩到 1/G 逻辑网格再最近邻放大到目标尺寸（去抖动噪点，保留硬像素块）")
+    ap.add_argument("--pixel-grid-mode", choices=["box", "center"], default="box",
+                    help="box=逻辑格内平均（平滑，AI 像素块与逻辑格错位时会糊） / center=逻辑格中心最近邻取样（保硬边，锐利）")
     ap.add_argument("--resample", choices=["lanczos", "box"], default="lanczos",
                     help="lanczos=平滑（D 方案默认）/ box=面积平均（旧像素口径）")
     args = ap.parse_args()
@@ -540,7 +542,8 @@ def main():
         # 逻辑像素块宽窄不一（1/2/3px 混排），实机 240→120 LINEAR+mipmap 缩采时会糊成渐变
         tw = max(g, round(tw / g) * g)
         th = max(g, round(th / g) * g)
-        art = premultiplied_resize(content, (max(1, tw // g), max(1, th // g)), Image.BOX)
+        cell_filt = Image.NEAREST if args.pixel_grid_mode == "center" else Image.BOX
+        art = premultiplied_resize(content, (max(1, tw // g), max(1, th // g)), cell_filt)
         art = premultiplied_resize(art, (tw, th), Image.NEAREST)
     else:
         art = premultiplied_resize(content, (tw, th), filt)
