@@ -1,6 +1,9 @@
 extends BossGimmick
 
 const ICON := "⚫"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
+# 两形态立绘（纯展示层）：P1 情感剥离 = 房间默认 art（idle_01_hd）；P2 全面麻木（<50%）= sealed_hd。
+const ART_SEALED = preload("res://assets/characters/nameless_void/sealed_hd.png")
+const ART_SCALE := 2.5
 
 # 幕二 BOSS·无名虚空「情感剥离」（emotional_vacuum，W10 2026-12-07 周期封锁）：
 # **永久剥夺改为周期封锁**——固定循环 A A H；每 3 拍封锁 1 拍（第 3 拍开始），封锁提前 1 拍公开、到期自动恢复。
@@ -146,6 +149,13 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.hud._log("⚫ 全面麻木：护甲 %d，攻击 ×%s——封锁升级为护符/技能交替" % [_p2_armor, _p2_atk_mult])
 		ctrl.hud._popup("⚫ 全面麻木！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
+		_show_art(ctrl, ART_SEALED)
+
+
+func _show_art(ctrl, tex: Texture2D) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SCALE)
+
 
 func recovery_window(_ctrl) -> bool:
 	return _seal_this_turn
