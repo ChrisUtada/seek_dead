@@ -1,6 +1,9 @@
 extends BossGimmick
 
 const ICON := "⚖"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
+# 两形态立绘（纯展示层）：P1 律法宣告 = 房间默认 art（idle_01_hd）；P2 严刑惩戒（<50%）= seal_hd。
+const ART_SEAL = preload("res://assets/characters/scale_inquisitor/seal_hd.png")
+const ART_SCALE := 2.5
 const RULE_NAMES := {"same_element": "纯律", "all_distinct": "清规", "all_damage": "杀律"}
 # W4（2026-12-06）：三连/组合判定单一真源（无 class_name，preload 取用）
 const TripleRule = preload("res://scripts/battle/triple_rule.gd")
@@ -229,6 +232,12 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		ctrl.hud._log("⚖ 严刑惩戒：律法升级——护甲 %d，攻击 ×%s，违逆者将被封印" % [_p2_armor, _p2_atk_mult])
 		ctrl.hud._popup("⚖ 严刑惩戒！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
+		_show_art(ctrl, ART_SEAL)
+
+
+func _show_art(ctrl, tex: Texture2D) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SCALE)
 
 
 func recovery_window(_ctrl) -> bool:
