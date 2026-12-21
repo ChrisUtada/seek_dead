@@ -1,6 +1,9 @@
 extends BossGimmick
 
 const ICON := "🌀"   # 呓语锁轮/迷宫低语者（battle_hud 经 get_script_constant_map 读取）
+# 两形态立绘（纯展示层）：P1 迷宫低语 = 房间默认 art（idle_01_hd）；P2 疯狂呓语（<50%）= confuse_hd。
+const ART_CONFUSE = preload("res://assets/characters/maze_whisperer/confuse_hd.png")
+const ART_SCALE := 2.5
 
 # 幕二 BOSS：呓语教徒（教学·单阶段）→ 迷宫低语者（双阶段）。W10 2026-12-07 循环化：
 #   呓语教徒：固定循环 L H A——锁轮拍由循环承载（锁列在宣告期确定）→ 下一拍强化攻击 ×attack_mult 必兑现
@@ -100,6 +103,12 @@ func on_damaged(ctrl, _dmg: int) -> void:
 		_phase2 = true
 		ctrl.hud._log("🌀 疯狂呓语！注废拍改为混乱，锁后强化 ×%s" % _phase2_attack_mult)
 		ctrl.hud._popup("🌀 疯狂呓语！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
+		_show_art(ctrl, ART_CONFUSE)
+
+
+func _show_art(ctrl, tex: Texture2D) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SCALE)
 
 
 func recovery_window(_ctrl) -> bool:
