@@ -1,6 +1,10 @@
 extends BossGimmick
 
 const ICON := "🪨"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
+# 两形态立绘（纯展示层）：奇数拍石壳闭合 = 房间默认 art（idle_01_hd）；偶数拍石翼展开 = open_hd。
+const ART_SHELL = preload("res://assets/characters/brittle_gargoyle/idle_01_hd.png")
+const ART_OPEN = preload("res://assets/characters/brittle_gargoyle/open_hd.png")
+const ART_SCALE := 3.125
 const IntentDirector := preload("res://scripts/battle/intent_director.gd")
 
 # 幕一 BOSS·碎裂石像鬼「石翼轮转」（W10 2026-12-07 固定轮换）：
@@ -21,6 +25,7 @@ func on_room_start(ctrl) -> void:
 	_reflect_cap = int(p.get("reflect_cap", 5))
 	_turns = 0
 	_open = false
+	_show_art(ctrl, ART_SHELL)
 	ctrl.hud._log("🪨 石壳轮转：奇数拍反弹石屑 %d%%（上限 %d），偶数拍石翼展开不反弹并改为多段攻击；击杀一击不反弹" % [
 		int(_reflect_ratio * 100.0), _reflect_cap])
 
@@ -32,6 +37,7 @@ func on_turn_begin(ctrl) -> void:
 		_open = false
 		return
 	_open = (_turns % 2 == 0)
+	_show_art(ctrl, ART_OPEN if _open else ART_SHELL, true)
 	if _open:
 		# 展开拍：多段小攻击 D（直接→直接覆写，调度器白名单允许）。
 		var sd: IntentData = ctrl.status_system.intent_def("double")
@@ -40,6 +46,13 @@ func on_turn_begin(ctrl) -> void:
 		ctrl.hud._log("🪨 石翼展开：本拍不反弹，改为多段小攻击 %d×2（输出窗口）" % single)
 	else:
 		ctrl.hud._log("🪨 石壳闭合：本拍受击反弹石屑（击杀一击不反弹）")
+
+
+# 相变立绘：只改敌方 TextureRect，不触碰护甲/意图/RNG。instant=true 直接换图（按拍交替，不做淡入淡出）。
+func _show_art(ctrl, tex: Texture2D, instant: bool = false) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SCALE, instant)
+
 
 # W11b F3：投影单拍固定为石壳闭合（受击反弹）——重置开合计时/展开态。
 func prime_for_projection(_ctrl) -> void:
