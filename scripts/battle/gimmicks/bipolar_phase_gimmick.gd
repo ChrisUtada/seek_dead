@@ -1,6 +1,12 @@
 extends BossGimmick
 
 const ICON := "🌊"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
+# 三形态立绘（纯展示层，与阶段状态同步）：
+#   躁狂（P1·火）= 房间默认 art；情绪低垂（P2 转阶段首拍恢复窗）= low_hd；抑郁冰封（P2 常驻·冰）= ice_hd。
+const ART_MANIC = preload("res://assets/characters/manic_elementalist/idle_01_hd.png")
+const ART_LOW = preload("res://assets/characters/manic_elementalist/low_hd.png")
+const ART_ICE = preload("res://assets/characters/manic_elementalist/ice_hd.png")
+const ART_SCALE := 2.5
 
 # 幕二 BOSS·躁怒元素使「躁抑交替」（bipolar_phase，W10 2026-12-07 循环化）：
 # P1 躁狂发作（HP 100%→50%）：固定循环 A A H；每回合攻击 ×manic_atk_mult，且每 3 拍自损
@@ -51,6 +57,8 @@ func on_turn_begin(ctrl) -> void:
 	if _phase2:
 		# W14-E4：抑郁期攻击元素切冰（P1 由房间数据 fire；steal 拍仍为 none）。
 		_stamp_phase_attack_element(ctrl, "ice")
+		# 三形态立绘：恢复首拍仍是「情绪低垂」，之后常驻「抑郁冰封」。
+		_show_art(ctrl, ART_LOW if _recovering else ART_ICE)
 		if _recovering:
 			ctrl.hud._log("🌊 情绪低垂：转换首拍攻击 ×%s，不追加新干扰，趁空档换火系/破甲或恢复" % _depressed_atk_mult)
 		return
@@ -103,7 +111,14 @@ func _try_enter_phase2(ctrl) -> void:
 		ctrl.hud._log("🌊 情绪坠入深渊：冰封防御展开——属性→冰（弱火），护甲 %d，攻击 ×%s，循环转入 A S H（夺轮单列）" % [
 			_p2_armor, _depressed_atk_mult])
 		ctrl.hud._popup("🌊 冰封防御展开！", Palette.POP_STATUS, ctrl.hud._enemy_sprite_anchor())
+		# 转阶段先切「情绪低垂」（恢复首拍），下一拍 on_turn_begin 再切「抑郁冰封」常驻。
+		_show_art(ctrl, ART_LOW)
 		ctrl.hud._refresh_meta()
+
+
+func _show_art(ctrl, tex: Texture2D) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SCALE)
 
 
 func recovery_window(_ctrl) -> bool:
