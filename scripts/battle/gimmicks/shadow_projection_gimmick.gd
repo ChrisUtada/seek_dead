@@ -1,6 +1,12 @@
 extends BossGimmick
 
 const ICON := "🌘"   # 下一房预告横幅的机制图标（battle_hud 经 get_script_constant_map 读取）
+# 三形态立绘（纯展示层，与阶段状态同步）：
+#   躯体与焦虑（P1）= 房间默认 art（idle_01_hd）；深渊与创伤的镜像（P2）= mirror_hd；终极和解（P3）= peace_hd。
+const ART_BODY = preload("res://assets/characters/hero_shadow/idle_01_hd.png")
+const ART_MIRROR = preload("res://assets/characters/hero_shadow/mirror_hd.png")
+const ART_PEACE = preload("res://assets/characters/hero_shadow/peace_hd.png")
+const ART_SCALE := 2.5
 # W4（2026-12-06）：三连判定单一真源（无 class_name，preload 取用）
 const TripleRule = preload("res://scripts/battle/triple_rule.gd")
 const P2_INTENTS := [
@@ -380,6 +386,11 @@ func _sync_phase_by_hp(ctrl) -> void:
 		ctrl.hud._log("🌕 终极和解：勇者放下武器——HP 锁 1；有效三连 / 治疗符号 / 恢复·净化消耗品即和解")
 		ctrl.hud._popup("🌕 终极和解……", Palette.POP_HEAL, ctrl.hud._enemy_sprite_anchor())
 		ctrl.hud._refresh_meta()
+	# 三形态立绘（纯展示层）：P2 深渊镜像 / P3 终极和解；同一次扣血跨两阈值时只切最终形态。
+	if _phase3:
+		_show_art(ctrl, ART_PEACE)
+	elif _phase2:
+		_show_art(ctrl, ART_MIRROR)
 	if _phase3:
 		ctrl.enemy_hp = maxi(1, ctrl.enemy_hp)   # 非暴力：锁 1 兜底（防 DoT/爆炸等旁路击杀）
 
@@ -667,6 +678,11 @@ func _room_label(ctrl) -> String:
 	if ctrl == null or ctrl.room_index < 0 or ctrl.room_index >= ctrl.ROOMS.size():
 		return "?"
 	return String(ctrl.ROOMS[ctrl.room_index].name)
+
+
+func _show_art(ctrl, tex: Texture2D) -> void:
+	if ctrl != null and ctrl.hud != null and ctrl.hud.has_method("set_enemy_art"):
+		ctrl.hud.set_enemy_art(tex, ART_SCALE)
 
 
 # 0-B：预告槽位（battle_hud 的 enemy_mechanic_label 经 rhythm_window 读取）。
