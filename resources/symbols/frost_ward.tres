@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 label = "❄🛡"
-name = "霜盾"
+name = "寒霜壁垒"
 kind = "shield"
 base = 1.0
 element = "ice"

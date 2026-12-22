@@ -6,7 +6,7 @@ const DAGGER := "res://resources/weapon_templates/dagger.tres"
 const BOW := "res://resources/weapon_templates/hunting_bow.tres"
 const ICE_STAFF := "res://resources/weapon_templates/ice_staff.tres"
 # 法术护盾用例：阶段 3 后正式武器不再持有 frost 状态符号；
-# 改用 frost_dagger（LIGHT，霜盾权重2）验证轻装同源护盾与元素共鸣。
+# 改用 frost_dagger（LIGHT，寒霜壁垒权重2）验证轻装同源护盾与元素共鸣。
 const FROST_DAGGER := "res://resources/weapon_templates/frost_dagger.tres"
 const FORGE := "res://resources/weapon_templates/forge_greatsword.tres"
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"

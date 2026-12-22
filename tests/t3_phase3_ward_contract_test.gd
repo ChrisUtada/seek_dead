@@ -44,7 +44,7 @@ const W07_CARD_DESC := "刀刃×1＋火焰牌×2（含余烬壁垒）"
 
 const WARDS := {
 	"ember_ward": {"path": SYMBOL_DIR + "/ember_ward.tres", "label": "🔥🛡", "name": "余烬壁垒", "element": "fire", "category": "flame"},
-	"frost_ward": {"path": SYMBOL_DIR + "/frost_ward.tres", "label": "❄🛡", "name": "霜盾", "element": "ice", "category": "none"},
+	"frost_ward": {"path": SYMBOL_DIR + "/frost_ward.tres", "label": "❄🛡", "name": "寒霜壁垒", "element": "ice", "category": "none"},
 	"radiant_ward": {"path": SYMBOL_DIR + "/radiant_ward.tres", "label": "✨🛡", "name": "辉光壁垒", "element": "light", "category": "none"},
 	"umbral_ward": {"path": SYMBOL_DIR + "/umbral_ward.tres", "label": "🌑🛡", "name": "幽影壁垒", "element": "dark", "category": "none"},
 }

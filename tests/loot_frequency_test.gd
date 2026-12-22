@@ -8,7 +8,7 @@ extends Node
 # ① 格数只由聚合权重决定：<2 → 2 格，[2,4) → 3 格，≥4 → 4 格；
 # ② 同一 Build 仅替换物品 rarity（common/uncommon/rare/epic），带子逐格完全相同；
 # ③ 旧「rare/epic 非伤害符号封顶 2 格」已移除：阶段 3 后火焰剑的
-#    余烬壁垒(权重5) = 5 格，霜匕的霜盾(权重2) = 2 格——同权重同规则；
+#    余烬壁垒(权重5) = 5 格，霜匕的寒霜壁垒(权重2) = 2 格——同权重同规则；
 # ④ 符号灌注预览（_symbol_cells / symbol_infusions）不读 rarity，+1 权重仍按档位增格；
 # ⑤ 主动减带仍按原规则 -1 格（保底 1 格），预览与实际带子一致；
 # ⑥ 熟练/铭印只改攻击、命中、权重，不写物品 rarity；调律增重后格数按同一规则上涨。
@@ -114,7 +114,7 @@ func _test_old_cap_removed(duel: DuelController) -> void:
 	duel.selected_loadout.assign([FROST_DAGGER])
 	duel._build_pool(duel.selected_loadout)
 	rows = _compose_rows(duel)
-	_check(int(rows.get(FROST, -1)) == 2, "霜匕「霜盾」权重2 = 2 格")
+	_check(int(rows.get(FROST, -1)) == 2, "霜匕「寒霜壁垒」权重2 = 2 格")
 	# 同权重 common 物品不应更少格：同种子比较 rare / common 的实际带子
 	duel.selected_loadout.assign([FIRE_SWORD])
 	duel._build_pool(duel.selected_loadout)
@@ -160,10 +160,10 @@ func _test_mastery_keeps_rarity(duel: DuelController) -> void:
 	duel.mastery.reset_run()
 	var rarity_before := String((load(FROST_DAGGER) as WeaponData).rarity)
 	var frost_before: int = int(_compose_rows(duel).get(FROST, -1))
-	_check(frost_before == 2, "调律前「霜盾」= 2 格")
+	_check(frost_before == 2, "调律前「寒霜壁垒」= 2 格")
 	_check(duel.mastery.choose(FROST_DAGGER, "tune", FROST), "调律选择成功")
 	duel._build_pool(duel.selected_loadout)
-	_check(int(_compose_rows(duel, {}, duel.mastery.tune_map()).get(FROST, -1)) == 3, "调律 +1 权重后「霜盾」= 3 格（同一格数规则）")
+	_check(int(_compose_rows(duel, {}, duel.mastery.tune_map()).get(FROST, -1)) == 3, "调律 +1 权重后「寒霜壁垒」= 3 格（同一格数规则）")
 	_check(duel.mastery.choose(FROST_DAGGER, "forge"), "锋铸选择成功")
 	duel._build_pool(duel.selected_loadout)
 	_check(String((load(FROST_DAGGER) as WeaponData).rarity) == rarity_before,
