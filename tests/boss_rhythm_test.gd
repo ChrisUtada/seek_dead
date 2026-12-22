@@ -145,7 +145,7 @@ func _recovery_check(duel: DuelController, g, nm: String, title: String) -> void
 			_check(String(duel.enemy_intent.get("type", "")) == "lock", "呓语教徒：第1拍锁轮（循环承载）")
 			duel.enemy_intent = {"type": "heavy", "value": int(duel.enemy_atk) * 2}
 			g.on_turn_begin(duel)
-			_check(is_equal_approx(float(duel.boss_atk_mult), 1.6), "呓语教徒：锁后强化攻击 ×1.6 必兑现")
+			_check(is_equal_approx(float(duel.boss_atk_mult), 1.45), "呓语教徒：锁后强化攻击 ×1.45 必兑现")
 			duel.enemy_intent = {"type": "attack", "value": int(duel.enemy_atk)}
 			duel.boss_atk_mult = 1.0   # 真实流程在 on_turn_begin 前由 turn_flow 复位
 			g.on_turn_begin(duel)

@@ -8,9 +8,9 @@ extends Node
 # 覆盖：
 #   A 口径：policy/measured 可读；4 只 ACT3 精英 HP/ATK/护甲与资源一致；真实 S3 110 HP
 #     每只至少 1 个通关样本（死亡 <100%）、净损/死亡意图字段独立；不得靠大 HP 过线。
-#   B 机制正例 + 主动反制/反例：庄家反噬 3% maxHP/换符号结束/收注重击 ×1.25；守关入场 30 甲/
-#     ×1.65/破甲取消强化并开恢复窗；领主 6% 自损不致死/虚弱 ×0.8/成长上限 +40%/眩晕打断；
-#     终焉目盲普攻→锁列→锁后重击 20% 穿透/净化目盲/眩晕打断重击。
+#   B 机制正例 + 主动反制/反例：庄家反噬 1.5% maxHP/换符号结束/收注重击 ×0.8；守关入场 30 甲/
+#     ×1.05/破甲取消强化并开恢复窗；领主 20% 自损不致死/虚弱 ×0.5/成长上限 +5%/眩晕打断；
+#     终焉目盲普攻→锁列→锁后重击 10% 穿透/净化目盲/眩晕打断重击。
 #   C 规则：精英三拍每三拍至少 1 拍完整直接攻击；三列不可同时不可操作；无锁血；
 #     allowlist 中 ACT3 精英豁免 = 0。
 # ============================================================================
@@ -132,9 +132,9 @@ func _group_a_caliber_structure() -> void:
 		_turn(room, 1)
 		var max_hit := int(_duel.enemy_atk) * 2
 		if nm == "终末庄家":
-			max_hit = int(round(float(_duel.enemy_atk) * 2.0 * 1.25))
+			max_hit = int(round(float(_duel.enemy_atk) * 2.0 * 0.8))
 		elif nm == "圣盾守关":
-			max_hit = int(round(float(_duel.enemy_atk) * 2.0 * 1.65))
+			max_hit = int(round(float(_duel.enemy_atk) * 2.0 * 1.05))
 		_check(max_hit < 110, "A %s 单拍最高重击 %d < 玩家 110 HP（无满血一击）" % [nm, max_hit])
 	_load_allowlist_check()
 
@@ -154,19 +154,19 @@ func _load_allowlist_check() -> void:
 
 
 func _group_b_mechanics() -> void:
-	# 1 终末庄家：J 注废+反噬 2 回合，代价 3% maxHP；换符号结束反噬；收注重击 ×1.25。
+	# 1 终末庄家：J 注废+反噬 2 回合，代价 1.5% maxHP；换符号结束反噬；收注重击 ×0.8。
 	var zhuang := _room("终末庄家")
 	_start(zhuang)
 	_turn(zhuang, 1)
 	_check(int(_duel.pending_jam_reel) >= 0 and _duel.debuffs.has("backlash"),
 		"B 庄家正例：J 拍注废 1 列并施加反噬 2 回合")
-	_check(is_equal_approx(float(_duel.backlash_hp_pct), 0.03),
-		"B 庄家正例：反噬代价为 3%% maxHP（%s）" % str(_duel.backlash_hp_pct))
+	_check(is_equal_approx(float(_duel.backlash_hp_pct), 0.015),
+		"B 庄家正例：反噬代价为 1.5%% maxHP（%s）" % str(_duel.backlash_hp_pct))
 	_duel.player_hp_max = 1000
 	_duel.player_hp = 1000
 	_duel.player_shield = 0
 	_duel.debuffs._apply_backlash_cost(_duel)
-	_check(int(_duel.player_hp) == 970, "B 庄家正例：同符号反噬扣 3%% maxHP（1000→%d）" % int(_duel.player_hp))
+	_check(int(_duel.player_hp) == 985, "B 庄家正例：同符号反噬扣 1.5%% maxHP（1000→%d）" % int(_duel.player_hp))
 	_start(zhuang)
 	_duel.debuffs.note_turn_symbols(_duel, ["fire"])
 	_duel.apply_debuff("backlash", 2)
@@ -185,17 +185,17 @@ func _group_b_mechanics() -> void:
 	_duel.player_shield = 0
 	_duel.turn_count = 2
 	_duel.debuffs.note_turn_symbols(_duel, ["fire"])
-	_check(_duel.debuffs.has("backlash") and int(_duel.player_hp) <= 970,
-		"B 庄家反例：连续同符号真实支付 3%% maxHP 代价（HP=%d）" % int(_duel.player_hp))
+	_check(_duel.debuffs.has("backlash") and int(_duel.player_hp) <= 985,
+		"B 庄家反例：连续同符号真实支付 1.5%% maxHP 代价（HP=%d）" % int(_duel.player_hp))
 	_start(zhuang)
 	_turn(zhuang, 2)
 	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),
 		"B 庄家反例：跟注拍普通攻击不吃收注倍率（%d）" % _intent_value())
 	_turn(zhuang, 3)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.25)),
-		"B 庄家正例：收注重击 ×1.25（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 0.8)),
+		"B 庄家正例：收注重击 ×0.8（%d）" % _intent_value())
 
-	# 2 圣盾守关：入场 30 甲；L 补甲+锁列；A 真实攻击；H 强化重击 ×1.65；破甲取消强化并开恢复窗。
+	# 2 圣盾守关：入场 30 甲；L 补甲+锁列；A 真实攻击；H 强化重击 ×1.05；破甲取消强化并开恢复窗。
 	var dun := _room("圣盾守关")
 	_start(dun)
 	_check(int(dun.gimmick_params.get("entry_armor", 0)) == 30 and int(_duel.enemy_armor) >= 30,
@@ -209,8 +209,8 @@ func _group_b_mechanics() -> void:
 	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),
 		"B 守关正例：真实攻击拍必兑现（%d）" % _intent_value())
 	_turn(dun, 3)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.65)),
-		"B 守关正例：强化重击 ×1.65（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.05)),
+		"B 守关正例：强化重击 ×1.05（%d）" % _intent_value())
 	_start(dun)
 	_turn(dun, 1)
 	_duel.enemy_armor = 50
@@ -224,24 +224,24 @@ func _group_b_mechanics() -> void:
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0)),
 		"B 守关反例：破甲后重击回到基准 ×2.0（%d）" % _intent_value())
 
-	# 3 湮灭领主：H 重击每循环 +10% 上限 +40%，自损 6% 不致死；虚弱拍 ×0.8；眩晕打断。
+	# 3 湮灭领主：H 重击每循环 +1% 上限 +5%，自损 20% 不致死；虚弱拍 ×0.5；眩晕打断。
 	var lord := _room("湮灭领主")
 	_start(lord)
 	_duel.enemy_hp_max = 1000
 	_duel.enemy_hp = 1000
 	_turn(lord, 1)
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0))
-		and int(_duel.enemy_self_damage_after) == 60,
-		"B 领主正例：H 拍基准重击 + 行动后自损 6%%（%d）" % int(_duel.enemy_self_damage_after))
+		and int(_duel.enemy_self_damage_after) == 200,
+		"B 领主正例：H 拍基准重击 + 行动后自损 20%%（%d）" % int(_duel.enemy_self_damage_after))
 	_turn(lord, 2)
-	_check(_intent_type() == "attack" and _intent_value() == int(round(float(_duel.enemy_atk) * 0.8)),
-		"B 领主正例：虚弱拍 ×0.8（%d）" % _intent_value())
+	_check(_intent_type() == "attack" and _intent_value() == int(round(float(_duel.enemy_atk) * 0.5)),
+		"B 领主正例：虚弱拍 ×0.5（%d）" % _intent_value())
 	_start(lord)
 	_duel.enemy_hp_max = 1000
 	_duel.enemy_hp = 1000
-	_turn(lord, 13)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.4)),
-		"B 领主正例：成长上限 +40%%（%d）" % _intent_value())
+	_turn(lord, 16)
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.05)),
+		"B 领主正例：成长上限 +5%%（%d）" % _intent_value())
 	_start(lord)
 	_turn(lord, 2)
 	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),
@@ -264,7 +264,7 @@ func _group_b_mechanics() -> void:
 		and int(_duel.enemy_hp) == 1000,
 		"B 领主主动反制：眩晕打断重击并跳过行动后自损（HP=%d）" % int(_duel.player_hp))
 
-	# 4 终焉守望：A 目盲普攻 → L 锁列 → H 重击+20% 护盾穿透；净化目盲；眩晕打断重击。
+	# 4 终焉守望：A 目盲普攻 → L 锁列 → H 重击+10% 护盾穿透；净化目盲；眩晕打断重击。
 	var zhong := _room("终焉守望")
 	_start(zhong)
 	_turn(zhong, 1)
@@ -278,11 +278,11 @@ func _group_b_mechanics() -> void:
 		"B 终焉正例：L 拍锁 1 列（第 %d 列）" % (int(_duel.pending_lock_reel) + 1))
 	_turn(zhong, 3)
 	var hval := _intent_value()
-	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.2),
-		"B 终焉正例：锁后重击附加 20%% 护盾穿透（重击 %d）" % hval)
+	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.1),
+		"B 终焉正例：锁后重击附加 10%% 护盾穿透（重击 %d）" % hval)
 	_sandbox()
 	_duel.player_shield = 500
-	var pierce := int(round(float(hval) * 0.2))
+	var pierce := int(round(float(hval) * 0.1))
 	_duel.enemy_system.take_turn(false)
 	_check(int(_duel.player_hp) == 1000 - pierce and int(_duel.player_shield) < 500,
 		"B 终焉正例：穿透直击 HP -%d，剩余由护盾吸收（HP=%d，盾=%d）" % [pierce, int(_duel.player_hp), int(_duel.player_shield)])

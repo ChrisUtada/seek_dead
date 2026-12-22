@@ -11,7 +11,7 @@ extends Node
 #   C 阶段内第二次：第二次注废 / P2 第二段预告 / 第二次叠甲与挂毒 / 第二次罪业与第二段剥盾。
 #   D 两种应对：counter_tags 的每个标签都有真实可执行路径。
 #   E 阶段边界 + 切换拍仍攻击：切换不改已公布意图，切换拍 enemy_acted=true 且真实造成伤害。
-#   F 深渊专项：污染上限 ≤24 / 净化 floor(30%) 且每房 ≤1 次 / P2 预告拍不重转 / P3 仍有应对拍。
+#   F 深渊专项：污染上限 ≤20 / 净化 floor(30%) 且每房 ≤1 次 / P2 预告拍不重转 / P3 仍有应对拍。
 #   H R7/R8/R4：Run D 覆盖源码守卫 / rule_every lint / 三列同符号异元素口径。
 #   I 相位探针：P2/P3 阈值上下各一次（直接 HP 边界，不依赖免检清单）。
 #
@@ -142,11 +142,11 @@ func _group_b_first() -> void:
 	var sk := _room("碎裂魔王")
 	_start(sk)
 	_turn(sk, 1)
-	_check(_intent_type() == "attack" and is_equal_approx(float(_duel.boss_atk_mult), 1.15),
-		"B 魔王 P1 首拍攻击 ×1.15")
+	_check(_intent_type() == "attack" and is_equal_approx(float(_duel.boss_atk_mult), 0.9),
+		"B 魔王 P1 首拍攻击 ×0.9")
 	_force_phase(sk, 2)
-	_check(bool(duel_g()._phase2) and String(_duel.enemy_element) == "ice" and is_equal_approx(float(_duel.boss_atk_mult), 0.9),
-		"B 魔王 P2 切冰且攻击 ×0.9")
+	_check(bool(duel_g()._phase2) and String(_duel.enemy_element) == "ice" and is_equal_approx(float(_duel.boss_atk_mult), 0.85),
+		"B 魔王 P2 切冰且攻击 ×0.85")
 	_duel.enemy_armor = 20
 	_duel.enemy_armor_max = 20
 	var armor0 := int(_duel.enemy_armor)
@@ -154,7 +154,7 @@ func _group_b_first() -> void:
 	_check(duel_g().recovery_window(_duel) and int(_duel.enemy_armor) == armor0,
 		"B 魔王 P2 转换首拍僵直不叠甲")
 	_turn(sk, 3)
-	_check(int(_duel.enemy_armor) == armor0 + 8, "B 魔王 P2 首段叠甲 +8（%d→%d）" % [armor0, int(_duel.enemy_armor)])
+	_check(int(_duel.enemy_armor) == armor0 + 6, "B 魔王 P2 首段叠甲 +6（%d→%d）" % [armor0, int(_duel.enemy_armor)])
 	_force_phase(sk, 3)
 	_check(bool(duel_g()._phase3) and String(_duel.enemy_element) == "poison", "B 魔王 P3 切毒")
 	_turn(sk, 4)
@@ -212,7 +212,7 @@ func _group_c_second() -> void:
 	_turn(sk, 2)
 	var a1 := int(_duel.enemy_armor)
 	_turn(sk, 3)
-	_check(int(_duel.enemy_armor) == a1 + 8, "C 魔王 P2 第二次叠甲 +8（%d→%d）" % [a1, int(_duel.enemy_armor)])
+	_check(int(_duel.enemy_armor) == a1 + 6, "C 魔王 P2 第二次叠甲 +6（%d→%d）" % [a1, int(_duel.enemy_armor)])
 	_force_phase(sk, 3)
 	_turn(sk, 4)
 	_turn(sk, 5)
@@ -352,12 +352,12 @@ func _group_f_abyss() -> void:
 	_duel.boss_trash = 0
 	for n in range(1, 13):
 		_turn(abyss, n)
-	_check(int(_duel.boss_trash) <= 24, "F 深渊 P1 污染上限 ≤24（实测 %d）" % int(_duel.boss_trash))
+	_check(int(_duel.boss_trash) <= 20, "F 深渊 P1 污染上限 ≤20（实测 %d）" % int(_duel.boss_trash))
 	# 净化：floor(30%) 至少 1，且每房仅 1 次。
-	_duel.boss_trash = 24
+	_duel.boss_trash = 20
 	_duel.boss_trash_purify_used = false
 	_duel.consumable_system.use_purify(load(PURIFY_POTION))
-	_check(int(_duel.boss_trash) == 17, "F 深渊净化 24→17（floor 30%）")
+	_check(int(_duel.boss_trash) == 14, "F 深渊净化 20→14（floor 30%）")
 	_duel.boss_trash = 20
 	_duel.consumable_system.use_purify(load(PURIFY_POTION))
 	_check(int(_duel.boss_trash) == 20, "F 深渊净化每房上限 1 次（第二次不减）")

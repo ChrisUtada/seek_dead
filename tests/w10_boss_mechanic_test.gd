@@ -193,7 +193,7 @@ func _group_b_first() -> void:
 	_turn(coc, 2)
 	_check(duel_g().recovery_window(_duel), "B 茧居主动破甲使闭合期缩短 1 拍（第2拍提前开合）")
 
-	# 5 呓语教徒：L → H×1.5 必兑现 → A；锁轮真实落地。
+	# 5 呓语教徒：L → H×1.45 必兑现 → A；锁轮真实落地。
 	var cul := _room("呓语教徒")
 	_start(cul)
 	_turn(cul, 1)
@@ -201,8 +201,8 @@ func _group_b_first() -> void:
 	_duel.enemy_system.take_turn(false)
 	_check(int(_duel.pending_lock_reel) >= 0, "B 教徒锁轮真实落地（pending_lock_reel=%d）" % int(_duel.pending_lock_reel))
 	_turn(cul, 2)
-	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.boss_atk_mult), 1.6),
-		"B 教徒锁后强化攻击 ×1.6 必兑现")
+	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.boss_atk_mult), 1.45),
+		"B 教徒锁后强化攻击 ×1.45 必兑现")
 	_turn(cul, 3)
 	_check(duel_g().recovery_window(_duel) and is_equal_approx(float(_duel.boss_atk_mult), 1.0),
 		"B 教徒第3拍普通攻击且不追加强化")
@@ -232,12 +232,12 @@ func _group_b_first() -> void:
 	_check(_intent_type() == "confuse" and int(_duel.enemy_intent.get("reel", -1)) >= 0,
 		"B 迷宫 P2 混乱替换注废（宣告期定列）")
 
-	# 7 躁怒元素使：P1 每拍 ×2、每3拍自损；P2 切冰+甲45+×0.85+夺轮。
+	# 7 躁怒元素使：P1 每拍 ×1.74、每3拍自损；P2 切冰+甲45+×0.86+夺轮。
 	var man := _room("躁怒元素使")
 	_start(man)
 	_turn(man, 1)
-	_check(_intent_type() == "attack" and is_equal_approx(float(_duel.boss_atk_mult), 2.0),
-		"B 躁怒 P1 攻击 ×2")
+	_check(_intent_type() == "attack" and is_equal_approx(float(_duel.boss_atk_mult), 1.74),
+		"B 躁怒 P1 攻击 ×1.74")
 	_turn(man, 2)
 	_check(_intent_type() == "attack", "B 躁怒 P1 夺轮拍被覆写为普通攻击")
 	_duel.enemy_hp_max = 1000
@@ -249,12 +249,12 @@ func _group_b_first() -> void:
 	_check(bool(duel_g()._phase2) and String(_duel.enemy_element) == "ice" and int(_duel.enemy_armor) == 45,
 		"B 躁怒 P2 切冰 + 补甲 45")
 	_turn(man, 4)
-	_check(duel_g().recovery_window(_duel) and is_equal_approx(float(_duel.boss_atk_mult), 0.90),
-		"B 躁怒 P2 首拍恢复且攻击 ×0.90")
+	_check(duel_g().recovery_window(_duel) and is_equal_approx(float(_duel.boss_atk_mult), 0.86),
+		"B 躁怒 P2 首拍恢复且攻击 ×0.86")
 	_turn(man, 5)
 	_check(_intent_type() == "steal", "B 躁怒 P2 引入夺轮（A S H）")
 
-	# 8 天平审判官：R 拍同时 0.5× 攻击；达成 → 下一拍 ×0.5；违逆 → 重击 ×2 只乘一次。
+	# 8 天平审判官：R 拍同时 0.5× 攻击；达成 → 下一拍 ×0.5；违逆 → 重击 ×1.9 只乘一次。
 	var inq := _room("天平审判官")
 	_start(inq)
 	_turn(inq, 1)
@@ -276,13 +276,13 @@ func _group_b_first() -> void:
 	duel_g().on_turn_resolved(_duel)
 	_check(bool(duel_g()._punish_pending), "B 审判官违逆登记惩罚")
 	_turn(inq, 3)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0)),
-		"B 审判官违逆下一拍重击 ×2（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 1.9)),
+		"B 审判官违逆下一拍重击 ×1.9（%d）" % _intent_value())
 	_check(is_equal_approx(float(_duel.boss_atk_mult), 1.0), "B 审判官惩罚倍率已复位（只乘一次）")
 	_duel.player_hp = 1000
 	_duel.enemy_system.take_turn(false)
-	_check(1000 - int(_duel.player_hp) == int(round(float(_duel.enemy_atk) * 2.0)),
-		"B 审判官违逆实际承伤 = 34（旧实现 ≈68，实测 %d）" % (1000 - int(_duel.player_hp)))
+	_check(1000 - int(_duel.player_hp) == int(round(float(_duel.enemy_atk) * 1.9)),
+		"B 审判官违逆实际承伤 = 重击 ×1.9 预告值（实测 %d）" % (1000 - int(_duel.player_hp)))
 	# P2 锁消耗品槽（有腰带时才锁）
 	_duel.enemy_hp = int(float(_duel.enemy_hp_max) * 0.4)
 	duel_g().on_damaged(_duel, 0)

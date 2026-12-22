@@ -7,9 +7,9 @@ extends Node
 #
 # 覆盖：
 #   A 口径：policy/measured/资源/奖励/信物/不得大 HP/真实 S3 通关样本/单拍最高伤害<110。
-#   B 机制：深渊 P2 预告不重转→强制重转→喘息、P3 ×1.4/甲45/注废×2、注废上限与净化；
-#     魔王 P1 ×1.15/P2 切冰叠甲+8 上限45/P3 切毒挂毒、僵直拍不叠不挂；
-#     审判官罪业 +10%/空转与重复、P2 预告剥盾交替、P3 清零/低血×2/攻击不停。
+#   B 机制：深渊 P2 预告不重转→强制重转→喘息、P3 ×1.05/甲45/注废×1.6、注废上限20与净化；
+#     魔王 P1 ×0.9/P2 切冰叠甲+6 上限36/攻击×0.85/P3 切毒挂毒、僵直拍不叠不挂；
+#     审判官罪业 +9%/空转与重复、P2 预告剥盾交替、P3 清零/攻击×0.95/低血×1.7/攻击不停。
 #   E 阶段切换拍仍攻击且不改已公布意图（P2/P3 各一次）。
 #   S 跨阶段同步：直击/穿透/DoT 在最早扣血点同步 P2→P3，一击跨两阈值不跳过 P3；
 #     常规 BOSS 无血锁（可被击杀），不出现「跨阶段 DoT 无效」。
@@ -29,17 +29,17 @@ const EXPECTED := {
 		"cid": "abyss_watcher", "act": 3, "ria": 7, "hp": 480, "atk": 7, "armor": 35,
 		"script": "abyss_erosion_gimmick", "cycle": ["attack", "attack", "heavy"],
 		"duty": "operation", "tags": ["two_cols", "purify"], "max_hit_mult": 2.8,
-		"params": {"base_ratio": 0.10, "low_hp_bonus": 0.30, "max_trash": 24,
-			"phase2_hp_ratio": 0.66, "phase2_trash_mult": 1.5, "phase2_armor": 40,
-			"phase3_hp_ratio": 0.33, "phase3_trash_mult": 2.0, "phase3_atk_mult": 1.4, "phase3_armor": 45},
+		"params": {"base_ratio": 0.10, "low_hp_bonus": 0.15, "max_trash": 20,
+			"phase2_hp_ratio": 0.66, "phase2_trash_mult": 1.3, "phase2_armor": 40,
+			"phase3_hp_ratio": 0.33, "phase3_trash_mult": 1.6, "phase3_atk_mult": 1.05, "phase3_armor": 45},
 		"relic": "res://resources/charms/abyss_gaze_relic.tres",
 		"weapons": ["res://resources/weapon_templates/eclipse_blade.tres", "res://resources/weapon_templates/night_scythe.tres", "res://resources/weapon_templates/shadow_dagger.tres", "res://resources/weapon_templates/iron_sword.tres"]},
 	"碎裂魔王": {
 		"cid": "shattered_king", "act": 3, "ria": 7, "hp": 600, "atk": 7, "armor": 20,
 		"script": "split_ego_gimmick", "cycle": ["attack", "attack", "heavy"],
 		"duty": "output", "tags": ["armor_break", "cleanse"], "max_hit_mult": 2.3,
-		"params": {"phase2_hp_ratio": 0.66, "phase3_hp_ratio": 0.33, "anger_atk_mult": 1.15,
-			"fear_atk_mult": 0.9, "fear_armor_step": 8, "fear_armor_cap": 45,
+		"params": {"phase2_hp_ratio": 0.66, "phase3_hp_ratio": 0.33, "anger_atk_mult": 0.9,
+			"fear_atk_mult": 0.85, "fear_armor_step": 6, "fear_armor_cap": 36,
 			"grief_dot_per_turn": 2, "grief_dot_base": 1},
 		"relic": "res://resources/charms/crown_fragment_relic.tres",
 		"weapons": ["res://resources/weapon_templates/frozen_spear.tres", "res://resources/weapon_templates/absolute_zero.tres", "res://resources/weapon_templates/ice_gun.tres", "res://resources/weapon_templates/fire_sword.tres", "res://resources/weapon_templates/iron_sword.tres"]},
@@ -47,8 +47,8 @@ const EXPECTED := {
 		"cid": "grand_inquisitor", "act": 3, "ria": 7, "hp": 430, "atk": 7, "armor": 25,
 		"script": "shame_counter_gimmick", "cycle": ["attack", "heavy", "attack"],
 		"duty": "operation", "tags": ["focus_fire", "switch_symbol"], "max_hit_mult": 4.0,
-		"params": {"sin_atk_per": 0.10, "phase2_hp_ratio": 0.66, "phase2_atk_mult": 0.9,
-			"phase3_hp_ratio": 0.33, "phase3_atk_mult": 1.0, "low_hp_ratio": 0.5, "low_hp_mult": 2.0},
+		"params": {"sin_atk_per": 0.09, "phase2_hp_ratio": 0.66, "phase2_atk_mult": 0.9,
+			"phase3_hp_ratio": 0.33, "phase3_atk_mult": 0.95, "low_hp_ratio": 0.5, "low_hp_mult": 1.7},
 		"relic": "res://resources/charms/innocence_seal_relic.tres",
 		"weapons": ["res://resources/weapon_templates/eclipse_blade.tres", "res://resources/weapon_templates/night_scythe.tres", "res://resources/weapon_templates/abyss_staff.tres", "res://resources/weapon_templates/iron_sword.tres"]},
 }
@@ -191,10 +191,10 @@ func _group_b_mechanics() -> void:
 	_check(not bool(duel_g()._phase3), "B 深渊反例：HP 33.1% 不转 P3")
 	_duel.enemy_hp = 330
 	duel_g().on_damaged(_duel, 0)
-	_check(bool(duel_g()._phase3) and int(_duel.enemy_armor) == 45 and is_equal_approx(float(_duel.boss_atk_mult), 1.4),
-		"B 深渊 HP≤33% 进入 P3（护甲 45，攻击 ×1.4）")
+	_check(bool(duel_g()._phase3) and int(_duel.enemy_armor) == 45 and is_equal_approx(float(_duel.boss_atk_mult), 1.05),
+		"B 深渊 HP≤33% 进入 P3（护甲 45，攻击 ×1.05）")
 	_turn(abyss, 1)
-	_check(is_equal_approx(float(_duel.boss_atk_mult), 1.4), "B 深渊 P3 循环攻击 ×1.4")
+	_check(is_equal_approx(float(_duel.boss_atk_mult), 1.05), "B 深渊 P3 循环攻击 ×1.05")
 	_check(duel_g().recovery_window(_duel) and int(_duel.boss_trash) == 0, "B 深渊 P3 吞噬后首拍喘息")
 	# 注废上限与净化
 	_start(abyss)
@@ -206,11 +206,11 @@ func _group_b_mechanics() -> void:
 	_duel.boss_trash = 0
 	for n in range(1, 13):
 		_turn(abyss, n)
-	_check(int(_duel.boss_trash) <= 24, "B 深渊注废上限 ≤24（实测 %d）" % int(_duel.boss_trash))
-	_duel.boss_trash = 24
+	_check(int(_duel.boss_trash) <= 20, "B 深渊注废上限 ≤20（实测 %d）" % int(_duel.boss_trash))
+	_duel.boss_trash = 20
 	_duel.boss_trash_purify_used = false
 	_duel.consumable_system.use_purify(load(PURIFY_POTION))
-	_check(int(_duel.boss_trash) == 17, "B 深渊净化 24→17（floor 30%）")
+	_check(int(_duel.boss_trash) == 14, "B 深渊净化 20→14（floor 30%）")
 	_duel.boss_trash = 20
 	_duel.consumable_system.use_purify(load(PURIFY_POTION))
 	_check(int(_duel.boss_trash) == 20, "B 深渊反例：净化每房仅 1 次（第二次不减）")
@@ -227,8 +227,8 @@ func _group_b_mechanics() -> void:
 	var sk := _room("碎裂魔王")
 	_start(sk)
 	_turn(sk, 1)
-	_check(_intent_type() == "attack" and is_equal_approx(float(_duel.boss_atk_mult), 1.15),
-		"B 魔王 P1 首拍攻击 ×1.15")
+	_check(_intent_type() == "attack" and is_equal_approx(float(_duel.boss_atk_mult), 0.9),
+		"B 魔王 P1 首拍攻击 ×0.9")
 	_turn(sk, 2)
 	_turn(sk, 3)
 	_check(_intent_type() == "heavy", "B 魔王 P1 循环 A A H（第3拍重击）")
@@ -239,20 +239,20 @@ func _group_b_mechanics() -> void:
 	_check(not bool(duel_g()._phase2), "B 魔王反例：HP 66.1% 不转 P2")
 	_duel.enemy_hp = 660
 	duel_g().on_damaged(_duel, 0)
-	_check(bool(duel_g()._phase2) and String(_duel.enemy_element) == "ice" and is_equal_approx(float(_duel.boss_atk_mult), 0.9),
-		"B 魔王 P2 切冰且攻击 ×0.9")
+	_check(bool(duel_g()._phase2) and String(_duel.enemy_element) == "ice" and is_equal_approx(float(_duel.boss_atk_mult), 0.85),
+		"B 魔王 P2 切冰且攻击 ×0.85")
 	_duel.enemy_armor = 20
 	_duel.enemy_armor_max = 20
 	_turn(sk, 2)
 	_check(duel_g().recovery_window(_duel) and int(_duel.enemy_armor) == 20 and _intent_type() == "heavy",
 		"B 魔王 P2 僵直首拍不叠甲（循环 A H A）")
 	_turn(sk, 3)
-	_check(int(_duel.enemy_armor) == 28, "B 魔王 P2 首段叠甲 +8（20→%d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) == 26, "B 魔王 P2 首段叠甲 +6（20→%d）" % int(_duel.enemy_armor))
 	_turn(sk, 4)
-	_check(int(_duel.enemy_armor) == 36, "B 魔王 P2 第二次叠甲 +8（28→%d）" % int(_duel.enemy_armor))
-	_duel.enemy_armor = 42
+	_check(int(_duel.enemy_armor) == 32, "B 魔王 P2 第二次叠甲 +6（26→%d）" % int(_duel.enemy_armor))
+	_duel.enemy_armor = 34
 	_turn(sk, 5)
-	_check(int(_duel.enemy_armor) == 45, "B 魔王 P2 叠甲上限 45（42→%d）" % int(_duel.enemy_armor))
+	_check(int(_duel.enemy_armor) == 36, "B 魔王 P2 叠甲上限 36（34→%d）" % int(_duel.enemy_armor))
 	_force_phase(sk, 2)
 	_duel.enemy_hp = 331
 	duel_g().on_damaged(_duel, 0)
@@ -287,7 +287,7 @@ func _group_b_mechanics() -> void:
 	duel_g().on_turn_resolved(_duel)
 	_check(int(duel_g()._sins) == 2, "B 审判官重复同符号记罪 +1（%d）" % int(duel_g()._sins))
 	_turn(inq, 2)
-	_check(is_equal_approx(float(_duel.boss_atk_mult), 1.2), "B 审判官罪业 2 层攻击 ×1.20（+10%/层）")
+	_check(is_equal_approx(float(_duel.boss_atk_mult), 1.18), "B 审判官罪业 2 层攻击 ×1.18（+9%/层）")
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0)),
 		"B 审判官 A H A 重击预告值（%d）" % _intent_value())
 	_force_phase(inq, 1)
@@ -320,10 +320,10 @@ func _group_b_mechanics() -> void:
 	_duel.player_hp_max = 1000
 	_duel.player_hp = 500
 	_turn(inq, 1)
-	_check(is_equal_approx(float(_duel.boss_atk_mult), 2.0), "B 审判官 P3 低血（≤50%）伤害额外 ×2")
+	_check(is_equal_approx(float(_duel.boss_atk_mult), 1.615), "B 审判官 P3 低血（≤50%）伤害额外 ×1.615（攻击×0.95×1.7）")
 	_duel.player_hp = 501
 	_turn(inq, 2)
-	_check(is_equal_approx(float(_duel.boss_atk_mult), 1.0), "B 审判官反例：HP 50.1% 不触发低血 ×2")
+	_check(is_equal_approx(float(_duel.boss_atk_mult), 0.95), "B 审判官反例：HP 50.1% 不触发低血（仅 ×0.95）")
 	var inq_direct := true
 	for n in range(1, 5):
 		_turn(inq, n)
@@ -376,8 +376,8 @@ func _group_s_cross_phase_sync() -> void:
 	_duel.enemy_armor = 0
 	_duel.combat.apply_enemy_damage(400.0, true)
 	_check(bool(duel_g()._phase2) and bool(duel_g()._phase3) and int(_duel.enemy_armor) == 45
-		and is_equal_approx(float(_duel.boss_atk_mult), 1.4),
-		"S 深渊穿透一击跨 66%/33% 同拍进入 P2→P3（护甲 45，攻击 ×1.4）")
+		and is_equal_approx(float(_duel.boss_atk_mult), 1.05),
+		"S 深渊穿透一击跨 66%/33% 同拍进入 P2→P3（护甲 45，攻击 ×1.05）")
 	_start(abyss)
 	_duel.enemy_hp_max = 20
 	_duel.enemy_hp = 14
@@ -428,8 +428,8 @@ func _group_s_cross_phase_sync() -> void:
 	_duel.enemy_armor = 0
 	_duel.combat.apply_enemy_damage(400.0, true)
 	_check(bool(duel_g()._phase2) and bool(duel_g()._phase3) and int(duel_g()._sins) == 0
-		and is_equal_approx(float(_duel.boss_atk_mult), 1.0),
-		"S 审判官穿透一击跨两阈值进入 P2→P3（罪业清零，攻击 ×1.0）")
+		and is_equal_approx(float(_duel.boss_atk_mult), 0.95),
+		"S 审判官穿透一击跨两阈值进入 P2→P3（罪业清零，攻击 ×0.95）")
 	_start(inq)
 	duel_g()._sins = 2
 	_duel.enemy_hp_max = 20

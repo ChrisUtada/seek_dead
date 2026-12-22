@@ -16,7 +16,7 @@ extends Node
 #   F R2 计数：精英房循环化后回退房覆写计数 == 0；打印各分类计数。
 #   G 双拍：12 只精英不得出现「同一回合两次干扰落地」或「连续两拍同类干扰」。
 #   H 口径：咏者按 3 列 × 1 行判定「另外两列」（不改 reel/counts 格级域）；
-#     寒铁 ×1.6 / 领主每循环 +10% 封顶 +40% / 圣盾破甲恢复窗 / 邪颂重击强化 / 群王 P2 直伤 ×0.90。
+#     寒铁 ×1.6 / 领主每循环 +1% 封顶 +5% / 圣盾破甲恢复窗 / 邪颂重击强化 / 群王 P2 直伤 ×0.90。
 #   I 不越界：只做直接攻击 ↔ 直接攻击的交换；同一拍数重复起局结果一致（循环路径零 RNG）。
 #
 # 纪律：本套件只读产品行为；不改数值、不消耗额外 RNG 作为断言手段。
@@ -256,18 +256,18 @@ func _group_b_first() -> void:
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.5)),
 		"B 邪颂本次重击 ×1.5（%d）" % _intent_value())
 
-	# 9 庄家：J 拍注废+反噬 2 回合（3% maxHP）→ H 拍收注重击 ×1.25。
+	# 9 庄家：J 拍注废+反噬 2 回合（1.5% maxHP）→ H 拍收注重击 ×0.8。
 	var zhuang := _room("终末庄家")
 	_start(zhuang)
 	_turn(zhuang, 1)
 	_check(int(_duel.pending_jam_reel) >= 0 and _duel.debuffs.has("backlash")
-		and is_equal_approx(float(_duel.backlash_hp_pct), 0.03),
-		"B 庄家 J 拍注废 1 列并施加 3%% maxHP 反噬")
+		and is_equal_approx(float(_duel.backlash_hp_pct), 0.015),
+		"B 庄家 J 拍注废 1 列并施加 1.5%% maxHP 反噬")
 	_turn(zhuang, 3)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.25)),
-		"B 庄家收注重击 ×1.25（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 0.8)),
+		"B 庄家收注重击 ×0.8（%d）" % _intent_value())
 
-	# 10 圣盾：入场 ≥30 甲（params entry_armor 30 + 既有 elite_warden 行为族）→ L 拍再 +10 并锁列 → H 拍 ×1.65。
+	# 10 圣盾：入场 ≥30 甲（params entry_armor 30 + 既有 elite_warden 行为族）→ L 拍再 +10 并锁列 → H 拍 ×1.05。
 	var dun := _room("圣盾守关")
 	_start(dun)
 	_check(int(_duel.enemy_armor) >= 30, "B 圣盾入场护甲 ≥30（%d）" % int(_duel.enemy_armor))
@@ -279,23 +279,23 @@ func _group_b_first() -> void:
 	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),
 		"B 圣盾真实攻击拍不追加压力")
 	_turn(dun, 3)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.65)),
-		"B 圣盾强化重击 ×1.65（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.05)),
+		"B 圣盾强化重击 ×1.05（%d）" % _intent_value())
 
-	# 11 领主：H 拍重击+自损 6% → A 拍 ×0.8。
+	# 11 领主：H 拍重击+自损 20% → A 拍 ×0.5。
 	var lord := _room("湮灭领主")
 	_start(lord)
 	_duel.enemy_hp_max = 1000
 	_duel.enemy_hp = 1000
 	_turn(lord, 1)
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0))
-		and int(_duel.enemy_self_damage_after) == 60,
-		"B 领主重击 + 行动后自损 6%%（%d）" % int(_duel.enemy_self_damage_after))
+		and int(_duel.enemy_self_damage_after) == 200,
+		"B 领主重击 + 行动后自损 20%%（%d）" % int(_duel.enemy_self_damage_after))
 	_turn(lord, 2)
-	_check(_intent_type() == "attack" and _intent_value() == int(round(float(_duel.enemy_atk) * 0.8)),
-		"B 领主虚弱拍 ×0.8（%d）" % _intent_value())
+	_check(_intent_type() == "attack" and _intent_value() == int(round(float(_duel.enemy_atk) * 0.5)),
+		"B 领主虚弱拍 ×0.5（%d）" % _intent_value())
 
-	# 12 终焉：A 拍目盲 → L 拍锁列 → H 拍重击（20% 护盾穿透）。
+	# 12 终焉：A 拍目盲 → L 拍锁列 → H 拍重击（10% 护盾穿透）。
 	var zhong := _room("终焉守望")
 	_start(zhong)
 	_turn(zhong, 1)
@@ -304,8 +304,8 @@ func _group_b_first() -> void:
 	_turn(zhong, 2)
 	_check(int(_duel.pending_lock_reel) >= 0, "B 终焉锁轮拍")
 	_turn(zhong, 3)
-	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.2),
-		"B 终焉锁后重击并附加 20%% 护盾穿透")
+	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.enemy_attack_pierce_pct), 0.1),
+		"B 终焉锁后重击并附加 10%% 护盾穿透")
 
 
 # ---------------------------------------------------------------------------
@@ -361,24 +361,25 @@ func _group_c_second() -> void:
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.45)),
 		"C 咒师第二轮强化攻击 ×1.45（%d）" % _intent_value())
 
-	# 领主：每循环 +10%，第 4 拍 +10%，第 10 拍 +30%，第 13 拍 +40%，第 16 拍封顶仍 +40%。
+	# 领主：每循环 +1%，第 4 拍 +1%，第 10 拍 +3%，第 13 拍 +4%，第 16 拍封顶仍 +5%。
 	var lord := _room("湮灭领主")
 	_start(lord)
 	_turn(lord, 4)
 	var plus10 := _intent_value()
-	_check(_intent_type() == "heavy" and plus10 == int(round(float(_duel.enemy_atk) * 2.0 * 1.1)),
-		"C 领主第二循环重击 +10%%（%d）" % plus10)
+	_check(_intent_type() == "heavy" and plus10 == int(round(float(_duel.enemy_atk) * 2.0 * 1.01)),
+		"C 领主第二循环重击 +1%%（%d）" % plus10)
 	_start(lord)
 	_turn(lord, 10)
 	var plus30 := _intent_value()
-	_check(plus30 == int(round(float(_duel.enemy_atk) * 2.0 * 1.3)), "C 领主第 4 循环 +30%%（%d）" % plus30)
+	_check(plus30 == int(round(float(_duel.enemy_atk) * 2.0 * 1.03)), "C 领主第 4 循环 +3%%（%d）" % plus30)
 	_start(lord)
 	_turn(lord, 13)
 	var plus40 := _intent_value()
-	_check(plus40 == int(round(float(_duel.enemy_atk) * 2.0 * 1.4)), "C 领主第 5 循环 +40%%（%d）" % plus40)
+	_check(plus40 == int(round(float(_duel.enemy_atk) * 2.0 * 1.04)), "C 领主第 5 循环 +4%%（%d）" % plus40)
 	_start(lord)
 	_turn(lord, 16)
-	_check(_intent_value() == plus40, "C 领主成长封顶 +40%%（%d）" % _intent_value())
+	_check(_intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.05)),
+		"C 领主成长封顶 +5%%（%d）" % _intent_value())
 
 	# 终焉：第二轮 A 拍再目盲。
 	var zhong := _room("终焉守望")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """阶段 6 · 生成最终 BOSS（hero_shadow）阶段 6 实测读数与逐场明细。
 
-阶段 7 起默认读取唯一阶段 7 干净 raw（旧阶段 6 raw 已只读归档）；读标准 S3 真实 110 HP raw（seeds 2001-2020），抽出 hero_shadow 20 场；
+阶段 9 起默认读取唯一阶段 9 干净 raw（旧阶段 7 raw 已只读归档）；读标准 S3 真实 110 HP raw（seeds 2001-2020），抽出 hero_shadow 20 场；
 断言 20/20 场齐、有效 HP/ATK 与 stage6 口径一致、无 CAP、至少 1 个真实通关且非 100% 死亡；
 同时核对 W12BAND 活数据中最终 BOSS 行 hp_base=535、ria8 有效 HP=3033、只记录不设硬带。
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="tests/data/monster_band_final.json")
-    ap.add_argument("--raw", default="docs/_evidence/monster_stage7_2026-12-20/raw/s3_real_actall.json")
+    ap.add_argument("--raw", default="docs/_evidence/monster_stage9_2026-12-23/raw/s3_real_actall.json")
     ap.add_argument("--policy", default="tests/data/final_boss_stage6_policy.json")
     ap.add_argument("--out", default="tests/data/final_boss_stage6_measured.json")
     args = ap.parse_args()

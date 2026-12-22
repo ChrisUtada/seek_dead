@@ -98,14 +98,14 @@ func _test_c10_double_mult() -> void:
 	_duel.enemy_intent = {"type": "attack", "value": 17}
 	g.on_turn_begin(_duel)
 	_check(String(_duel.enemy_intent.get("type", "")) == "heavy", "C10 违逆下一拍改为重击")
-	_check(int(_duel.enemy_intent.get("value", 0)) == 34,
-		"C10 重击值 = atk×punish（17×2=34，实测 %d）" % int(_duel.enemy_intent.get("value", 0)))
+	_check(int(_duel.enemy_intent.get("value", 0)) == 32,
+		"C10 重击值 = atk×punish（17×1.9=32.3→32，实测 %d）" % int(_duel.enemy_intent.get("value", 0)))
 	_check(is_equal_approx(float(_duel.boss_atk_mult), 1.0),
 		"C10 boss_atk_mult 已复位为 1.0（实测 %.2f），否则闸口会二次乘算" % float(_duel.boss_atk_mult))
-	# 走真实闸口，验证实际承伤就是 34
+	# 走真实闸口，验证实际承伤就是 32
 	_duel.player_hp = 500
 	_duel.enemy_system.take_turn(false)
-	_check(500 - int(_duel.player_hp) == 34, "C10 实际承伤 34（旧实现 ≈68，实测 %d）" % (500 - int(_duel.player_hp)))
+	_check(500 - int(_duel.player_hp) == 32, "C10 实际承伤 32（旧实现 ≈68，实测 %d）" % (500 - int(_duel.player_hp)))
 
 
 # ---------------------------------------------------------------------------

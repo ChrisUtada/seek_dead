@@ -31,7 +31,7 @@ const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
 # Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const RUN_D_EXPECT_TOTAL_TURNS := 245   # 实测钉死（seed=404，2026-12-20 阶段 6 后两次独立读数；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS := 208   # 实测钉死（seed=404，2026-12-23 阶段 9B 收口后两次独立读数；漂移即红）
 # 节点模式（2026-12-12 九节点骨架）：三幕 × 9 节点 + 真·最终 = 28 房。
 # 固定 7 战/幕（4 普通 + 2 精英 + 1 Boss）；回合数按节点路线实跑两次独立读数钉死。
 const RUN_D_EXPECT_ROOMS_NODE := 28
@@ -43,7 +43,7 @@ const RUN_D_EXPECT_ROOMS_NODE := 28
 # 2026-12-12 Stage 2 奖励方向：节点 2/3/6 的战后 Draft 按 reward_tag ×2.5，
 # 固定种子 bot 的构筑轨迹改变；重测（seed=404，rooms=28）total_turns=219。
 # 2026-12-13 难度中档爬坡：ria 按幕×节点抬高，同种子整局多 1 回合到 215。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 290   # 实测钉死（seed=404，2026-12-22 阶段 9A 收口验证后两次独立读数；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 280   # 实测钉死（seed=404，2026-12-23 阶段 9B 收口后两次独立读数；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -221,7 +221,12 @@ const P3_TRIPLE_BOT := true
 # legacy smoke_root 实测 checks=4219 / total_checks=4221 / fails=1（唯一 fails 就是本条 stale
 # 常量）；Run D rooms=25 / total_turns=245 不变。旧 89f95c44 隔离 worktree 同口径复测同为
 # 4219 且 PASS/SKIP/ROOM 轨迹逐行一致（9A 提交不改战斗轨迹）；重钉为 4219。
-const EXPECTED_CHECKS := 4219  # 2026-12-22 阶段 9A 收口验证后重定（两次独立运行一致；详见上方段）
+# 2026-12-23 阶段 9B B 目标平衡调值（12 只怪物侧参数）改变固定种子 bot 轨迹：
+#   重定前先红：legacy smoke_root 实测 checks=3869 / total_checks=3871 / fails=2（本条 stale 常量 +
+#   Run D 回合实测 208）；node 实测 checks=5927 / total_checks=5929 / fails=2（本条 + Run D 回合
+#   实测 280）；skipped=13 不变。重钉为 legacy 3869 / Run D 208、node 5927 / Run D 280 后，
+#   各两次独立进程（隔离 APPDATA）读数一致且 fails=0（Run D rooms=25 / 208、rooms=28 / 280）。
+const EXPECTED_CHECKS := 3869  # 2026-12-23 阶段 9B 收口后重定（两次独立运行一致；详见上方段）
 # 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
 # rooms=31 / max_room=31 / total_turns=612。
@@ -289,7 +294,10 @@ const EXPECTED_CHECKS := 4219  # 2026-12-22 阶段 9A 收口验证后重定（�
 # node smoke_root 实测 checks=6123 / total_checks=6125 / fails=2（本条 stale 常量 + Run D
 # 回合常量实测 290）；Run D rooms=28。旧 89f95c44 隔离 worktree 同口径复测同为 6123/290 且
 # PASS/SKIP/ROOM 轨迹逐行一致；重钉为 6123 / 290。
-const EXPECTED_CHECKS_NODE := 6123
+# 2026-12-23 阶段 9B B 目标平衡调值重定（node）：重定前先红，实测 checks=5927 /
+#   total_checks=5929 / fails=2（本条 stale 常量 + Run D 回合实测 280），Run D rooms=28；
+#   重钉为 checks=5927 / Run D 280 后两次独立进程读数一致且 fails=0（Run D rooms=28 / total_turns=280）。
+const EXPECTED_CHECKS_NODE := 5927
 
 var _fails := 0
 var _checks := 0

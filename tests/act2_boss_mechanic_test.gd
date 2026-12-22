@@ -9,8 +9,8 @@ extends Node
 #   A 口径：policy/measured 可读；5 只 ACT2 BOSS HP/ATK/护甲/参数/奖励/信物与资源一致；
 #     真实 S3 110 HP 每只至少 1 个通关样本（死亡 <100%）、净损/死亡意图独立；不得大 HP；
 #     单拍最高伤害 <110。
-#   B 机制正例 + 主动反制/反例：教徒 L→H×1.6→A/净化；迷宫干扰后必接攻击/P2混乱；
-#     躁怒 4%自损不致死/P2 ×0.90/夺轮；天平遵律×0.5/违逆重击×2只乘一次/P2锁槽；
+#   B 机制正例 + 主动反制/反例：教徒 L→H×1.45→A/净化；迷宫干扰后必接攻击/P2混乱；
+#     躁怒 4%自损不致死/P1 ×1.74/P2 ×0.86/夺轮；天平遵律×0.5/违逆重击×1.9只乘一次/P2锁槽；
 #     虚空 3拍封锁×0.8/护符→技能交替/到期恢复。
 #   C 规则：无锁血；每个非直接循环拍后 1 拍内接直接攻击；allowlist 中 ACT2 BOSS 豁免 = 0。
 # ============================================================================
@@ -27,7 +27,7 @@ const EXPECTED := {
 		"cid": "whispering_cultist", "act": 2, "ria": 6, "hp": 300, "atk": 20, "armor": 25,
 		"script": "whisper_lock_gimmick", "cycle": ["lock", "heavy", "attack"],
 		"tags": ["purify", "burst"], "max_hit_mult": 3.2,
-		"params": {"lock_every": 3, "attack_mult": 1.6, "phase2_hp_ratio": 0.0},
+		"params": {"lock_every": 3, "attack_mult": 1.45, "phase2_hp_ratio": 0.0},
 		"relic": "res://resources/charms/silence_seal_relic.tres",
 		"weapons": ["res://resources/weapon_templates/holy_sword.tres", "res://resources/weapon_templates/dawn_bow.tres", "res://resources/weapon_templates/plague_reaper.tres", "res://resources/weapon_templates/venom_queen.tres", "res://resources/weapon_templates/iron_sword.tres"]},
 	"迷宫低语者": {
@@ -42,15 +42,15 @@ const EXPECTED := {
 		"cid": "manic_elementalist", "act": 2, "ria": 6, "hp": 325, "atk": 8, "armor": 15,
 		"script": "bipolar_phase_gimmick", "cycle": ["attack", "steal", "heavy"],
 		"tags": ["switch_symbol", "armor_break"], "max_hit_mult": 4.0,
-		"params": {"manic_atk_mult": 2.0, "manic_self_damage_pct": 0.04, "self_damage_every": 3,
-			"phase2_hp_ratio": 0.5, "depressed_atk_mult": 0.90, "p2_armor": 45},
+		"params": {"manic_atk_mult": 1.74, "manic_self_damage_pct": 0.04, "self_damage_every": 3,
+			"phase2_hp_ratio": 0.5, "depressed_atk_mult": 0.86, "p2_armor": 45},
 		"relic": "res://resources/charms/dual_core_relic.tres",
 		"weapons": ["res://resources/weapon_templates/frozen_spear.tres", "res://resources/weapon_templates/absolute_zero.tres", "res://resources/weapon_templates/ice_gun.tres", "res://resources/weapon_templates/ice_staff.tres", "res://resources/weapon_templates/iron_sword.tres"]},
 	"天平审判官": {
 		"cid": "scale_inquisitor", "act": 2, "ria": 6, "hp": 285, "atk": 17, "armor": 25,
 		"script": "compulsion_rule_gimmick", "cycle": ["rule", "attack", "heavy"],
 		"tags": ["switch_symbol", "purify"], "max_hit_mult": 2.0,
-		"params": {"rule_every": 0, "rule_reward_atk_mult": 0.5, "rule_punish_mult": 2.0,
+		"params": {"rule_every": 0, "rule_reward_atk_mult": 0.5, "rule_punish_mult": 1.9,
 			"phase2_hp_ratio": 0.5, "p2_atk_mult": 0.9, "p2_armor": 35},
 		"relic": "res://resources/charms/law_brand_relic.tres",
 		"weapons": ["res://resources/weapon_templates/eclipse_blade.tres", "res://resources/weapon_templates/night_scythe.tres", "res://resources/weapon_templates/shadow_dagger.tres", "res://resources/weapon_templates/iron_sword.tres"]},
@@ -59,7 +59,7 @@ const EXPECTED := {
 		"script": "emotional_vacuum_gimmick", "cycle": ["attack", "attack", "heavy"],
 		"tags": ["burst", "defense"], "max_hit_mult": 2.0,
 		"params": {"phase2_hp_ratio": 0.5, "seal_every": 3, "seal_attack_mult": 0.8,
-			"p2_atk_mult": 0.85, "p2_armor": 32},
+			"p2_atk_mult": 0.82, "p2_armor": 32},
 		"relic": "res://resources/charms/void_echo_relic.tres",
 		"weapons": ["res://resources/weapon_templates/dawn_bow.tres", "res://resources/weapon_templates/holy_sword.tres", "res://resources/weapon_templates/plague_reaper.tres", "res://resources/weapon_templates/venom_queen.tres", "res://resources/weapon_templates/iron_sword.tres"]},
 }
@@ -191,7 +191,7 @@ func _load_allowlist_check() -> void:
 
 
 func _group_b_mechanics() -> void:
-	# 1 呓语教徒：L → H×1.6 必兑现 → A；锁轮真实落地；净化解除锁轮；实际承伤与当前意图一致。
+	# 1 呓语教徒：L → H×1.45 必兑现 → A；锁轮真实落地；净化解除锁轮；实际承伤与当前意图一致。
 	var cul := _room("呓语教徒")
 	_start(cul)
 	_turn(cul, 1)
@@ -199,8 +199,8 @@ func _group_b_mechanics() -> void:
 	_duel.enemy_system.take_turn(false)
 	_check(int(_duel.pending_lock_reel) >= 0, "B 教徒锁轮真实落地（pending_lock_reel=%d）" % int(_duel.pending_lock_reel))
 	_turn(cul, 2)
-	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.boss_atk_mult), 1.6),
-		"B 教徒锁后强化攻击 ×1.6 必兑现")
+	_check(_intent_type() == "heavy" and is_equal_approx(float(_duel.boss_atk_mult), 1.45),
+		"B 教徒锁后强化攻击 ×1.45 必兑现")
 	_duel.player_hp = 1000
 	_duel.player_shield = 0
 	var shown := _duel.combat.enemy_attack_effective(_intent_value())
@@ -247,12 +247,12 @@ func _group_b_mechanics() -> void:
 	_check(_intent_type() == "confuse" and int(_duel.enemy_intent.get("reel", -1)) >= 0,
 		"B 迷宫 P2 混乱替换注废（宣告期定列）")
 
-	# 3 躁怒元素使：P1 每拍 ×2、每3拍自损 4%；P2 切冰+甲45+×0.90+夺轮。
+	# 3 躁怒元素使：P1 每拍 ×1.74、每3拍自损 4%；P2 切冰+甲45+×0.86+夺轮。
 	var man := _room("躁怒元素使")
 	_start(man)
 	_turn(man, 1)
-	_check(_intent_type() == "attack" and is_equal_approx(float(_duel.boss_atk_mult), 2.0),
-		"B 躁怒 P1 攻击 ×2")
+	_check(_intent_type() == "attack" and is_equal_approx(float(_duel.boss_atk_mult), 1.74),
+		"B 躁怒 P1 攻击 ×1.74")
 	_turn(man, 2)
 	_check(_intent_type() == "attack", "B 躁怒 P1 夺轮拍被覆写为普通攻击")
 	_duel.enemy_hp_max = 1000
@@ -269,8 +269,8 @@ func _group_b_mechanics() -> void:
 	_check(bool(duel_g()._phase2) and String(_duel.enemy_element) == "ice" and int(_duel.enemy_armor) == 45,
 		"B 躁怒 P2 切冰 + 补甲 45")
 	_turn(man, 4)
-	_check(duel_g().recovery_window(_duel) and is_equal_approx(float(_duel.boss_atk_mult), 0.90),
-		"B 躁怒 P2 首拍恢复且攻击 ×0.90")
+	_check(duel_g().recovery_window(_duel) and is_equal_approx(float(_duel.boss_atk_mult), 0.86),
+		"B 躁怒 P2 首拍恢复且攻击 ×0.86")
 	_turn(man, 5)
 	_check(_intent_type() == "steal", "B 躁怒 P2 引入夺轮（A S H）")
 	_start(man)
@@ -279,7 +279,7 @@ func _group_b_mechanics() -> void:
 	_turn(man, 3)
 	_check(int(_duel.enemy_hp) == 1, "B 躁怒反例：自损不致死（%d）" % int(_duel.enemy_hp))
 
-	# 4 天平审判官：R 拍同时 0.5× 攻击；达成 → 下一拍 ×0.5；违逆 → 重击 ×2 只乘一次。
+	# 4 天平审判官：R 拍同时 0.5× 攻击；达成 → 下一拍 ×0.5；违逆 → 重击 ×1.9 只乘一次。
 	var inq := _room("天平审判官")
 	_start(inq)
 	_turn(inq, 1)
@@ -298,13 +298,13 @@ func _group_b_mechanics() -> void:
 	duel_g().on_turn_resolved(_duel)
 	_check(bool(duel_g()._punish_pending), "B 审判官违逆登记惩罚")
 	_turn(inq, 3)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0)),
-		"B 审判官违逆下一拍重击 ×2（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 1.9)),
+		"B 审判官违逆下一拍重击 ×1.9（%d）" % _intent_value())
 	_check(is_equal_approx(float(_duel.boss_atk_mult), 1.0), "B 审判官惩罚倍率已复位（只乘一次）")
 	_duel.player_hp = 1000
 	_duel.player_shield = 0
 	_duel.enemy_system.take_turn(false)
-	_check(1000 - int(_duel.player_hp) == int(round(float(_duel.enemy_atk) * 2.0)),
+	_check(1000 - int(_duel.player_hp) == int(round(float(_duel.enemy_atk) * 1.9)),
 		"B 审判官违逆实际承伤 = 重击预告值（实测 %d）" % (1000 - int(_duel.player_hp)))
 	_start(inq)
 	_duel.enemy_hp = int(float(_duel.enemy_hp_max) * 0.6)
