@@ -20,5 +20,5 @@ art_scale = 2.5
 intent_cycle = Array[String](["attack", "lock", "heavy"])
 duty = "operation"
 counter_tags = Array[String](["purify", "defense"])
-gimmick_params = {"trait": "zhong_yan", "heavy_pierce_pct": 0.2}
-mechanic_summary = "目盲拍只普通攻击 → 锁1列 → 锁轮后接重击（附加20%护盾穿透）；不再出现目盲回合重击/夺轮/乱权。"
+gimmick_params = {"trait": "zhong_yan", "heavy_pierce_pct": 0.1}
+mechanic_summary = "目盲拍只普通攻击 → 锁1列 → 锁轮后接重击（附加10%护盾穿透）；不再出现目盲回合重击/夺轮/乱权。"
