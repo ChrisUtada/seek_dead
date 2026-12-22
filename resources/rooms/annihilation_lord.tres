@@ -18,5 +18,5 @@ art_scale = 2.5
 intent_cycle = Array[String](["heavy", "attack", "attack"])
 duty = "output"
 counter_tags = Array[String](["defense", "burst"])
-gimmick_params = {"trait": "yan_mie", "self_pct": 0.06, "weak_mult": 0.8, "heavy_step": 0.1, "heavy_cap": 0.4}
-mechanic_summary = "高倍率重击（每循环+10%，上限+40%，行动后自损6%不致死）→ 虚弱拍×0.8不追加干扰 → 普通攻击。"
+gimmick_params = {"trait": "yan_mie", "self_pct": 0.2, "weak_mult": 0.5, "heavy_step": 0.01, "heavy_cap": 0.05}
+mechanic_summary = "高倍率重击（每循环+1%，上限+5%，行动后自损20%不致死）→ 虚弱拍×0.5不追加干扰 → 普通攻击。"
