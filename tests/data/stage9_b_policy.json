@@ -1,0 +1,79 @@
+{
+  "stage": "stage9_b_policy",
+  "date": "2026-12-23",
+  "source": "docs/_evidence/monster_balance_targets_2026-12-20/decision_table.md",
+  "source_options": "docs/_evidence/monster_balance_targets_2026-12-20/target_options.md",
+  "user_decision": {
+    "target_option": "B",
+    "a2_target": false,
+    "keep_final_boss_0_21": true
+  },
+  "selected_option": "B",
+  "a2_target": false,
+  "keep_final_boss_0_21": true,
+  "target_lower_bounds": {
+    "act1_normal": 100.0,
+    "act1_elite": 100.0,
+    "act1_boss": 100.0,
+    "act2_normal": 100.0,
+    "act2_elite": 90.0,
+    "act2_boss": 45.0,
+    "act3_normal": 100.0,
+    "act3_elite": 30.0,
+    "act3_boss": 35.0,
+    "final_boss": 50.0
+  },
+  "reference_upper_bounds_not_required": {
+    "act2_boss": 50.0,
+    "act3_elite": 40.0,
+    "act3_boss": 45.0,
+    "final_boss": 60.0
+  },
+  "scope": {
+    "act2_boss": [
+      "whispering_cultist",
+      "manic_elementalist",
+      "nameless_void",
+      "scale_inquisitor"
+    ],
+    "act3_elite": [
+      "a3_elite_trickster_dark",
+      "a3_elite_warden_light",
+      "annihilation_lord",
+      "final_watcher"
+    ],
+    "act3_boss": [
+      "grand_inquisitor",
+      "shattered_king",
+      "abyss_watcher"
+    ],
+    "final_boss": [
+      "hero_shadow"
+    ]
+  },
+  "scope_config_count": 12,
+  "non_target_configs_must_not_regress": true,
+  "locked": {
+    "player_side": true,
+    "ria": true,
+    "shop_relic_reward_equipment_room_draft_heal_shield": true,
+    "final_boss_0_21": true,
+    "p3_disarm": true,
+    "three_path_reconciliation": true,
+    "hp_floor_1": true
+  },
+  "measurement": {
+    "build": "s3",
+    "caliber": "real",
+    "player_hp_base": 110,
+    "seeds": [2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010,
+              2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020],
+    "clear_terminals": ["WON", "WON_PEACE"],
+    "a2_record_only": true
+  },
+  "notes": [
+    "B 区间上限 50/40/45/60 只是参考目标，不是验收线；target_lower_bounds 是验收线。",
+    "A2 只记录、不设目标；不改 ria、商店、遗物、奖励、装备、房间、Draft、治疗、护盾。",
+    "最终 BOSS 保持 0.21 / P3 放下武器 / 三路和解 / 1 HP 钳制；只允许怪物侧杠杆。"
+  ]
+}
