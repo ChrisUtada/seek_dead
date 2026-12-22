@@ -216,9 +216,13 @@ static func source_icon(base: Texture2D) -> Texture2D:
 	var result: Texture2D = null
 	var id := path.get_file().get_basename()
 	var candidates: Array[String] = []
-	# 通用符号的 96px 母版是灰阶稿，颜色在 32/16px 成品中；直接读母版会丢失红叉、金币等配色。
+	# 物品图标：直读 items/_source/<id>_96.png 母版（48 成品只是兜底）。
 	if path.contains("/icons/items/"):
 		candidates.append("res://assets/icons/items/_source/%s_96.png" % id)
+	# 技能符号（转轮带）：与武器一致直读 96 母版，母版统一放在 symbols/_master/<sym>_96.png。
+	# 只有成品彩色母版才放进 _master；其余通用符号（斩击/金币/废铁等）的 96 仍是灰阶稿，继续走 32px 成品。
+	elif path.contains("/symbols/16/"):
+		candidates.append("res://assets/icons/symbols/_master/%s_96.png" % id)
 	for candidate in candidates:
 		if ResourceLoader.exists(candidate):
 			result = load(candidate) as Texture2D
