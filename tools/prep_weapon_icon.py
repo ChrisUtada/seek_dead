@@ -51,6 +51,33 @@ def cut_magenta(im: Image.Image):
     return out, cut, w, h
 
 
+def cut_magenta_strict(im: Image.Image):
+    """洋红底严格抠底：只吃「亮洋红/粉紫混色」，不碰饱和紫本体。
+
+    2026-12-22：蚀日之刃的日蚀环是饱和紫 (128,32,255)，旧判据 min(R,B)-G>25
+    把它整块当背景挖掉（实测母版 7 万紫像素只剩 43 个，环直接消失）。
+    这里加 R/B 双高门槛：洋红底 R=255、B=255；饱和紫 R=128 不过线。
+    判据：R>=170 且 B>=170 且 G<=110 且 min(R,B)-G>60。
+    """
+    rgb = im.convert("RGB")
+    out = rgb.convert("RGBA")
+    data = bytearray(out.tobytes())
+    cut = 0
+    for i, (r, g, b) in enumerate(rgb.getdata()):
+        if r >= 170 and b >= 170 and g <= 110 and (min(r, b) - g) > 60:
+            data[4 * i + 3] = 0
+            cut += 1
+    out = Image.frombytes("RGBA", rgb.size, bytes(data))
+
+    w, h = out.size
+    px = out.load()
+    x0, y0 = int(w * 870 / 1024), int(h * 915 / 1024)
+    for y in range(y0, h):
+        for x in range(x0, w):
+            px[x, y] = (0, 0, 0, 0)
+    return out, cut, w, h
+
+
 def cut_dark_bg(im: Image.Image, tol: int = 35):
     """AI 偶尔无视洋红底要求，改成近纯色深底。逐边采样中位数 + 色距 floodfill 抠底。
 
@@ -319,8 +346,8 @@ def main():
     ap.add_argument("raw")
     ap.add_argument("wid")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--bg", choices=["magenta", "dark"], default="magenta",
-                     help="magenta=洋红度判据；dark=AI 乱给近纯色深底时用色距法")
+    ap.add_argument("--bg", choices=["magenta", "magenta_strict", "dark"], default="magenta",
+                     help="magenta=洋红度判据；magenta_strict=严格洋红（保留饱和紫本体）；dark=AI 乱给近纯色深底时用色距法")
     ap.add_argument("--tol", type=int, default=35, help="dark 模式色距阈值")
     ap.add_argument("--degreen", action="store_true",
                      help="把偏绿的暗铁色调压回中性（AI 把 charcoal iron 出成橄榄绿时用）")
@@ -343,6 +370,8 @@ def main():
     if args.bg == "dark":
         im, cut, w, h, bg = cut_dark_bg(raw, args.tol)
         print(f"dark bg sampled={bg} tol={args.tol}")
+    elif args.bg == "magenta_strict":
+        im, cut, w, h = cut_magenta_strict(raw)
     else:
         im, cut, w, h = cut_magenta(raw)
     bb = im.getbbox()
