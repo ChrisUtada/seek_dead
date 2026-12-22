@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="SkillData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/items/skill_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/symbols/plague_bolt.tres" id="2"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_blight.png" id="ico"]
 [resource]
 script = ExtResource("1")
 buff_id = "blight"
@@ -13,7 +14,8 @@ hit_rate = 0.90
 buff_name = "枯萎"
 on_hit_status = "poison"
 on_hit_status_stacks = 1
-icon = "🦠"
+icon = ""
+icon_tex = ExtResource("ico")
 description = "攻击 18；命中后施加 1 层中毒（每技能每 SPIN 至多一次）。枯萎落线：对敌人叠加中毒，持续削血。"
 symbol = ExtResource("2")
 weight = 1.0
