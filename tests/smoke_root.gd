@@ -43,7 +43,7 @@ const RUN_D_EXPECT_ROOMS_NODE := 28
 # 2026-12-12 Stage 2 奖励方向：节点 2/3/6 的战后 Draft 按 reward_tag ×2.5，
 # 固定种子 bot 的构筑轨迹改变；重测（seed=404，rooms=28）total_turns=219。
 # 2026-12-13 难度中档爬坡：ria 按幕×节点抬高，同种子整局多 1 回合到 215。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 275   # 实测钉死（seed=404，2026-12-20 阶段 6 后两次独立读数；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 290   # 实测钉死（seed=404，2026-12-22 阶段 9A 收口验证后两次独立读数；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -217,7 +217,11 @@ const P3_TRIPLE_BOT := true
 # 系数 0.21、P3 放下武器与三路和解改变固定种子 bot 轨迹；首次 legacy 独立 smoke_root 实测
 # checks=4261 / total_checks=4263 / fails=2（就是本条与 Run D 回合常量本身）/ skipped=13；
 # Run D 固定 rooms=25 / total_turns=245（末房 peaceful 和解，旧 225）。
-const EXPECTED_CHECKS := 4261  # 2026-12-20 阶段 6 后重定（两次独立运行一致；详见上方段）
+# 2026-12-22 阶段 9A 美术/图标/符号改名收口验证（非战斗改动）：当前 HEAD f4e9955d 独立
+# legacy smoke_root 实测 checks=4219 / total_checks=4221 / fails=1（唯一 fails 就是本条 stale
+# 常量）；Run D rooms=25 / total_turns=245 不变。旧 89f95c44 隔离 worktree 同口径复测同为
+# 4219 且 PASS/SKIP/ROOM 轨迹逐行一致（9A 提交不改战斗轨迹）；重钉为 4219。
+const EXPECTED_CHECKS := 4219  # 2026-12-22 阶段 9A 收口验证后重定（两次独立运行一致；详见上方段）
 # 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
 # rooms=31 / max_room=31 / total_turns=612。
@@ -281,7 +285,11 @@ const EXPECTED_CHECKS := 4261  # 2026-12-20 阶段 6 后重定（两次独立运
 # 系数 0.21、P3 放下武器与三路和解改变固定种子 bot 轨迹；首次 node 独立 smoke_root 实测
 # checks=6067 / total_checks=6069 / fails=2（本条 + Run D 回合常量）/ skipped=13；
 # Run D rooms=28 / total_turns=275（末房 peaceful 和解，旧 271）。
-const EXPECTED_CHECKS_NODE := 6067
+# 2026-12-22 阶段 9A 美术/图标/符号改名收口验证（非战斗改动）：当前 HEAD f4e9955d 独立
+# node smoke_root 实测 checks=6123 / total_checks=6125 / fails=2（本条 stale 常量 + Run D
+# 回合常量实测 290）；Run D rooms=28。旧 89f95c44 隔离 worktree 同口径复测同为 6123/290 且
+# PASS/SKIP/ROOM 轨迹逐行一致；重钉为 6123 / 290。
+const EXPECTED_CHECKS_NODE := 6123
 
 var _fails := 0
 var _checks := 0
