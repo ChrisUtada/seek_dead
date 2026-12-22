@@ -362,7 +362,9 @@ def main():
     ap.add_argument("--warm-squash", type=float, default=0.0,
                      help="先把暖色 G 通道压到 R×该比例（强制橙红，救 AI 画成暗黄的熔岩）；0.55 常用")
     ap.add_argument("--drop-islands", type=int, default=60,
-                     help="删除小于该像素数的孤立碎块（0 = 关闭）；裁边后残留的原图碎片")
+                    help="删除小于该像素数的孤立碎块（0 = 关闭）；裁边后残留的原图碎片")
+    ap.add_argument("--alpha-min", type=int, default=8,
+                    help="alpha<=该值的淡边清零（默认 8，与既有物品图标一致；0 = 关闭）")
     args = ap.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -404,7 +406,19 @@ def main():
         i96, dropped = drop_islands(i96, args.drop_islands)
         if dropped:
             print(f"drop-islands: 删除 {dropped} px 碎片")
-    i48 = i96.resize((48, 48), Image.BOX)
+    # 母版直缩（2026-12-22）：48 成品直接由母版画布一次 LANCZOS 缩到 48，
+    # 不再从 96 母版二次 BOX 平均（那等于 2048→96→48 两次重采样，轮廓发糊）。
+    # 碎块阈值按面积换算到 48 尺度（60 @96 → 15 @48），与 96 的清理结果一致。
+    i48 = canvas.resize((48, 48), Image.LANCZOS)
+    if args.drop_islands > 0:
+        thr48 = max(1, round(args.drop_islands * (48.0 / 96.0) ** 2))
+        i48, dropped48 = drop_islands(i48, thr48)
+        if dropped48:
+            print(f"drop-islands(48): 删除 {dropped48} px 碎片")
+    # alpha 阈值（与既有物品图标批次一致：alpha<=8 的淡边直接清零，避免 LANCZOS 振铃留下灰雾边）
+    if args.alpha_min > 0:
+        for img in (i96, i48):
+            img.putalpha(img.getchannel("A").point(lambda v: 0 if v <= args.alpha_min else v))
     p96 = os.path.join(args.out, f"icon_{args.wid}_96.png")
     p48 = os.path.join(args.out, f"icon_{args.wid}.png")
     i96.save(p96)
