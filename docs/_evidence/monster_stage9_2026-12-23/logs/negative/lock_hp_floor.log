@@ -1,0 +1,22 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+W12BAND|RESULT FAIL (checks=1441 fails=2)
+WARNING: res://scenes/ui/loadout_scene.tscn:9 - ext_resource, invalid UID: uid://dbrhpr1f4bp17 - using text path instead: res://assets/camp_bg.png
+   at: load (scene/resources/resource_format_text.cpp:501)
+ERROR: W12BAND SCOPE FAIL: immutable gameplay file changed: scripts/battle/gimmicks/shadow_projection_gimmick.gd
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _check_scope (res://tests/w12_band_contract_test.gd:454)
+       [1] _ready (res://tests/w12_band_contract_test.gd:153)
+ERROR: W12BAND FAIL: scope 不可变 scripts 与基线逐字节一致（mismatch=1 ["scripts/battle/gimmicks/shadow_projection_gimmick.gd"]）
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _ok (res://tests/w12_band_contract_test.gd:99)
+       [1] _check_scope (res://tests/w12_band_contract_test.gd:457)
+       [2] _ready (res://tests/w12_band_contract_test.gd:153)
+ERROR: W12BAND FAIL: 锁定 P3 1 HP 钳制（实测 hp=1 floor=-1）
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _ok (res://tests/w12_band_contract_test.gd:99)
+       [1] _check_locked_final_boss (res://tests/w12_band_contract_test.gd:620)
+       [2] _ready (res://tests/w12_band_contract_test.gd:155)

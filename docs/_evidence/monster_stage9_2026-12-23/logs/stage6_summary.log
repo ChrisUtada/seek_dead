@@ -1,0 +1,21 @@
+﻿STAGE6SUMMARY|out=tests/data/final_boss_stage6_measured.json|runs=20|clear=11|death=9|cap=0|win_med=16.0|all_med=15.0|max=20|net_capped_med=107.0
+  seed=2001 LOST       turns=12  net=110  phase2=True  phase3=False death_intent=attack
+  seed=2002 WON_PEACE  turns=16  net=0    phase2=True  phase3=True  death_intent=
+  seed=2003 WON_PEACE  turns=14  net=107  phase2=True  phase3=True  death_intent=
+  seed=2004 LOST       turns=11  net=122  phase2=False phase3=False death_intent=heavy
+  seed=2005 WON_PEACE  turns=14  net=10   phase2=True  phase3=True  death_intent=
+  seed=2006 LOST       turns=19  net=112  phase2=True  phase3=False death_intent=heavy
+  seed=2007 WON_PEACE  turns=16  net=0    phase2=True  phase3=True  death_intent=
+  seed=2008 WON_PEACE  turns=15  net=74   phase2=True  phase3=True  death_intent=
+  seed=2009 LOST       turns=20  net=114  phase2=True  phase3=False death_intent=attack
+  seed=2010 WON_PEACE  turns=16  net=101  phase2=True  phase3=True  death_intent=
+  seed=2011 WON_PEACE  turns=15  net=32   phase2=True  phase3=True  death_intent=
+  seed=2012 LOST       turns=17  net=116  phase2=True  phase3=False death_intent=heavy
+  seed=2013 WON_PEACE  turns=18  net=0    phase2=True  phase3=True  death_intent=
+  seed=2014 LOST       turns=10  net=112  phase2=True  phase3=False death_intent=attack
+  seed=2015 LOST       turns=11  net=113  phase2=False phase3=False death_intent=heavy
+  seed=2016 LOST       turns=12  net=125  phase2=True  phase3=False death_intent=heavy
+  seed=2017 WON_PEACE  turns=14  net=10   phase2=True  phase3=True  death_intent=
+  seed=2018 WON_PEACE  turns=16  net=5    phase2=True  phase3=True  death_intent=
+  seed=2019 LOST       turns=13  net=123  phase2=True  phase3=False death_intent=heavy
+  seed=2020 WON_PEACE  turns=16  net=107  phase2=True  phase3=True  death_intent=

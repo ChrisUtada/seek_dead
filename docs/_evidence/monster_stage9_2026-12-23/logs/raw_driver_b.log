@@ -1,0 +1,13 @@
+﻿START burst_real pid=39296
+START burst_god pid=17644
+START defense_real pid=5228
+START defense_god pid=32952
+START floor_real pid=5572
+START floor_god pid=36784
+DONE burst_real exit=0 dur=665.5s
+DONE burst_god exit=0 dur=668.5s
+DONE floor_real exit=0 dur=803.9s
+DONE defense_real exit=0 dur=1129.1s
+DONE defense_god exit=0 dur=1207.3s
+DONE floor_god exit=0 dur=1375.8s
+ALL_DONE total=1376.1s

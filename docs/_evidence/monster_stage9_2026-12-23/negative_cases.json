@@ -1,0 +1,121 @@
+{
+  "stage": "stage9_b",
+  "date": "2026-12-23",
+  "all_negative_red": true,
+  "restored_green": true,
+  "cases": [
+    {
+      "name": "policy_below_bound",
+      "file": "tests/data/stage9_b_policy.json",
+      "mutation": "target_lower_bounds.act2_boss 45.0 -> 60.0 (actual rate below bound)",
+      "exit_code": 1,
+      "w12_result": "FAIL",
+      "expected_red_fragments": [
+        "9B 政策段位 act2_boss 通关率",
+        ">= 下限 60.0%"
+      ],
+      "expected_fragments_found": 2,
+      "ok_red": true,
+      "log": "docs/_evidence/monster_stage9_2026-12-23/logs/negative/policy_below_bound.log"
+    },
+    {
+      "name": "scope_non_target_room",
+      "file": "resources/rooms/maze_whisperer.tres",
+      "mutation": {
+        "old": "hp = 330",
+        "new": "hp = 331"
+      },
+      "exit_code": 1,
+      "w12_result": "FAIL",
+      "expected_red_fragments": [
+        "W12BAND SCOPE FAIL: immutable gameplay file changed: resources/rooms/maze_whisperer.tres",
+        "scope 不可变 resources"
+      ],
+      "expected_fragments_found": 2,
+      "ok_red": true,
+      "log": "docs/_evidence/monster_stage9_2026-12-23/logs/negative/scope_non_target_room.log"
+    },
+    {
+      "name": "scope_player_side",
+      "file": "scripts/battle/triple_rule.gd",
+      "mutation": {
+        "old": "extends RefCounted",
+        "new": "extends RefCounted\n# stage9 negative scope probe"
+      },
+      "exit_code": 1,
+      "w12_result": "FAIL",
+      "expected_red_fragments": [
+        "W12BAND SCOPE FAIL: immutable gameplay file changed: scripts/battle/triple_rule.gd",
+        "scope 不可变 scripts"
+      ],
+      "expected_fragments_found": 2,
+      "ok_red": true,
+      "log": "docs/_evidence/monster_stage9_2026-12-23/logs/negative/scope_player_side.log"
+    },
+    {
+      "name": "lock_021",
+      "file": "scripts/battle/gimmicks/shadow_projection_gimmick.gd",
+      "mutation": {
+        "old": "const P1_P2_DAMAGE_MULT := 0.21",
+        "new": "const P1_P2_DAMAGE_MULT := 0.22"
+      },
+      "exit_code": 1,
+      "w12_result": "FAIL",
+      "expected_red_fragments": [
+        "锁定 最终 BOSS P1_P2_DAMAGE_MULT == 0.21"
+      ],
+      "expected_fragments_found": 1,
+      "ok_red": true,
+      "log": "docs/_evidence/monster_stage9_2026-12-23/logs/negative/lock_021.log"
+    },
+    {
+      "name": "lock_reconcile_heal_potion",
+      "file": "scripts/battle/gimmicks/shadow_projection_gimmick.gd",
+      "mutation": {
+        "old": "if not (item_id in [\"heal_potion\", \"purify_potion\"]):",
+        "new": "if not (item_id in [\"purify_potion\"]):"
+      },
+      "exit_code": 1,
+      "w12_result": "FAIL",
+      "expected_red_fragments": [
+        "锁定 和解路 3a：heal_potion 实际消耗结算"
+      ],
+      "expected_fragments_found": 1,
+      "ok_red": true,
+      "log": "docs/_evidence/monster_stage9_2026-12-23/logs/negative/lock_reconcile_heal_potion.log"
+    },
+    {
+      "name": "lock_hp_floor",
+      "file": "scripts/battle/gimmicks/shadow_projection_gimmick.gd",
+      "mutation": {
+        "old": "return 1 if _phase3 else -1",
+        "new": "return -1"
+      },
+      "exit_code": 1,
+      "w12_result": "FAIL",
+      "expected_red_fragments": [
+        "锁定 P3 1 HP 钳制"
+      ],
+      "expected_fragments_found": 1,
+      "ok_red": true,
+      "log": "docs/_evidence/monster_stage9_2026-12-23/logs/negative/lock_hp_floor.log"
+    },
+    {
+      "name": "hp_over_line",
+      "file": "resources/rooms/shattered_king.tres",
+      "mutation": {
+        "old": "hp = 600",
+        "new": "hp = 700"
+      },
+      "exit_code": 1,
+      "w12_result": "FAIL",
+      "expected_red_fragments": [
+        "HP 过线 shattered_king 基础 HP",
+        "<= 上限 600"
+      ],
+      "expected_fragments_found": 2,
+      "ok_red": true,
+      "log": "docs/_evidence/monster_stage9_2026-12-23/logs/negative/hp_over_line.log"
+    }
+  ]
+}

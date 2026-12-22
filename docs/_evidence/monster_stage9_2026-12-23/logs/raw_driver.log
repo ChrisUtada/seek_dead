@@ -1,0 +1,25 @@
+﻿START s3_real pid=30284
+START s3_god pid=33240
+START s4_real pid=17836
+START s4_god pid=10744
+START initial_real pid=32136
+START initial_god pid=13560
+DONE initial_real exit=0 dur=1225.4s [1/12]
+START burst_real pid=10628
+DONE s4_real exit=0 dur=1282.7s [2/12]
+START burst_god pid=5140
+DONE s4_god exit=0 dur=1318.8s [3/12]
+START defense_real pid=10312
+DONE s3_real exit=0 dur=1367.1s [4/12]
+START defense_god pid=10876
+DONE s3_god exit=0 dur=1409.2s [5/12]
+START floor_real pid=22700
+DONE initial_god exit=0 dur=1421.1s [6/12]
+START floor_god pid=26700
+DONE burst_real exit=0 dur=463.6s [7/12]
+DONE burst_god exit=0 dur=451.6s [8/12]
+DONE floor_real exit=0 dur=535.8s [9/12]
+DONE defense_real exit=0 dur=752.5s [10/12]
+DONE defense_god exit=0 dur=758.5s [11/12]
+DONE floor_god exit=0 dur=839.6s [12/12]
+ALL_DONE total=2261s

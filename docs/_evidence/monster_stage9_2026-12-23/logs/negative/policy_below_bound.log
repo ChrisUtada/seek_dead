@@ -1,0 +1,17 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+
+W12BAND|RESULT FAIL (checks=1441 fails=2)
+WARNING: res://scenes/ui/loadout_scene.tscn:9 - ext_resource, invalid UID: uid://dbrhpr1f4bp17 - using text path instead: res://assets/camp_bg.png
+   at: load (scene/resources/resource_format_text.cpp:501)
+ERROR: W12BAND FAIL: 9B 目标下限表完整且为 B 验收线
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _ok (res://tests/w12_band_contract_test.gd:99)
+       [1] _check_stage9_policy (res://tests/w12_band_contract_test.gd:377)
+       [2] _ready (res://tests/w12_band_contract_test.gd:152)
+ERROR: W12BAND FAIL: 9B 政策段位 act2_boss 通关率 54.00%（54/100）>= 下限 60.0%
+   at: push_error (core/variant/variant_utility.cpp:1023)
+   GDScript backtrace (most recent call first):
+       [0] _ok (res://tests/w12_band_contract_test.gd:99)
+       [1] _check_stage9_policy (res://tests/w12_band_contract_test.gd:425)
+       [2] _ready (res://tests/w12_band_contract_test.gd:152)

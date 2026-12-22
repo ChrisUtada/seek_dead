@@ -1,0 +1,6163 @@
+{
+  "stage": 9,
+  "old_stage": "stage7_full_closeout",
+  "new_stage": "stage9_b_closeout",
+  "rows_total": 61,
+  "old_measure_source_to_stage9": 61,
+  "rows_changed_excluding_measure_source": 12,
+  "target_changed": [
+    "a3_elite_trickster_dark",
+    "a3_elite_warden_light",
+    "abyss_watcher",
+    "annihilation_lord",
+    "final_watcher",
+    "grand_inquisitor",
+    "hero_shadow",
+    "manic_elementalist",
+    "nameless_void",
+    "scale_inquisitor",
+    "shattered_king",
+    "whispering_cultist"
+  ],
+  "non_target_changed": [],
+  "row_changes": [
+    {
+      "config_id": "a3_elite_trickster_dark",
+      "name": "终末庄家",
+      "changed_keys": [
+        "band_ok",
+        "blocked_med",
+        "builds",
+        "class",
+        "damage_taken_med",
+        "death_pct",
+        "god_damage_taken_med",
+        "near_pct",
+        "net_hp_med",
+        "overkill_pct",
+        "real_death_intent_top",
+        "real_turn_med",
+        "real_win_pct",
+        "turn_med"
+      ],
+      "details": [
+        {
+          "path": "band_ok",
+          "old": true,
+          "new": false
+        },
+        {
+          "path": "blocked_med",
+          "old": 42.0,
+          "new": 54.0
+        },
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 14.0,
+                "turns_p25": 12.5,
+                "turns_p75": 14.0,
+                "turns_min": 10,
+                "turns_max": 17,
+                "net_hp_med": 394.0,
+                "net_hp_capped_med": 394.0,
+                "net_pct_med": 0.04,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 394.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 84.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 9.0,
+                "turns_min": 6,
+                "turns_max": 12,
+                "net_hp_med": 152.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 182.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 42.0,
+                "softrage_pct": 30.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 34.0,
+                "turns_p25": 31.25,
+                "turns_p75": 37.25,
+                "turns_min": 29,
+                "turns_max": 41,
+                "net_hp_med": 1426.0,
+                "net_hp_capped_med": 1426.0,
+                "net_pct_med": 0.14,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1426.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 99.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 9,
+                "net_hp_med": 176.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 202.5,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 21.5,
+                "softrage_pct": 20.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 2.0,
+                "turns_p25": 2.0,
+                "turns_p75": 2.0,
+                "turns_min": 2,
+                "turns_max": 2,
+                "net_hp_med": 0.0,
+                "net_hp_capped_med": 0.0,
+                "net_pct_med": 0.0,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 0.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 100.0,
+                "heal_med": 0.0,
+                "blocked_med": 0.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 2.0,
+                "turns_p25": 2.0,
+                "turns_p75": 2.0,
+                "turns_min": 2,
+                "turns_max": 2,
+                "net_hp_med": 0.0,
+                "net_hp_capped_med": 0.0,
+                "net_pct_med": 0.0,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 0.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 100.0,
+                "heal_med": 0.0,
+                "blocked_med": 0.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 18.0,
+                "turns_p25": 18.0,
+                "turns_p75": 18.75,
+                "turns_min": 17,
+                "turns_max": 20,
+                "net_hp_med": 471.0,
+                "net_hp_capped_med": 471.0,
+                "net_pct_med": 0.05,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 567.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 96.0,
+                "blocked_med": 113.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 14.25,
+                "turns_min": 6,
+                "turns_max": 15,
+                "net_hp_med": 128.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 182.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 54.0,
+                "blocked_med": 42.0,
+                "softrage_pct": 40.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 36.0,
+                "turns_p25": 36.0,
+                "turns_p75": 36.0,
+                "turns_min": 34,
+                "turns_max": 36,
+                "net_hp_med": 1647.0,
+                "net_hp_capped_med": 1647.0,
+                "net_pct_med": 0.16,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1647.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 99.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 137.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 133.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 11.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 14.0,
+                "turns_p25": 12.5,
+                "turns_p75": 14.0,
+                "turns_min": 10,
+                "turns_max": 16,
+                "net_hp_med": 269.0,
+                "net_hp_capped_med": 269.0,
+                "net_pct_med": 0.03,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 269.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 84.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 11.5,
+                "turns_min": 8,
+                "turns_max": 17,
+                "net_hp_med": 116.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 144.0,
+                "death_pct": 75.0,
+                "win_pct": 25.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 54.0,
+                "softrage_pct": 30.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 34.0,
+                "turns_p25": 31.25,
+                "turns_p75": 39.5,
+                "turns_min": 29,
+                "turns_max": 41,
+                "net_hp_med": 1033.0,
+                "net_hp_capped_med": 1033.0,
+                "net_pct_med": 0.1,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1033.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 99.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 14,
+                "net_hp_med": 118.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 148.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 20.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 2.0,
+                "turns_p25": 2.0,
+                "turns_p75": 2.0,
+                "turns_min": 2,
+                "turns_max": 2,
+                "net_hp_med": 0.0,
+                "net_hp_capped_med": 0.0,
+                "net_pct_med": 0.0,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 0.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 100.0,
+                "heal_med": 0.0,
+                "blocked_med": 0.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 2.0,
+                "turns_p25": 2.0,
+                "turns_p75": 2.0,
+                "turns_min": 2,
+                "turns_max": 2,
+                "net_hp_med": 0.0,
+                "net_hp_capped_med": 0.0,
+                "net_pct_med": 0.0,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 0.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 100.0,
+                "heal_med": 0.0,
+                "blocked_med": 0.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 18.0,
+                "turns_p25": 17.25,
+                "turns_p75": 18.0,
+                "turns_min": 16,
+                "turns_max": 19,
+                "net_hp_med": 305.0,
+                "net_hp_capped_med": 305.0,
+                "net_pct_med": 0.03,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 401.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 96.0,
+                "blocked_med": 113.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 17.5,
+                "turns_min": 9,
+                "turns_max": 19,
+                "net_hp_med": 119.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 60.0,
+                "damage_taken_med": 191.0,
+                "death_pct": 60.0,
+                "win_pct": 40.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 72.0,
+                "blocked_med": 63.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 36.0,
+                "turns_p25": 36.0,
+                "turns_p75": 36.0,
+                "turns_min": 34,
+                "turns_max": 36,
+                "net_hp_med": 1208.0,
+                "net_hp_capped_med": 1208.0,
+                "net_pct_med": 0.12,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1208.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 99.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 148.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 146.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 20.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            }
+          }
+        },
+        {
+          "path": "class",
+          "old": "达标",
+          "new": "例外"
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 182.0,
+          "new": 144.0
+        },
+        {
+          "path": "death_pct",
+          "old": 95.0,
+          "new": 65.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 394.0,
+          "new": 269.0
+        },
+        {
+          "path": "near_pct",
+          "old": 95.0,
+          "new": 15.0
+        },
+        {
+          "path": "net_hp_med",
+          "old": 152.0,
+          "new": 116.0
+        },
+        {
+          "path": "overkill_pct",
+          "old": 95.0,
+          "new": 65.0
+        },
+        {
+          "path": "real_death_intent_top",
+          "old": [
+            [
+              "heavy",
+              19
+            ]
+          ],
+          "new": [
+            [
+              "attack",
+              13
+            ]
+          ]
+        },
+        {
+          "path": "real_turn_med",
+          "old": 6.0,
+          "new": 8.0
+        },
+        {
+          "path": "real_win_pct",
+          "old": 5.0,
+          "new": 35.0
+        },
+        {
+          "path": "turn_med",
+          "old": 13.5,
+          "new": 14.0
+        }
+      ]
+    },
+    {
+      "config_id": "a3_elite_warden_light",
+      "name": "圣盾守关",
+      "changed_keys": [
+        "blocked_med",
+        "builds",
+        "damage_taken_med",
+        "death_pct",
+        "god_damage_taken_med",
+        "near_pct",
+        "net_hp_med",
+        "overkill_pct",
+        "real_death_intent_top",
+        "real_turn_med",
+        "real_win_pct"
+      ],
+      "details": [
+        {
+          "path": "blocked_med",
+          "old": 53.5,
+          "new": 62.5
+        },
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 17.0,
+                "turns_p25": 16.0,
+                "turns_p75": 17.0,
+                "turns_min": 14,
+                "turns_max": 18,
+                "net_hp_med": 613.5,
+                "net_hp_capped_med": 613.5,
+                "net_pct_med": 0.06,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 613.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 117.5,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 9.0,
+                "turns_min": 6,
+                "turns_max": 17,
+                "net_hp_med": 175.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 90.0,
+                "damage_taken_med": 205.5,
+                "death_pct": 90.0,
+                "win_pct": 10.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 52.5,
+                "softrage_pct": 30.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 36.5,
+                "turns_p25": 36.0,
+                "turns_p75": 47.0,
+                "turns_min": 36,
+                "turns_max": 53,
+                "net_hp_med": 1848.5,
+                "net_hp_capped_med": 1848.5,
+                "net_pct_med": 0.18,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1848.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 130.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 9,
+                "net_hp_med": 169.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 199.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 20.0,
+                "softrage_pct": 20.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 5.0,
+                "turns_p75": 7.0,
+                "turns_min": 5,
+                "turns_max": 7,
+                "net_hp_med": 178.0,
+                "net_hp_capped_med": 178.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 178.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 14.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 3.0,
+                "turns_p25": 3.0,
+                "turns_p75": 3.0,
+                "turns_min": 3,
+                "turns_max": 3,
+                "net_hp_med": 120.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 120.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 20.0,
+                "turns_p25": 19.0,
+                "turns_p75": 22.25,
+                "turns_min": 18,
+                "turns_max": 25,
+                "net_hp_med": 676.5,
+                "net_hp_capped_med": 676.5,
+                "net_pct_med": 0.07,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 783.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 108.0,
+                "blocked_med": 142.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 17.25,
+                "turns_min": 6,
+                "turns_max": 25,
+                "net_hp_med": 156.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 70.0,
+                "damage_taken_med": 210.5,
+                "death_pct": 70.0,
+                "win_pct": 30.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 54.0,
+                "blocked_med": 47.5,
+                "softrage_pct": 40.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 47.5,
+                "turns_p25": 46.0,
+                "turns_p75": 49.0,
+                "turns_min": 44,
+                "turns_max": 50,
+                "net_hp_med": 2704.5,
+                "net_hp_capped_med": 2704.5,
+                "net_pct_med": 0.27,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 2704.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 176.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 3.0,
+                "turns_p25": 3.0,
+                "turns_p75": 3.0,
+                "turns_min": 3,
+                "turns_max": 3,
+                "net_hp_med": 120.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 120.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 17.0,
+                "turns_p25": 16.0,
+                "turns_p75": 17.0,
+                "turns_min": 14,
+                "turns_max": 18,
+                "net_hp_med": 407.5,
+                "net_hp_capped_med": 407.5,
+                "net_pct_med": 0.04,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 407.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 117.5,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 8.0,
+                "turns_p25": 6.0,
+                "turns_p75": 15.0,
+                "turns_min": 6,
+                "turns_max": 18,
+                "net_hp_med": 112.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 85.0,
+                "damage_taken_med": 142.0,
+                "death_pct": 85.0,
+                "win_pct": 15.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 62.5,
+                "softrage_pct": 35.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 36.5,
+                "turns_p25": 36.0,
+                "turns_p75": 47.0,
+                "turns_min": 36,
+                "turns_max": 53,
+                "net_hp_med": 1328.0,
+                "net_hp_capped_med": 1328.0,
+                "net_pct_med": 0.13,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1328.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 130.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 15,
+                "net_hp_med": 133.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 163.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 20.0,
+                "softrage_pct": 20.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 5.0,
+                "turns_p75": 7.0,
+                "turns_min": 5,
+                "turns_max": 7,
+                "net_hp_med": 124.0,
+                "net_hp_capped_med": 124.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 124.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 14.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 6.0,
+                "turns_min": 5,
+                "turns_max": 6,
+                "net_hp_med": 54.0,
+                "net_hp_capped_med": 54.0,
+                "net_pct_med": 49.09,
+                "overkill_pct": 40.0,
+                "damage_taken_med": 84.0,
+                "death_pct": 40.0,
+                "win_pct": 60.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 20.0,
+                "turns_p25": 19.0,
+                "turns_p75": 22.25,
+                "turns_min": 18,
+                "turns_max": 25,
+                "net_hp_med": 416.5,
+                "net_hp_capped_med": 416.5,
+                "net_pct_med": 0.04,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 523.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 108.0,
+                "blocked_med": 142.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 20.5,
+                "turns_min": 9,
+                "turns_max": 25,
+                "net_hp_med": 136.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 70.0,
+                "damage_taken_med": 209.5,
+                "death_pct": 70.0,
+                "win_pct": 30.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 72.0,
+                "blocked_med": 77.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 47.5,
+                "turns_p25": 46.0,
+                "turns_p75": 49.0,
+                "turns_min": 44,
+                "turns_max": 50,
+                "net_hp_med": 1903.0,
+                "net_hp_capped_med": 1903.0,
+                "net_pct_med": 0.19,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1903.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 176.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 159.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 159.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 27.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            }
+          }
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 204.5,
+          "new": 141.0
+        },
+        {
+          "path": "death_pct",
+          "old": 80.0,
+          "new": 65.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 613.5,
+          "new": 407.5
+        },
+        {
+          "path": "near_pct",
+          "old": 25.0,
+          "new": 0.0
+        },
+        {
+          "path": "net_hp_med",
+          "old": 174.5,
+          "new": 111.0
+        },
+        {
+          "path": "overkill_pct",
+          "old": 80.0,
+          "new": 60.0
+        },
+        {
+          "path": "real_death_intent_top",
+          "old": [
+            [
+              "heavy",
+              16
+            ]
+          ],
+          "new": [
+            [
+              "heavy",
+              9
+            ],
+            [
+              "attack",
+              4
+            ]
+          ]
+        },
+        {
+          "path": "real_turn_med",
+          "old": 6.0,
+          "new": 8.0
+        },
+        {
+          "path": "real_win_pct",
+          "old": 20.0,
+          "new": 35.0
+        }
+      ]
+    },
+    {
+      "config_id": "annihilation_lord",
+      "name": "湮灭领主",
+      "changed_keys": [
+        "blocked_med",
+        "builds",
+        "damage_taken_med",
+        "death_pct",
+        "god_blocked_med",
+        "god_damage_taken_med",
+        "net_hp_capped_med",
+        "net_hp_med",
+        "net_pct_med",
+        "overkill_pct",
+        "real_death_intent_top",
+        "real_turn_med",
+        "real_win_pct",
+        "softrage_pct",
+        "turn_max",
+        "turn_med",
+        "turn_min",
+        "turn_p25",
+        "turn_p75"
+      ],
+      "details": [
+        {
+          "path": "blocked_med",
+          "old": 61.0,
+          "new": 75.0
+        },
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 8.0,
+                "turns_min": 8,
+                "turns_max": 9,
+                "net_hp_med": 159.0,
+                "net_hp_capped_med": 159.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 159.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 55.0,
+                "softrage_pct": 5.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.25,
+                "turns_min": 7,
+                "turns_max": 9,
+                "net_hp_med": 123.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 153.0,
+                "death_pct": 75.0,
+                "win_pct": 25.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 61.0,
+                "softrage_pct": 15.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 18.0,
+                "turns_p25": 18.0,
+                "turns_p75": 21.75,
+                "turns_min": 18,
+                "turns_max": 23,
+                "net_hp_med": 543.0,
+                "net_hp_capped_med": 543.0,
+                "net_pct_med": 0.05,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 543.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 54.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 19,
+                "net_hp_med": 145.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 175.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 39.0,
+                "softrage_pct": 20.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 125.0,
+                "net_hp_capped_med": 125.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 125.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 145.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 175.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 39.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 12.0,
+                "turns_p25": 12.0,
+                "turns_p75": 12.0,
+                "turns_min": 12,
+                "turns_max": 12,
+                "net_hp_med": 189.0,
+                "net_hp_capped_med": 189.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 255.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 66.0,
+                "blocked_med": 80.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 12.0,
+                "turns_min": 10,
+                "turns_max": 12,
+                "net_hp_med": 143.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 60.0,
+                "damage_taken_med": 227.0,
+                "death_pct": 60.0,
+                "win_pct": 40.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 84.0,
+                "blocked_med": 88.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 18.0,
+                "turns_p25": 18.0,
+                "turns_p75": 18.0,
+                "turns_min": 18,
+                "turns_max": 18,
+                "net_hp_med": 543.0,
+                "net_hp_capped_med": 543.0,
+                "net_pct_med": 0.05,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 543.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 54.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 119.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 119.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 24.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 89.0,
+                "net_hp_capped_med": 89.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 89.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 38.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 59.0,
+                "net_hp_capped_med": 59.0,
+                "net_pct_med": 53.64,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 89.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 38.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 11.0,
+                "turns_p25": 11.0,
+                "turns_p75": 11.0,
+                "turns_min": 11,
+                "turns_max": 11,
+                "net_hp_med": 236.0,
+                "net_hp_capped_med": 236.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 236.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 36.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 11,
+                "net_hp_med": 128.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 158.0,
+                "death_pct": 80.0,
+                "win_pct": 20.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 33.0,
+                "softrage_pct": 20.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 98.0,
+                "net_hp_capped_med": 98.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 98.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 68.0,
+                "net_hp_capped_med": 68.0,
+                "net_pct_med": 61.82,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 98.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 8.0,
+                "turns_min": 8,
+                "turns_max": 8,
+                "net_hp_med": 94.0,
+                "net_hp_capped_med": 94.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 136.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 42.0,
+                "blocked_med": 55.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 8.0,
+                "turns_min": 8,
+                "turns_max": 8,
+                "net_hp_med": 64.0,
+                "net_hp_capped_med": 64.0,
+                "net_pct_med": 58.18,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 136.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 72.0,
+                "blocked_med": 55.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 11.0,
+                "turns_p25": 11.0,
+                "turns_p75": 11.0,
+                "turns_min": 11,
+                "turns_max": 11,
+                "net_hp_med": 236.0,
+                "net_hp_capped_med": 236.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 236.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 36.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 118.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 118.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 30.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          }
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 153.0,
+          "new": 97.5
+        },
+        {
+          "path": "death_pct",
+          "old": 75.0,
+          "new": 45.0
+        },
+        {
+          "path": "god_blocked_med",
+          "old": 76.0,
+          "new": 55.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 239.0,
+          "new": 136.0
+        },
+        {
+          "path": "net_hp_capped_med",
+          "old": 110.0,
+          "new": 67.5
+        },
+        {
+          "path": "net_hp_med",
+          "old": 123.0,
+          "new": 67.5
+        },
+        {
+          "path": "net_pct_med",
+          "old": 100.0,
+          "new": 61.36
+        },
+        {
+          "path": "overkill_pct",
+          "old": 75.0,
+          "new": 45.0
+        },
+        {
+          "path": "real_death_intent_top",
+          "old": [
+            [
+              "heavy",
+              15
+            ]
+          ],
+          "new": [
+            [
+              "attack",
+              9
+            ]
+          ]
+        },
+        {
+          "path": "real_turn_med",
+          "old": 7.0,
+          "new": 8.0
+        },
+        {
+          "path": "real_win_pct",
+          "old": 25.0,
+          "new": 55.0
+        },
+        {
+          "path": "softrage_pct",
+          "old": 100.0,
+          "new": 0.0
+        },
+        {
+          "path": "turn_max",
+          "old": 11,
+          "new": 8
+        },
+        {
+          "path": "turn_med",
+          "old": 11.0,
+          "new": 8.0
+        },
+        {
+          "path": "turn_min",
+          "old": 9,
+          "new": 6
+        },
+        {
+          "path": "turn_p25",
+          "old": 10.75,
+          "new": 8.0
+        },
+        {
+          "path": "turn_p75",
+          "old": 11.0,
+          "new": 8.0
+        }
+      ]
+    },
+    {
+      "config_id": "final_watcher",
+      "name": "终焉守望",
+      "changed_keys": [
+        "blocked_med",
+        "builds",
+        "damage_taken_med",
+        "net_hp_med"
+      ],
+      "details": [
+        {
+          "path": "blocked_med",
+          "old": 59.0,
+          "new": 55.5
+        },
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 10,
+                "net_hp_med": 169.0,
+                "net_hp_capped_med": 169.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 145.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 48.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 9.25,
+                "turns_min": 9,
+                "turns_max": 21,
+                "net_hp_med": 127.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 133.0,
+                "death_pct": 90.0,
+                "win_pct": 10.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 59.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 32.0,
+                "turns_p25": 31.25,
+                "turns_p75": 32.75,
+                "turns_min": 30,
+                "turns_max": 34,
+                "net_hp_med": 880.0,
+                "net_hp_capped_med": 880.0,
+                "net_pct_med": 0.09,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 800.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 46.5,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 21,
+                "net_hp_med": 112.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 126.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 21.0,
+                "softrage_pct": 20.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 6.5,
+                "turns_p25": 6.0,
+                "turns_p75": 7.0,
+                "turns_min": 6,
+                "turns_max": 7,
+                "net_hp_med": 105.0,
+                "net_hp_capped_med": 105.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 93.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 10.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.5,
+                "turns_p25": 6.0,
+                "turns_p75": 7.0,
+                "turns_min": 6,
+                "turns_max": 7,
+                "net_hp_med": 75.0,
+                "net_hp_capped_med": 75.0,
+                "net_pct_med": 68.18,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 93.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 10.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 13.0,
+                "turns_p25": 13.0,
+                "turns_p75": 13.75,
+                "turns_min": 13,
+                "turns_max": 14,
+                "net_hp_med": 163.0,
+                "net_hp_capped_med": 163.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 203.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 72.0,
+                "blocked_med": 63.5,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 12.0,
+                "turns_p25": 12.0,
+                "turns_p75": 13.75,
+                "turns_min": 12,
+                "turns_max": 16,
+                "net_hp_med": 125.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 60.0,
+                "damage_taken_med": 189.5,
+                "death_pct": 60.0,
+                "win_pct": 40.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 96.0,
+                "blocked_med": 75.5,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 32.0,
+                "turns_p25": 31.25,
+                "turns_p75": 32.0,
+                "turns_min": 31,
+                "turns_max": 34,
+                "net_hp_med": 923.0,
+                "net_hp_capped_med": 923.0,
+                "net_pct_med": 0.09,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 843.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 37.5,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 131.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 115.5,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 10.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 10,
+                "net_hp_med": 157.0,
+                "net_hp_capped_med": 157.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 145.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 48.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 9.25,
+                "turns_min": 9,
+                "turns_max": 30,
+                "net_hp_med": 116.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 134.5,
+                "death_pct": 85.0,
+                "win_pct": 15.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 58.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 32.0,
+                "turns_p25": 31.25,
+                "turns_p75": 32.75,
+                "turns_min": 30,
+                "turns_max": 34,
+                "net_hp_med": 840.0,
+                "net_hp_capped_med": 840.0,
+                "net_pct_med": 0.08,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 800.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 46.5,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 9.0,
+                "turns_min": 9,
+                "turns_max": 18,
+                "net_hp_med": 144.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 90.0,
+                "damage_taken_med": 163.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 30.0,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 6.5,
+                "turns_p25": 6.0,
+                "turns_p75": 7.0,
+                "turns_min": 6,
+                "turns_max": 7,
+                "net_hp_med": 99.0,
+                "net_hp_capped_med": 99.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 93.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 10.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.5,
+                "turns_p25": 6.0,
+                "turns_p75": 7.0,
+                "turns_min": 6,
+                "turns_max": 7,
+                "net_hp_med": 69.0,
+                "net_hp_capped_med": 69.0,
+                "net_pct_med": 62.73,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 93.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 10.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 13.0,
+                "turns_p25": 13.0,
+                "turns_p75": 13.75,
+                "turns_min": 13,
+                "turns_max": 14,
+                "net_hp_med": 147.0,
+                "net_hp_capped_med": 147.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 203.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 72.0,
+                "blocked_med": 63.5,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 12.5,
+                "turns_p25": 12.0,
+                "turns_p75": 13.0,
+                "turns_min": 12,
+                "turns_max": 15,
+                "net_hp_med": 112.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 60.0,
+                "damage_taken_med": 192.0,
+                "death_pct": 60.0,
+                "win_pct": 40.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 96.0,
+                "blocked_med": 80.5,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 32.0,
+                "turns_p25": 31.25,
+                "turns_p75": 32.0,
+                "turns_min": 31,
+                "turns_max": 34,
+                "net_hp_med": 883.0,
+                "net_hp_capped_med": 883.0,
+                "net_pct_med": 0.09,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 843.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 37.5,
+                "softrage_pct": 100.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 123.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 115.5,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 10.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            }
+          }
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 134.0,
+          "new": 136.5
+        },
+        {
+          "path": "net_hp_med",
+          "old": 128.0,
+          "new": 118.5
+        }
+      ]
+    },
+    {
+      "config_id": "abyss_watcher",
+      "name": "深渊监视者",
+      "changed_keys": [
+        "builds",
+        "death_pct",
+        "god_damage_taken_med",
+        "near_pct",
+        "overkill_pct",
+        "real_death_intent_top",
+        "real_win_pct"
+      ],
+      "details": [
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 11.0,
+                "turns_p25": 11.0,
+                "turns_p75": 11.0,
+                "turns_min": 11,
+                "turns_max": 13,
+                "net_hp_med": 166.0,
+                "net_hp_capped_med": 166.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 166.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 67.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 11.0,
+                "turns_min": 9,
+                "turns_max": 12,
+                "net_hp_med": 112.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 65.0,
+                "damage_taken_med": 142.0,
+                "death_pct": 65.0,
+                "win_pct": 35.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 63.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 37.0,
+                "turns_p25": 37.0,
+                "turns_p75": 37.0,
+                "turns_min": 37,
+                "turns_max": 52,
+                "net_hp_med": 735.0,
+                "net_hp_capped_med": 735.0,
+                "net_pct_med": 0.07,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 735.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 108.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 9.0,
+                "turns_min": 9,
+                "turns_max": 121,
+                "net_hp_med": 123.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 90.0,
+                "damage_taken_med": 153.0,
+                "death_pct": 90.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 39.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 10,
+                "net_hp_med": 206.0,
+                "net_hp_capped_med": 206.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 206.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 27.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 115.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 145.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 24.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 19.0,
+                "turns_p25": 19.0,
+                "turns_p75": 19.0,
+                "turns_min": 19,
+                "turns_max": 22,
+                "net_hp_med": 175.0,
+                "net_hp_capped_med": 175.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 283.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 108.0,
+                "blocked_med": 126.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 16.0,
+                "turns_p25": 16.0,
+                "turns_p75": 21.25,
+                "turns_min": 16,
+                "turns_max": 22,
+                "net_hp_med": 114.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 60.0,
+                "damage_taken_med": 234.0,
+                "death_pct": 60.0,
+                "win_pct": 40.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 120.0,
+                "blocked_med": 127.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 37.0,
+                "turns_p25": 37.0,
+                "turns_p75": 37.0,
+                "turns_min": 37,
+                "turns_max": 37,
+                "net_hp_med": 735.0,
+                "net_hp_capped_med": 735.0,
+                "net_pct_med": 0.07,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 735.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 108.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 110.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 110.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 11.0,
+                "turns_p25": 11.0,
+                "turns_p75": 11.0,
+                "turns_min": 11,
+                "turns_max": 13,
+                "net_hp_med": 144.0,
+                "net_hp_capped_med": 144.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 144.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 67.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 11.0,
+                "turns_p25": 11.0,
+                "turns_p75": 11.0,
+                "turns_min": 11,
+                "turns_max": 11,
+                "net_hp_med": 115.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 145.0,
+                "death_pct": 75.0,
+                "win_pct": 25.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 83.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 37.0,
+                "turns_p25": 37.0,
+                "turns_p75": 37.0,
+                "turns_min": 37,
+                "turns_max": 37,
+                "net_hp_med": 672.0,
+                "net_hp_capped_med": 672.0,
+                "net_pct_med": 0.07,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 672.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 108.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 9.0,
+                "turns_min": 9,
+                "turns_max": 121,
+                "net_hp_med": 123.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 90.0,
+                "damage_taken_med": 153.0,
+                "death_pct": 90.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 39.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 10,
+                "net_hp_med": 169.0,
+                "net_hp_capped_med": 169.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 169.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 27.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 9.0,
+                "turns_min": 9,
+                "turns_max": 9,
+                "net_hp_med": 130.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 160.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 39.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 19.0,
+                "turns_p25": 19.0,
+                "turns_p75": 19.0,
+                "turns_min": 19,
+                "turns_max": 22,
+                "net_hp_med": 154.0,
+                "net_hp_capped_med": 154.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 262.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 108.0,
+                "blocked_med": 126.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 19.0,
+                "turns_p25": 19.0,
+                "turns_p75": 19.0,
+                "turns_min": 19,
+                "turns_max": 22,
+                "net_hp_med": 110.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 248.0,
+                "death_pct": 80.0,
+                "win_pct": 20.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 138.0,
+                "blocked_med": 160.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 37.0,
+                "turns_p25": 37.0,
+                "turns_p75": 37.0,
+                "turns_min": 37,
+                "turns_max": 37,
+                "net_hp_med": 672.0,
+                "net_hp_capped_med": 672.0,
+                "net_pct_med": 0.07,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 672.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 108.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 110.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 110.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          }
+        },
+        {
+          "path": "death_pct",
+          "old": 70.0,
+          "new": 85.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 197.0,
+          "new": 176.0
+        },
+        {
+          "path": "near_pct",
+          "old": 95.0,
+          "new": 85.0
+        },
+        {
+          "path": "overkill_pct",
+          "old": 70.0,
+          "new": 85.0
+        },
+        {
+          "path": "real_death_intent_top",
+          "old": [
+            [
+              "attack",
+              14
+            ]
+          ],
+          "new": [
+            [
+              "attack",
+              17
+            ]
+          ]
+        },
+        {
+          "path": "real_win_pct",
+          "old": 30.0,
+          "new": 15.0
+        }
+      ]
+    },
+    {
+      "config_id": "grand_inquisitor",
+      "name": "耻辱审判官",
+      "changed_keys": [
+        "builds",
+        "damage_taken_med",
+        "death_pct",
+        "god_damage_taken_med",
+        "net_hp_med",
+        "overkill_pct",
+        "real_death_intent_top",
+        "real_win_pct"
+      ],
+      "details": [
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 11,
+                "net_hp_med": 158.0,
+                "net_hp_capped_med": 158.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 158.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 63.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 8.5,
+                "turns_min": 8,
+                "turns_max": 12,
+                "net_hp_med": 124.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 154.0,
+                "death_pct": 75.0,
+                "win_pct": 25.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 65.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 35.0,
+                "turns_p25": 35.0,
+                "turns_p75": 44.75,
+                "turns_min": 35,
+                "turns_max": 48,
+                "net_hp_med": 1232.0,
+                "net_hp_capped_med": 1232.0,
+                "net_pct_med": 0.12,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1232.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 99.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 17,
+                "net_hp_med": 126.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 156.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 30.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 127.0,
+                "net_hp_capped_med": 127.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 127.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 111.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 141.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 30.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 18.0,
+                "turns_p25": 18.0,
+                "turns_p75": 18.0,
+                "turns_min": 18,
+                "turns_max": 21,
+                "net_hp_med": 319.0,
+                "net_hp_capped_med": 319.0,
+                "net_pct_med": 0.03,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 421.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 102.0,
+                "blocked_med": 122.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 18.0,
+                "turns_min": 9,
+                "turns_max": 20,
+                "net_hp_med": 111.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 70.0,
+                "damage_taken_med": 189.0,
+                "death_pct": 70.0,
+                "win_pct": 30.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 78.0,
+                "blocked_med": 69.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 35.0,
+                "turns_p25": 35.0,
+                "turns_p75": 35.0,
+                "turns_min": 35,
+                "turns_max": 35,
+                "net_hp_med": 1232.0,
+                "net_hp_capped_med": 1232.0,
+                "net_pct_med": 0.12,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1232.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 99.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 118.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 118.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 11,
+                "net_hp_med": 152.0,
+                "net_hp_capped_med": 152.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 152.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 63.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 8.5,
+                "turns_min": 8,
+                "turns_max": 12,
+                "net_hp_med": 119.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 149.0,
+                "death_pct": 75.0,
+                "win_pct": 25.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 65.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 35.0,
+                "turns_p25": 35.0,
+                "turns_p75": 44.75,
+                "turns_min": 35,
+                "turns_max": 48,
+                "net_hp_med": 1153.0,
+                "net_hp_capped_med": 1153.0,
+                "net_pct_med": 0.12,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1153.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 99.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 14,
+                "net_hp_med": 122.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 152.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 30.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 124.0,
+                "net_hp_capped_med": 124.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 124.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 8.0,
+                "turns_min": 8,
+                "turns_max": 8,
+                "net_hp_med": 143.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 173.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 39.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 18.0,
+                "turns_p25": 18.0,
+                "turns_p75": 18.0,
+                "turns_min": 18,
+                "turns_max": 21,
+                "net_hp_med": 297.0,
+                "net_hp_capped_med": 297.0,
+                "net_pct_med": 0.03,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 399.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 102.0,
+                "blocked_med": 122.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 18.0,
+                "turns_min": 10,
+                "turns_max": 23,
+                "net_hp_med": 114.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 70.0,
+                "damage_taken_med": 198.0,
+                "death_pct": 70.0,
+                "win_pct": 30.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 84.0,
+                "blocked_med": 79.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 35.0,
+                "turns_p25": 35.0,
+                "turns_p75": 35.0,
+                "turns_min": 35,
+                "turns_max": 35,
+                "net_hp_med": 1153.0,
+                "net_hp_capped_med": 1153.0,
+                "net_pct_med": 0.12,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 1153.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 99.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 116.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 116.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          }
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 165.0,
+          "new": 159.0
+        },
+        {
+          "path": "death_pct",
+          "old": 80.0,
+          "new": 75.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 222.0,
+          "new": 212.0
+        },
+        {
+          "path": "net_hp_med",
+          "old": 135.0,
+          "new": 129.0
+        },
+        {
+          "path": "overkill_pct",
+          "old": 80.0,
+          "new": 75.0
+        },
+        {
+          "path": "real_death_intent_top",
+          "old": [
+            [
+              "heavy",
+              16
+            ]
+          ],
+          "new": [
+            [
+              "heavy",
+              15
+            ]
+          ]
+        },
+        {
+          "path": "real_win_pct",
+          "old": 20.0,
+          "new": 25.0
+        }
+      ]
+    },
+    {
+      "config_id": "hero_shadow",
+      "name": "勇者的阴影",
+      "changed_keys": [
+        "blocked_med",
+        "builds",
+        "damage_taken_med",
+        "death_pct",
+        "god_damage_taken_med",
+        "net_hp_capped_med",
+        "net_hp_med",
+        "net_pct_med",
+        "overkill_pct",
+        "real_death_intent_top",
+        "real_turn_med",
+        "real_win_pct"
+      ],
+      "details": [
+        {
+          "path": "blocked_med",
+          "old": 142.5,
+          "new": 120.0
+        },
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 13.0,
+                "turns_p25": 12.0,
+                "turns_p75": 14.0,
+                "turns_min": 11,
+                "turns_max": 19,
+                "net_hp_med": 157.0,
+                "net_hp_capped_med": 157.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 157.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 94.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 12.0,
+                "turns_p25": 11.0,
+                "turns_p75": 15.25,
+                "turns_min": 10,
+                "turns_max": 18,
+                "net_hp_med": 101.0,
+                "net_hp_capped_med": 101.0,
+                "net_pct_med": 91.82,
+                "overkill_pct": 45.0,
+                "damage_taken_med": 131.0,
+                "death_pct": 50.0,
+                "win_pct": 50.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 139.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 40.0,
+                "turns_p25": 36.5,
+                "turns_p75": 41.5,
+                "turns_min": 35,
+                "turns_max": 61,
+                "net_hp_med": 644.0,
+                "net_hp_capped_med": 644.0,
+                "net_pct_med": 0.06,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 644.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 123.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 12.0,
+                "turns_p25": 10.25,
+                "turns_p75": 51.75,
+                "turns_min": 8,
+                "turns_max": 112,
+                "net_hp_med": 113.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 60.0,
+                "damage_taken_med": 143.5,
+                "death_pct": 70.0,
+                "win_pct": 30.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 38.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 9.75,
+                "turns_min": 7,
+                "turns_max": 13,
+                "net_hp_med": 118.0,
+                "net_hp_capped_med": 118.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 118.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 21.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 9.0,
+                "turns_p25": 8.0,
+                "turns_p75": 11.0,
+                "turns_min": 7,
+                "turns_max": 13,
+                "net_hp_med": 109.0,
+                "net_hp_capped_med": 109.0,
+                "net_pct_med": 99.09,
+                "overkill_pct": 40.0,
+                "damage_taken_med": 139.0,
+                "death_pct": 50.0,
+                "win_pct": 50.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 40.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 22.5,
+                "turns_p25": 20.25,
+                "turns_p75": 24.0,
+                "turns_min": 19,
+                "turns_max": 26,
+                "net_hp_med": 176.5,
+                "net_hp_capped_med": 176.5,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 285.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 105.0,
+                "blocked_med": 145.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 24.5,
+                "turns_p25": 20.0,
+                "turns_p75": 27.5,
+                "turns_min": 13,
+                "turns_max": 30,
+                "net_hp_med": 63.0,
+                "net_hp_capped_med": 63.0,
+                "net_pct_med": 57.27,
+                "overkill_pct": 20.0,
+                "damage_taken_med": 215.0,
+                "death_pct": 30.0,
+                "win_pct": 70.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 115.5,
+                "blocked_med": 230.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 39.0,
+                "turns_p25": 38.25,
+                "turns_p75": 40.75,
+                "turns_min": 35,
+                "turns_max": 44,
+                "net_hp_med": 696.0,
+                "net_hp_capped_med": 696.0,
+                "net_pct_med": 0.07,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 696.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 115.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 10.0,
+                "turns_min": 7,
+                "turns_max": 11,
+                "net_hp_med": 123.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 123.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 34.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 13.0,
+                "turns_p25": 12.0,
+                "turns_p75": 14.0,
+                "turns_min": 11,
+                "turns_max": 19,
+                "net_hp_med": 130.0,
+                "net_hp_capped_med": 130.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 130.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 94.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 13.0,
+                "turns_p25": 12.0,
+                "turns_p75": 16.0,
+                "turns_min": 10,
+                "turns_max": 20,
+                "net_hp_med": 77.5,
+                "net_hp_capped_med": 77.5,
+                "net_pct_med": 70.45,
+                "overkill_pct": 40.0,
+                "damage_taken_med": 104.0,
+                "death_pct": 40.0,
+                "win_pct": 60.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 130.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 39.5,
+                "turns_p25": 36.5,
+                "turns_p75": 41.5,
+                "turns_min": 35,
+                "turns_max": 58,
+                "net_hp_med": 556.5,
+                "net_hp_capped_med": 556.5,
+                "net_pct_med": 0.06,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 556.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 110.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 11.5,
+                "turns_p25": 8.5,
+                "turns_p75": 14.25,
+                "turns_min": 6,
+                "turns_max": 63,
+                "net_hp_med": 113.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 70.0,
+                "damage_taken_med": 143.5,
+                "death_pct": 80.0,
+                "win_pct": 20.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 34.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 9.75,
+                "turns_min": 7,
+                "turns_max": 13,
+                "net_hp_med": 104.0,
+                "net_hp_capped_med": 104.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 104.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 21.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 9.0,
+                "turns_p25": 8.0,
+                "turns_p75": 11.0,
+                "turns_min": 6,
+                "turns_max": 12,
+                "net_hp_med": 100.0,
+                "net_hp_capped_med": 100.0,
+                "net_pct_med": 90.91,
+                "overkill_pct": 20.0,
+                "damage_taken_med": 130.0,
+                "death_pct": 30.0,
+                "win_pct": 70.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 35.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 23.5,
+                "turns_p25": 21.25,
+                "turns_p75": 24.0,
+                "turns_min": 20,
+                "turns_max": 26,
+                "net_hp_med": 134.0,
+                "net_hp_capped_med": 134.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 256.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 111.0,
+                "blocked_med": 145.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 23.0,
+                "turns_p25": 19.75,
+                "turns_p75": 25.5,
+                "turns_min": 17,
+                "turns_max": 29,
+                "net_hp_med": 61.5,
+                "net_hp_capped_med": 61.5,
+                "net_pct_med": 55.91,
+                "overkill_pct": 20.0,
+                "damage_taken_med": 196.5,
+                "death_pct": 30.0,
+                "win_pct": 70.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 117.0,
+                "blocked_med": 244.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 39.0,
+                "turns_p25": 38.25,
+                "turns_p75": 40.75,
+                "turns_min": 35,
+                "turns_max": 44,
+                "net_hp_med": 605.0,
+                "net_hp_capped_med": 605.0,
+                "net_pct_med": 0.06,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 604.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 115.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 10.0,
+                "turns_min": 7,
+                "turns_max": 11,
+                "net_hp_med": 123.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 123.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 34.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            }
+          }
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 141.0,
+          "new": 137.0
+        },
+        {
+          "path": "death_pct",
+          "old": 55.0,
+          "new": 45.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 165.0,
+          "new": 144.5
+        },
+        {
+          "path": "net_hp_capped_med",
+          "old": 110.0,
+          "new": 107.0
+        },
+        {
+          "path": "net_hp_med",
+          "old": 111.0,
+          "new": 107.0
+        },
+        {
+          "path": "net_pct_med",
+          "old": 100.0,
+          "new": 97.27
+        },
+        {
+          "path": "overkill_pct",
+          "old": 50.0,
+          "new": 40.0
+        },
+        {
+          "path": "real_death_intent_top",
+          "old": [
+            [
+              "heavy",
+              9
+            ],
+            [
+              "attack",
+              2
+            ]
+          ],
+          "new": [
+            [
+              "heavy",
+              6
+            ],
+            [
+              "attack",
+              3
+            ]
+          ]
+        },
+        {
+          "path": "real_turn_med",
+          "old": 15.5,
+          "new": 15.0
+        },
+        {
+          "path": "real_win_pct",
+          "old": 45.0,
+          "new": 55.0
+        }
+      ]
+    },
+    {
+      "config_id": "manic_elementalist",
+      "name": "躁怒元素使",
+      "changed_keys": [
+        "blocked_med",
+        "builds",
+        "damage_taken_med",
+        "death_pct",
+        "god_damage_taken_med",
+        "net_hp_capped_med",
+        "net_hp_med",
+        "net_pct_med",
+        "overkill_pct",
+        "real_death_intent_top",
+        "real_turn_med",
+        "real_win_pct"
+      ],
+      "details": [
+        {
+          "path": "blocked_med",
+          "old": 105.0,
+          "new": 42.0
+        },
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 81.0,
+                "net_hp_capped_med": 81.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 81.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 25.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 51.0,
+                "net_hp_capped_med": 51.0,
+                "net_pct_med": 46.36,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 81.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 25.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 16.25,
+                "turns_p75": 17.0,
+                "turns_min": 16,
+                "turns_max": 17,
+                "net_hp_med": 304.0,
+                "net_hp_capped_med": 304.0,
+                "net_pct_med": 0.03,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 304.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 45.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 121,
+                "net_hp_med": 129.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 159.0,
+                "death_pct": 80.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 24.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 61.0,
+                "net_hp_capped_med": 61.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 61.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 61.0,
+                "net_hp_capped_med": 61.0,
+                "net_pct_med": 55.45,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 61.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 11.0,
+                "turns_min": 10,
+                "turns_max": 11,
+                "net_hp_med": 91.0,
+                "net_hp_capped_med": 91.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 145.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 54.0,
+                "blocked_med": 57.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 11.0,
+                "turns_min": 10,
+                "turns_max": 11,
+                "net_hp_med": 61.0,
+                "net_hp_capped_med": 61.0,
+                "net_pct_med": 55.45,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 145.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 84.0,
+                "blocked_med": 57.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 16.0,
+                "turns_p75": 17.0,
+                "turns_min": 16,
+                "turns_max": 17,
+                "net_hp_med": 305.5,
+                "net_hp_capped_med": 305.5,
+                "net_pct_med": 0.03,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 305.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 37.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 115.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 115.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 21.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 68.0,
+                "net_hp_capped_med": 68.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 68.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 25.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 38.0,
+                "net_hp_capped_med": 38.0,
+                "net_pct_med": 34.55,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 68.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 25.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 16.25,
+                "turns_p75": 17.0,
+                "turns_min": 16,
+                "turns_max": 17,
+                "net_hp_med": 270.0,
+                "net_hp_capped_med": 270.0,
+                "net_pct_med": 0.03,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 270.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 45.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 121,
+                "net_hp_med": 116.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 146.0,
+                "death_pct": 80.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 18.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 55.0,
+                "net_hp_capped_med": 55.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 55.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 55.0,
+                "net_hp_capped_med": 55.0,
+                "net_pct_med": 50.0,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 55.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 11.0,
+                "turns_min": 10,
+                "turns_max": 11,
+                "net_hp_med": 72.0,
+                "net_hp_capped_med": 72.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 126.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 54.0,
+                "blocked_med": 57.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 11.0,
+                "turns_min": 10,
+                "turns_max": 11,
+                "net_hp_med": 42.0,
+                "net_hp_capped_med": 42.0,
+                "net_pct_med": 38.18,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 126.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 84.0,
+                "blocked_med": 57.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 16.0,
+                "turns_p75": 17.0,
+                "turns_min": 16,
+                "turns_max": 17,
+                "net_hp_med": 272.0,
+                "net_hp_capped_med": 272.0,
+                "net_pct_med": 0.03,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 272.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 37.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 6,
+                "net_hp_med": 124.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 124.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 30.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          }
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 142.5,
+          "new": 102.0
+        },
+        {
+          "path": "death_pct",
+          "old": 75.0,
+          "new": 0.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 119.0,
+          "new": 102.0
+        },
+        {
+          "path": "net_hp_capped_med",
+          "old": 110.0,
+          "new": 72.0
+        },
+        {
+          "path": "net_hp_med",
+          "old": 112.5,
+          "new": 72.0
+        },
+        {
+          "path": "net_pct_med",
+          "old": 100.0,
+          "new": 65.45
+        },
+        {
+          "path": "overkill_pct",
+          "old": 75.0,
+          "new": 0.0
+        },
+        {
+          "path": "real_death_intent_top",
+          "old": [
+            [
+              "heavy",
+              12
+            ],
+            [
+              "attack",
+              3
+            ]
+          ],
+          "new": []
+        },
+        {
+          "path": "real_turn_med",
+          "old": 12.0,
+          "new": 7.0
+        },
+        {
+          "path": "real_win_pct",
+          "old": 25.0,
+          "new": 100.0
+        }
+      ]
+    },
+    {
+      "config_id": "nameless_void",
+      "name": "无名虚空",
+      "changed_keys": [
+        "builds",
+        "damage_taken_med",
+        "god_damage_taken_med",
+        "net_hp_med"
+      ],
+      "details": [
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 174.0,
+                "net_hp_capped_med": 174.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 174.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 34.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.25,
+                "turns_min": 6,
+                "turns_max": 7,
+                "net_hp_med": 138.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 168.0,
+                "death_pct": 75.0,
+                "win_pct": 25.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 40.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 17.0,
+                "turns_p75": 17.0,
+                "turns_min": 17,
+                "turns_max": 17,
+                "net_hp_med": 501.0,
+                "net_hp_capped_med": 501.0,
+                "net_pct_med": 0.05,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 501.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 45.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 121,
+                "net_hp_med": 123.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 153.0,
+                "death_pct": 80.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 15.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 95.0,
+                "net_hp_capped_med": 95.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 95.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 4.0,
+                "turns_p75": 5.0,
+                "turns_min": 4,
+                "turns_max": 5,
+                "net_hp_med": 91.0,
+                "net_hp_capped_med": 91.0,
+                "net_pct_med": 82.73,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 121.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 10,
+                "net_hp_med": 225.0,
+                "net_hp_capped_med": 225.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 261.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 36.0,
+                "blocked_med": 51.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 9.75,
+                "turns_min": 6,
+                "turns_max": 10,
+                "net_hp_med": 128.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 70.0,
+                "damage_taken_med": 176.0,
+                "death_pct": 70.0,
+                "win_pct": 30.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 48.0,
+                "blocked_med": 40.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 17.0,
+                "turns_p75": 17.0,
+                "turns_min": 17,
+                "turns_max": 17,
+                "net_hp_med": 501.0,
+                "net_hp_capped_med": 501.0,
+                "net_pct_med": 0.05,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 501.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 45.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 123.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 123.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 15.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 172.0,
+                "net_hp_capped_med": 172.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 172.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 34.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.25,
+                "turns_min": 6,
+                "turns_max": 7,
+                "net_hp_med": 136.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 166.0,
+                "death_pct": 75.0,
+                "win_pct": 25.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 40.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 17.0,
+                "turns_p75": 17.0,
+                "turns_min": 17,
+                "turns_max": 17,
+                "net_hp_med": 495.0,
+                "net_hp_capped_med": 495.0,
+                "net_pct_med": 0.05,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 495.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 45.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 121,
+                "net_hp_med": 123.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 153.0,
+                "death_pct": 80.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 15.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 94.0,
+                "net_hp_capped_med": 94.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 94.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 4.0,
+                "turns_p75": 5.0,
+                "turns_min": 4,
+                "turns_max": 5,
+                "net_hp_med": 89.0,
+                "net_hp_capped_med": 89.0,
+                "net_pct_med": 80.91,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 119.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 10,
+                "net_hp_med": 222.0,
+                "net_hp_capped_med": 222.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 258.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 36.0,
+                "blocked_med": 51.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 10.0,
+                "turns_min": 6,
+                "turns_max": 10,
+                "net_hp_med": 128.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 70.0,
+                "damage_taken_med": 176.0,
+                "death_pct": 70.0,
+                "win_pct": 30.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 48.0,
+                "blocked_med": 40.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 17.0,
+                "turns_p75": 17.0,
+                "turns_min": 17,
+                "turns_max": 17,
+                "net_hp_med": 495.0,
+                "net_hp_capped_med": 495.0,
+                "net_pct_med": 0.05,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 495.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 45.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 123.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 123.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 15.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          }
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 168.0,
+          "new": 166.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 174.0,
+          "new": 172.0
+        },
+        {
+          "path": "net_hp_med",
+          "old": 138.0,
+          "new": 136.0
+        }
+      ]
+    },
+    {
+      "config_id": "scale_inquisitor",
+      "name": "天平审判官",
+      "changed_keys": [
+        "builds",
+        "damage_taken_med",
+        "god_damage_taken_med",
+        "net_hp_med"
+      ],
+      "details": [
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 10,
+                "net_hp_med": 152.0,
+                "net_hp_capped_med": 152.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 152.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 51.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.25,
+                "turns_min": 6,
+                "turns_max": 10,
+                "net_hp_med": 122.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 152.0,
+                "death_pct": 75.0,
+                "win_pct": 25.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 51.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 17.0,
+                "turns_p75": 18.5,
+                "turns_min": 17,
+                "turns_max": 19,
+                "net_hp_med": 439.0,
+                "net_hp_capped_med": 439.0,
+                "net_pct_med": 0.04,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 439.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 63.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 121,
+                "net_hp_med": 153.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 183.0,
+                "death_pct": 80.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 27.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 80.0,
+                "net_hp_capped_med": 80.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 80.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 50.0,
+                "net_hp_capped_med": 50.0,
+                "net_pct_med": 45.45,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 80.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 11.0,
+                "turns_p25": 11.0,
+                "turns_p75": 11.0,
+                "turns_min": 11,
+                "turns_max": 11,
+                "net_hp_med": 163.0,
+                "net_hp_capped_med": 163.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 223.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 60.0,
+                "blocked_med": 76.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 11.0,
+                "turns_min": 8,
+                "turns_max": 11,
+                "net_hp_med": 134.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 60.0,
+                "damage_taken_med": 206.0,
+                "death_pct": 60.0,
+                "win_pct": 40.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 72.0,
+                "blocked_med": 74.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 17.0,
+                "turns_p75": 17.0,
+                "turns_min": 17,
+                "turns_max": 17,
+                "net_hp_med": 439.0,
+                "net_hp_capped_med": 439.0,
+                "net_pct_med": 0.04,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 439.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 63.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 130.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 130.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 24.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 10,
+                "net_hp_med": 149.0,
+                "net_hp_capped_med": 149.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 149.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 51.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.25,
+                "turns_min": 6,
+                "turns_max": 10,
+                "net_hp_med": 119.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 75.0,
+                "damage_taken_med": 149.0,
+                "death_pct": 75.0,
+                "win_pct": 25.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 51.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 17.0,
+                "turns_p75": 18.5,
+                "turns_min": 17,
+                "turns_max": 19,
+                "net_hp_med": 433.0,
+                "net_hp_capped_med": 433.0,
+                "net_pct_med": 0.04,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 433.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 63.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 121,
+                "net_hp_med": 150.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 180.0,
+                "death_pct": 80.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 27.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 80.0,
+                "net_hp_capped_med": 80.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 80.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 50.0,
+                "net_hp_capped_med": 50.0,
+                "net_pct_med": 45.45,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 80.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 11.0,
+                "turns_p25": 11.0,
+                "turns_p75": 11.0,
+                "turns_min": 11,
+                "turns_max": 11,
+                "net_hp_med": 160.0,
+                "net_hp_capped_med": 160.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 220.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 60.0,
+                "blocked_med": 76.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 11.0,
+                "turns_min": 8,
+                "turns_max": 11,
+                "net_hp_med": 128.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 60.0,
+                "damage_taken_med": 200.0,
+                "death_pct": 60.0,
+                "win_pct": 40.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 72.0,
+                "blocked_med": 74.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 17.0,
+                "turns_p75": 17.0,
+                "turns_min": 17,
+                "turns_max": 17,
+                "net_hp_med": 433.0,
+                "net_hp_capped_med": 433.0,
+                "net_pct_med": 0.04,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 433.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 63.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 2
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 127.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 127.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 24.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            }
+          }
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 152.0,
+          "new": 149.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 161.0,
+          "new": 158.0
+        },
+        {
+          "path": "net_hp_med",
+          "old": 122.0,
+          "new": 119.0
+        }
+      ]
+    },
+    {
+      "config_id": "shattered_king",
+      "name": "碎裂魔王",
+      "changed_keys": [
+        "blocked_med",
+        "builds",
+        "damage_taken_med",
+        "death_pct",
+        "god_damage_taken_med",
+        "net_hp_capped_med",
+        "net_hp_med",
+        "net_pct_med",
+        "overkill_pct",
+        "real_death_intent_top",
+        "real_turn_med",
+        "real_win_pct"
+      ],
+      "details": [
+        {
+          "path": "blocked_med",
+          "old": 92.0,
+          "new": 63.0
+        },
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 8.0,
+                "turns_min": 8,
+                "turns_max": 10,
+                "net_hp_med": 93.0,
+                "net_hp_capped_med": 93.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 93.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 37.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 8.0,
+                "turns_min": 8,
+                "turns_max": 10,
+                "net_hp_med": 63.0,
+                "net_hp_capped_med": 63.0,
+                "net_pct_med": 57.27,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 93.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 37.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 46.0,
+                "turns_p25": 46.0,
+                "turns_p75": 60.25,
+                "turns_min": 46,
+                "turns_max": 65,
+                "net_hp_med": 916.0,
+                "net_hp_capped_med": 916.0,
+                "net_pct_med": 0.09,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 916.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 135.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 9.0,
+                "turns_p25": 9.0,
+                "turns_p75": 9.0,
+                "turns_min": 9,
+                "turns_max": 121,
+                "net_hp_med": 121.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 151.0,
+                "death_pct": 80.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 39.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 105.0,
+                "net_hp_capped_med": 105.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 105.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 10,
+                "net_hp_med": 112.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 142.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 30.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 25.0,
+                "turns_p25": 25.0,
+                "turns_p75": 25.0,
+                "turns_min": 25,
+                "turns_max": 28,
+                "net_hp_med": 243.0,
+                "net_hp_capped_med": 243.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 387.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 144.0,
+                "blocked_med": 177.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 17.0,
+                "turns_p25": 17.0,
+                "turns_p75": 17.0,
+                "turns_min": 17,
+                "turns_max": 28,
+                "net_hp_med": 120.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 246.0,
+                "death_pct": 80.0,
+                "win_pct": 20.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 126.0,
+                "blocked_med": 146.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 46.0,
+                "turns_p25": 46.0,
+                "turns_p75": 46.0,
+                "turns_min": 46,
+                "turns_max": 46,
+                "net_hp_med": 916.0,
+                "net_hp_capped_med": 916.0,
+                "net_pct_med": 0.09,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 916.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 135.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 112.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 112.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 30.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 8.0,
+                "turns_min": 8,
+                "turns_max": 10,
+                "net_hp_med": 74.0,
+                "net_hp_capped_med": 74.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 74.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 37.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 8.0,
+                "turns_p25": 8.0,
+                "turns_p75": 8.0,
+                "turns_min": 8,
+                "turns_max": 10,
+                "net_hp_med": 44.0,
+                "net_hp_capped_med": 44.0,
+                "net_pct_med": 40.0,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 74.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 37.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 46.0,
+                "turns_p25": 46.0,
+                "turns_p75": 60.25,
+                "turns_min": 46,
+                "turns_max": 65,
+                "net_hp_med": 822.0,
+                "net_hp_capped_med": 822.0,
+                "net_pct_med": 0.08,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 822.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 135.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 12.0,
+                "turns_p25": 12.0,
+                "turns_p75": 12.0,
+                "turns_min": 12,
+                "turns_max": 64,
+                "net_hp_med": 120.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 150.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 48.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 86.0,
+                "net_hp_capped_med": 86.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 86.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 7.0,
+                "turns_p25": 7.0,
+                "turns_p75": 7.0,
+                "turns_min": 7,
+                "turns_max": 7,
+                "net_hp_med": 56.0,
+                "net_hp_capped_med": 56.0,
+                "net_pct_med": 50.91,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 86.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 25.0,
+                "turns_p25": 25.0,
+                "turns_p75": 25.0,
+                "turns_min": 25,
+                "turns_max": 28,
+                "net_hp_med": 194.0,
+                "net_hp_capped_med": 194.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 338.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 144.0,
+                "blocked_med": 177.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 24.0,
+                "turns_p25": 24.0,
+                "turns_p75": 24.0,
+                "turns_min": 24,
+                "turns_max": 28,
+                "net_hp_med": 115.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 80.0,
+                "damage_taken_med": 277.0,
+                "death_pct": 80.0,
+                "win_pct": 20.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 162.0,
+                "blocked_med": 188.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 46.0,
+                "turns_p25": 46.0,
+                "turns_p75": 46.0,
+                "turns_min": 46,
+                "turns_max": 46,
+                "net_hp_med": 822.0,
+                "net_hp_capped_med": 822.0,
+                "net_pct_med": 0.08,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 822.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 135.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 10,
+                "net_hp_med": 113.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 113.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 45.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 0
+              }
+            }
+          }
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 159.0,
+          "new": 102.0
+        },
+        {
+          "path": "death_pct",
+          "old": 75.0,
+          "new": 0.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 128.0,
+          "new": 102.0
+        },
+        {
+          "path": "net_hp_capped_med",
+          "old": 110.0,
+          "new": 72.0
+        },
+        {
+          "path": "net_hp_med",
+          "old": 129.0,
+          "new": 72.0
+        },
+        {
+          "path": "net_pct_med",
+          "old": 100.0,
+          "new": 65.45
+        },
+        {
+          "path": "overkill_pct",
+          "old": 75.0,
+          "new": 0.0
+        },
+        {
+          "path": "real_death_intent_top",
+          "old": [
+            [
+              "heavy",
+              15
+            ]
+          ],
+          "new": []
+        },
+        {
+          "path": "real_turn_med",
+          "old": 11.0,
+          "new": 10.0
+        },
+        {
+          "path": "real_win_pct",
+          "old": 25.0,
+          "new": 100.0
+        }
+      ]
+    },
+    {
+      "config_id": "whispering_cultist",
+      "name": "呓语教徒",
+      "changed_keys": [
+        "builds",
+        "damage_taken_med",
+        "god_damage_taken_med",
+        "net_hp_med"
+      ],
+      "details": [
+        {
+          "path": "builds",
+          "old": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 7,
+                "net_hp_med": 213.0,
+                "net_hp_capped_med": 213.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 213.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 32.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 24,
+                "net_hp_med": 173.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 90.0,
+                "damage_taken_med": 203.0,
+                "death_pct": 90.0,
+                "win_pct": 10.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 41.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 16.0,
+                "turns_p25": 16.0,
+                "turns_p75": 16.0,
+                "turns_min": 16,
+                "turns_max": 16,
+                "net_hp_med": 671.0,
+                "net_hp_capped_med": 671.0,
+                "net_pct_med": 0.07,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 671.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 24.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 194.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 224.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 21.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 130.0,
+                "net_hp_capped_med": 130.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 130.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 193.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 223.5,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 20.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 10,
+                "net_hp_med": 321.0,
+                "net_hp_capped_med": 321.0,
+                "net_pct_med": 0.03,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 369.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 48.0,
+                "blocked_med": 48.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 15,
+                "net_hp_med": 160.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 90.0,
+                "damage_taken_med": 208.0,
+                "death_pct": 90.0,
+                "win_pct": 10.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 48.0,
+                "blocked_med": 36.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 16.0,
+                "turns_p25": 16.0,
+                "turns_p75": 16.0,
+                "turns_min": 16,
+                "turns_max": 16,
+                "net_hp_med": 675.5,
+                "net_hp_capped_med": 675.5,
+                "net_pct_med": 0.07,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 675.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 19.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 3.0,
+                "turns_p25": 3.0,
+                "turns_p75": 3.0,
+                "turns_min": 3,
+                "turns_max": 3,
+                "net_hp_med": 130.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 130.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            }
+          },
+          "new": {
+            "s4": {
+              "god": {
+                "n": 20,
+                "turns_med": 6.0,
+                "turns_p25": 6.0,
+                "turns_p75": 6.0,
+                "turns_min": 6,
+                "turns_max": 7,
+                "net_hp_med": 193.0,
+                "net_hp_capped_med": 193.0,
+                "net_pct_med": 0.02,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 193.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 32.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 20,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 6,
+                "net_hp_med": 153.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 90.0,
+                "damage_taken_med": 183.0,
+                "death_pct": 90.0,
+                "win_pct": 10.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 41.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "initial": {
+              "god": {
+                "n": 10,
+                "turns_med": 16.0,
+                "turns_p25": 16.0,
+                "turns_p75": 16.0,
+                "turns_min": 16,
+                "turns_max": 16,
+                "net_hp_med": 621.0,
+                "net_hp_capped_med": 621.0,
+                "net_pct_med": 0.06,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 621.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 24.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 174.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 204.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 21.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "burst": {
+              "god": {
+                "n": 10,
+                "turns_med": 4.0,
+                "turns_p25": 4.0,
+                "turns_p75": 4.0,
+                "turns_min": 4,
+                "turns_max": 4,
+                "net_hp_med": 120.0,
+                "net_hp_capped_med": 120.0,
+                "net_pct_med": 0.01,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 120.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 5.0,
+                "turns_min": 5,
+                "turns_max": 5,
+                "net_hp_med": 173.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 203.5,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 30.0,
+                "blocked_med": 20.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "defense": {
+              "god": {
+                "n": 10,
+                "turns_med": 10.0,
+                "turns_p25": 10.0,
+                "turns_p75": 10.0,
+                "turns_min": 10,
+                "turns_max": 10,
+                "net_hp_med": 291.0,
+                "net_hp_capped_med": 291.0,
+                "net_pct_med": 0.03,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 339.0,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 48.0,
+                "blocked_med": 48.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 5.0,
+                "turns_p25": 5.0,
+                "turns_p75": 11.0,
+                "turns_min": 5,
+                "turns_max": 16,
+                "net_hp_med": 139.5,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 70.0,
+                "damage_taken_med": 187.5,
+                "death_pct": 70.0,
+                "win_pct": 30.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 48.0,
+                "blocked_med": 37.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            },
+            "floor": {
+              "god": {
+                "n": 10,
+                "turns_med": 16.0,
+                "turns_p25": 16.0,
+                "turns_p75": 16.0,
+                "turns_min": 16,
+                "turns_max": 16,
+                "net_hp_med": 625.5,
+                "net_hp_capped_med": 625.5,
+                "net_pct_med": 0.06,
+                "overkill_pct": 0.0,
+                "damage_taken_med": 625.5,
+                "death_pct": 0.0,
+                "win_pct": 100.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 19.5,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              },
+              "real": {
+                "n": 10,
+                "turns_med": 3.0,
+                "turns_p25": 3.0,
+                "turns_p75": 3.0,
+                "turns_min": 3,
+                "turns_max": 3,
+                "net_hp_med": 120.0,
+                "net_hp_capped_med": 110.0,
+                "net_pct_med": 100.0,
+                "overkill_pct": 100.0,
+                "damage_taken_med": 120.0,
+                "death_pct": 100.0,
+                "win_pct": 0.0,
+                "two_turn_win_pct": 0.0,
+                "heal_med": 0.0,
+                "blocked_med": 9.0,
+                "softrage_pct": 0.0,
+                "max_non_attack_streak": 1
+              }
+            }
+          }
+        },
+        {
+          "path": "damage_taken_med",
+          "old": 203.0,
+          "new": 183.0
+        },
+        {
+          "path": "god_damage_taken_med",
+          "old": 242.0,
+          "new": 222.0
+        },
+        {
+          "path": "net_hp_med",
+          "old": 173.0,
+          "new": 153.0
+        }
+      ]
+    }
+  ],
+  "bands_changed": [
+    {
+      "kind": "elite",
+      "act": "3",
+      "detail": [
+        {
+          "path": "coverage_pct",
+          "old": 75.0,
+          "new": 50.0
+        },
+        {
+          "path": "hi",
+          "old": 14,
+          "new": 11
+        },
+        {
+          "path": "lo",
+          "old": 11,
+          "new": 8
+        }
+      ]
+    }
+  ],
+  "bands_same": false,
+  "cells_changed": [
+    {
+      "act": 2,
+      "kind": "boss",
+      "duty": "output",
+      "detail": [
+        {
+          "path": "real_death_pct",
+          "old": 75.0,
+          "new": 37.5
+        },
+        {
+          "path": "real_net_hp_med",
+          "old": 110.0,
+          "new": 72.0
+        },
+        {
+          "path": "real_net_pct_med",
+          "old": 100.0,
+          "new": 65.45
+        },
+        {
+          "path": "real_turn_med",
+          "old": 7.5,
+          "new": 7.0
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "kind": "boss",
+      "duty": "operation",
+      "detail": [
+        {
+          "path": "near_pct",
+          "old": 97.5,
+          "new": 92.5
+        },
+        {
+          "path": "real_death_pct",
+          "old": 75.0,
+          "new": 80.0
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "kind": "boss",
+      "duty": "output",
+      "detail": [
+        {
+          "path": "real_death_pct",
+          "old": 75.0,
+          "new": 0.0
+        },
+        {
+          "path": "real_net_hp_med",
+          "old": 110.0,
+          "new": 72.0
+        },
+        {
+          "path": "real_net_pct_med",
+          "old": 100.0,
+          "new": 65.45
+        },
+        {
+          "path": "real_turn_med",
+          "old": 11.0,
+          "new": 10.0
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "kind": "elite",
+      "duty": "operation",
+      "detail": [
+        {
+          "path": "near_pct",
+          "old": 97.5,
+          "new": 57.5
+        },
+        {
+          "path": "real_death_pct",
+          "old": 90.0,
+          "new": 75.0
+        },
+        {
+          "path": "turn_p75",
+          "old": 13.25,
+          "new": 14.0
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "kind": "elite",
+      "duty": "output",
+      "detail": [
+        {
+          "path": "near_pct",
+          "old": 57.5,
+          "new": 45.0
+        },
+        {
+          "path": "real_death_pct",
+          "old": 77.5,
+          "new": 55.0
+        },
+        {
+          "path": "real_turn_med",
+          "old": 7.0,
+          "new": 8.0
+        },
+        {
+          "path": "softrage_pct",
+          "old": 100.0,
+          "new": 50.0
+        },
+        {
+          "path": "turn_med",
+          "old": 12.0,
+          "new": 10.5
+        },
+        {
+          "path": "turn_min",
+          "old": 9,
+          "new": 6
+        },
+        {
+          "path": "turn_p25",
+          "old": 11.0,
+          "new": 8.0
+        }
+      ]
+    }
+  ],
+  "cells_same": false,
+  "exception_changes": [
+    {
+      "name": "圣盾守关",
+      "detail": [
+        {
+          "path": "near_pct",
+          "old": 25.0,
+          "new": 0.0
+        },
+        {
+          "path": "reason",
+          "old": "中位 16.0 > 上限 14（旧口径击杀回合）；±1 覆盖 25.0% < 80.0%",
+          "new": "中位 16.0 > 上限 11（旧口径击杀回合）；±1 覆盖 0.0% < 80.0%"
+        }
+      ]
+    },
+    {
+      "name": "终末庄家",
+      "detail": [
+        {
+          "path": "act",
+          "old": null,
+          "new": 3
+        },
+        {
+          "path": "config_id",
+          "old": null,
+          "new": "a3_elite_trickster_dark"
+        },
+        {
+          "path": "hp_eff_max",
+          "old": null,
+          "new": 865
+        },
+        {
+          "path": "kind",
+          "old": null,
+          "new": "elite"
+        },
+        {
+          "path": "near_pct",
+          "old": null,
+          "new": 15.0
+        },
+        {
+          "path": "reason",
+          "old": null,
+          "new": "中位 14.0 > 上限 11（旧口径击杀回合）；±1 覆盖 15.0% < 80.0%"
+        },
+        {
+          "path": "turn_med",
+          "old": null,
+          "new": 14.0
+        }
+      ]
+    }
+  ],
+  "exceptions_same_numbers": false,
+  "exceptions_final_names": [
+    "余烬傀儡",
+    "圣盾守关",
+    "终末庄家"
+  ],
+  "exceptions_old_only": []
+}
