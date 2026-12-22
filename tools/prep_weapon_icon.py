@@ -365,6 +365,8 @@ def main():
                     help="删除小于该像素数的孤立碎块（0 = 关闭）；裁边后残留的原图碎片")
     ap.add_argument("--alpha-min", type=int, default=8,
                     help="alpha<=该值的淡边清零（默认 8，与既有物品图标一致；0 = 关闭）")
+    ap.add_argument("--master-islands", type=int, default=0,
+                    help="裁切前在母版尺度删除小于该像素数的孤立碎点（0 = 关闭）；AI 边缘散落杂点时用 100–300")
     args = ap.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -376,6 +378,10 @@ def main():
         im, cut, w, h = cut_magenta_strict(raw)
     else:
         im, cut, w, h = cut_magenta(raw)
+    if args.master_islands > 0:
+        im, removed_m = drop_islands(im, args.master_islands)
+        if removed_m:
+            print(f"master-islands: 删除 {removed_m} px 碎点")
     bb = im.getbbox()
     if bb is None:
         raise SystemExit("全部透明：洋红度阈值可能不对")
