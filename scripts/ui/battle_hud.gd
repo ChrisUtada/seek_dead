@@ -1371,6 +1371,40 @@ func _cell_element(reel: int, row: int) -> String:
 	return ge[reel][row]
 
 
+# 转轮 hover 标题的来源归属：武器格显示武器名、技能落线格显示技能名。
+# 武器与技能会共用同一个符号资源（如 ember_spark：焚世法杖自带 + 余烬/余烬迸发落线），
+# 只读 SymbolData.name 会把武器格显示成技能名，玩家看不懂来源。来源 id 取 grid_src：
+# 武器 = 武器 id；技能 = "skill:<技能id>"；精华/金币/无来源 = ""（沿用符号名）。纯展示，不写状态。
+func _cell_source_name(reel: int, row: int) -> String:
+	if controller == null:
+		return ""
+	var gs = controller.grid_src
+	if gs.size() <= reel:
+		return ""
+	var grow = gs[reel]
+	if not (grow is Array) or grow.size() <= row:
+		return ""
+	var src := String(grow[row])
+	if src == "":
+		return ""
+	if src.begins_with("skill:"):
+		var sid := src.substr(6)
+		var sp := "res://resources/skills/%s.tres" % sid
+		if not ResourceLoader.exists(sp):
+			return ""
+		var sd = load(sp)
+		if sd != null and String(sd.buff_name) != "":
+			return String(sd.buff_name)
+		return ""
+	var wp := "res://resources/weapon_templates/%s.tres" % src
+	if not ResourceLoader.exists(wp):
+		return ""
+	var wd = load(wp)
+	if wd != null and String(wd.weapon_name) != "":
+		return String(wd.weapon_name)
+	return ""
+
+
 func _on_cell_hover(reel: int, row: int) -> void:
 	if symbol_tooltip == null or controller == null:
 		return
@@ -1383,7 +1417,11 @@ func _on_cell_hover(reel: int, row: int) -> void:
 	var rel = ElementCounter.relation(elem, controller.state.enemy_element)
 	var rel_mult = ElementCounter.multiplier(elem, controller.state.enemy_element)
 	var rel_text = ("" if elem == "none" else " · 对敌%s ×%s" % [rel, ElementCounter.fmt_mult(rel_mult)])
-	var title := "%s %s" % [s.label, s.name]
+	# 标题优先显示来源武器/技能本名；来源名与符号名不同时在正文开头补符号名，避免丢信息。
+	var src_name := _cell_source_name(reel, row)
+	var title_name := src_name if src_name != "" else String(s.name)
+	var title := "%s %s" % [s.label, title_name]
+	var sym_prefix := ("%s · " % String(s.name)) if (src_name != "" and src_name != String(s.name)) else ""
 	var detail := ""
 	if s.kind == "buff":
 		# Phase C：增益符号显示效果与持续回合，而非属性克制
@@ -1395,6 +1433,8 @@ func _on_cell_hover(reel: int, row: int) -> void:
 		detail = "%s · %s（不结算、不参与牌型）" % [String(s.name), src]
 	else:
 		detail = "%s · %s%s" % [_kind_name(s.kind), (ElementCounter.label(elem) if elem != "none" else "无属性"), rel_text]
+	if sym_prefix != "":
+		detail = sym_prefix + detail
 	# W4（2026-12-06）：混乱列 tooltip 附带自伤预览值（W0 §5：面板基础×50%，上限 maxHP×8%）。
 	if controller.state.pending_confuse_reel == reel or controller.state.confused_cols.has(reel):
 		if s.kind in ["damage", "special"]:
