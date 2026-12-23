@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_abyss_bulwark.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "rare"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "abyss_bulwark"
 item_name = "深渊壁垒"
 description = "本局每回合护盾 +12：覆盖霜晶壁垒 10 的顶级常驻盾——深渊监视者注废期长线生存，P3 高攻窗口保命；代价：所有伤害 ×0.9。"
-icon = "🛡️"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "shield"
 value = 12
 downside_effect = "damage_mult"
