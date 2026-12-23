@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_crush_seal.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "epic"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "crush_seal"
 item_name = "碎甲之印"
 description = "每符号伤害 40% 概率直击 HP（穿透护甲，覆盖破甲符 25%）——P2 破甲窗口强开，乱权/锁轮下免攒三连。"
-icon = "💢"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "armor_pierce"
 mult_value = 0.40
 family_tags = Array[String](["combo"])
