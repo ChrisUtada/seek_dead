@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_atonement_water.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "rare"
@@ -9,7 +10,8 @@ category = "active"
 item_id = "atonement_water"
 item_name = "赎罪圣水"
 description = "立即回复 40 HP，可用 2 次（合计 80）——耻辱审判官 P3 血线审判期分两次保血线，避免单次过量。"
-icon = "💧"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "heal"
 value = 40
 charges = 2
