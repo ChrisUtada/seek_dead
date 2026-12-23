@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/skill_data.gd" id="1"]
 [ext_resource type="Resource" path="res://resources/symbols/radiant_lance.tres" id="2"]
-[ext_resource type="Texture2D" path="res://assets/icons/items/icon_holy_verdict.png" id="ico"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_holy_sear.png" id="ico"]
 
 [resource]
 script = ExtResource("1")
