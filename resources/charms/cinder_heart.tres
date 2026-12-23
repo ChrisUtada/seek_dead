@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_cinder_heart.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "rare"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "cinder_heart"
 item_name = "烬心"
 description = "灼烧/霜冻/毒伤害 ×2.0；代价：所有伤害 ×0.85——把整条命押在状态层数上。"
-icon = "🫀"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "status_boost"
 mult_value = 2.0
 downside_effect = "damage_mult"
