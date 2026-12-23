@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_shattered_mirror.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "rare"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "shattered_mirror"
 item_name = "碎镜"
 description = "元素克制倍率额外 +0.5（×1.5 → ×2.0）；代价：所有伤害 ×0.9——只在打中克制时回本。"
-icon = "🪞"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "element_boost"
 mult_value = 0.5
 downside_effect = "damage_mult"
