@@ -108,17 +108,20 @@ static func _weapon(w: WeaponData) -> String:
 	if imp != "":
 		lines.append(imp)
 	if w.symbols != null and not w.symbols.is_empty():
+		# 武器自带转轮格：明确标注「自带」并列出 符号名 × 权重（原先只给 emoji×数字，
+		# 与技能落线共用同一符号时有歧义；武器格 hover 已按来源显示武器名，这里对得上）。
 		var arr := w.symbols.duplicate()
 		arr.sort_custom(func(a, b): return a.weight > b.weight)
-		var parts: Array[String] = []
-		for i in mini(3, arr.size()):
+		var sym_lines: Array[String] = []
+		for i in mini(4, arr.size()):
 			var sw = arr[i]
 			if sw != null and sw.symbol != null:
-				parts.append("%s×%d" % [sw.symbol.label, int(sw.weight)])
-		var sym_txt := " ".join(parts)
-		if arr.size() > 3:
-			sym_txt += " …"
-		lines.append(sym_txt)
+				sym_lines.append("%s %s [color=%s]×%d[/color]" % [
+					sw.symbol.label, sw.symbol.name, _c(Palette.ACCENT_GOLD), int(sw.weight)])
+		if arr.size() > 4:
+			sym_lines.append("…")
+		if not sym_lines.is_empty():
+			lines.append("武器自带转轮格：" + " · ".join(sym_lines))
 	return "\n".join(lines)
 
 

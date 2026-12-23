@@ -55,13 +55,13 @@ func item_card(data: Resource, path: String, kind: String) -> Dictionary:
 		title = data.weapon_name if (data != null) else path.get_file().get_basename()
 		if data != null:
 			var wd := data as WeaponData
-			# line1 = 符号概览（主攻 + 特殊机制符号的 label，不显示权重——2026-08-07 重构后武器只带主攻+机制）
+			# line1 = 武器自带转轮格（符号 label + 权重，权重与 tooltip「武器自带转轮格」同口径）
 			if wd != null and wd.symbols != null and not wd.symbols.is_empty():
 				var parts := []
 				for sw in wd.symbols:
 					if sw == null or sw.symbol == null:
 						continue
-					parts.append(sw.symbol.label)
+					parts.append("%s×%d" % [sw.symbol.label, int(sw.weight)])
 				line1 = "🗡️ " + " ".join(parts)
 			# line2 = 强度轴（2026-08-09 更新）：攻击力 · 元素 · 命中率 · 非三连暴击率 · 特殊机制（MISS 恢复后命中率复活）
 			var elem_txt := "无"
