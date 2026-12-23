@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_blood_pact.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "common"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "blood_pact"
 item_name = "血契"
 description = "本局伤害符号 +6；代价：所有伤害 ×0.9——以量换质，越早拿到越划算。"
-icon = "🩸"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "damage_bonus"
 value = 6
 downside_effect = "damage_mult"

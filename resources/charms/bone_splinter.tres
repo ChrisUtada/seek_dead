@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_bone_splinter.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "common"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "bone_splinter"
 item_name = "骨刺护符"
 description = "每符号伤害 15% 概率直击 HP——破甲系列入门档（破甲符 25% / 碎甲之印 40%）。"
-icon = "🪶"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "armor_pierce"
 mult_value = 0.15
 family_tags = Array[String](["combo"])

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_glass_edge.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "common"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "glass_edge"
 item_name = "玻璃锋"
 description = "每符号伤害 30% 概率直击 HP；代价：所有伤害 ×0.9——专克高护甲，打无甲敌人略亏。"
-icon = "🔪"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "armor_pierce"
 mult_value = 0.30
 downside_effect = "damage_mult"
