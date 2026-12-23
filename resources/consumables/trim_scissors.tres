@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_trim_scissors.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "rare"
@@ -9,7 +10,8 @@ category = "active"
 item_id = "trim_scissors"
 item_name = "精简剪"
 description = "立刻获得 1 次精简：符号 -1 格，或卸除 1 个技能。不可撤销。带子越长命中越低，这是唯一的瘦身手段。"
-icon = "✂"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "trim_belt"
 value = 1
 charges = 1
