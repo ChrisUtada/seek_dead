@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_holy_flask.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "rare"
@@ -9,7 +10,8 @@ category = "active"
 item_id = "holy_flask"
 item_name = "圣光瓶"
 description = "立即造成 18 光属性伤害（参与克制：打暗 ×1.5 并充能 +1），可用 2 次；无附加状态，纯即时伤害。"
-icon = "✨"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "attack"
 element = "light"
 value = 18
