@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_ossuary_charm.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "rare"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "ossuary_charm"
 item_name = "骸骨护符"
 description = "本局每回合护盾 +14；代价：所有伤害 ×0.85——以输出换最高档常驻盾。"
-icon = "🦴"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "shield"
 value = 14
 downside_effect = "damage_mult"
