@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_frost_bulwark.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "uncommon"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "frost_bulwark"
 item_name = "霜晶壁垒"
 description = "本局每回合护盾 +10：覆盖铁誓 8 的高档常驻盾——躁怒元素使 P1 ×2 重击窗口核心生存，与治疗/守备叠加。"
-icon = "🧊"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "shield"
 value = 10
 family_tags = Array[String](["shield"])

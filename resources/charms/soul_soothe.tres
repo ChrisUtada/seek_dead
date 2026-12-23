@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_soul_soothe.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "uncommon"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "soul_soothe"
 item_name = "灵魂安抚"
 description = "本局每回合回复 10 HP（覆盖回春 6 的高档常驻回血）——碎裂魔王 P1 高攻 / P3 毒层期生存底线。"
-icon = "💗"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "heal"
 value = 10
 family_tags = Array[String](["light"])

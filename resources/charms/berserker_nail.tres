@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_berserker_nail.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "uncommon"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "berserker_nail"
 item_name = "狂战钉"
 description = "本局伤害符号 +10；代价：所有伤害 ×0.85——重攻轻守的狂战路线。"
-icon = "📌"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "damage_bonus"
 value = 10
 downside_effect = "damage_mult"
