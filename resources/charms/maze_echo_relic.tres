@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_maze_echo_relic.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "relic"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "maze_echo_relic"
 item_name = "迷宫回声"
 description = "迷宫低语者的回声：每间房间歇期免费刷新货架 1 次（不占付费次数）——迷路者学会自己找路。"
-icon = "🌀"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "free_reroll"
 value = 1
 family_tags = Array[String](["reel"])

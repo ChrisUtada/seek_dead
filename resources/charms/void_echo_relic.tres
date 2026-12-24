@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_void_echo_relic.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "relic"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "void_echo_relic"
 item_name = "虚空回响"
 description = "无名虚空的回响：灼烧/霜冻/毒伤害 ×1.7——从虚空带回了力量（覆盖疫病祭符 ×1.5）。"
-icon = "🌑"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "status_boost"
 mult_value = 1.7
 family_tags = Array[String](["fire", "ice", "poison"])

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_crown_fragment_relic.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "relic"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "crown_fragment_relic"
 item_name = "碎片王冠"
 description = "碎裂魔王的王冠碎片：每回合首个伤害符号伤害 ×1.5——人格裂变教会你的符号裂变。"
-icon = "👑"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "first_hit"
 mult_value = 1.5
 family_tags = Array[String](["combo"])

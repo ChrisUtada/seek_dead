@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_abyss_gaze_relic.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "relic"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "abyss_gaze_relic"
 item_name = "深渊凝视"
 description = "深渊监视者的凝视：每回合开始元素充能 +1——深渊吞噬充能，你反过来吞噬深渊。"
-icon = "👁️"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "charge_start"
 value = 1
 family_tags = Array[String](["charge"])

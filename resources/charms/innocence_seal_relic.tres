@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_innocence_seal_relic.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "relic"
@@ -9,7 +10,8 @@ category = "passive"
 item_id = "innocence_seal_relic"
 item_name = "无罪之印"
 description = "耻辱审判官的赦免之印：本局每回合回复 14 HP——罪业清算后，你已无罪（覆盖救赎之心 12）。"
-icon = "🕊️"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "heal"
 value = 14
 family_tags = Array[String](["light"])
