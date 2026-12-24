@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_greater_heal_potion.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "uncommon"
@@ -9,7 +10,8 @@ category = "active"
 item_id = "greater_heal_potion"
 item_name = "强效治疗药剂"
 description = "立即恢复 45 点生命值——介于治疗药剂（30）与圣光圣杯（60）之间的中档恢复。"
-icon = "❤️"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "heal"
 value = 45
 charges = 1

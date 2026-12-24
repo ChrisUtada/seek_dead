@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_frost_flask.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "uncommon"
@@ -9,7 +10,8 @@ category = "active"
 item_id = "frost_flask"
 item_name = "冰霜瓶"
 description = "立即造成 10 冰属性伤害 + 敌人挂 2 层霜冻（每层敌人攻击 -20%，上限 -50%）——控制向攻击。"
-icon = "❄️"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "attack"
 element = "ice"
 value = 10

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_venom_dagger.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "uncommon"
@@ -9,7 +10,8 @@ category = "active"
 item_id = "venom_dagger"
 item_name = "毒刃药剂"
 description = "立即造成 15 毒属性伤害（参与克制）+ 敌人挂 2 层毒（每回合毒伤，无视护甲）——酸蚀恶鬼系解法，DoT 破甲节奏。"
-icon = "🗡️"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "attack"
 element = "poison"
 value = 15

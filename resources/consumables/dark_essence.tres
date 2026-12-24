@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
 
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_dark_essence.png" id="ico"]
 [resource]
 script = ExtResource("1")
 rarity = "uncommon"
@@ -9,7 +10,8 @@ category = "active"
 item_id = "dark_essence"
 item_name = "暗之精华"
 description = "本房间内转轮注入🌑暗系攻击符号（伤害 25），离房失效。"
-icon = "🌑"
+icon = ""
+icon_tex = ExtResource("ico")
 effect = "element"
 element = "dark"
 mult_value = 1.5
