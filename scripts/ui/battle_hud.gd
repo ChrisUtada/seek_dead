@@ -827,12 +827,12 @@ func _build_ui() -> void:
 	animator.setup(self)
 
 	# 2026-11-17 P0：给立绘加 1px 暗色描边，把角色从复杂背景（雪地石砖明暗交错）里分离出来。
-	# 复用转轮图标的描边 shader（TEXTURE_PIXEL_SIZE=1px 外扩），玩家/敌人 sprite 共用一份材质。
-	var outline_mat := _icon_outline_material()
+	# 2026-12-23：描边 shader 同时承载「待机呼吸」——整像素上下 1px 浮动（非缩放，避免像素行重采样波纹）。
+	# 玩家/敌人各一份材质（同一 shader、不同相位），避免两边同步呼吸。
 	if player_sprite != null:
-		player_sprite.material = outline_mat
+		player_sprite.material = _icon_outline_material(0.0)
 	if enemy_sprite != null:
-		enemy_sprite.material = outline_mat
+		enemy_sprite.material = _icon_outline_material(ENEMY_BREATH_PHASE)
 
 	# 特效层：属性攻击的像素特效（冰风/爆发/冰锥），同样由 setup 缓存立绘引用
 	fx = BattleFx.new()
@@ -4788,30 +4788,49 @@ func _cell_symbol_tex(reel: int, row: int, s: SymbolData) -> Texture2D:
 			return wtex
 	return _cell_icon(s.icon_tex)# 转轮图标描边：在图标四周外扩一圈暗色，让它"压"在奶油色底面上而不是浮着。
 # 2026-11-17：底栏改为整图烘焙后，奶油格与图标缺少融合感，靠这层描边补上。
+# 2026-12-23：叠加「待机呼吸」——整像素上下浮动（不是 UV 缩放）。
+#   像素画缩放会让整行像素被重采样/抽行，观感像水波纹（v1 已否）；
+#   改为按整数纹理像素整体位移 1px，采样点始终落在原像素格中心，画面不糊不变形。
+const BREATH_PX := 1.0             # 浮动幅度（整数纹理像素，1 = 1px）
+const BREATH_PERIOD := 3.6         # 一次呼吸周期（秒）
+const ENEMY_BREATH_PHASE := 2.1    # 敌人与玩家错开的正弦相位（弧度）
 const ICON_OUTLINE_SHADER := """
 shader_type canvas_item;
 uniform vec4 outline_color : source_color = vec4(0.05, 0.03, 0.05, 0.85);
+uniform float breath_px = 1.0;
+uniform float breath_period = 3.6;
+uniform float breath_phase = 0.0;
 void fragment() {
+	// 0..1 呼吸量（只在原位与上浮 1px 两档间切换，不下沉，避免脚陷进地面）
+	float breath = 0.5 + 0.5 * sin(TIME * 6.28318530718 / max(breath_period, 0.001) + breath_phase);
+	vec2 uv = UV + vec2(0.0, round(breath * breath_px)) * TEXTURE_PIXEL_SIZE;
+	// 移出纹理的 1px 边缘直接留空（不 clamp 拉伸，避免底/顶行被抹成一条线）
+	float inb = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
 	vec2 px = TEXTURE_PIXEL_SIZE;
-	vec4 c = texture(TEXTURE, UV);
+	vec4 c = texture(TEXTURE, uv);
 	float a = 0.0;
-	a = max(a, texture(TEXTURE, UV + vec2(px.x, 0.0)).a);
-	a = max(a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a);
-	a = max(a, texture(TEXTURE, UV + vec2(0.0, px.y)).a);
-	a = max(a, texture(TEXTURE, UV - vec2(0.0, px.y)).a);
-	a = max(a, texture(TEXTURE, UV + px * 0.7).a);
+	a = max(a, texture(TEXTURE, uv + vec2(px.x, 0.0)).a);
+	a = max(a, texture(TEXTURE, uv - vec2(px.x, 0.0)).a);
+	a = max(a, texture(TEXTURE, uv + vec2(0.0, px.y)).a);
+	a = max(a, texture(TEXTURE, uv - vec2(0.0, px.y)).a);
+	a = max(a, texture(TEXTURE, uv + px * 0.7).a);
 	vec4 edge = vec4(outline_color.rgb, outline_color.a * a);
-	COLOR = mix(edge, c, c.a);
+	vec4 col = mix(edge, c, c.a);
+	col.a *= inb;
+	COLOR = col;
 }
 """
 var _icon_shader: Shader = null
-var _icon_material: ShaderMaterial = null
 
 
-func _icon_outline_material() -> ShaderMaterial:
-	if _icon_material == null:
+## 每个立绘一份独立材质（相位可不同）；shader 只编译一次。
+func _icon_outline_material(breath_phase: float = 0.0) -> ShaderMaterial:
+	if _icon_shader == null:
 		_icon_shader = Shader.new()
 		_icon_shader.code = ICON_OUTLINE_SHADER
-		_icon_material = ShaderMaterial.new()
-		_icon_material.shader = _icon_shader
-	return _icon_material
+	var mat := ShaderMaterial.new()
+	mat.shader = _icon_shader
+	mat.set_shader_parameter("breath_px", BREATH_PX)
+	mat.set_shader_parameter("breath_period", BREATH_PERIOD)
+	mat.set_shader_parameter("breath_phase", breath_phase)
+	return mat
