@@ -41,36 +41,39 @@ func _ready() -> void:
 
 
 # ---------------------------------------------------------------------------
-# A · 护盾旁守护小图标
+# A · 护盾盾段按守护元素着色（2026-12-24：取代 WardBadge 文字徽标）
 # ---------------------------------------------------------------------------
 func _group_a_shield_badge() -> void:
 	_fresh(10)
+	_check(_hud.find_child("WardBadge", true, false) == null,
+		"A 条尾汉字徽标 WardBadge 已移除")
+	_check(_hud.player_hp_bar.base.is_equal_approx(BattleHud.HP_BAR_RED),
+		"A 血条为鲜红（%s）" % _hud.player_hp_bar.base.to_html(false))
 	_duel.ward_element = "fire"
 	_duel.invalidate_state()
 	_hud._refresh_meta()
-	_check(_hud._player_ward_badge != null, "A 守护小图标节点已创建")
-	if _hud._player_ward_badge != null:
-		_check(_hud._player_ward_badge.visible, "A 有守护时图标可见")
-		_check(_hud._player_ward_badge.text == "火",
-			"A 图标显示守护元素「火」（%s）" % _hud._player_ward_badge.text)
-		_check(_hud._player_ward_badge.tooltip_text.contains("元素守护：火"),
-			"A 图标 tooltip 说明守护元素（%s）" % _hud._player_ward_badge.tooltip_text)
+	_check(_hud.player_hp_bar.shield_color.is_equal_approx(BattleHud.WARD_SHIELD_COLORS["fire"]),
+		"A 火守护 → 盾段橙红（%s）" % _hud.player_hp_bar.shield_color.to_html(false))
+	_check(_hud.player_hp_bar.tooltip_text.contains("元素守护：火"),
+		"A 血条 tooltip 说明守护元素（%s）" % _hud.player_hp_bar.tooltip_text)
 
 	_duel.ward_element = "none"
 	_duel.invalidate_state()
 	_hud._refresh_meta()
-	_check(not _hud._player_ward_badge.visible, "A none 时图标隐藏")
+	_check(_hud.player_hp_bar.shield_color.is_equal_approx(BattleHud.SHIELD_COLOR_PLAIN),
+		"A 无守护 → 盾段钢蓝（%s）" % _hud.player_hp_bar.shield_color.to_html(false))
 
-	# 盾为 0：图标仍在（守护状态保留到敌方行动结束），tooltip 标明暂不生效。
+	# 盾为 0：守护状态保留到敌方行动结束，颜色仍跟随守护；tooltip 标明暂不生效。
 	_fresh(0)
 	_duel.ward_element = "ice"
 	_duel.invalidate_state()
 	_hud._refresh_meta()
-	_check(_hud._player_ward_badge.visible and _hud._player_ward_badge.text == "冰",
-		"A 盾=0 时图标仍显示冰（可见 %s 文本 %s）"
-			% [_hud._player_ward_badge.visible, _hud._player_ward_badge.text])
-	_check(_hud._player_ward_badge.tooltip_text.contains("暂不生效"),
-		"A 盾=0 tooltip 标明不生效（%s）" % _hud._player_ward_badge.tooltip_text)
+	_check(_hud.player_hp_bar.shield_color.is_equal_approx(BattleHud.WARD_SHIELD_COLORS["ice"]),
+		"A 冰守护 → 盾段冰青（%s）" % _hud.player_hp_bar.shield_color.to_html(false))
+	_check(_hud.player_hp_bar.tooltip_text.contains("暂不生效"),
+		"A 盾=0 tooltip 标明不生效（%s）" % _hud.player_hp_bar.tooltip_text)
+	_check(_hud.enemy_hp_bar.shield_color.is_equal_approx(BattleHud.SHIELD_COLOR_ENEMY_ARMOR),
+		"A 敌人护甲与玩家盾异色（%s）" % _hud.enemy_hp_bar.shield_color.to_html(false))
 
 
 # ---------------------------------------------------------------------------

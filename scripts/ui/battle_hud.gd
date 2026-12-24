@@ -2000,6 +2000,18 @@ const HEAL_BAR_GROW := 1.25   # 治疗血条增长动画时长，对齐治愈音
 # 蓝段多长就直接读作「能挡多少血」。旧实现用 24px 上限 + 4px 下限，常见盾 6~15 全被
 # 压成 4px，看起来像固定长度（2026-11-16 用户反馈）。
 const SHIELD_MAX_LEN := VITAL_W - 2.0
+# 2026-12-24：血条改鲜红（原珊瑚红 #e35b50 与火盾橙红太近）；盾段按守护元素着色，
+# 取代条尾的汉字徽标（WardBadge）。守护只在盾 >0 时生效，但颜色始终跟随 ward_element：
+# 盾=0 时盾段不绘制，颜色自然看不到。
+const HP_BAR_RED := Color("#ff2b2b")                # 血段鲜红
+const SHIELD_COLOR_PLAIN := Color("#62a1c2")        # 无守护盾段：原钢蓝（Palette.ARMOR）
+const SHIELD_COLOR_ENEMY_ARMOR := Color("#b08c60")  # 敌人护甲：暖铁灰，与玩家盾区分
+const WARD_SHIELD_COLORS := {
+	"fire": Color("#ff7a2e"),    # 余烬壁垒：橙红
+	"ice": Color("#5fd8ea"),     # 寒霜壁垒：冰青
+	"light": Color("#fff5dc"),   # 辉光壁垒：象牙白
+	"dark": Color("#a68cdb"),    # 幽影壁垒：紫
+}
 
 
 class VitalBar:
@@ -2014,7 +2026,7 @@ class VitalBar:
 	var cells := 6
 	var bar_w := 46.0
 	var bar_h := 8.0
-	var base := Color("#e35b50")
+	var base := Color("#ff2b2b")
 	var shield_color := Color("#62a1c2")
 	var shield_len := 0.0        # 盾段长度（像素），0 = 无盾
 	var ratio := 1.0
@@ -2114,7 +2126,10 @@ class VitalBar:
 			var sx: float = ix + filled_w
 			for row in int(ih):
 				draw_rect(Rect2(sx, iy + row, shield_len, 1), _ramp(row, ih, shield_color), true)
-			# 不再画交界分隔线：颜色变化本身就是边界，画线会让盾段变成独立小方块
+			# 2026-12-24：盾段按守护元素着色后，交界处加 1px 墨线把盾段读成独立缓冲层
+			# （盾段 >=4px 才画，避免最短 2px 盾被墨线+高光吃光）
+			if shield_len >= 4.0:
+				draw_rect(Rect2(sx, iy, 1, ih), INK, true)
 			# 盾段右端高光（整条血条的收口）
 			draw_rect(Rect2(sx + shield_len - 1.0, iy, 1, ih), shield_color.lightened(0.6), true)
 		elif shield_len > 0.0:
@@ -2163,7 +2178,6 @@ class VitalBar:
 
 
 var player_vitals: Control
-var _player_ward_badge: Label = null   # W14-E3：护盾旁的元素守护小图标
 var enemy_vitals: Control
 var player_hp_bar: VitalBar
 var enemy_hp_bar: VitalBar
@@ -2187,12 +2201,13 @@ func _hide_panel_vitals() -> void:
 
 func _build_vitals() -> void:
 	if player_sprite != null:
-		var pv := _make_vitals(player_sprite, Palette.POP_DAMAGE)
+		var pv := _make_vitals(player_sprite, HP_BAR_RED)
 		player_vitals = pv["root"]
 		player_hp_bar = pv["hp"]
-		_player_ward_badge = pv["ward"]
+		# 玩家血条承接护盾/守护 tooltip（原 WardBadge 文字徽标的说明移到这里）
+		player_hp_bar.mouse_filter = Control.MOUSE_FILTER_PASS
 	if enemy_sprite != null:
-		var ev := _make_vitals(enemy_sprite, Palette.POP_DAMAGE)
+		var ev := _make_vitals(enemy_sprite, HP_BAR_RED)
 		enemy_vitals = ev["root"]
 		enemy_hp_bar = ev["hp"]
 	_refresh_vitals()
@@ -2219,19 +2234,8 @@ func _make_vitals(host: Control, hp_color: Color) -> Dictionary:
 	hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hp)
 
-	# W14-E3：护盾旁的元素守护小图标（只有文字字形，none 隐藏）。
-	# 挂在血条末端的右上方，读取实时 ward_element（不经过惰性 state，SPIN 开始即消失）。
-	var ward := Label.new()
-	ward.name = "WardBadge"
-	ward.position = Vector2(VITAL_W + 2.0, -4.0)
-	ward.add_theme_font_size_override("font_size", 9)
-	ward.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	ward.add_theme_constant_override("outline_size", 2)
-	ward.mouse_filter = Control.MOUSE_FILTER_PASS
-	ward.visible = false
-	root.add_child(ward)
-
-	return {"root": root, "hp": hp, "ward": ward}
+	# 2026-12-24：条尾汉字徽标（WardBadge）移除——守护改由盾段着色表达（见 _refresh_ward_shield）。
+	return {"root": root, "hp": hp}
 
 
 # 整条（血段 + 盾段）按实际宽度重新居中
@@ -2331,27 +2335,29 @@ func _shield_len_of(value: int, hp_max: int) -> float:
 	return maxf(2.0, round(r * SHIELD_MAX_LEN))
 
 
-# W14-E3：护盾旁的元素守护小图标。none 隐藏；读实时字段（不读惰性 state），
-# SPIN 开始 ward 清空后下一次刷新即消失。tooltip 说明护盾为 0 时不生效。
-func _refresh_ward_badge() -> void:
-	if _player_ward_badge == null or controller == null:
+# 2026-12-24：盾段按守护元素着色（取代 WardBadge 文字徽标）。守护读实时字段
+# ward_element（不读惰性 state），SPIN 开始 ward 清空后下一次刷新即恢复钢蓝；
+# 无守护盾段保持原钢蓝 Palette.ARMOR。说明文字统一挪到玩家血条 tooltip。
+func _refresh_ward_shield() -> void:
+	if player_hp_bar == null or not is_instance_valid(player_hp_bar) or controller == null:
 		return
 	var ward := String(controller.ward_element)
-	if ward == "none":
-		_player_ward_badge.visible = false
-		return
-	_player_ward_badge.visible = true
-	_player_ward_badge.text = ElementCounter.label(ward)
-	_player_ward_badge.add_theme_color_override("font_color", ElementCounter.color(ward))
-	var tip := "元素守护：%s" % ElementCounter.label(ward)
-	if int(controller.player_shield) > 0:
-		tip += "\n护盾 >0 时，敌方直接攻击按 0.80 / 1.00 / 1.25 承伤"
-	else:
-		tip += "\n护盾为 0：守护暂不生效"
-	_player_ward_badge.tooltip_text = tip
+	var col: Color = SHIELD_COLOR_PLAIN
+	if WARD_SHIELD_COLORS.has(ward):
+		col = WARD_SHIELD_COLORS[ward]
+	player_hp_bar.shield_color = col
+	var tip := "护盾 %d" % int(controller.player_shield)
+	if ward != "none":
+		tip += "\n元素守护：%s" % ElementCounter.label(ward)
+		if int(controller.player_shield) > 0:
+			tip += "（护盾 >0 时，敌方直接攻击按 0.80 / 1.00 / 1.25 承伤）"
+		else:
+			tip += "（护盾为 0：守护暂不生效）"
+	player_hp_bar.tooltip_text = tip
 
 
 func _refresh_vitals() -> void:
+	_refresh_ward_shield()
 	var hp_max: int = max(1, controller.state.player_hp_max)
 	# 幽灵值只在「真实 HP 尚未超过影子」（敌人攻击扣血尚未到命中帧）时显示；
 	# 一旦治疗使真实 HP 高于影子，就跟随真实值——否则治疗会被延迟表现遮蔽（血条不涨）。
@@ -2362,7 +2368,6 @@ func _refresh_vitals() -> void:
 	_apply_hp_bar(player_hp_bar, player_vitals, pv_r, _pv_hp_prev, pv_sl)
 	_pv_hp_prev = pv_r
 	_recenter_vitals(player_vitals, player_hp_bar)
-	_refresh_ward_badge()
 
 	var ev_max: int = max(1, controller.state.enemy_hp_max)
 	# N-03：命中帧前读敌人幽灵值（结算前快照），命中帧释放后才跟随真实值。
@@ -2370,6 +2375,8 @@ func _refresh_vitals() -> void:
 	var ev_shown_armor: int = _ev_armor_display_hold if _ev_armor_display_hold >= 0 else int(controller.state.enemy_armor)
 	var ev_r: float = float(ev_shown_hp) / float(ev_max)
 	var ev_sl: float = _shield_len_of(ev_shown_armor, ev_max)
+	if enemy_hp_bar != null and is_instance_valid(enemy_hp_bar):
+		enemy_hp_bar.shield_color = SHIELD_COLOR_ENEMY_ARMOR
 	_apply_hp_bar(enemy_hp_bar, enemy_vitals, ev_r, _ev_hp_prev, ev_sl, false)
 	_ev_hp_prev = ev_r
 	_recenter_vitals(enemy_vitals, enemy_hp_bar)
