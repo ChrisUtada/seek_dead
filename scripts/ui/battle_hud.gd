@@ -1192,6 +1192,7 @@ func request_boss_relic_replace(current_path: String, new_path: String,
 	cur_card.name = "BossRelicKeepCard"
 	cur_card.pressed.connect(_on_boss_relic_choice_keep)
 	row.add_child(cur_card)
+	_apply_relic_card_icon(cur_card, current_path)
 	var new_card: Button = _cards.node_fork_card({
 		"title": _relic_card_title(new_path),
 		"desc": "换成新遗物",
@@ -1199,17 +1200,32 @@ func request_boss_relic_replace(current_path: String, new_path: String,
 	new_card.name = "BossRelicReplaceCard"
 	new_card.pressed.connect(_on_boss_relic_choice_replace)
 	row.add_child(new_card)
+	_apply_relic_card_icon(new_card, new_path)
 	# 无默认焦点：两张卡都不 grab_focus；数字键 1=保留 / 2=替换。
 	_boss_relic_choice_active = true
 	_special_dialog.visible = true
+
+
+# 2026-12-25：二选一卡片显示 BOSS 遗物图标（icon_tex 24px）；无图标时标题才回落 emoji。
+func _apply_relic_card_icon(card: Button, path: String) -> void:
+	if card == null or not (card is ItemCard):
+		return
+	var rd: ItemData = load(path)
+	if rd == null or rd.icon_tex == null:
+		return
+	var ic := card as ItemCard
+	ic.set_art(rd.icon_tex, Vector2(24, 24))
+	ic.fit_min_height(88.0)
 
 
 func _relic_card_title(path: String) -> String:
 	var rd: ItemData = load(path)
 	if rd == null:
 		return path.get_file().get_basename()
-	var icon := String(rd.icon) if String(rd.icon) != "" else "🏆"
 	var nm := String(rd.item_name) if String(rd.item_name) != "" else path.get_file().get_basename()
+	if rd.icon_tex != null:
+		return nm
+	var icon := String(rd.icon) if String(rd.icon) != "" else "🏆"
 	return "%s %s" % [icon, nm]
 
 
