@@ -181,7 +181,6 @@ func _run() -> void:
 	# T8 清理：armor/charge 曾作为「从上个用例继承的值」出现在比较里，不具判别力。
 	# 现在比较字段只保留牌谱层真实写入的键；真实 enemy_armor / charge_points 在 T9 全量对照里验证。
 	_duel.enemy_armor = 10
-	_duel.charge_points = 0
 	var keys: Array = ["dmg", "shield", "heal", "triple", "pattern_skill"]
 	var same := true
 	var diff_txt: Array[String] = []
@@ -254,7 +253,6 @@ func _t9_full_settle(ps_orig, ps_ctrl, seed_ab: int) -> void:
 		_duel.enemy_status.clear()
 		_duel.player_hp = _duel.player_hp_max
 		_duel.player_shield = 0
-		_duel.charge_points = 0
 		_duel.turn_count = 1
 		_duel.enemy_intent.clear()
 		# 完整回合状态复位：漏清任何一项都会让第二次重放从「已经被第一组改过」的起点出发。
@@ -262,7 +260,6 @@ func _t9_full_settle(ps_orig, ps_ctrl, seed_ab: int) -> void:
 		_duel.player_buffs.clear()
 		_duel.player_status.clear()
 		_duel._turn_hit_used = false
-		_duel._charge_elem_counts.clear()
 		_duel.assault_next_spin = 1
 		_duel.mirror_dmg_mult = 1.0
 		if _duel.debuffs != null:
@@ -276,7 +273,7 @@ func _t9_full_settle(ps_orig, ps_ctrl, seed_ab: int) -> void:
 	var seed_a0: int = _duel._reward_system._loot.seed_value()
 	await _duel.combat.evaluate()
 	var a := {
-		"hp": _duel.enemy_hp, "armor": _duel.enemy_armor, "charge": _duel.charge_points,
+		"hp": _duel.enemy_hp, "armor": _duel.enemy_armor, 
 		"shield": _duel.player_shield, "heal": _duel.player_hp,
 		"burn": int(_duel.enemy_status.get("burn", 0)),
 	}
@@ -288,7 +285,7 @@ func _t9_full_settle(ps_orig, ps_ctrl, seed_ab: int) -> void:
 	var seed_b0: int = _duel._reward_system._loot.seed_value()
 	await _duel.combat.evaluate()
 	var b := {
-		"hp": _duel.enemy_hp, "armor": _duel.enemy_armor, "charge": _duel.charge_points,
+		"hp": _duel.enemy_hp, "armor": _duel.enemy_armor, 
 		"shield": _duel.player_shield, "heal": _duel.player_hp,
 		"burn": int(_duel.enemy_status.get("burn", 0)),
 	}
@@ -298,7 +295,7 @@ func _t9_full_settle(ps_orig, ps_ctrl, seed_ab: int) -> void:
 		"T9 战利品 RNG seed 前后一致（A %d→%d，B %d→%d）" % [seed_a0, seed_a1, seed_b0, seed_b1])
 	# 先证明两次重放从同一初始状态出发，再比较终态；否则终态差异无法归因到 W07。
 	_check(snap_a == snap_b, "T9 两次重放的起始快照一致（%s vs %s）" % [str(snap_a), str(snap_b)])
-	var keys: Array = ["hp", "armor", "charge", "shield", "heal"]
+	var keys: Array = ["hp", "armor", "shield", "heal"]
 	var diffs: Array[String] = []
 	for k in keys:
 		if str(a[k]) != str(b[k]):
@@ -306,9 +303,9 @@ func _t9_full_settle(ps_orig, ps_ctrl, seed_ab: int) -> void:
 	_check(diffs.is_empty(), "T9 全量结算除燃烧外零差异（差异 %s）" % str(diffs))
 	_check(int(b["burn"]) == int(a["burn"]) + 1,
 		"T9 实验组敌人 burn == 对照组 +1（A=%d B=%d）" % [int(a["burn"]), int(b["burn"])])
-	Debug.log("T3BCOM|T9 hp=%s→%s armor=%s→%s charge=%s→%s shield=%s→%s hp_player=%s→%s burn=%d→%d seed=%d" % [
+	Debug.log("T3BCOM|T9 hp=%s→%s armor=%s→%s shield=%s→%s hp_player=%s→%s burn=%d→%d seed=%d" % [
 		str(a["hp"]), str(b["hp"]), str(a["armor"]), str(b["armor"]),
-		str(a["charge"]), str(b["charge"]), str(a["shield"]), str(b["shield"]),
+		str(a["shield"]), str(b["shield"]),
 		str(a["heal"]), str(b["heal"]), int(a["burn"]), int(b["burn"]), seed_a0])
 
 
@@ -319,7 +316,7 @@ func _t9_snapshot() -> Dictionary:
 		"enemy_hp": int(_duel.enemy_hp), "enemy_hp_max": int(_duel.enemy_hp_max),
 		"enemy_armor": int(_duel.enemy_armor), "enemy_status": _duel.enemy_status.duplicate(true),
 		"player_hp": int(_duel.player_hp), "player_shield": int(_duel.player_shield),
-		"charge": int(_duel.charge_points), "turn": int(_duel.turn_count),
+		"turn": int(_duel.turn_count),
 		"intent": _duel.enemy_intent.duplicate(true), "buffs": _duel.player_buffs.duplicate(),
 		"frost": int(_duel.player_frost), "player_status": _duel.player_status.duplicate(true),
 		"gimmick": "null" if _duel.current_gimmick == null else str(_duel.current_gimmick),

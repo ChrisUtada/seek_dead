@@ -57,8 +57,8 @@ func _run() -> void:
 	# B4-1 / B4-4：仪式之前既不进 run_relics，也不产生被动。
 	_check(_duel.run_relics.is_empty(), "B4-1 仪式前 run_relics 为空（实测 %d）" % _duel.run_relics.size())
 	_duel._apply_charms()
-	_check(int(_duel.charm_charge_start) == 0,
-		"B4-4 仪式前被动未生效（charm_charge_start=%d）" % int(_duel.charm_charge_start))
+	_check(is_equal_approx(float(_duel.charm_pierce_chance), 0.0),
+		"B4-4 仪式前被动未生效（pierce_pct=%d）" % int(round(float(_duel.charm_pierce_chance) * 100.0)))
 
 	# B4-5：仪式展示阶段零 RNG——用「同种子首抽」与战利品 RNG state 双重校验。
 	seed(4242)
@@ -75,8 +75,8 @@ func _run() -> void:
 	_check(String(_duel.hud._special_kind) == "relic", "B4-1 走遗物仪式层（kind=%s）" % String(_duel.hud._special_kind))
 	_check(_duel.run_relics.is_empty(), "B4-1 展示后仍未入账（实测 %d）" % _duel.run_relics.size())
 	_duel._apply_charms()
-	_check(int(_duel.charm_charge_start) == 0,
-		"B4-4 展示后被动仍未生效（charm_charge_start=%d）" % int(_duel.charm_charge_start))
+	_check(is_equal_approx(float(_duel.charm_pierce_chance), 0.0),
+		"B4-4 展示后被动仍未生效（pierce_pct=%d）" % int(round(float(_duel.charm_pierce_chance) * 100.0)))
 
 	# 点「佩戴」→ 生产路径结算。
 	_duel.hud._on_special_action(0)
@@ -87,8 +87,8 @@ func _run() -> void:
 	_check(_duel.hud.reward_screen.visible, "A1-1 佩戴后战利品屏可见")
 	_check(bool(_duel.reward_is_boss), "A1-2 佩戴后战利品屏为 BOSS 模式")
 	_duel._apply_charms()
-	_check(int(_duel.charm_charge_start) == 1,
-		"B4-4 确认后被动生效（charm_charge_start=%d）" % int(_duel.charm_charge_start))
+	_check(is_equal_approx(float(_duel.charm_pierce_chance), 0.35),
+		"B4-4 确认后被动生效（pierce_pct=%d）" % int(round(float(_duel.charm_pierce_chance) * 100.0)))
 
 	# B4-3：连点不重复入账；直接再 grant 也返回 false（日志只一次）。
 	_duel.hud._on_special_action(0)
@@ -104,7 +104,7 @@ func _run() -> void:
 	# 再走真实入口 _show_reward_screen(true) → 取消（跳过）→ 同一条 _boss_reward_open。
 	_duel.run_relics.clear()
 	_duel._apply_charms()
-	_check(int(_duel.charm_charge_start) == 0, "B4-2 复位后被动归零（实测 %d）" % int(_duel.charm_charge_start))
+	_check(is_equal_approx(float(_duel.charm_pierce_chance), 0.0), "B4-2 复位后被动归零（实测 %d）" % int(round(float(_duel.charm_pierce_chance) * 100.0)))
 	_duel.hud.hide_reward_screen()
 	_duel.hud._show_reward_screen(true)
 	_check(_duel.hud._special_dialog != null and _duel.hud._special_dialog.visible,
@@ -118,13 +118,13 @@ func _run() -> void:
 	_check(bool(_duel.reward_is_boss), "A1-2 跳过后战利品屏为 BOSS 模式")
 
 	# ---- 2026-12-13：遗物单槽 + 二选一 ----
-	# 当前 run_relics=[RELIC]（深渊凝视：charm_charge_start +1）。
+	# 当前 run_relics=[RELIC]（深渊凝视：armor_pierce 0.35）。
 	_duel.hud.hide_special_room()
 	_duel.pending_boss_relic = ""
 	_duel.run_relics.assign([RELIC])
 	_duel._apply_charms()
-	_check(_duel.run_relics.size() == 1 and int(_duel.charm_charge_start) == 1,
-		"R1 空槽首件直接装备且生效（size=%d charge=%d）" % [_duel.run_relics.size(), int(_duel.charm_charge_start)])
+	_check(_duel.run_relics.size() == 1 and is_equal_approx(float(_duel.charm_pierce_chance), 0.35),
+		"R1 空槽首件直接装备且生效（size=%d pierce_pct=%d）" % [_duel.run_relics.size(), int(round(float(_duel.charm_pierce_chance) * 100.0))])
 	# 第二件：触发二选一；选择前不生效、不进 run_relics。
 	_check(not _grant_path(RELIC_NEW), "R2 第二件不入 run_relics（返回 false）")
 	_check(String(_duel.pending_boss_relic) == RELIC_NEW, "R2 第二件进入 pending")
@@ -139,8 +139,8 @@ func _run() -> void:
 		_check(not (choice_row.get_child(0) as Button).has_focus()
 			and not (choice_row.get_child(1) as Button).has_focus(),
 			"R2 二选一无默认焦点")
-	_check(int(_duel.charm_charge_start) == 1 and float(_duel.charm_thorns) == 0.0,
-		"R2 选择前只生效旧遗物（charge=%d thorns=%.2f）" % [int(_duel.charm_charge_start), float(_duel.charm_thorns)])
+	_check(is_equal_approx(float(_duel.charm_pierce_chance), 0.35) and float(_duel.charm_thorns) == 0.0,
+		"R2 选择前只生效旧遗物（pierce_pct=%d thorns=%.2f）" % [int(round(float(_duel.charm_pierce_chance) * 100.0)), float(_duel.charm_thorns)])
 
 	# 选保留：旧仍生效，新只进图鉴（数字键 1 亦可）。
 	_duel.hud._unhandled_input(_key(KEY_1))
@@ -149,8 +149,8 @@ func _run() -> void:
 		"R3 保留后 run_relics 仍是旧（%s）" % str(_duel.run_relics))
 	_check(not _duel.hud._special_dialog.visible, "R3 保留后弹层关闭")
 	_duel._apply_charms()
-	_check(int(_duel.charm_charge_start) == 1 and float(_duel.charm_thorns) == 0.0,
-		"R3 保留后只有旧遗物生效（charge=%d thorns=%.2f）" % [int(_duel.charm_charge_start), float(_duel.charm_thorns)])
+	_check(is_equal_approx(float(_duel.charm_pierce_chance), 0.35) and float(_duel.charm_thorns) == 0.0,
+		"R3 保留后只有旧遗物生效（pierce_pct=%d thorns=%.2f）" % [int(round(float(_duel.charm_pierce_chance) * 100.0)), float(_duel.charm_thorns)])
 
 	# 再次触发并选替换：只剩新遗物，旧不返还（数字键 2）。
 	_check(not _grant_path(RELIC_NEW), "R4 再次触发二选一")
@@ -159,8 +159,8 @@ func _run() -> void:
 	_check(_duel.run_relics.size() == 1 and String(_duel.run_relics[0]) == RELIC_NEW,
 		"R4 替换后 run_relics 只有新（%s）" % str(_duel.run_relics))
 	_check(not _duel.run_relics.has(RELIC), "R4 旧遗物不返还")
-	_check(float(_duel.charm_thorns) == 0.2 and int(_duel.charm_charge_start) == 0,
-		"R4 效果只来自新遗物（thorns=%.2f charge=%d）" % [float(_duel.charm_thorns), int(_duel.charm_charge_start)])
+	_check(float(_duel.charm_thorns) == 0.2 and is_equal_approx(float(_duel.charm_pierce_chance), 0.0),
+		"R4 效果只来自新遗物（thorns=%.2f pierce_pct=%d）" % [float(_duel.charm_thorns), int(round(float(_duel.charm_pierce_chance) * 100.0))])
 
 	# 存档/读档：单槽 + pending 二选一都恢复，不自动替换。
 	_duel.run_relics.assign([RELIC])
@@ -188,8 +188,8 @@ func _run() -> void:
 	_check(_duel.run_relics.size() == 1 and String(_duel.run_relics[0]) == RELIC,
 		"R6 旧档多遗物只保留第一个（%s）" % str(_duel.run_relics))
 	_duel._apply_charms()
-	_check(int(_duel.charm_charge_start) == 1 and float(_duel.charm_thorns) == 0.0,
-		"R6 旧档丢弃的遗物不生效（charge=%d thorns=%.2f）" % [int(_duel.charm_charge_start), float(_duel.charm_thorns)])
+	_check(is_equal_approx(float(_duel.charm_pierce_chance), 0.35) and float(_duel.charm_thorns) == 0.0,
+		"R6 旧档丢弃的遗物不生效（pierce_pct=%d thorns=%.2f）" % [int(round(float(_duel.charm_pierce_chance) * 100.0)), float(_duel.charm_thorns)])
 
 
 func _grant_path(p: String) -> bool:

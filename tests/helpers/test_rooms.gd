@@ -44,32 +44,31 @@ static func scenario(ctrl, act: int, index: int) -> RoomData:
 		if n.is_empty():
 			return null
 		if rn.is_choice_node():
-			var cands: Array = rn.candidates()
-			var pick := -1
-			for i in cands.size():
-				if String((cands[i] as Dictionary).get("kind", "")) == "normal":
-					pick = i
-					break
-			if pick < 0:
-				pick = 0 if not cands.is_empty() else -1
-			if pick < 0 or rn.choose(pick).is_empty():
+			if not _lock_scenario_reel(rn):
 				return null
 		rn.advance()
 	var cur: Dictionary = rn.current_node()
 	if cur.is_empty():
 		return null
 	if rn.is_choice_node():
-		var cs: Array = rn.candidates()
-		var p := -1
-		for i in cs.size():
-			if String((cs[i] as Dictionary).get("kind", "")) == "normal":
-				p = i
-				break
-		if p < 0:
-			p = 0 if not cs.is_empty() else -1
-		if p < 0 or rn.choose(p).is_empty():
+		if not _lock_scenario_reel(rn):
 			return null
 	return rn.materialize_node()
+
+
+static func _lock_scenario_reel(rn) -> bool:
+	rn.prepare_current()
+	if rn.route_reel == null or rn.route_reel.cells.is_empty():
+		return false
+	if rn.reel_requires_spin():
+		rn.route_reel.spin()
+		rn.route_reel.advance(0.6)
+		if rn.route_reel.stop().is_empty():
+			return false
+		rn.route_reel.advance(0.2)
+		rn.commit_reel_result()
+		return true
+	return not rn.choose(0).is_empty()
 
 
 # 让 duel 直接进入一个战斗房：不走章节头、不建节点流程，只换「取房方式」。

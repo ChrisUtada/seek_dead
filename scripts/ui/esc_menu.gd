@@ -278,7 +278,8 @@ func _on_save_and_exit() -> void:
 	if RUN_SAVE.save_block_reason(controller) != "":
 		_show_page("save")   # 状态已变化：重绘为禁用说明
 		return
-	if not RUN_SAVE.save_run(controller, int(controller.room_index) + 1):
+	var target_idx := int(controller.room_index) if controller.run_nodes != null else int(controller.room_index) + 1
+	if not RUN_SAVE.save_run(controller, target_idx):
 		_add_label("保存失败：无法写入存档文件。", 9, Palette.ENEMY)
 		return
 	close()

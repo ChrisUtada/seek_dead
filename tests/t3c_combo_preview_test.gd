@@ -93,7 +93,6 @@ func _settle(syms: Array, elems: Array, sources: Array) -> Dictionary:
 		_duel.reel_system._set_grid_src(r, 0, String(sources[r]))
 	_duel.enemy_element = "none"
 	_duel.enemy_armor = 0
-	_duel.charge_points = 0
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	acc["counts"] = _duel.combat._phase_symbols(acc)

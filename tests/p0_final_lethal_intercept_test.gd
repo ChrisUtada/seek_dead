@@ -88,16 +88,15 @@ func _run() -> void:
 	_check(duel.enemy_hp == 1, "DoT 致死：HP 钳制为 1")
 	_check(bool(g._phase3), "DoT 致死：进入 P3")
 
-	# 场景4：元素爆发致死（走 evaluate 的 charge 释放路径）
+	# 场景4：克制核爆穿透致死（走 on_counter("element") 的 12.5% maxHP 穿透路径）
 	_start_room(duel, "勇者的阴影")
 	g = duel.current_gimmick
 	duel.enemy_hp_max = 2916
-	duel.enemy_hp = 100   # 低于 burst(=437)，元素爆发一击致死
-	duel.charge_points = duel.BALANCE.charge_max
-	duel.combat.release_element_burst({"pending_enemy_pops": []})
+	duel.enemy_hp = 100   # 低于 12.5% maxHP 核爆，一击致死
+	duel.combat.on_counter("element", 3, {"pending_enemy_pops": []})
 	duel.apply_enemy_hp_floor()
-	_check(duel.enemy_hp == 1, "元素爆发致死：HP 钳制为 1")
-	_check(bool(g._phase3), "元素爆发致死：进入 P3")
+	_check(duel.enemy_hp == 1, "克制核爆致死：HP 钳制为 1")
+	_check(bool(g._phase3), "克制核爆致死：进入 P3")
 
 	# 场景5：阶段 6 三条和解路径——有效三连 / 治疗符号 / heal_potion·purify_potion 实际消耗
 	# a) 三列同符号（有效三连）

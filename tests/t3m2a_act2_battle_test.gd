@@ -80,7 +80,6 @@ func _fight(duel: DuelController, sc: Dictionary, b: Dictionary, s: int) -> void
 	duel.player_hp = ENTRY_HP
 	duel.player_shield = 0
 	duel.gold = 0
-	duel.charge_points = 0
 	duel.player_status.clear()
 	duel.player_buffs.clear()
 	duel.damage_ledger.begin(0, 0)

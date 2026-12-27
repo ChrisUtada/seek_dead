@@ -592,7 +592,7 @@ func _group_j_p3_finale() -> void:
 		"J P3 失败：攻击/破甲无效（hp=%d 甲=%d）" % [int(_duel.enemy_hp), int(_duel.enemy_armor)])
 	_check(int(_duel.player_hp) == 40 and int(_duel.player_shield) == 7,
 		"J P3 失败：治疗/护盾无效（hp=%d 盾=%d）" % [int(_duel.player_hp), int(_duel.player_shield)])
-	_check(int(_duel.gold) == 30 and int(_duel.charge_points) == 0, "J P3 失败：金币/充能无效")
+	_check(int(_duel.gold) == 30, "J P3 失败：金币无效")
 	_check(_duel.player_buffs.is_empty(), "J P3 失败：无新增益")
 	_check(int(_duel.enemy_status.get("poison", 0)) == 1, "J P3 失败：既有 DoT 层保留")
 
@@ -808,7 +808,6 @@ func _p3_eval_prepare(g, valid_triple: bool) -> void:
 	_duel.player_buffs.clear()
 	_duel.player_status.clear()
 	_duel.gold = 30
-	_duel.charge_points = 0
 	_duel.assault_next_spin = 1.0
 	_duel._elem_triple = false
 	_duel.debuffs.reset()

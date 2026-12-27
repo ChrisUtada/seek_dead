@@ -343,12 +343,12 @@ func _test_feedback_consistency(duel: DuelController) -> void:
 	duel.hud._show_turn_feedback(shield_counts, 10, false, false, 5, 0, 0)
 	_check(not String(duel.hud.feedback_label.text).contains("收尾窗口"), "非残血时不提示收尾窗口")
 
-	# Step 4：结果反馈区分破甲 / 核爆 / 充能爆发，且类别排在连击细节之前。
-	duel.hud._show_turn_feedback(shield_counts, 10, false, false, 5, 0, 0, 53, 79, 84)
+	# Step 4：结果反馈区分破甲 / 核爆（充能爆发已退役），且类别排在连击细节之前。
+	duel.hud._show_turn_feedback(shield_counts, 10, false, false, 5, 0, 0, 53, 79)
 	txt = String(duel.hud.feedback_label.text)
 	_check(txt.contains("破甲-53"), "反馈显示真实破甲量（实际 %s）" % txt)
 	_check(txt.contains("核爆-79"), "反馈显示克制核爆伤害（实际 %s）" % txt)
-	_check(txt.contains("充能爆发-84"), "反馈显示充能爆发伤害（实际 %s）" % txt)
+	_check(not txt.contains("充能爆发"), "充能爆发反馈已退役（实际 %s）" % txt)
 	_check(txt.find("破甲-53") < txt.find("格挡"), "破甲类别排在连击细节之前（实际 %s）" % txt)
 
 	# Step 4：消耗品结果反馈——净化 / 清净 / 破甲 / 恢复各自可辨。

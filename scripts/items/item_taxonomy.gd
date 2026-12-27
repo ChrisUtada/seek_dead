@@ -7,7 +7,7 @@ extends RefCounted
 
 const FAMILIES: Array[String] = [
 	"fire", "ice", "poison", "light", "dark",
-	"shield", "charge", "combo", "reel", "resource",
+	"shield", "combo", "reel", "resource",
 ]
 
 const ROLES: Array[String] = [
@@ -28,7 +28,6 @@ const FAMILY_LABEL := {
 	"light": "光明/恢复",
 	"dark": "暗影/风险",
 	"shield": "护盾/反击",
-	"charge": "充能/爆发",
 	"combo": "连击/三连",
 	"reel": "转轮操作",
 	"resource": "消耗品/资源",

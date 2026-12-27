@@ -142,15 +142,16 @@ func _node_slots(room: RoomData) -> Array:
 	var duty := String(room.duty)
 	match String(room.kind):
 		"normal":
-			for n in [1, 2, 3, 6]:
-				if String(duel.RUN_NODES.NORMAL_DUTY_BY_NODE.get(n, "")) == duty:
+			for n in [1, 2, 4, 7]:
+				var w: Dictionary = duel.RUN_NODES.NORMAL_WEIGHTS_BY_NODE.get(n, {})
+				if int(w.get(duty, 0)) > 0:
 					out.append({"node": n, "label": "normal_%s" % duty, "ria": int(table.get(n, -1))})
 		"elite":
-			for n in [4, 7]:
+			for n in [5, 8]:
 				if String(duel.RUN_NODES.ELITE_DUTY_BY_NODE.get(n, "")) == duty:
 					out.append({"node": n, "label": "elite_%s" % duty, "ria": int(table.get(n, -1))})
 		"boss":
-			out.append({"node": 9, "label": "act_boss", "ria": int(table.get(9, -1))})
+			out.append({"node": 10, "label": "act_boss", "ria": int(table.get(10, -1))})
 	for s in out:
 		if int(s["ria"]) < 0:
 			return []

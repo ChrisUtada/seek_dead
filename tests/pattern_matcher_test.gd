@@ -166,7 +166,6 @@ func _settle(sym_path: String, element: String, sources: Array) -> Dictionary:
 		_duel.reel_system._set_grid_src(r, 0, src)
 	_duel.enemy_element = "none"
 	_duel.enemy_armor = 0
-	_duel.charge_points = 0
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	acc["counts"] = _duel.combat._phase_symbols(acc)
@@ -181,7 +180,6 @@ func _settle_cards(syms: Array, elems: Array, sources: Array) -> Dictionary:
 		_duel.reel_system._set_grid_src(r, 0, String(sources[r]))
 	_duel.enemy_element = "none"
 	_duel.enemy_armor = 0
-	_duel.charge_points = 0
 	# 意图固定为 attack：T02 对 heavy/charge 给 +12，不钉住意图会让 +8 断言随机翻车。
 	_duel.enemy_intent = {"data": null, "type": "attack", "value": 0}
 	var acc: Dictionary = _duel.combat._new_acc()
@@ -230,12 +228,11 @@ func _test_element_resonance() -> void:
 		_duel.grid_elem[r][0] = "fire"
 		_duel.reel_system._set_grid_src(r, 0, "fire_sword" if r != 1 else "")
 	_duel.enemy_element = "none"
-	_duel.charge_points = 0
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	acc["counts"] = _duel.combat._phase_symbols(acc)
 	_check(bool(acc["element_resonance"]), "同元素 3 格标记元素共鸣")
-	_check(_duel.charge_points >= 1, "元素共鸣提供充能（%d）" % _duel.charge_points)
+	_check(_duel.get("charge_points") == null, "元素共鸣不再提供充能（已退役）")
 
 
 # A4：单牌永远有效——1 格也要正常造成伤害，不能要求凑牌型。
@@ -252,7 +249,6 @@ func _test_single_card() -> void:
 		_duel.grid_elem[r][0] = "none"
 		_duel.reel_system._set_grid_src(r, 0, "")
 	_duel.enemy_element = "none"
-	_duel.charge_points = 0
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	acc["counts"] = _duel.combat._phase_symbols(acc)
@@ -366,7 +362,6 @@ func _test_matcher_matches_settle() -> void:
 		_duel.grid_elem[r][0] = "fire"
 		_duel.reel_system._set_grid_src(r, 0, "fire_sword" if r != 1 else "")
 	_duel.enemy_element = "none"
-	_duel.charge_points = 0
 	var acc3: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()
 	acc3["counts"] = _duel.combat._phase_symbols(acc3)

@@ -272,7 +272,7 @@ func use_element(data: Resource) -> void:
 
 
 # 攻击型消耗品（2026-08-14，docs/BOSS信物_设计方案.md 讨论落地）：立即元素伤害 + 可选对敌挂状态。
-# 规则：带元素参与克制（×1.5/×0.85）+ 克制命中充能 +1；不吃 assault（assault 是「下次转轮」专属）；
+# 规则：带元素参与克制（×1.5/×0.85）+ 可选挂状态；不吃 assault（assault 是「下次转轮」专属）；
 # 伤害先破甲后掉血（apply_enemy_damage）；挂层走 enemy_status（tick_status 每回合结算，DoT 无视护甲）。
 func use_attack(data: Resource) -> void:
 	var elem: String = data.element
@@ -280,8 +280,6 @@ func use_attack(data: Resource) -> void:
 	var dmg: int = int(round(float(data.value) * em))
 	if dmg > 0:
 		_ctrl.combat.apply_enemy_damage(float(dmg), false)
-		if em > 1.0:
-			_ctrl.charge_points += 1   # 克制命中充能（与转轮符号一致）
 	var st: String = data.status_type
 	var stacks: int = data.status_value
 	if st != "" and stacks > 0:

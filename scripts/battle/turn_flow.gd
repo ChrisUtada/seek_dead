@@ -3,7 +3,7 @@
 # 职责：SPIN 主流程协程（旋转→按停→结算→敌人行动→下回合预告，含闪回暴走重转）、
 #       回合开始结算（持续效果衰减/意图声明/冻结声明）、免费重转、非暴力和解。
 # 时序演出用 _ctrl.get_tree() 计时器；战斗数值全部在 CombatSystem（evaluate/take_turn）。
-# 状态归属不变：_busy / game_state / pending_* / charge_points 等仍由 controller 持有。
+# 状态归属不变：_busy / game_state / pending_* 等仍由 controller 持有。
 
 var _ctrl  # DuelController
 
@@ -63,11 +63,6 @@ func begin_player_turn() -> void:
 			_ctrl.hud._log("🩸 失衡结束：%s 的承伤恢复正常" % _ctrl.enemy_name)
 	# 2026-11-16 DoT 相位：上回合结算中/敌人回合新挂的层，从本回合起允许 tick
 	_ctrl.enemy_status_pending.clear()
-	# 深渊凝视（信物）：每回合开始元素充能 +N（不触发爆发，爆发仍由克制命中驱动）
-	# W12：钳在 charge_max——P3 失谐拍不再走 _phase_attack 的爆发清零，无上限累加会越过 HUD 口径。
-	if _ctrl.charm_charge_start > 0 and _ctrl.deprived_level < 1:
-		_ctrl.charge_points = mini(_ctrl.charge_points + _ctrl.charm_charge_start,
-			int(DuelController.BALANCE.charge_max))
 	_ctrl.locked_consumable_slot = -1   # 天平审判官：律法锁槽仅锁 1 回合，新回合开始即解锁
 	_ctrl.hud._refresh_consumable_panel()
 	_ctrl.hud._log("▶ 回合 %d 开始" % _ctrl.turn_count)

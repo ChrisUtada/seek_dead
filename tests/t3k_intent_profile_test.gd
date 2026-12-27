@@ -75,7 +75,8 @@ const LOCK := "res://resources/intents/lock.tres"
 #   rooms 61 / archetypes 21 / probes 75 / chars 28353）。
 # 2026-12-20 阶段 6 最终 BOSS：勇者的阴影 HP 515→535（唯一数值改动）进入快照，旧 f1e6ca8f...3359 → 新 8522297f...447a（两次独立进程复核一致；rooms 61 / archetypes 21 / probes 75 / chars 28348）。
 # 2026-12-23 阶段 9B 目标平衡调值收口（12 只仅怪物侧 gimmick_params/摘要进入快照；基础 HP/ATK/护甲未动），8522297f...447a → e3ec50fa...c3（两次独立进程复核一致；rooms 61 / archetypes 21 / probes 75 / chars 28357）。
-const EXPECTED_SNAPSHOT := "e3ec50fafef260e1b628d55b0cf528075af336f4a693b61faeea61bbd63191c3"
+# 2026-12-28 充能退役承接：a3_trickster_dark 改复合乱权（cycle/params/摘要与 trickster_act3 desc）重钉；HP/ATK/护甲未动。
+const EXPECTED_SNAPSHOT := "e7a9fc5795a6207b8de6ff7d59c5a49ef40d3266d6d71cda43868b660969fe1a"
 
 var _checks := 0
 var _fails := 0
@@ -554,8 +555,15 @@ func _enter_first_node(d: DuelController) -> void:
 		ci.auto_continue("power")
 	if d._chapter_pending_next_idx >= 0:
 		d._chapter_pending_next_idx = -1
-	if d.run_nodes.is_choice_node():
-		d.node_choose(0)
+	d._node_present_current()
+	if d.run_nodes.is_reel_node():
+		if d.run_nodes.reel_requires_spin():
+			d.node_reel_spin()
+			d.run_nodes.route_reel.advance(0.5)
+			d.node_reel_stop()
+			d._on_route_reel_settled()
+		else:
+			d.node_choose(0)
 	elif d.current_room == null:
 		d._node_enter_current()
 

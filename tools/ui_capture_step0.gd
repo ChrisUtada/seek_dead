@@ -242,7 +242,6 @@ func _run() -> void:
 	# 直接写运行态仅为取色，不做结算、不写存档；之后不再截图其他界面。
 	_duel.player_hp = max(1, int(_duel.player_hp_max * 0.15))
 	_duel.player_shield = 8
-	_duel.charge_points = _duel.BALANCE.charge_max - 1
 	_duel.hud._refresh_meta()
 	await _wait(0.25)
 	_lines.append("层级实测：HP 色=%s；护盾行 visible=%s；充能色=%s；意图色=%s" % [

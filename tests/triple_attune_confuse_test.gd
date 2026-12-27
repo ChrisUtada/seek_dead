@@ -240,7 +240,7 @@ func _test_c_detune_invalid_domain() -> void:
 	_check(int(_ctrl.player_hp) == 50, "C 失谐：治疗无效（HP %d）" % int(_ctrl.player_hp))
 	_check(int(_ctrl.player_shield) == 7, "C 失谐：护盾不增（盾 %d）" % int(_ctrl.player_shield))
 	_check(int(_ctrl.gold) == 30, "C 失谐：金币不增（%d）" % int(_ctrl.gold))
-	_check(int(_ctrl.charge_points) == 0, "C 失谐：充能不增（%d）" % int(_ctrl.charge_points))
+	_check(_ctrl.get("charge_points") == null, "C 失谐：元素充能已退役")
 	_check(int(_ctrl.player_status.get("poison", 0)) == 2, "C 失谐：既有 DoT 层保留")
 	_check(int(_ctrl.enemy_status.get("poison", 0)) == 1, "C 失谐：敌人既有 DoT 层保留")
 	_check(_ctrl.player_buffs.size() == 1 and int(_ctrl.player_buffs.get(_buff, 0)) == 2,
@@ -360,7 +360,7 @@ func _test_h_confuse_combo_exclusion() -> void:
 	var r := _settle_custom([_fire, _fire, _fire], ["fire", "fire", "fire"], [], [], [0])
 	_check(not bool(r["acc"].get("element_resonance", false)) and not bool(_ctrl._elem_triple),
 		"H 混乱列不参与元素共鸣")
-	_check(int(_ctrl.charge_points) == 0, "H 混乱列不涨充能（%d）" % int(_ctrl.charge_points))
+	_check(_ctrl.get("charge_points") == null, "H 混乱列：元素充能已退役")
 	_check(not bool(r["acc"].get("counter_triple", false)), "H 混乱列不触发克制核爆")
 	_check((r["acc"].get("status_stacks", {}) as Dictionary).is_empty(), "H 混乱列不触发命中赋状态")
 	# 同列禁搭：混乱＋夺轮 → 校验非空
@@ -551,7 +551,6 @@ func _setup_detune(syms: Array, elems: Array) -> void:
 	_ctrl.player_hp = 50
 	_ctrl.player_shield = 7
 	_ctrl.gold = 30
-	_ctrl.charge_points = 0
 	_ctrl.enemy_status.clear()
 	_ctrl.enemy_status["poison"] = 1
 	_ctrl.player_status.clear()
@@ -603,7 +602,6 @@ func _settle_custom(syms: Array, elems: Array, locks: Array, frozens: Array, con
 	_ctrl.charm_shield_trickle = 0
 	_ctrl.charm_heal_trickle = 0
 	_ctrl.charm_room_shield = 0
-	_ctrl.charge_points = 0
 	_ctrl._elem_triple = false
 	_ctrl.enemy_intent = {"type": "attack", "value": 1}
 	_ctrl.turn_resolved = true

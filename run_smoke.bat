@@ -325,7 +325,7 @@ echo   skip (%TIER%): step 7 not selected (reason: tier list above)
 call :want_step 8
 if errorlevel 1 goto skip_8
 call :mark START 8
-echo [8/121] charge gating micro-probe ...
+echo [8/121] G03 resonance x1.15 + charge retirement guard ...
 "%GODOT%" --headless --fixed-fps 60 --path . res://tests/charge_rule_test.tscn > "%TEMP%\smoke_chg.log" 2>&1
 if errorlevel 1 (
   set FAIL=1
@@ -2220,13 +2220,18 @@ if errorlevel 1 goto skip_117
 call :mark START 117
 echo [117/121] 房间节点状态机契约：10 节点/幕 / 配额 / 自适应 / 精英强制 / 准备岔路 / 冻结 / 存档 / 开关快照 ...
 "%GODOT%" --headless --fixed-fps 60 --path . res://tests/run_nodes_contract_test.tscn > "%TEMP%\smoke_runnodes.log" 2>&1
-if errorlevel 1 (
+set RN117_RC=%ERRORLEVEL%
+"%GODOT%" --headless --fixed-fps 60 --path . res://tests/route_reel_contract_test.tscn >> "%TEMP%\smoke_runnodes.log" 2>&1
+if not "%RN117_RC%"=="0" (
   set FAIL=1
-  echo   FAIL -- see %TEMP%\smoke_runnodes.log
+  echo   FAIL run_nodes -- see %TEMP%\smoke_runnodes.log
+) else if errorlevel 1 (
+  set FAIL=1
+  echo   FAIL route_reel -- see %TEMP%\smoke_runnodes.log
 ) else (
   echo   ok
 )
-findstr /C:"NODES|RESULT" "%TEMP%\smoke_runnodes.log"
+findstr /C:"NODES|RESULT" /C:"ROUTEREEL|RESULT" "%TEMP%\smoke_runnodes.log"
 
 call :mark END 117
 goto after_117

@@ -10,7 +10,7 @@ extends RefCounted
 # - 净化 vs 清净职责分离：
 #     净化（purify / kind = interference）→ 目盲、缠绕（转轮操作干扰）
 #     清净（cleanse  / kind = status）      → 虚弱、易伤、腐蚀、禁疗、反噬
-# - 吸能 / 剥增益为一次性效果（kind = instant），不进入计时表。
+# - 剥增益为一次性效果（kind = instant），不进入计时表。
 #
 # 纪律：
 # - 不消耗全局 RNG（提示、文案、计时全为确定性）；
@@ -30,10 +30,6 @@ const DEFS := {
 	"corrode": {
 		"name": "腐蚀", "icon": "🧪", "kind": "status", "turns": 99,
 		"desc": "护盾收益 -25%（破甲或清净解除）", "counter": "破甲 / 恢复 / 清净药剂",
-	},
-	"drain": {
-		"name": "吸能", "icon": "🔋", "kind": "instant",
-		"desc": "充能 -2（不低于 0）", "counter": "提前爆发 / 重新积累",
 	},
 	"heal_block": {
 		"name": "禁疗", "icon": "🚫", "kind": "status", "turns": 1,
@@ -61,7 +57,6 @@ const WEAK_DAMAGE_MULT := 0.8       # 虚弱：玩家攻击收益 -20%
 const VULNERABLE_TAKEN_MULT := 1.25 # 易伤：玩家承伤 +25%
 const CORRODE_SHIELD_MULT := 0.75   # 腐蚀：护盾收益 -25%
 const HEAL_BLOCK_MULT := 0.5        # 禁疗：治疗收益 -50%
-const DRAIN_AMOUNT := 2             # 吸能：充能 -2
 const BACKLASH_HP_PCT := 0.02       # 反噬：连续同符号代价 = 2% maxHP（至少 1，且不致死）
 const LONG_TURNS := 99              # 展示为「直到解除」的持续型（腐蚀）
 
@@ -332,12 +327,6 @@ func _apply_instant(ctrl, id: String, extra: Dictionary = {}) -> void:
 	if ctrl == null:
 		return
 	match id:
-		"drain":
-			var before: int = int(ctrl.charge_points)
-			var amount: int = maxi(0, int(extra.get("amount", DRAIN_AMOUNT)))
-			ctrl.charge_points = maxi(0, before - amount)
-			if ctrl.hud != null:
-				ctrl.hud._log("🔋 吸能：充能 %d → %d" % [before, int(ctrl.charge_points)])
 		"strip":
 			_strip_one_buff(ctrl)
 

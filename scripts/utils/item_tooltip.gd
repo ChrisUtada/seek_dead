@@ -153,7 +153,6 @@ static func _downside_text(it: ItemData) -> String:
 		"thorns":              return "荆棘反弹 -%s" % ElementCounter.fmt_mult(it.downside_mult)
 		"dot_amp":             return "挂状态层数 -%d" % it.downside_value
 		"free_reroll":         return "免费刷新 -%d" % it.downside_value
-		"charge_start":        return "每回合充能 -%d" % it.downside_value
 		"first_hit":           return "首击倍率 -%s" % ElementCounter.fmt_mult(1.0 - it.downside_mult)
 		_:                     return it.downside_effect
 

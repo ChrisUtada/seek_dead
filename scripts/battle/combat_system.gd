@@ -5,9 +5,9 @@ extends RefCounted
 #
 # 职责：单回合结算（evaluate 编排四阶段：_phase_symbols / _phase_defense / _phase_counter / _phase_attack）、
 # 符号贡献（_contribute：伤害/护盾/治疗/状态/特殊）、伤害分解行、敌人攻防、
-# 三连破甲/核爆、元素充能爆发、增益/状态 tick、属性聚合层（_agg_*）。
+# 三连破甲/核爆、增益/状态 tick、属性聚合层（_agg_*）。
 #
-# 状态共享：全部战斗状态（grid / enemy_* / player_* / charge_points / player_buffs / 护符）
+# 状态共享：全部战斗状态（grid / enemy_* / player_* / player_buffs / 护符）
 # 仍由 DuelController 持有，本系统经 _ctrl 读写（与 shop_system 同一模式）；
 # BOSS 机制钩子（current_gimmick.on_special_triple / on_damaged）回调传 _ctrl。
 #
@@ -154,14 +154,13 @@ func _popup_gain(text: String, color: Color, anchor: Control) -> void:
 	_ctrl.hud._popup(text, color, anchor)
 
 # Step 4（2026-11-11）：本回合结果反馈的分类累计。只供 HUD 文案，不参与结算。
-# 破甲量 = 特殊三连/充能爆发真正清掉的护甲；核爆/充能爆发 = 对应的穿透伤害。
+# 破甲量 = 特殊三连真正清掉的护甲；核爆 = 对应的穿透伤害。
 var _turn_armor_cleared := 0
 var _turn_counter_burst := 0
-var _turn_charge_burst := 0
 
 # N-03（2026-11-21）：敌人侧伤害分解账本（本回合累计，结算时顺带记，UI 只读不重算）。
 # apply_enemy_damage 是敌人 HP/护甲的唯一变更点，分解值在这里记，保证「预览 = 结算」。
-# 整段清甲（on_counter / release_element_burst 的 enemy_armor=0）已由 _turn_armor_cleared 记，
+# 整段清甲（on_counter 的 enemy_armor=0）已由 _turn_armor_cleared 记，
 # 这里的 _turn_enemy_armor_consumed 只记非穿透伤害真正吃掉的护甲，两者相加 = 敌人护甲总损失。
 var _turn_enemy_armor_consumed := 0
 var _turn_enemy_pierce_damage := 0
@@ -180,7 +179,7 @@ func _init(ctrl) -> void:
 
 
 # 单符号贡献：按 kind 路由到伤害/护盾/治疗/状态/特殊。acc 为回合累计字典（见 evaluate）。
-func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source_id: String = "", family_raw: int = -1, family_charge: bool = true) -> void:
+func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source_id: String = "", family_raw: int = -1, family_lead: bool = true) -> void:
 	# raw = 当前来源的格数；family_raw = 同符号族总格数。混合来源各自结算，三连倍率只按符号族触发一次。
 	var mult = raw
 	var combo_raw: int = raw if family_raw < 0 else family_raw
@@ -191,7 +190,7 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 	var bonus: float = flat - sym.base
 	# 逐符号元素克制倍率（Phase G v2.0：通用元素乘区，奖罚并存·温和；共鸣可对该元素加成）
 	# T2 元素优势护符：克制时额外加法加成（×1.5 → ×1.5+boost），抵抗/中性不生效（鼓励带对元素）
-	# 2026-08-09：治疗/护盾/状态符号豁免元素乘区——不造成伤害，克制/抗性/充能/核爆一律不参与
+	# 2026-08-09：治疗/护盾/状态符号豁免元素乘区——不造成伤害，克制/抗性/核爆一律不参与
 	var em: float = 1.0
 	if sym.kind == "damage" or sym.kind == "special":
 		em = ElementCounter.multiplier(elem, _ctrl.enemy_element) * _ctrl._synergy_system.element_boost(elem)
@@ -199,11 +198,8 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 			em += _ctrl.charm_element_boost
 		if em > 1.0:
 			_ctrl._eval_adv = true
-			if family_charge:
-				_ctrl._charge_elem_counts[elem] = int(_ctrl._charge_elem_counts.get(elem, 0)) + 1
-				if combo_raw >= 2:
-					_ctrl.charge_points += 1
-					acc["counter_triple"] = true
+			if family_lead and combo_raw >= 2:
+				acc["counter_triple"] = true
 		elif em < 1.0:
 			_ctrl._eval_dis = true
 	# 同源三连使用武器自己的专精倍率；同族混合三连固定为1.5倍；同元素共鸣不再自动必暴。
@@ -221,8 +217,6 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 	var archetype: int = int(_ctrl._source_archetype_map.get(source_id, WeaponData.Archetype.MEDIUM))
 	var weapon_type: int = int(_ctrl._source_weapon_type_map.get(source_id, WeaponData.WeaponType.MELEE))
 	var magic_triple: bool = source_triple and archetype == WeaponData.Archetype.MAGIC
-	if magic_triple:
-		_ctrl.charge_points += 1
 	# T2 破甲护符：非穿透符号按概率直击 HP（穿透护甲；无名虚空剥夺时概率归零）——damage/special 共用
 	var pierce_p: float = _ctrl.charm_pierce_chance if _ctrl.deprived_level < 1 else 0.0
 	match sym.kind:
@@ -488,12 +482,10 @@ func _reset_turn_state() -> void:
 	_ctrl._eval_adv = false
 	_ctrl._eval_dis = false
 	_ctrl._turn_hit_used = false   # 碎片王冠（信物）：每回合首击标记重置
-	_ctrl._charge_elem_counts = {}   # 主导元素统计每回合重置
 	_ctrl.turn_damage_elems.clear()  # 2026-11-12 Step 2：本回合伤害元素记录（余烬傀儡等读取）
 	_ctrl.turn_damage_non_fire = false   # W6：非火伤害记录每回合重置（余烬傀儡失衡）
 	_turn_armor_cleared = 0
 	_turn_counter_burst = 0
-	_turn_charge_burst = 0
 	_turn_enemy_armor_consumed = 0
 	_turn_enemy_pierce_damage = 0
 	_turn_enemy_hp_direct = 0
@@ -517,7 +509,7 @@ func _phase_symbols(acc: Dictionary) -> Dictionary:
 		# 单格基础收益在计数循环后单独补发（见下方「锁轮基础通道」）。
 		if p[0] in _ctrl.lock_cols:
 			continue
-		# W4（2026-12-06）：混乱列的攻击类符号不进 counts——不伤害 Boss、不参与三连/共鸣/充能/
+		# W4（2026-12-06）：混乱列的攻击类符号不进 counts——不伤害 Boss、不参与三连/共鸣/
 		# 命中赋状态/牌谱/回路；反噬自伤在 counts 建完后单独结算（_phase_confuse）。
 		# 非攻击符号（治疗/护盾/增益/金币）不受影响，照常留在 counts 正常生效。
 		if p[0] in _ctrl.confused_cols:
@@ -534,7 +526,7 @@ func _phase_symbols(acc: Dictionary) -> Dictionary:
 			counts[key] = [sym, elem, 0, {}]
 		counts[key][2] += 1
 		counts[key][3][src] = int(counts[key][3].get(src, 0)) + 1
-	# 同元素3格 = 元素共鸣：每回合一次充能，并强化本回合已有状态，不替代同源/同族三连。
+	# 同元素3格 = 元素共鸣：连线伤害 ×1.15 共鸣增伤，并强化本回合已有状态，不替代同源/同族三连。
 	_ctrl._elem_triple = false
 	var elem_total := {}
 	for key in counts:
@@ -547,8 +539,7 @@ func _phase_symbols(acc: Dictionary) -> Dictionary:
 			break
 	if _ctrl._elem_triple:
 		acc["element_resonance"] = true
-		_ctrl.charge_points += 1
-		_ctrl.hud._log("✦ 元素共鸣：同元素3格，充能+1；本回合状态+1")
+		_ctrl.hud._log("✦ 元素共鸣：同元素3格，共鸣增伤 ×1.15；本回合状态+1")
 	# Phase C：先结算 buff 符号（本回合即生效，命中当回合就吃到增益）
 	for key in counts:
 		var s: SymbolData = counts[key][0]
@@ -565,7 +556,7 @@ func _phase_symbols(acc: Dictionary) -> Dictionary:
 				_ctrl.hud._log("💰 金币 +%d" % g)
 				# 只记账，飘字留给 _present_turn 按格子顺序播报
 				acc["gold_gain"] = int(acc.get("gold_gain", 0)) + g
-	# 每个来源分别结算自身格数，同族总数只负责连线、三连和充能判定。
+	# 每个来源分别结算自身格数，同族总数只负责连线、三连和克制核爆判定。
 	for key in counts:
 		var s: SymbolData = counts[key][0]
 		var elem: String = counts[key][1]
@@ -583,7 +574,7 @@ func _phase_symbols(acc: Dictionary) -> Dictionary:
 
 	# —— W3（2026-12-06）：锁轮基础通道 ——
 	# 锁轮列不进 counts（组合无效），但单格基础收益照常：攻击/特殊/护盾/治疗/状态走
-	# contribute(sym,1,acc,elem,src,1,false)（raw=1 / family_raw=1 / family_charge=false → 不涨充能、
+	# contribute(sym,1,acc,elem,src,1,false)（raw=1 / family_raw=1 / family_lead=false →
 	# 不触发三连/克制核爆）；buff 走 grant_buff(sym,1)；金币按单枚入账；trash/MISS 跳过。
 	# 放在 counts 结算之后：正常攻击先吃「首击护符」等一次性加成，锁轮列只拿纯基础值。
 	for col in _ctrl.lock_cols:
@@ -1166,16 +1157,19 @@ func _phase_attack(counts: Dictionary, acc: Dictionary) -> void:
 		if not damage_charms.is_empty():
 			_charm_pulsed_this_turn = true
 			_pending_damage_charms = damage_charms
-	# 2026-11-12 Step 1：虚弱对「连线+穿透」总伤害乘算；核爆/充能爆发按 maxHP 比例，不受虚弱影响。
+	# 2026-11-12 Step 1：虚弱对「连线+穿透」总伤害乘算；核爆按 maxHP 比例，不受虚弱影响。
 	var debuff_mult: float = _ctrl.debuffs.damage_mult() if _ctrl.debuffs != null else 1.0
 	# 迷面诡匠「镜面夺盾」的无盾兜底：下回合伤害打折，用掉即清（一次性）
 	var mirror_mult: float = float(_ctrl.mirror_dmg_mult)
 	_ctrl.mirror_dmg_mult = 1.0
 	var assault = _ctrl.assault_next_spin
+	# G03 元素共鸣：本回合连线伤害 ×1.15（普通与穿透同属连线来源），五元素均生效。
+	var res_mult: float = 1.15 if bool(acc.get("element_resonance", false)) else 1.0
+	acc["resonance_mult"] = res_mult
 	var normal_subtotal = acc["dmg"] + acc["special"]
 	var pierce_subtotal = acc.get("pierce", 0.0)
-	var normal_total = int(normal_subtotal * assault * buff_mult * DuelController.BALANCE.player_dmg_mult * debuff_mult * mirror_mult)
-	var pierce_total = int(pierce_subtotal * assault * buff_mult * DuelController.BALANCE.player_dmg_mult * debuff_mult * mirror_mult)
+	var normal_total = int(normal_subtotal * assault * buff_mult * res_mult * DuelController.BALANCE.player_dmg_mult * debuff_mult * mirror_mult)
+	var pierce_total = int(pierce_subtotal * assault * buff_mult * res_mult * DuelController.BALANCE.player_dmg_mult * debuff_mult * mirror_mult)
 	_ctrl.assault_next_spin = 1
 	var total = normal_total + pierce_total
 	# S2：伤害分解只进调试日志（Debug.log），屏幕仅保留总伤害飘字（见下方 _popup）
@@ -1191,6 +1185,8 @@ func _phase_attack(counts: Dictionary, acc: Dictionary) -> void:
 			tail.append("增益×%s" % ElementCounter.fmt_mult(bm))
 		if assault != 1:
 			tail.append("强袭×%s" % ElementCounter.fmt_mult(float(assault)))
+		if res_mult != 1.0:
+			tail.append("共鸣×%s" % ElementCounter.fmt_mult(res_mult))
 		if debuff_mult != 1.0:
 			tail.append("虚弱×%s" % ElementCounter.fmt_mult(debuff_mult))
 		if DuelController.BALANCE.player_dmg_mult != 1.0:
@@ -1223,11 +1219,6 @@ func _phase_attack(counts: Dictionary, acc: Dictionary) -> void:
 		_ctrl.hud._log("连线造成 %d 伤害%s（护甲剩 %d）" % [total, elem_tag, int(_ctrl.enemy_armor)])
 	# Step 5：底部单行短反馈（连击/克制/总伤害）。纯展示：读本回合结算结果，不改数值、不加时序等待。
 	# G7-D Step 5：护盾/治疗只报真实入账值（满血无回血时不显示「恢复」）。
-	# Step 4：破甲/核爆/充能爆发在充能爆发结算之后再统一上报（见下方 apply_enemy_hp_floor 后）。
-	# T21 元素充能：克制命中满额 → 释放元素爆发（穿透核爆 + 清甲，覆盖流爆发赛道）
-	if _ctrl.charge_points >= DuelController.BALANCE.charge_max:
-		_ctrl.charge_points = 0
-		release_element_burst(acc)
 	_phase_turn_close(acc)
 
 
@@ -1247,11 +1238,11 @@ func _phase_turn_close(acc: Dictionary) -> void:
 		_ctrl.debuffs.tick_turn_end(_ctrl)
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_turn(bool(acc.get("triple", false)))   # M1-06：回合与三连率
-	_ctrl.invalidate_state()   # 伤害/护盾/充能/状态与 gimmick 钩子写入（on_special_triple/on_damaged/on_turn_resolved）统一在此覆盖
+	_ctrl.invalidate_state()   # 伤害/护盾/状态与 gimmick 钩子写入（on_special_triple/on_damaged/on_turn_resolved）统一在此覆盖
 
 
 # —— W4（2026-12-06）：同调失谐分支 ——
-# 无效域（W0 §4）：普通/技能攻击（含穿透/暴击/元素）、护盾、治疗、增益、金币、命中赋状态、充能、
+# 无效域（W0 §4）：普通/技能攻击（含穿透/暴击/元素）、护盾、治疗、增益、金币、命中赋状态、
 # 元素爆发、克制核爆、G/W/T/U、签名、回路、牌谱、护符触发、元素精华——一律不结算。
 # 保留：既有 DoT 层与既有 DoT 伤害、既有护盾、房间级状态、上回合已获增益的剩余回合。
 # 强袭（assault_next_spin）作废且不退次数：这里照常把倍率归 1（与 _phase_attack 的消费点一致）。
@@ -1268,7 +1259,7 @@ func _detune_turn(acc: Dictionary) -> void:
 
 # —— W11b F4（2026-12-08）：P3 终局失败无效域（§9.5.7 / F0 0-D）——
 # 与 `_detune_turn` 同构：跳过全部收益阶段（攻击/治疗/护盾/增益/金币/命中赋状态/G/W/T/U/
-# 签名/回路/充能/核爆），但回合收口一致执行：既有 DoT 计时、既有护盾、房间级状态、
+# 签名/回路/核爆），但回合收口一致执行：既有 DoT 计时、既有护盾、房间级状态、
 # 独立护符计时、gimmick.on_turn_resolved 与血锁都保留。
 # 强袭同样作废且不退次数（本次 SPIN 已消费）；不追加处决重击（敌人按已预告意图正常行动）。
 func _p3_fail_turn(acc: Dictionary) -> void:
@@ -1278,7 +1269,7 @@ func _p3_fail_turn(acc: Dictionary) -> void:
 	_ctrl._elem_triple = false
 	acc["p3_failed"] = true
 	if _ctrl.hud != null:
-		_ctrl.hud._log("🌕 和解失败：本次 SPIN 收益全部无效——攻击/治疗/护盾/增益/金币/命中状态/组合/回路/充能/核爆；既有 DoT、护盾与护符保留")
+		_ctrl.hud._log("🌕 和解失败：本次 SPIN 收益全部无效——攻击/治疗/护盾/增益/金币/命中状态/组合/回路/核爆；既有 DoT、护盾与护符保留")
 	_phase_turn_close(acc)
 
 
@@ -1616,7 +1607,7 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 	# ⑤ 收尾：底部短反馈 → 留出阅读时间
 	_ctrl.hud._show_turn_feedback(counts, total, bool(acc.get("triple", false)), _ctrl._elem_triple,
 		int(acc.get("shield_gain", 0)), int(acc.get("heal_gain", 0)), int(acc.get("heal_overflow_shield", 0)),
-		_turn_armor_cleared, _turn_counter_burst, _turn_charge_burst)
+		_turn_armor_cleared, _turn_counter_burst)
 	await _present_wait(tree, TURN_TAIL_HOLD)
 
 
@@ -1957,35 +1948,3 @@ func tick_status() -> int:
 	return dot
 
 
-# T21 元素充能爆发（覆盖流赛道）：克制命中满 charge_max 次后自动释放——
-# 清甲 + 穿透核爆（无视护甲直击 HP），与三连破甲/核爆互补（分散积累 vs 单次高概率）。
-# 2026-08-14 主导元素：按本回合克制命中最多的元素，追加一次元素附伤（吃克制 ×1.5/×0.85）——
-# 「元素身份感」回归（爆发记住你主要用哪个元素），池子不拆、HUD 不变、混合构筑不惩罚。
-func release_element_burst(acc: Dictionary = {}) -> void:
-	var burst := int(_ctrl.enemy_hp_max * DuelController.BALANCE.charge_burst_pct)
-	if _ctrl.enemy_armor > 0:
-		_turn_armor_cleared += int(_ctrl.enemy_armor)   # Step 4：结果反馈报真实破甲量
-		_ctrl.enemy_armor = 0
-		_ctrl.hud._log("⚡ 元素充能爆发：护甲清零！")
-		_ctrl.notify_armor_break()   # 2026-11-12 Step 1：破甲路径统一（腐蚀解除 / 首次破甲触发）
-	if burst > 0:
-		_turn_charge_burst += burst   # Step 4：充能爆发与连线伤害分开报
-		apply_enemy_damage(burst, true)
-		acc["pending_enemy_pops"].append({"text": "⚡元素爆发!-%d" % burst, "color": Palette.POP_DAMAGE})
-		_ctrl.hud._log("⚡ 元素充能爆发：%d 穿透伤害（直击 HP，无视护甲）" % burst)
-	var lead := ""
-	var lead_max := 0
-	for e in _ctrl._charge_elem_counts:
-		if int(_ctrl._charge_elem_counts[e]) > lead_max:
-			lead_max = int(_ctrl._charge_elem_counts[e])
-			lead = e
-	if lead != "" and lead != "none":
-		var em: float = ElementCounter.multiplier(lead, _ctrl.enemy_element)
-		var extra := int(round(float(DuelController.BALANCE.charge_extra_base) * em))
-		if extra > 0:
-			_turn_charge_burst += extra
-			apply_enemy_damage(float(extra), false)
-			acc["pending_enemy_pops"].append({"text": "%s爆发!-%d" % [ElementCounter.label(lead), extra], "color": ElementCounter.color(lead)})
-			_ctrl.hud._log("⚡ %s系爆发附伤：%d（×%s）" % [ElementCounter.label(lead), extra, ElementCounter.fmt_mult(em)])
-	if _ctrl.hud.animator != null:
-		_ctrl.hud.animator.play_counter("element")

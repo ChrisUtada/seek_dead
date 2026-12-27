@@ -70,7 +70,6 @@ func _evaluate(duel: DuelController, symbol_path: String, source_id: String, ele
 	duel.enemy_element = "none"
 	var acc: Dictionary = duel.combat._new_acc()
 	duel.combat._reset_turn_state()
-	duel.charge_points = 0
 	acc["counts"] = duel.combat._phase_symbols(acc)
 	return acc
 
@@ -95,7 +94,7 @@ func _run() -> void:
 	var magic: Dictionary = _evaluate(duel, "res://resources/symbols/ice_crystal.tres", "ice_staff", "ice")
 	_check(is_equal_approx(float(magic["dmg"] + magic["special"]), 54.6), "法术远程保留65%普通伤害")
 	_check(is_equal_approx(float(magic["pierce"]), 29.4), "法术远程同时具有35%穿透")
-	_check(duel.charge_points == 2, "法术同源三连与同元素共鸣各充能1点")
+	_check(duel.get("charge_points") == null, "法术同源不再提供充能点（已退役）")
 	_check(bool(magic["element_resonance"]), "同元素3格标记元素共鸣而非自动必暴")
 
 	# 轻装护盾：阶段 3 后 frost_dagger 的状态符号已换成 frost_ward（base=1）。
@@ -129,7 +128,6 @@ func _run() -> void:
 		duel.reel_system._set_grid_src(r, 0, "")
 	duel.enemy_element = "none"
 	duel.enemy_armor = 30
-	duel.charge_points = 0
 	var mixed: Dictionary = duel.combat._new_acc()
 	duel.combat._reset_turn_state()
 	mixed["counts"] = duel.combat._phase_symbols(mixed)
@@ -138,6 +136,6 @@ func _run() -> void:
 	_check(bool(mixed["element_resonance"]), "同元素混合仍触发元素共鸣")
 	duel.combat._phase_counter(mixed["counts"], mixed)
 	_check(duel.enemy_armor == 30, "同元素混合不再自动清甲")
-	_check(duel.charge_points == 1, "同元素混合提供一次共鸣充能")
+	_check(duel.get("charge_points") == null, "同元素混合不再提供充能点")
 	await duel.combat._phase_defense(mixed)
 	_check(int(mixed["status_stacks"].get("burn", 0)) == 2, "无状态武器专精时元素共鸣只增加1层状态")

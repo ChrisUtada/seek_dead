@@ -493,6 +493,9 @@ func _live_enrage_case(path: String, kind: String, start_turn: int) -> void:
 	_ctrl.start_room_data(room, 0, 0, false)
 	_ctrl.game_state = DuelController.FlowState.PLAYING
 	_ctrl._busy = false
+	# 测试实例局部 HP 护栏：防 DoT/穿透核爆等非 player_dmg_mult 乘区伤害在起算回合前磨死敌人（不改 .tres 数值）。
+	_ctrl.enemy_hp_max = maxi(int(_ctrl.enemy_hp_max), 60000)
+	_ctrl.enemy_hp = _ctrl.enemy_hp_max
 	var hp_before: int = int(_ctrl.enemy_hp)
 
 	var reached := await _drive_live_to_turn(start_turn)

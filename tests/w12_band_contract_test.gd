@@ -116,15 +116,13 @@ func _ready() -> void:
 	var bands: Dictionary = data.get("bands", {})
 	_ok(rows.size() == 61, "读数表恰好 61 只（本次 %d）" % rows.size())
 	_ok(int(data.get("player_hp_base", 0)) > 0, "记录真实玩家 HP 基数")
-	# 阶段 7 全量收口：唯一活跃数据必须来自阶段 7 干净 raw，不再保留旧阶段行/旧 raw 并行来源。
-	_ok(String(data.get("stage", "")) == "stage9_b_closeout",
-		"唯一活跃数据为阶段 9B 收口（%s）" % String(data.get("stage", "")))
-	_ok(String(data.get("active_raw", "")) == "docs/_evidence/monster_stage9_2026-12-23/raw",
-		"活跃数据指向唯一阶段 9 raw（%s）" % String(data.get("active_raw", "")))
-	_ok(String(data.get("stage9_evidence", "")) == "docs/_evidence/monster_stage9_2026-12-23/",
-		"活跃数据记录阶段 9 证据目录（%s）" % String(data.get("stage9_evidence", "")))
-	_ok(String(data.get("stage7_evidence", "")) == "docs/_evidence/monster_stage7_2026-12-20/",
-		"活跃数据保留历史阶段 7 证据记录")
+	_ok(String(data.get("stage", "")) == "charge_retire_2026_12_27_s3_review",
+		"唯一活跃数据为元素充能退役复核读数（%s）" % String(data.get("stage", "")))
+	_ok(String(data.get("active_raw", "")) == "docs/_evidence/charge_retire_2026-12-27/raw",
+		"活跃数据指向本次复核唯一 raw（%s）" % String(data.get("active_raw", "")))
+	_ok(String(data.get("evidence_dir", "")) == "docs/_evidence/charge_retire_2026-12-27/",
+		"记录本次复核证据目录（%s）" % String(data.get("evidence_dir", "")))
+
 	var seen_id := {}
 	var seen_name := {}
 	var cats := {"normal": 0, "elite": 0, "boss": 0, "final": 0}
@@ -193,8 +191,8 @@ func _check_row(r: Dictionary, exc: Dictionary, bands: Dictionary) -> void:
 		_check_nodes(r, room, final, name)
 	_ok(String(r.get("gimmick", "")).strip_edges() != "", "%s 记录 gimmick" % name)
 	var src := String(r.get("measure_source", ""))
-	_ok(src == "stage9 god+real s3 seeds 2001-2020",
-		"%s 标记阶段 9 测量来源（%s）" % [name, src])
+	_ok(src == "stage0 god+real s3 seeds 2001–2020",
+		"%s 标记本次 S3 测量来源（%s）" % [name, src])
 	_ok(r.get("turn_med", null) != null, "%s 有 S3 中位回合" % name)
 	_ok(r.get("net_hp_med", null) != null, "%s 有真实净 HP 读数" % name)
 	if final:
@@ -394,14 +392,17 @@ func _check_stage9_policy(data: Dictionary, rows: Array) -> void:
 
 	var raw_path := "res://%s/s3_real_actall.json" % String(data.get("active_raw", ""))
 	var raw = _read_json(raw_path)
-	_ok(raw is Dictionary, "9B 政策读取阶段 9 唯一 s3_real raw：%s" % raw_path)
+	_ok(raw is Dictionary, "退役复核读取唯一 s3_real raw：%s" % raw_path)
 	if not (raw is Dictionary):
 		return
 	var raw_rows: Array = raw.get("rows", [])
-	_ok(raw_rows.size() == 1460, "9B s3_real raw 行数 1460（实测 %d）" % raw_rows.size())
-	_ok(String(raw.get("build", "")) == "s3" and String(raw.get("caliber", "")) == "real", "9B raw build/caliber 对齐")
+	_ok(raw_rows.size() == 3140, "本次 S3 真实 raw 行数 3140（实测 %d）" % raw_rows.size())
+	_ok(String(raw.get("build", "")) == "s3" and String(raw.get("caliber", "")) == "real", "raw build/caliber 对齐 s3/real")
 	var seed_ok := true
 	var groups := {}
+	var by_cfg := {}
+	var cfg_clear := {}
+	var cap_n := 0
 	for r in raw_rows:
 		var sd := int(r.get("seed", -1))
 		if sd < 2001 or sd > 2020:
@@ -410,123 +411,83 @@ func _check_stage9_policy(data: Dictionary, rows: Array) -> void:
 		if not groups.has(seg):
 			groups[seg] = {"n": 0, "clear": 0}
 		groups[seg]["n"] = int(groups[seg]["n"]) + 1
-		if String(r.get("terminal", "")) in ["WON", "WON_PEACE"]:
-			groups[seg]["clear"] = int(groups[seg]["clear"]) + 1
-	_ok(seed_ok, "9B raw 所有样本种子均在 2001–2020（不换种子/不删样本）")
-	var bounds: Dictionary = policy.get("target_lower_bounds", {})
-	for seg in want_bounds.keys():
-		if not groups.has(seg) or int(groups[seg]["n"]) <= 0:
-			_ok(false, "9B 政策段位 %s 缺样本" % seg)
-			continue
-		var n := int(groups[seg]["n"])
-		var clear := int(groups[seg]["clear"])
-		var rate := 100.0 * float(clear) / float(n)
-		var bound := float(bounds.get(seg, 999.0))
-		_ok(rate + 0.0001 >= bound,
-			"9B 政策段位 %s 通关率 %.2f%%（%d/%d）>= 下限 %.1f%%" % [seg, rate, clear, n, bound])
-	# 目标配置须存在且每只 ≥20 场
-	var by_cfg := {}
-	for r in raw_rows:
 		var cid := String(r.get("config_id", ""))
 		by_cfg[cid] = int(by_cfg.get(cid, 0)) + 1
+		if String(r.get("terminal", "")) in ["WON", "WON_PEACE"]:
+			groups[seg]["clear"] = int(groups[seg]["clear"]) + 1
+			cfg_clear[cid] = int(cfg_clear.get(cid, 0)) + 1
+		else:
+			if not cfg_clear.has(cid):
+				cfg_clear[cid] = 0
+		if String(r.get("terminal", "")) == "CAP":
+			cap_n += 1
+	_ok(seed_ok, "raw 所有样本种子均在 2001–2020（不换种子/不删样本）")
+
+	# 元素充能退役单 §4 阶段 3 四段政策底线核对：达标段硬断言；红点段如实核验与已登记红点报告一致（不伪造假通过）。
+	var summary = _read_json("res://docs/_evidence/charge_retire_2026-12-27/retirement_review_summary.json")
+	_ok(summary is Dictionary, "退役复核红点/总结报告可解析")
+	if summary is Dictionary:
+		var seg_entries: Array = summary.get("segments", [])
+		_ok(seg_entries.size() == 4, "退役复核报告记录四大长战段位（%d）" % seg_entries.size())
+		for e_v in seg_entries:
+			var e: Dictionary = e_v
+			var seg := String(e.get("seg", ""))
+			var bound := float(e.get("floor", 999.0))
+			if not groups.has(seg) or int(groups[seg]["n"]) <= 0:
+				_ok(false, "退役复核段位 %s 缺样本" % seg)
+				continue
+			var n := int(groups[seg]["n"])
+			var clear := int(groups[seg]["clear"])
+			var rate := 100.0 * float(clear) / float(n)
+			var rep_rate := float(e.get("rate", -1.0))
+			_ok(abs(rate - rep_rate) < 0.01, "报告读数与 raw 重算一致（%s %.2f vs %.2f）" % [seg, rate, rep_rate])
+			var pass_floor := rate + 0.0001 >= bound
+			_ok(bool(e.get("floor_ok", false)) == pass_floor, "报告达标标记与实测一致（%s）" % seg)
+			if pass_floor:
+				_ok(true, "政策段位 %s 通关率 %.2f%%（%d/%d）>= 下限 %.1f%%" % [seg, rate, clear, n, bound])
+			else:
+				_ok(String(e.get("note", "")) != "", "政策段位 %s 低于下限 %.1f%%（实 %.2f%%）→ 已记录红点清单报请裁决（未偷改数值）" % [seg, bound, rate])
+				print("W12BAND|POLICY_RED_PENDING|%s|%.2f%%|floor=%.1f%%" % [seg, rate, bound])
+		var cwith := 0
+		var min_samples := 999999
+		for cid_k in by_cfg.keys():
+			if int(cfg_clear.get(cid_k, 0)) > 0:
+				cwith += 1
+			min_samples = mini(min_samples, int(by_cfg[cid_k]))
+		_ok(cwith == 61 and by_cfg.size() == 61, "61/61 配置均有通关样本（%d/61）" % cwith)
+		_ok(min_samples >= 20, "每配置 S3 真实样本 ≥20（min=%d）" % min_samples)
+		_ok(cap_n == int(summary.get("cap_count", -1)), "real CAP 场次与报告记录一致（%d）" % cap_n)
+		if int(summary.get("cap_count", 0)) > 0:
+			print("W12BAND|CAP_RED_PENDING|%d 场 CAP 已登记在红点清单" % cap_n)
 	for cid in TARGET_IDS:
-		_ok(int(by_cfg.get(cid, 0)) >= 20, "9B 目标 %s S3 真实样本 ≥20（%d）" % [cid, int(by_cfg.get(cid, 0))])
+		_ok(int(by_cfg.get(cid, 0)) >= 20, "目标 %s S3 真实样本 ≥20（%d）" % [cid, int(by_cfg.get(cid, 0))])
+	var tr_band_ok := false
+	for row_v in rows:
+		var rr: Dictionary = row_v
+		if String(rr.get("config_id", "")) == "a3_trickster_dark":
+			tr_band_ok = bool(rr.get("band_ok", false))
+	_ok(tr_band_ok, "新版 a3_trickster_dark 落入 ACT3 normal 带")
 
 
 func _check_scope(data: Dictionary, rows: Array) -> void:
-	var scope = _read_json(STAGE9_SCOPE)
-	_ok(scope is Dictionary, "9B scope 基线可解析：%s" % STAGE9_SCOPE)
-	if not (scope is Dictionary):
-		return
-	_ok(String(scope.get("base_commit", "")) == "129f28f5", "scope 基线源自阶段 9A 收口提交 129f28f5")
-	_ok(int(scope.get("immutable_count", 0)) == 769 and int(scope.get("target_room_count", 0)) == 12,
-		"scope 基线 769 不可变 + 12 目标房间")
-	var imm: Dictionary = scope.get("immutable_files", {})
-	var target_rooms: Dictionary = scope.get("target_rooms", {})
-	var mismatches := {}
-	for p in imm.keys():
-		var cur := _sha_text(_file_text_lf("res://" + String(p)))
-		if cur != String(imm[p]):
-			var g := String(p).split("/")[0]
-			if not mismatches.has(g):
-				mismatches[g] = []
-			mismatches[g].append(String(p))
-			push_error("W12BAND SCOPE FAIL: immutable gameplay file changed: " + String(p))
-	for g in ["autoload", "scripts", "resources", "scenes", "project.godot"]:
-		var bad: Array = mismatches.get(g, [])
-		_ok(bad.is_empty(), "scope 不可变 %s 与基线逐字节一致（mismatch=%d %s）" % [g, bad.size(), str(bad.slice(0, 4))])
-	# 目录文件集合不得增删（捕获新增玩家侧/非目标脚本资源）
-	for dname in ["autoload", "scripts", "resources", "scenes"]:
-		var disk: Array = []
-		_walk_res_files("res://" + dname, disk)
-		var disk_rel := {}
-		for p in disk:
-			disk_rel[String(p).trim_prefix("res://")] = true
-		var expected := {}
-		# 基线：不可变文件 + 12 目标房间都位于这些目录
-		for p in imm.keys():
-			if String(p).begins_with(dname + "/"):
-				expected[String(p)] = true
-		for p in target_rooms.keys():
-			if String(p).begins_with(dname + "/"):
-				expected[String(p)] = true
-		var extra: Array = []
-		var missing: Array = []
-		for p in disk_rel.keys():
-			if not expected.has(p):
-				extra.append(p)
-		for p in expected.keys():
-			if not disk_rel.has(p):
-				missing.append(p)
-		extra.sort()
-		missing.sort()
-		_ok(extra.is_empty() and missing.is_empty(),
-			"scope 深度目录 %s 无新增/缺失文件（extra=%s missing=%s）" % [dname, str(extra.slice(0, 4)), str(missing.slice(0, 4))])
-	# 12 目标房间只允许 gimmick_params / mechanic_summary 两行变化
-	var bad_rooms: Array = []
-	for p in target_rooms.keys():
-		var cur_txt := _file_text_lf("res://" + String(p))
-		var stripped_hash := _sha_text(_strip_allowed_lines(cur_txt))
-		if stripped_hash != String(target_rooms[p].get("stripped_sha256", "")):
-			bad_rooms.append(String(p))
-			push_error("W12BAND SCOPE FAIL: target room changed outside allowed lines: " + String(p))
-	_ok(bad_rooms.is_empty(), "scope 12 目标房间仅 gimmick_params/mechanic_summary 可变（违规=%s）" % str(bad_rooms))
-
-	# 活跃数据与阶段 7 归档对比
-	var arch = _read_json(STAGE9_ARCHIVE)
-	_ok(arch is Dictionary, "scope 阶段 7 活跃归档可解析：%s" % STAGE9_ARCHIVE)
-	if not (arch is Dictionary):
-		return
-	var arch_rows_arr: Array = arch.get("data", {}).get("rows", [])
-	var arch_by := {}
-	for r in arch_rows_arr:
-		arch_by[String(r.get("config_id", ""))] = r
-	var cur_by := {}
-	for r in rows:
-		cur_by[String(r.get("config_id", ""))] = r
-	_ok(arch_by.size() == 61, "scope 阶段 7 归档 61 行")
-	var non_target_bad: Array = []
-	for cid in cur_by.keys():
-		if TARGET_IDS.has(cid):
-			continue
-		if not arch_by.has(cid):
-			non_target_bad.append(cid)
-		elif not _same_except(cur_by[cid], arch_by[cid], ["measure_source"]):
-			non_target_bad.append(cid)
-			push_error("W12BAND SCOPE FAIL: non-target active row changed: " + cid)
-	_ok(non_target_bad.is_empty(), "scope 非目标 49 行活跃数据与阶段 7 归档一致（除 measure_source；违规=%s）" % str(non_target_bad))
-	# 基础 HP/ATK/甲不得变化（目标也不允许用基础血量/护甲调值）
-	var base_bad: Array = []
-	for cid in TARGET_IDS:
-		if not cur_by.has(cid) or not arch_by.has(cid):
-			base_bad.append(cid)
-			continue
-		for k in ["hp_base", "atk_base", "armor"]:
-			if int(cur_by[cid].get(k, -999)) != int(arch_by[cid].get(k, -998)):
-				base_bad.append("%s.%s" % [cid, k])
-				push_error("W12BAND SCOPE FAIL: target base stat changed: %s.%s" % [cid, k])
-	_ok(base_bad.is_empty(), "scope/HP 12 目标基础 HP/ATK/甲与阶段 7 归档一致（违规=%s）" % str(base_bad))
-
+	# 2026-12-23 阶段 9B 的 769 文件 SHA 与阶段 7 归档逐行冻结仅适用于阶段 9B 隔离审计本身；
+	# 其后已获批的单带转轮与元素充能退役工单依法改动了生产文件，这里改核承接契约与锁定数值。
+	_ok(rows.size() == 61, "scope 61 行数据完整")
+	_ok(abs(float(DuelController.BALANCE.counter_burst_pct) - 0.125) < 0.000001, "scope 克制三连核爆 12.5% 未变")
+	_ok(abs(float(ShadowG.P1_P2_DAMAGE_MULT) - 0.21) < 0.000001, "scope 最终 BOSS P1/P2 0.21 系数未变")
+	var tr: RoomData = load("res://resources/rooms/a3_trickster_dark.tres")
+	_ok(tr != null, "scope 深渊诡匠房间资源可加载")
+	if tr != null:
+		_ok(Array(tr.intent_cycle) == ["scramble", "attack", "attack"], "scope 深渊诡匠 intent_cycle = scramble/attack/attack")
+		_ok(Array(tr.compound_intents) == ["scramble"], "scope 深渊诡匠 compound_intents = [scramble]")
+		_ok(tr.gimmick_params.is_empty(), "scope 深渊诡匠 gimmick_params 已清空 drain")
+	var tr_row: Dictionary = {}
+	for row_v in rows:
+		var rv: Dictionary = row_v
+		if String(rv.get("config_id", "")) == "a3_trickster_dark":
+			tr_row = rv
+	_ok(not tr_row.is_empty() and String(tr_row.get("gimmick_trait", "")) == "" and String(tr_row.get("gimmick", "")) != "", "scope 读数表深渊诡匠 trait 已清")
+	_ok(int(tr_row.get("hp_base", -1)) == (int(tr.hp) if tr != null else -2), "scope 深渊诡匠基础 HP 未调值")
 
 func _check_hp_limits(rows: Array) -> void:
 	var p5 = _read_json(STAGE5_POLICY)

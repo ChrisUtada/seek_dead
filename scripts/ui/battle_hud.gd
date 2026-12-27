@@ -6,8 +6,9 @@ class_name BattleHud
 
 const TRASH_SYMBOL = preload("res://resources/symbols/trash.tres")
 const DEFAULT_ENEMY_TEXTURE = preload("res://assets/enemy_ember.png")   # 普通敌人立绘（C5：红色少色副本；RoomData.art 为空时使用）
-const ENEMY_SPRITE_SIZE := Vector2(48, 48)    # 敌人立绘基准尺寸（1× = 48×48，与玩家同规格；art_scale 为整数倍）
+const ENEMY_SPRITE_SIZE := Vector2(48, 48)    # 敌人立绘基准尺寸（1× = 48×48，与玩家同规格；art_scale 如 2.5/3.125）
 const UI_BUTTON = preload("res://scenes/ui/ui_button.tscn")
+const ROUTE_REEL_VIEW = preload("res://scripts/ui/route_reel_view.gd")
 const GROWTH_PICKER = preload("res://scripts/ui/growth_picker.gd")
 const SYMBOL_CELL = preload("res://scenes/ui/symbol_cell.tscn")
 const REEL_SPIN_VIEW = preload("res://scripts/ui/reel_spin_view.gd")
@@ -62,7 +63,6 @@ signal boss_reward_chosen(cand: Dictionary)  # BOSS 战利品三选一
 signal reward_skip_requested                 # 跳过房奖励
 signal next_room_requested                     # ▶ 下一房（房间歇态）
 @warning_ignore("unused_signal")
-signal shop_requested                          # 🛒 常驻商店入口（节点模式歇页）
 @warning_ignore("unused_signal")
 signal node_choice_confirmed(index: int)        # 体验单（2026-12-11）C 组：歇期岔路卡确认（锁定后只发一次）
 @warning_ignore("unused_signal")
@@ -105,12 +105,30 @@ func set_reel_enabled(reel: int, enabled: bool) -> void:
 		cells[reel][0].disabled = not enabled
 
 
-# 常驻商店按钮显隐：只在节点歇页且无覆盖层时出现。
-func set_node_shop_available(on: bool) -> void:
-	if node_shop_btn == null:
-		return
-	node_shop_btn.visible = on
-	node_shop_btn.disabled = not on
+var route_reel_panel = null
+
+
+func show_route_reel(reel_obj) -> void:
+	if route_reel_panel == null:
+		route_reel_panel = ROUTE_REEL_VIEW.new()
+		route_reel_panel.z_index = 40
+		route_reel_panel.position = Vector2(20, 50)
+		add_child(route_reel_panel)
+	route_reel_panel.configure(reel_obj, controller)
+	hide_node_fork()
+
+
+func hide_route_reel() -> void:
+	if route_reel_panel != null:
+		route_reel_panel.clear_reel()
+
+
+func route_reel_visible() -> bool:
+	return route_reel_panel != null and route_reel_panel.visible
+
+
+func route_reel_spinning() -> bool:
+	return route_reel_panel != null and route_reel_panel.visible and route_reel_panel.is_spinning()
 
 
 func set_interroom_enabled(on: bool) -> void:
@@ -325,6 +343,9 @@ var esc_menu = null
 var _pending_esc_open := false
 
 func open_esc_menu() -> bool:
+	if route_reel_spinning():
+		_log("转轮旋转中无法保存")
+		return false
 	if esc_menu == null or esc_menu.visible:
 		return false
 	if controller == null or controller.in_loadout:
@@ -333,6 +354,9 @@ func open_esc_menu() -> bool:
 	return esc_menu.open()
 
 func request_esc_menu() -> void:
+	if route_reel_spinning():
+		_log("转轮旋转中无法保存")
+		return
 	if esc_menu == null or esc_menu.visible:
 		return
 	if controller == null or controller.in_loadout or _esc_blocked():
@@ -368,10 +392,13 @@ func _poll_pending_esc() -> void:
 		open_esc_menu()
 
 func _unhandled_input(event: InputEvent) -> void:
-	# 常驻商店：ESC 只关商店回歇页，不推进、不重掷。
-	if shop_screen_is_open() and controller != null and bool(controller._node_shop_overlay):
-		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-			controller._close_node_shop_overlay()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE and route_reel_spinning():
+			_log("转轮旋转中无法保存")
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode == KEY_SPACE and route_reel_visible() and not interroom_ui_blocked():
+			route_reel_panel.trigger_primary()
 			get_viewport().set_input_as_handled()
 			return
 	if _boss_relic_choice_active and event is InputEventKey and event.pressed and not event.echo:
@@ -445,7 +472,6 @@ var shop_screen                         # 商店覆盖层（shop_screen.tscn 实
 # 房间歇态按钮（▶ 下一房）：静态节点在 battle_hud.tscn TopBar，默认禁用，间歇态由 controller 点亮。
 # 体验单（2026-12-11）D 组：常驻商店按钮已删除（商店只经商店房进入）。
 @onready var interroom_next_btn = $Margin/Content/TopBar/NextRoomBtn
-var node_shop_btn: Button = null
 # G7-B B3：主动减带入口（线性间歇态）。代码内建在 TopBar 上，与棋盘屏按钮共用同一弹层。
 var interroom_trim_btn = null
 var _interroom_on := false
@@ -481,8 +507,6 @@ var _node_fork_fixed := false
 @onready var enemy_intent_icon = $Margin/Content/Middle/EnemyPanel/VBox/IntentRow/EnemyIntentIcon
 @onready var enemy_intent_label = $Margin/Content/Middle/EnemyPanel/VBox/IntentRow/EnemyIntentLabel
 @onready var enemy_status_label = $Margin/Content/Middle/EnemyPanel/VBox/EnemyStatusLabel
-@onready var enemy_charge_row = $Margin/Content/Middle/EnemyPanel/VBox/ChargeRow
-@onready var enemy_charge_label = $Margin/Content/Middle/EnemyPanel/VBox/ChargeRow/EnemyChargeLabel
 @onready var enemy_element_label = $Margin/Content/Middle/EnemyPanel/VBox/NameRow/EnemyElementLabel
 @onready var enemy_weak_label = $Margin/Content/Middle/EnemyPanel/VBox/EnemyWeakLabel
 @onready var enemy_resist_label = $Margin/Content/Middle/EnemyPanel/VBox/EnemyResistLabel
@@ -800,17 +824,6 @@ func _build_ui() -> void:
 	var info_bar = $Margin/Content/TopBar
 	info_bar.add_child(interroom_trim_btn)
 	info_bar.move_child(interroom_trim_btn, interroom_next_btn.get_index())
-
-	# 节点模式常驻商店入口：歇页可见；与下一房/岔路卡并列，不遮挡卡片。
-	node_shop_btn = UI_BUTTON.instantiate()
-	node_shop_btn.name = "ShopBtn"
-	node_shop_btn.text = "商店"
-	node_shop_btn.custom_minimum_size = Vector2(46, 18)
-	node_shop_btn.add_theme_font_size_override("font_size", 9)
-	node_shop_btn.visible = false
-	node_shop_btn.pressed.connect(shop_requested.emit)
-	info_bar.add_child(node_shop_btn)
-	info_bar.move_child(node_shop_btn, interroom_next_btn.get_index())
 
 	# 体验单（2026-12-09）：ESC 单覆盖菜单。挂在 HUD 下，默认隐藏；打开时暂停树。
 	esc_menu = ESC_MENU_SCENE.instantiate()
@@ -1635,7 +1648,7 @@ func _clear_turn_feedback() -> void:
 # 不恢复大段伤害分解——完整分解仍只进 Debug.log（见 combat_system.push_dmg_line）。
 func _show_turn_feedback(counts: Dictionary, total: int, triple: bool = false, elem_triple: bool = false,
 		shield_gain: int = -1, heal_gain: int = -1, heal_overflow_shield: int = 0,
-		armor_cleared: int = 0, counter_burst: int = 0, charge_burst: int = 0) -> void:
+		armor_cleared: int = 0, counter_burst: int = 0) -> void:
 	if feedback_label == null:
 		return
 	var best_label := ""
@@ -1677,8 +1690,6 @@ func _show_turn_feedback(counts: Dictionary, total: int, triple: bool = false, e
 		parts.append("恢复")       # 旧调用（无结算值）保持原文案
 	if counter_burst > 0:
 		parts.append("核爆-%d" % counter_burst)
-	if charge_burst > 0:
-		parts.append("充能爆发-%d" % charge_burst)
 	if total > 0:
 		parts.append("-%d" % total)
 		if controller.enemy_hp > 0 and controller.enemy_hp <= int(controller.enemy_hp_max * 0.25):
@@ -1698,7 +1709,7 @@ func _show_turn_feedback(counts: Dictionary, total: int, triple: bool = false, e
 	# 只改颜色与 0.12s 缩放脉冲，不加长动画、不遮下一次转轮。
 	var tier_col: Color = Palette.TITLE
 	var pop := 1.0
-	if counter_burst > 0 or charge_burst > 0:
+	if counter_burst > 0:
 		tier_col = Palette.ACCENT_GOLD
 		pop = 1.10
 	elif triple or elem_triple:
@@ -2589,7 +2600,7 @@ func _player_hit_breakdown_popup() -> void:
 
 # 敌人立绘切换（RoomData.art 数据驱动）：旧图退场（淡出+缩小）→ 换图 → 新图入场（淡入复位）。
 # tex = null 恢复默认敌人图（非 BOSS 房）。入场时序由 controller._start_room 触发。
-# 尺寸按 RoomData.art_scale 倍率（基准 48×48；1.0 = 同规格，2.0 = 96×96）——只允许整数倍。
+# 尺寸按 RoomData.art_scale 倍率（基准 48×48；2.5 = 120×120，3.125 = 150×150）；贴图按 LINEAR 采样。
 func set_enemy_art(tex: Texture2D, art_scale: float = 1.0, instant: bool = false) -> void:
 	if enemy_sprite == null:
 		return
@@ -2802,7 +2813,7 @@ func _refresh_meta() -> void:
 	enemy_stage_name.text = controller.state.enemy_name
 	enemy_stage_name.visible = is_boss
 	boss_badge.visible = is_boss
-	# C4-1：右栏图标化——HP / 护甲 / 充能各一组图标 + 数值；顺序 name → HP → armor → 弱/抗 → 意图 → 充能 → 状态 → 机制
+	# C4-1：右栏图标化——HP / 护甲各一组图标 + 数值；顺序 name → HP → armor → 弱/抗 → 意图 → 状态 → 机制
 	enemy_hp_label.text = "%d/%d" % [max(controller.state.enemy_hp, 0), controller.state.enemy_hp_max]
 	enemy_hp_label.tooltip_text = "生命 %d/%d" % [max(controller.state.enemy_hp, 0), controller.state.enemy_hp_max]
 	# HP 只在右栏显示，中央不再重复
@@ -2876,28 +2887,6 @@ func _refresh_meta() -> void:
 	# F5：P3 本次 SPIN 无效 → 机制行转警示色（视觉反馈，非弹窗）。
 	if bool(snap.get("spin_invalid", false)):
 		enemy_mechanic_label.add_theme_color_override("font_color", Palette.POP_DAMAGE)
-	# T21 元素充能条：克制命中进度（满额释放元素爆发）+ 主导元素（2026-08-14：本回合命中最多的元素）
-	if controller.state.charge_points > 0:
-		var lead_txt := ""
-		var lead_max := 0
-		var lead_elem := ""
-		for e in controller.state.charge_elem_counts:
-			if int(controller.state.charge_elem_counts[e]) > lead_max:
-				lead_max = int(controller.state.charge_elem_counts[e])
-				lead_elem = e
-		if lead_elem != "":
-			lead_txt = " · 主导%s" % ElementCounter.label(lead_elem)
-		enemy_charge_label.text = "%d/%d%s" % [controller.state.charge_points, controller.BALANCE.charge_max, lead_txt]
-		# Step 5 层级：充能是进度信息，平时弱化；差 1 点即可爆发时转金色提示
-		enemy_charge_label.add_theme_color_override("font_color",
-			Palette.ACCENT_GOLD if controller.state.charge_points >= controller.BALANCE.charge_max - 1 else Palette.MUTED)
-		enemy_charge_label.tooltip_text = "元素充能 %d/%d" % [controller.state.charge_points, controller.BALANCE.charge_max]
-		enemy_charge_row.visible = true
-	else:
-		enemy_charge_label.text = "0/%d" % controller.BALANCE.charge_max
-		enemy_charge_label.add_theme_color_override("font_color", Palette.MUTED)
-		enemy_charge_label.tooltip_text = "元素充能 0/%d" % controller.BALANCE.charge_max
-		enemy_charge_row.visible = true
 	# M4+M6 本局加成概览
 	var parts := []
 	if controller.state.run_power_bonus + controller.state.charm_power_bonus > 0:
@@ -2969,7 +2958,7 @@ func _refresh_meta() -> void:
 		# W2（2026-12-06）：固定短循环房间在 tooltip 补「循环 k/n」进度（只读展示，不参与结算）。
 		enemy_intent_label.tooltip_text = _intent_cycle_tooltip()
 	# Step 5 层级：下一意图是右栏第一重点——伤害类意图用危险红，干扰类（可用净化解除）用交互金，
-	# 无意图回落弱信息；字号升到正文档，避免与状态/充能同等亮度。
+	# 无意图回落弱信息；字号升到正文档，避免与状态同等亮度。
 	var has_intent: bool = not controller.state.enemy_intent.is_empty() and String(controller.state.enemy_intent.get("type", "none")) != "none"
 	var intent_color: Color = Palette.MUTED
 	if has_intent:

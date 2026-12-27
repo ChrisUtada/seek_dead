@@ -198,12 +198,22 @@ func _run_act_node(seed_v: int, act: int) -> Dictionary:
 	duel.ROOMS.clear()
 	while not rn.act_done():
 		if rn.is_choice_node():
-			var cands: Array = rn.candidates()
-			if not cands.is_empty():
-				rn.choose(_interlude_pick(cands))
+			rn.prepare_current()
+			if rn.route_reel == null or rn.route_reel.cells.is_empty():
+				rn.advance()
+				continue
+			if rn.reel_requires_spin():
+				rn.route_reel.spin()
+				rn.route_reel.advance(0.5 + 0.1 * float(rn.index % 4))
+				rn.route_reel.stop()
+				rn.route_reel.advance(0.2)
+				rn.commit_reel_result()
+			else:
+				rn.choose(0)
 		var r: RoomData = rn.materialize_node()
 		if r == null:
-			break
+			rn.advance()
+			continue
 		var idx := entries.size()
 		entries.append({"idx": idx, "room": r})
 		duel.ROOMS.append(r)

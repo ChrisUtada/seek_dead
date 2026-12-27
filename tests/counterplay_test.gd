@@ -200,7 +200,6 @@ func _fresh() -> void:
 	_duel.enemy_armor_max = 0
 	_duel.enemy_hp_max = 10000
 	_duel.enemy_hp = 10000
-	_duel.charge_points = 0
 	_duel.current_gimmick = null
 	_duel.enemy_stunned = 0
 	_duel.turn_resolved = false
@@ -210,9 +209,7 @@ func _fresh() -> void:
 
 func _arm(id: String) -> void:
 	_fresh()
-	if id == "drain":
-		_duel.charge_points = 5
-	elif id == "strip":
+	if id == "strip":
 		_add_test_buff()
 	_duel.apply_debuff(id)
 
@@ -233,23 +230,18 @@ func _effect_active(id: String) -> bool:
 		"blind":      return bool(_duel.debuffs.preview_hidden())
 		"entangle":   return bool(_duel.debuffs.entangle_active())
 		"backlash":   return bool(_duel.debuffs.has("backlash"))
-		"drain":      return int(_duel.charge_points) < 5
 		"strip":      return _duel.player_buffs.is_empty()
 	return false
 
 
 func _effect_recovered(id: String) -> bool:
-	if id == "drain":
-		return int(_duel.charge_points) >= 5
 	if id == "strip":
 		return not _duel.player_buffs.is_empty()
 	return false
 
 
 func _rebuild_resource(id: String) -> void:
-	if id == "drain":
-		_duel.charge_points += 3       # 重新积累充能（操作类应对，不需要装备）
-	elif id == "strip":
+	if id == "strip":
 		_add_test_buff()               # 重新获得增益
 
 

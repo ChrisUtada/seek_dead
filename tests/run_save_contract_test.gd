@@ -215,20 +215,49 @@ func _run_control() -> void:
 # D1 子进程：不间断 3 节点对照
 # ---------------------------------------------------------------------------
 
+func _drive_rn_steps(rn, count: int, out: Array) -> void:
+	for i in count:
+		var n: Dictionary = rn.current_node()
+		var kind := String(n.get("kind", ""))
+		if rn.is_reel_node():
+			rn.prepare_current()
+			var rr = rn.route_reel
+			if rr == null or rr.cells.is_empty():
+				out.append({"i": i, "node": rn.index, "empty": true})
+				rn.advance()
+				continue
+			if rn.reel_requires_spin():
+				rr.spin()
+				rr.advance(0.44 + 0.17 * float(i))
+				rr.stop()
+				rr.advance(0.13)
+				rn.commit_reel_result()
+			else:
+				rn.choose(0)
+			var r: RoomData = rn.materialize_node()
+			out.append({
+				"i": i, "node": rn.index, "kind": kind,
+				"res": String(rr.chosen.get("room_path", rr.chosen.get("special_kind", ""))),
+				"materialized": String(r.resource_path) if r != null else "",
+				"cells": rr.cells.duplicate(true),
+			})
+		else:
+			rn.materialize_node()
+			out.append({"i": i, "node": rn.index, "kind": kind})
+		rn.advance()
+
+
 func _run_nodes_control() -> void:
 	await _boot()
 	_duel.node_mode_override = true
+	_duel.run_nodes = null
 	var rn = RUN_NODES.new(_duel)
 	rn.begin_act(1)
-	rn.advance()      # A1：节点 1 是固定普通战（无候选），D1 从节点 2 的岔路开始
-	rn.choose(0)
+	rn.prepare_current()
 	var out: Array = []
-	for i in D1_NODES:
-		rn.advance()
-		out.append(rn.candidates())
-		rn.choose(0)
+	_drive_rn_steps(rn, D1_NODES, out)
 	var f := FileAccess.open(NODES_CONTROL_PATH, FileAccess.WRITE)
-	f.store_string(JSON.stringify(out, "\t"))
+	f.store_string(JSON.stringify(out, "	"))
 	f.close()
 	RUN_SAVE.clear_save()
 	print("RUNSAVE|NODES-CONTROL PASS")
@@ -261,7 +290,7 @@ func _run() -> void:
 
 	# ---- C1 往返逐字节一致 ----
 	var bytes0 := _read_save()
-	_check(bytes0.contains("\"save_version\": 2"), "C1 存档存在 version=2")
+	_check(bytes0.contains("\"save_version\": 3"), "C1 存档存在 version=3")
 	var target0 := int(_duel.room_index)
 	var room0 := String(_duel.current_room.name)
 	_check(RUN_SAVE.has_save(), "C1 开房后存在存档")
@@ -338,7 +367,7 @@ func _run() -> void:
 	# ---- C5 版本过期 ----
 	var txt := _read_save()
 	RUN_SAVE.clear_save()
-	var bad := txt.replace("\"save_version\": 2", "\"save_version\": 999")
+	var bad := txt.replace("\"save_version\": 3", "\"save_version\": 999")
 	var wf := FileAccess.open(RUN_SAVE.SAVE_PATH, FileAccess.WRITE)
 	wf.store_string(bad)
 	wf.close()
@@ -348,10 +377,10 @@ func _run() -> void:
 	_check(RUN_SAVE.last_error.contains("过期"), "C5 给出过期提示（%s）" % RUN_SAVE.last_error)
 	_check(not RUN_SAVE.has_save(), "C5 过期存档已删除")
 
-	# ---- C5b 版本 1 旧局按过期处理（SAVE_VERSION=2，不迁移）----
+	# ---- C5b 版本 1 / 2 旧局按过期处理（SAVE_VERSION=3，不迁移）----
 	RUN_SAVE.clear_save()
 	var meta_before: Dictionary = _duel.meta.duplicate(true)
-	var v1 := txt.replace("\"save_version\": 2", "\"save_version\": 1")
+	var v1 := txt.replace("\"save_version\": 3", "\"save_version\": 1")
 	var vf := FileAccess.open(RUN_SAVE.SAVE_PATH, FileAccess.WRITE)
 	vf.store_string(v1)
 	vf.close()
@@ -360,6 +389,12 @@ func _run() -> void:
 	_check(RUN_SAVE.last_error.contains("过期"), "C5b 版本 1 给出过期提示（%s）" % RUN_SAVE.last_error)
 	_check(not RUN_SAVE.has_save(), "C5b 版本 1 存档已清理")
 	_check(_duel.meta == meta_before, "C5b 过期回整备保留大厅/元进度")
+	var v2 := txt.replace("\"save_version\": 3", "\"save_version\": 2")
+	var vf2 := FileAccess.open(RUN_SAVE.SAVE_PATH, FileAccess.WRITE)
+	vf2.store_string(v2)
+	vf2.close()
+	_check(not RUN_SAVE.load_run(_duel) and not RUN_SAVE.has_save() and _duel.meta == meta_before,
+		"C5b 版本 2 旧局按过期清理且保留大厅元进度")
 
 	# ---- C6 局末清理 ----
 	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "C6 前置：重新写入存档")
@@ -425,34 +460,27 @@ func _run_nodes_rng_acceptance() -> void:
 		cf.close()
 		if parsed is Array:
 			want = parsed
-	_check(want.size() == D1_NODES, "D1 对照产出 %d 个节点候选（%d）" % [D1_NODES, want.size()])
+	_check(want.size() == D1_NODES, "D1 对照产出 %d 个节点记录（%d）" % [D1_NODES, want.size()])
 
-	# 父进程：第 1 个节点已生成并选择 → 存档 → 换空实例 → 读档恢复 → 继续 3 个节点。
 	_duel.node_mode_override = true
 	var rn = RUN_NODES.new(_duel)
 	rn.begin_act(1)
-	rn.advance()      # A1：节点 1 是固定普通战（无候选），D1 从节点 2 的岔路开始
-	# 存档时机与生产一致（B4）：候选已冻结、玩家尚未选择。chosen 不入档，
-	# 读档后由玩家重新选择；若在 chosen 之后存档，读档再选会二次消耗配额。
+	rn.prepare_current()
 	_duel.run_nodes = rn
-	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "D1 节点状态与随机流入档")
+	_check(RUN_SAVE.save_run(_duel, int(_duel.room_index)), "D1 节点 1 待机冻结条带与随机流入档")
 	_duel.run_nodes = null
 	_check(RUN_SAVE.load_run(_duel), "D1 读档恢复节点状态")
 	await _frames(2)
-	_check(_duel.run_nodes != null, "D1 读档后节点状态机存在")
+	_check(_duel.run_nodes != null and _duel.run_nodes.route_reel != null
+		and String(_duel.run_nodes.route_reel.state) == "idle", "D1 读档后节点 1 恢复同一条带待机态")
 	if _duel.run_nodes == null or want.size() < D1_NODES:
 		return
-	# 读档恢复的是「尚未选择」的岔路：先选，再按与对照子进程相同的节奏推进 3 个节点。
-	_duel.run_nodes.choose(0)
 	var got: Array = []
-	for i in D1_NODES:
-		_duel.run_nodes.advance()
-		got.append(_duel.run_nodes.candidates())
-		_duel.run_nodes.choose(0)
+	_drive_rn_steps(_duel.run_nodes, D1_NODES, got)
 	_check(got.size() == want.size(), "D1 读档后同样推进 %d 节点（%d）" % [D1_NODES, got.size()])
 	for i in mini(got.size(), want.size()):
 		_check(_cmp(got[i]) == _cmp(want[i]),
-			"D1 第 %d 个节点候选 (kind,id,奖励) 一致" % (i + 1))
+			"D1 第 %d 个节点条带与停轮落点一致（读档不重洗）" % (i + 1))
 
 
 func _run_perk_freeze_acceptance() -> void:

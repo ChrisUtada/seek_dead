@@ -157,10 +157,8 @@ var pool_items: Array[Dictionary] = []              # 装备自洽：每件装�
 var _busy: bool = false                 # 旋转序列进行中，防重入
 var _eval_adv := false                  # _evaluate 阶段2：本回合是否触发过「克制」
 var _eval_dis := false                  # _evaluate 阶段2：本回合是否触发过「抵抗」
-var _elem_triple := false               # 同元素3格触发元素共鸣：充能与状态强化，不再自动必暴+核爆
+var _elem_triple := false               # 同元素3格触发元素共鸣：共鸣增伤与状态强化，不再自动必暴+核爆
 var _last_triple := false               # 保留（重转机制移除后暂未使用，供未来重转设计）
-var charge_points := 0                   # T21 元素充能：克制命中累计，满 BALANCE.charge_max 释放元素爆发（每房清零）
-var _charge_elem_counts: Dictionary = {} # 2026-08-14 主导元素统计：本回合各元素克制命中次数（释放爆发时取最高者）
 var train_points := 0                    # ⚠ 已废弃（训练点系统 2026-08-14 移除），保留字段兼容旧存档读取
 
 var player_frost := 0                    # T30 寒霜侵蚀：玩家 frost 层数（每层冻结转轮 1 列，上限见 frost StatusDef.max_cols）
@@ -322,7 +320,6 @@ var free_spin_budget: int = 2
 # T3-J4（2026-11-28）：本房是否已使用过治疗消耗品（所有治疗消耗品共享一次）。
 # 只约束消耗品治疗；技能治疗、回路、护符、营地、Boss 剧情恢复不读本标记。
 var heal_consumable_used_this_room := false
-var charm_charge_start: int = 0         # 深渊凝视：每回合开始元素充能 +N
 var charm_first_hit: float = 1.0        # 碎片王冠：每回合首个伤害符号倍率（1.5 = ×1.5）
 var _turn_hit_used := false             # 碎片王冠：本回合是否已吃过首击加成（evaluate 重置）
 
@@ -368,9 +365,6 @@ var battles_fought: int = 0
 # 本单只落数据层，不参与 ROOMS / 流程推进；存档经 run_save 的 nodes / pending_candidates 字段。
 var run_nodes = null
 const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
-# 2026-12-12 奖励方向：当前 reward_battle 节点选中的方向（拼写 tag）；其他节点为空。
-# 战后 Draft 读取本字段；随存档恢复，保证“战斗后、领取前”读档不丢方向。
-var node_reward_tag: String = ""
 # 事件系统段 3：唯一事件入口（EventRuntime）。旧 give/get 事件池已退役。
 const EventRuntimeScript = preload("res://scripts/events/event_runtime.gd")
 # 测试/探针覆盖开关（null = 跟随 BALANCE.run_node_mode）。BALANCE 是 const 资源，
@@ -439,7 +433,6 @@ var _linear_events_used: Array = []   # 段 3：线性模式已结算事件（�
 # 体验单（2026-12-11）D 组：商店房（进入开货架 → 离开推进节点；不进战斗）。
 var _linear_shop_idx: int = -1
 var _linear_shop_done: bool = false
-var _node_shop_overlay: bool = false   # 常驻商店覆盖层：打开=歇页入口收起，离开回歇页不推进
 var _reward_system                     # 奖励子系统 RewardSystem（步骤4抽出；_ready 实例化并注入 self）
 var _post_battle                       # M1 战后成长三槽 PostBattleSystem（补给/构筑/成长队列）
 var _loadout_system                    # 整备子系统 LoadoutSystem（步骤5抽出；_ready 实例化并注入 self）
@@ -603,7 +596,6 @@ func _ready() -> void:
 	hud.overlay_button_pressed.connect(_on_overlay_button_pressed)
 	hud.consumable_used.connect(_on_consumable_pressed)
 	hud.shop_leave_requested.connect(_on_shop_leave_pressed)
-	hud.shop_requested.connect(_on_node_shop_pressed)
 	hud.meta_screen.back_to_loadout_requested.connect(_on_anvil_back_pressed)
 
 
@@ -1374,9 +1366,6 @@ func _roll_shop() -> void:
 func _after_shop_change() -> void:
 	hud._refresh_shop()
 	hud._refresh_meta()
-	# 节点常驻商店：购买/重抽后立即入档（同一库存的 sold/reroll 不因读档回退）。
-	if run_nodes != null and not _run_save_loading:
-		RUN_SAVE.save_run(self, int(room_index))
 
 
 func _on_shop_buy_replace_pressed(offer: Dictionary, old_path: String) -> void:
@@ -1406,36 +1395,6 @@ func _on_shop_reroll_pressed() -> void:
 
 func _on_shop_leave_pressed() -> void:
 	room_flow.on_shop_leave_pressed()
-
-
-# 常驻商店：从歇页打开当前库存；打开不推进、不重掷。
-func _on_node_shop_pressed() -> void:
-	if run_nodes == null or not in_interroom or hud.shop_screen_is_open():
-		return
-	if hud.interroom_ui_blocked():
-		return   # 事件/宝箱/营地等覆盖层期间不准从常驻入口开店
-	if _chapter_pending_next_idx >= 0:
-		return
-	_shop_system.ensure_node_stock(int(run_nodes.act))
-	_node_shop_overlay = true
-	if not _run_save_loading:
-		RUN_SAVE.save_run(self, int(room_index))
-	hud._hide_overlay()
-	hud._show_shop_screen()
-	_refresh_interroom_entry()
-	invalidate_state()
-
-
-# ESC/离开：只关常驻商店，回歇页；不推进、不重掷、不结算。
-func _close_node_shop_overlay() -> void:
-	if not _node_shop_overlay:
-		return
-	_node_shop_overlay = false
-	hud.hide_shop_screen()
-	_refresh_interroom_entry()
-	if not _run_save_loading:
-		RUN_SAVE.save_run(self, int(room_index))
-	invalidate_state()
 
 
 # 间歇态 / 下一房 / 铁砧入口：已迁 RoomFlow（P2 架构还债，2026-08-24）——单行转发。
@@ -1669,7 +1628,6 @@ func _reset_run_state() -> void:
 	_linear_events_used = []   # 段 3：线性事件记账随新局清零
 	_run_save_loading = false
 	run_nodes = null     # 体验单（2026-12-10）：节点状态机随新局重建（run_node_mode 关闭时恒为 null）
-	node_reward_tag = ""
 	if _chapter_intro != null:
 		_chapter_intro.reset_shown()
 		_chapter_intro.hide()
@@ -1826,77 +1784,94 @@ func _node_show_chapter(act: int) -> bool:
 
 
 # 展示/推进到当前节点（2026-12-13 战前单卡确认）：
-# - 节点 1（含每幕开局固定普通战）：章节头确认后直接进入，不进歇页、不出商店。
-# - 固定节点（精英/营地/Boss/固定普通）：歇页出一张确认卡，点击才进入。
-# - 单候选/多候选：都出卡（1/2/3 张），点击才进入，不再自动 node_choose(0)。
+# 展示/推进到当前节点（2026-12-27 十节点单带转轮）：
+# - enemy_reel / special_reel：待机态（in_interroom = true），冻结条带后落盘，玩家按 SPIN 开转；
+#   仅 1 个合法结果时出单张确认卡；特殊房 0 类合法自动跳过；敌人 0 合法记录资源错误不伪造房间。
+# - 固定节点（精英/营地/Boss）：歇页单张确认卡，点击才进入。
 func _node_present_current() -> void:
 	if run_nodes == null:
 		return
-	# 常驻商店库存 1：本幕开始（进入节点 1 前）生成一次；同幕重复调用不重掷。
-	_shop_system.ensure_node_stock(int(run_nodes.act))
 	if run_nodes.act_done():
 		_node_begin_next_act()
 		return
 	var n: Dictionary = run_nodes.current_node()
 	if n.is_empty():
 		return
-	var node_idx: int = int(run_nodes.index)
 	var node_kind := String(n.get("kind", ""))
-	# 节点 1：章节头确认后直接开打；没有战前商店/歇页。
-	if node_idx == int(RUN_NODES.OPENING_NODE):
-		_node_enter_current()
-		return
-	if run_nodes.is_choice_node():
-		in_interroom = true
-		hud._hide_overlay()
-		var cands: Array = run_nodes.candidates()
-		if cands.is_empty():
-			# 幕间 0 合法内容：直接跳过，不补发、不改成战斗（进入下一节点）。
-			if node_kind != "reward_battle":
+	in_interroom = true
+	hud._hide_overlay()
+	if run_nodes.is_reel_node():
+		run_nodes.prepare_current()
+		if run_nodes.route_reel == null or run_nodes.route_reel.cells.is_empty():
+			if node_kind == "special_reel":
 				run_nodes.advance()
 				_node_present_current()
 				return
-			# 零合法方向：仍出单张确认卡（普通战斗），点击后进冻结敌人的原始 Draft。
-		# 候选生成后、玩家选择前存一次（target = 最近一间已生成房，首个岔路 -1）。
-		if not _run_save_loading:
-			RUN_SAVE.save_run(self, int(room_index))
-		# 单/多候选统一出卡；点击后走 node_choose。
-		_refresh_interroom_entry()
-		invalidate_state()
-		return
-	# 固定节点：歇页出单张确认卡，点击才进入。
-	in_interroom = true
-	hud._hide_overlay()
+			Debug.error("节点模式：节点 %d 敌人转轮无合法敌人，记录资源错误" % int(run_nodes.index))
 	if not _run_save_loading:
 		RUN_SAVE.save_run(self, int(room_index))
 	_refresh_interroom_entry()
 	invalidate_state()
 
 
-# 玩家在歇期选定当前岔路候选（C 组三选一 UI 的唯一入口）：选中即生成该房并进入。
 func node_choose(i: int) -> bool:
 	if run_nodes == null or not run_nodes.is_choice_node():
 		return false
-	var n: Dictionary = run_nodes.current_node()
-	if int(n.get("chosen", -1)) >= 0:
-		return false   # 已确认：防重复
+	if _node_entered(run_nodes.current_node()):
+		return false
 	if run_nodes.choose(i).is_empty():
 		return false
 	_node_enter_current()
 	return true
 
 
-# C2：歇期卡点击 / 键盘确认 → 唯一入口（HUD 锁定后只发一次）。
 func _on_node_choice_confirmed(index: int) -> void:
 	node_choose(index)
 
 
-# 2026-12-13：固定节点单张确认卡（不发 index）。点击才生成并进入该节点。
+# 路线转轮开转入口（UI SPIN / 空格共用）。
+func node_reel_spin() -> bool:
+	if run_nodes == null or not in_interroom or not run_nodes.is_reel_node():
+		return false
+	if _chapter_pending_next_idx >= 0 or run_nodes.route_reel == null:
+		return false
+	if readability != null:
+		run_nodes.route_reel.preset = String(readability.preset)
+	return bool(run_nodes.route_reel.spin())
+
+
+# 路线转轮停轮入口：stop() 锁定当帧立即强制落盘（吸附前），写死 stopped_index 与 chosen。
+func node_reel_stop() -> Dictionary:
+	if run_nodes == null or not in_interroom or not run_nodes.is_reel_node():
+		return {}
+	if run_nodes.route_reel == null:
+		return {}
+	var c: Dictionary = run_nodes.route_reel.stop()
+	if not c.is_empty():
+		run_nodes.commit_reel_result()
+		if not _run_save_loading:
+			RUN_SAVE.save_run(self, int(room_index))
+	return c
+
+
+# 吸附完成后由 RouteReelView 回调：进入已锁定的房间。
+func _on_route_reel_settled() -> void:
+	if run_nodes == null or not in_interroom or not run_nodes.is_reel_node():
+		return
+	if run_nodes.route_reel == null or run_nodes.route_reel.stopped_index < 0:
+		return
+	run_nodes.commit_reel_result()
+	_node_enter_current()
+
+
+# 固定节点或单结果转轮的单张确认卡（点击才进入）。
 func _on_node_fixed_confirmed() -> void:
 	if run_nodes == null or not in_interroom or _run_save_loading:
 		return
 	if _node_entered(run_nodes.current_node()):
 		return   # 已进入：防重复
+	if run_nodes.is_reel_node():
+		run_nodes.choose(0)
 	_node_enter_current()
 
 
@@ -1931,13 +1906,16 @@ func _node_enter_current() -> void:
 		return
 	if _node_entered(run_nodes.current_node()):
 		return   # 本节点已生成/已进入：防重复（固定节点卡双击、读档重入）
+	if run_nodes.is_reel_node():
+		if run_nodes.route_reel == null or run_nodes.route_reel.stopped_index < 0:
+			return
+		run_nodes.commit_reel_result()
 	var r: RoomData = run_nodes.materialize_node()
 	if r == null:
 		Debug.warn("节点模式：节点 %d 无法生成房间" % int(run_nodes.index))
 		return
 	run_nodes.current_node()["entered"] = true
-	var nn: Dictionary = run_nodes.current_node()
-	node_reward_tag = String(nn.get("reward_tag", "")) if not nn.is_empty() else ""
+	run_nodes.commit_entry()
 	ROOMS.append(r)
 	var idx: int = ROOMS.size() - 1
 	in_interroom = false
@@ -1952,18 +1930,14 @@ func _node_advance_and_present() -> void:
 	if _chapter_pending_next_idx >= 0:
 		return   # 章节头未确认：不许绕过
 	var n: Dictionary = run_nodes.current_node()
-	# 2026-12-13：固定节点尚未点卡进入时，任何「推进」都只回到那张确认卡，不跳节点。
-	if not n.is_empty() and not run_nodes.is_choice_node() and not _node_entered(n):
+	if not n.is_empty() and not _node_entered(n):
 		in_interroom = true
 		_refresh_interroom_entry()
 		return
-	if not n.is_empty() and run_nodes.is_choice_node() \
-			and int(n.get("chosen", -1)) < 0:
-		_node_present_current()   # 尚未选择：回到岔路，不推进
+	if run_nodes.route_reel != null and run_nodes.is_reel_node() \
+			and run_nodes.route_reel.stopped_index < 0:
+		_node_present_current()
 		return
-	# 精英 1（节点 4）战斗与 Draft 完全结算后，本幕库存刷新为 2（一次性）。
-	if int(run_nodes.index) == int(RUN_NODES.ELITE_NODES[0]):
-		_shop_system.refresh_node_stock_after_elite1(int(run_nodes.act))
 	run_nodes.advance()
 	_node_present_current()
 
@@ -2006,71 +1980,71 @@ func _node_resume_after_load() -> void:
 	if not ROOMS.is_empty() and int(room_index) >= 0 and int(room_index) < ROOMS.size():
 		current_room = ROOMS[int(room_index)]
 	var n: Dictionary = run_nodes.current_node()
-	var node_idx: int = int(run_nodes.index)
-	var node_kind := String(n.get("kind", ""))
-	if not n.is_empty() and run_nodes.is_choice_node() \
-			and int(n.get("chosen", -1)) < 0:
+	if n.is_empty():
+		return
+	if run_nodes.is_reel_node():
 		in_interroom = true
 		hud._hide_overlay()
-		var cands: Array = run_nodes.candidates()
-		if cands.is_empty():
-			if node_kind != "reward_battle":
-				run_nodes.advance()
+		run_nodes.prepare_current()
+		if run_nodes.route_reel != null and run_nodes.route_reel.stopped_index >= 0:
+			# 停轮已锁定：强退读档直接恢复同一锁定结果，不重转、不重洗。
+			run_nodes.commit_reel_result()
+			if not _node_entered(n):
+				_node_enter_current()
+			elif int(room_index) >= 0 and int(room_index) < ROOMS.size():
+				_start_room(int(room_index))
+			else:
 				_node_present_current()
-				return
-			# 零合法方向：回到单张普通战斗确认卡。
+			return
+		# 待机态 / 异常旋转中强退：同一冻结条带 + 同一 initial_phase 回待机态等待 SPIN。
+		in_interroom = true
 		_refresh_interroom_entry()
 		invalidate_state()
 		return
-	# 固定节点歇页存档：回到同一张卡，不自动进战斗（节点 1 不产生这种存档）。
-	if not n.is_empty() and node_idx != int(RUN_NODES.OPENING_NODE) \
-			and not _node_entered(n):
+	if not _node_entered(n):
 		in_interroom = true
 		hud._hide_overlay()
 		_refresh_interroom_entry()
 		invalidate_state()
 		return
-	node_reward_tag = String(n.get("reward_tag", "")) if not n.is_empty() else ""
 	if int(room_index) >= 0 and int(room_index) < ROOMS.size():
 		_start_room(int(room_index))
 		return
 	_node_present_current()
 
 
-# ④ 歇页单一入口：只有这里决定「卡片 / 按钮 / 都不显示」。
-# 2026-12-13：固定节点与单/多候选都出卡，点击才进入；固定节点是单张确认卡，
-# 不是假三选一。宝箱/事件结算后的「继续」仍用按钮。
+# ④ 歇页单一入口：只有这里决定「转轮 / 单卡 / 按钮 / 都不显示」。
 func _refresh_interroom_entry() -> void:
 	if hud == null:
 		return
-	# 常驻商店按钮：仅在节点模式歇页、无覆盖层、无章节头挂起时可见。
-	var can_shop: bool = run_nodes != null and in_interroom \
-		and _chapter_pending_next_idx < 0 and not hud.interroom_ui_blocked()
-	hud.set_node_shop_available(can_shop)
 	if _chapter_pending_next_idx >= 0 or not in_interroom or hud.interroom_ui_blocked():
+		if hud.has_method("hide_route_reel"):
+			hud.hide_route_reel()
 		hud.apply_interroom_entry("none")
 		return
 	if run_nodes == null:
+		if hud.has_method("hide_route_reel"):
+			hud.hide_route_reel()
 		hud.apply_interroom_entry("button", "下一房")   # 旧线性模式保持原样
 		return
 	var n: Dictionary = run_nodes.current_node()
-	var node_idx: int = int(run_nodes.index)
-	if not n.is_empty() and run_nodes.is_choice_node() \
-			and int(n.get("chosen", -1)) < 0:
-		var cands: Array = run_nodes.candidates()
-		if not cands.is_empty():
-			hud.apply_interroom_entry("cards", "", run_nodes.public_candidates())
+	if not n.is_empty() and run_nodes.is_reel_node() and not _node_entered(n):
+		run_nodes.prepare_current()
+		if run_nodes.route_reel != null and run_nodes.route_reel.cells.is_empty():
+			hud.apply_interroom_entry("none")
 			return
-		# 方向战 0 合法：单张普通战斗确认卡（固定节点同款，不进假选择）。
-		if String(n.get("kind", "")) == "reward_battle":
-			hud.apply_interroom_entry("cards", "", [run_nodes.fixed_node_view()], true, "确认")
+		if run_nodes.reel_requires_spin():
+			hud.apply_interroom_entry("none")
+			if hud.has_method("show_route_reel"):
+				hud.show_route_reel(run_nodes.route_reel)
 			return
-		hud.apply_interroom_entry("none")
+		if hud.has_method("hide_route_reel"):
+			hud.hide_route_reel()
+		hud.apply_interroom_entry("cards", "", [run_nodes.fixed_node_view()], true, "确认")
 		return
-	# 固定节点尚未进入：单张确认卡（精英/营地/首领/固定普通），不泄露敌人身份。
-	# 已选定的 choice 节点（宝箱/事件/方向战）走下面的「继续」按钮，不出固定卡。
-	if not n.is_empty() and not run_nodes.is_choice_node() \
-			and node_idx != int(RUN_NODES.OPENING_NODE) and not _node_entered(n):
+	if hud.has_method("hide_route_reel"):
+		hud.hide_route_reel()
+	if not n.is_empty() and not run_nodes.is_choice_node() and not _node_entered(n):
 		hud.apply_interroom_entry("cards", "", [run_nodes.fixed_node_view()], true, "确认")
 		return
 	# 已选定的 choice 节点（宝箱/事件/方向战）不能在这里直接返回 none：宝箱/事件房本身
@@ -2159,8 +2133,6 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	_interf_resist_rf = max(0.25, 1.0 - total_resist * 0.12) if total_resist > 0 else 1.0
 	enemy_status = {}
 	enemy_status_pending = {}             # 2026-11-16：DoT 相位层每房清零
-	charge_points = 0                     # T21：元素充能每房清零
-	_charge_elem_counts = {}              # 主导元素统计随充能清零
 	player_frost = 0                      # T30：寒霜侵蚀每房清零（BOSS 战状态，不跨房）
 	frozen_cols = []                      # T30：冻结列随 frost 清零
 	player_status = {}                    # 2026-08-09：玩家侧 DoT 每房清零（BOSS 战状态，不跨房）
@@ -2245,9 +2217,9 @@ const NODE_RIA_FINAL := 8
 # 2026-12-13 难度中档爬坡：幕 × 节点显式映射。
 # 普通节点 1/2/3/6；精英节点 4/7；幕底 Boss 9；营地 8 / 幕间 5 = -1（非战斗）。
 const NODE_RIA_TABLE := {
-	1: {1: 2, 2: 2, 3: 3, 4: 4, 5: -1, 6: 4, 7: 4, 8: -1, 9: 5},
-	2: {1: 3, 2: 3, 3: 4, 4: 5, 5: -1, 6: 5, 7: 5, 8: -1, 9: 6},
-	3: {1: 4, 2: 4, 3: 5, 4: 6, 5: -1, 6: 6, 7: 6, 8: -1, 9: 7},
+	1: {1: 2, 2: 2, 3: -1, 4: 3, 5: 4, 6: -1, 7: 4, 8: 4, 9: -1, 10: 5},
+	2: {1: 3, 2: 3, 3: -1, 4: 4, 5: 5, 6: -1, 7: 5, 8: 5, 9: -1, 10: 6},
+	3: {1: 4, 2: 4, 3: -1, 4: 5, 5: 6, 6: -1, 7: 6, 8: 6, 9: -1, 10: 7},
 }
 
 
@@ -2268,9 +2240,9 @@ func node_ria_for(r: RoomData) -> int:
 		"normal":
 			return int(row.get(1, NODE_RIA_NORMAL))
 		"elite":
-			return int(row.get(4, NODE_RIA_ELITE))
+			return int(row.get(5, NODE_RIA_ELITE))
 		"boss":
-			return int(row.get(9, NODE_RIA_BOSS))
+			return int(row.get(10, NODE_RIA_BOSS))
 	return -1
 
 
@@ -2360,10 +2332,11 @@ func _start_linear_shop(idx: int) -> void:
 		var kind: String = _shop_system._shop_kind(p)
 		if kind == "":
 			continue
+		var od: Dictionary = o
 		_shop_system.shop_offers.append({
-			"path": p, "kind": kind, "name": _shop_name(p, kind),
-			"price": _shop_price(kind, -1, p), "sold": false,
-			"tier": String((o as Dictionary).get("quality", "")),
+			"path": p, "kind": kind, "name": String(od.get("name", _shop_name(p, kind))),
+			"price": int(od.get("price", _shop_price(kind, -1, p))), "sold": false,
+			"tier": String(od.get("quality", od.get("tier", ""))),
 		})
 	hud._hide_overlay()
 	hud._show_shop_screen()
@@ -2423,8 +2396,21 @@ func _linear_chest_open(_ignored = null) -> void:
 		gold += g
 		msg = "宝箱：金币兜底 +%d" % g
 	elif cat == "weapon":
-		_reward_system.remember_weapon(p)   # 只进本局仓库，不强制装备
-		msg = "宝箱：获得 %s（已入本局武器仓库）" % _shop_name(p, "weapon")
+		if selected_loadout.has(p) or run_weapon_inventory.has(p):
+			# 跨节点冻结后中途已获同武器：按既有重复武器规则转熟练（已装备）或折算金币（仓库）。
+			if selected_loadout.has(p) and mastery != null:
+				var wd = load(p)
+				var wr := String(wd.rarity) if wd != null else "common"
+				var m := int(BALANCE.loot_duplicate_mastery.get(wr, 1))
+				mastery.grant_points(p, m)
+				msg = "宝箱：重复武器 %s，转化熟练 +%d" % [_shop_name(p, "weapon"), m]
+			else:
+				var w_refund := _sell_price("weapon", p)
+				gold += w_refund
+				msg = "宝箱：武器已入仓库，折算金币 +%d" % w_refund
+		else:
+			_reward_system.remember_weapon(p)   # 只进本局仓库，不强制装备
+			msg = "宝箱：获得 %s（已入本局武器仓库）" % _shop_name(p, "weapon")
 	elif cat == "passive":
 		# 与正常获取路径同口径：按当前可用槽位（cat_max）判断，未到硬天花板才扩槽；
 		# append 后写来源并 _apply_charms() 刷新被动，避免「卡面持有/槽位上限/实际效果」不一致。
@@ -2576,7 +2562,7 @@ func _special_settle() -> void:
 	hud.hide_special_room()
 	in_interroom = true
 	_refresh_interroom_entry()
-	hud._log("特殊房结算完成：可开商店，或进入下一房")
+	hud._log("特殊房结算完成：可进入下一节点" if run_nodes != null else "特殊房结算完成：可开商店，或进入下一房")
 
 
 # ---------------------------------------------------------------------------
@@ -2671,12 +2657,11 @@ func _linear_camp_settle() -> void:
 		_linear_camp_op_granted = false
 	invalidate_state()
 	hud._refresh_meta()
-	_roll_shop()                       # 营地后可开现有商店（每房一次货架）
-	# 2026-12-13：营地结算后直接推进到节点 9，出「挑战首领」确认卡；点击才进 Boss。
-	# 商店按钮仍随歇页出现，打开不推进。
+	if run_nodes == null:
+		_roll_shop()                       # 仅 legacy：营地后可开现有商店（每房一次货架）
 	if run_nodes != null:
 		_node_advance_and_present()
-		hud._log("营地结束：可开商店，或点击「挑战首领」进入本幕 Boss")
+		hud._log("营地结束：点击「挑战首领」进入本幕 Boss")
 		return
 	_refresh_interroom_entry()         # 旧线性模式保持按钮
 	hud._log("营地结束：可开商店，或进入本幕 Boss")
@@ -3014,7 +2999,7 @@ func _on_overlay_button_pressed() -> void:
 # ---------------------------------------------------------------------------
 # 结算与属性聚合已拆分至 CombatSystem（scripts/battle/combat_system.gd，2026-08-09）：
 #   contribute / push_dmg_line / evaluate / agg_* / grant_buff / tick_buffs /
-#   enemy_deal_damage / apply_enemy_damage / on_counter / tick_status / release_element_burst
+#   enemy_deal_damage / apply_enemy_damage / on_counter / tick_status
 # 本控制器仅保留流程编排（_enemy_turn / _buff_summary / 状态工具）。
 
 # ---------------------------------------------------------------------------

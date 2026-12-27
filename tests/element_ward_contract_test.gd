@@ -391,7 +391,6 @@ func _prepare() -> void:
 	d.player_hp = 100
 	d.player_hp_max = 100
 	d.player_shield = 0
-	d.charge_points = 0
 	d.enemy_status.clear()
 	d.enemy_status_pending.clear()
 	d.enemy_intent = {}

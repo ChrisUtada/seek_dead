@@ -1292,7 +1292,6 @@ func _test_scene_unchanged() -> void:
 		duel.reel_system._set_grid_src(r, 0, srcs[r])
 	duel.enemy_element = "none"
 	duel.enemy_armor = 0
-	duel.charge_points = 0
 	var acc: Dictionary = duel.combat._new_acc()
 	duel.combat._reset_turn_state()
 	acc["counts"] = duel.combat._phase_symbols(acc)

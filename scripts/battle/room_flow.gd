@@ -471,10 +471,6 @@ func on_next_room_pressed() -> void:
 
 
 func on_shop_leave_pressed() -> void:
-	# 节点常驻商店：离开只回歇页，不推进节点。
-	if _ctrl._node_shop_overlay:
-		_ctrl._close_node_shop_overlay()
-		return
 	# 体验单（2026-12-11）D 组：商店房离开 = 结算本节点并推进（不进战斗）。
 	if _ctrl.run_nodes != null and _ctrl.current_room != null \
 			and String(_ctrl.current_room.kind) == "shop":

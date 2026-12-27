@@ -159,6 +159,21 @@ func _setup_loadout(duel: DuelController, build: String) -> void:
 
 # 节点模式：选一个战斗候选（普通优先，其次精英），没有则选第一张。
 func _probe_node_pick(duel: DuelController) -> bool:
+	if duel.run_nodes != null and not duel._node_entered(duel.run_nodes.current_node()):
+		if duel.run_nodes.is_reel_node():
+			duel.run_nodes.prepare_current()
+			if duel.run_nodes.route_reel == null or duel.run_nodes.route_reel.cells.is_empty():
+				return false
+			if duel.run_nodes.reel_requires_spin():
+				if duel.node_reel_spin():
+					duel.run_nodes.route_reel.advance(0.6)
+				duel.node_reel_stop()
+				duel.run_nodes.route_reel.advance(0.2)
+				duel._on_route_reel_settled()
+				return true
+			return duel.node_choose(0)
+		duel._on_node_fixed_confirmed()
+		return true
 	var cands: Array = duel.node_pending_candidates()
 	if cands.is_empty():
 		return false
@@ -195,7 +210,7 @@ func _drive(duel: DuelController, max_rooms: int, seed_v: int) -> void:
 				var idx: int = duel.room_index
 				_take_reward(duel)
 				await get_tree().process_frame
-				if idx + 1 >= duel.ROOMS.size():
+				if duel.run_nodes == null and idx + 1 >= duel.ROOMS.size():
 					return
 				if duel.in_interroom:
 					just_won = true
@@ -206,19 +221,38 @@ func _drive(duel: DuelController, max_rooms: int, seed_v: int) -> void:
 				# 进下一房前重钉随机流（见 _room_seed 注释），并记录是否真的推进了。
 				seed(_room_seed(seed_v, int(duel.room_index) + 1))
 				var before_idx: int = int(duel.room_index)
-				if duel.run_nodes != null and not duel.node_pending_candidates().is_empty():
-					_probe_node_pick(duel)
+				if duel.run_nodes != null:
+					# 节点模式：reel 节点 node_pending_candidates() 恒为空，按状态机逐节点推进直到进入下一战斗房。
+					for node_step in 24:
+						if duel._chapter_intro != null and duel._chapter_intro.visible:
+							duel._chapter_intro.auto_continue("power")
+							await get_tree().process_frame
+						if not duel.in_interroom and duel.current_room != null and String(duel.current_room.kind) in ["normal", "elite", "boss"]:
+							break
+						var nck := String(duel.current_room.kind) if duel.current_room != null else ""
+						if nck == "shop" and duel.hud.shop_screen_is_open():
+							duel._linear_shop_leave()
+						elif nck == "chest" and not duel._linear_special_done:
+							duel._linear_chest_reveal()
+							duel._linear_chest_open()
+						elif nck == "event" and not duel._linear_special_done:
+							duel.event_abandon()
+						elif nck == "camp" and not duel._linear_camp_done:
+							duel._linear_camp_rest()
+						elif not duel._node_entered(duel.run_nodes.current_node()):
+							_probe_node_pick(duel)
+						else:
+							duel._on_next_room_pressed()
+						await get_tree().process_frame
+						if duel.game_state == DuelController.FlowState.LOST or duel.game_state == DuelController.FlowState.WON:
+							break
 				else:
 					duel._on_next_room_pressed()
-				await get_tree().process_frame
-				# M-02b：跨幕首房前的章节头会拦截进房，bot 需确认继续（真人由玩家点击）。
-				# 体验单（2026-12-10）：ACT2/3 必须先选锻魂；探针固定走淬锋。
-				if duel._chapter_intro != null and duel._chapter_intro.visible:
-					duel._chapter_intro.auto_continue("power")
 					await get_tree().process_frame
-				# 特殊房（宝箱/事件/营地）与幕间商店需要交互，探针不驱动 UI；
-				# 若还没推进到下一战斗房就干净收尾，避免在商店/弹层上空转（已落行保留）。
-				if int(duel.room_index) == before_idx and duel.in_interroom:
+					if duel._chapter_intro != null and duel._chapter_intro.visible:
+						duel._chapter_intro.auto_continue("power")
+						await get_tree().process_frame
+				if duel.run_nodes == null and int(duel.room_index) == before_idx and duel.in_interroom:
 					return
 				room_turns = 0
 				last_room = -999

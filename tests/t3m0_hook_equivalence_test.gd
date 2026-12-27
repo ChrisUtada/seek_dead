@@ -93,7 +93,6 @@ func _run_case(skip: bool, hook: bool) -> Dictionary:
 	_duel.player_hp = 100
 	_duel.player_hp_max = 100
 	_duel.player_shield = 0
-	_duel.charge_points = 0
 	_duel.enemy_status.clear()
 	_duel.enemy_status_pending.clear()
 	_duel.damage_ledger.begin(0, 0)

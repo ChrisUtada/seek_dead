@@ -96,8 +96,6 @@ func _run() -> void:
 	_duel.enemy_armor_max = 53
 	_duel.enemy_status.clear()
 	_duel.player_hp = _duel.player_hp_max
-	_duel.charge_points = max(0, _duel.BALANCE.charge_max - 1)
-	_duel._charge_elem_counts = {}
 	# 当前战斗只有 1 行落子（DuelController.ROWS = 1），三列都摆成火斩 → 同元素三连。
 	var fire_sym: SymbolData = load(FIRE_SLASH)
 	for r in _duel.REELS:

@@ -85,7 +85,7 @@ func _run() -> void:
 	# —— ESC 打开菜单 → 组合图鉴页（只读快照）——
 	var seed0: int = _duel._reward_system._loot.seed_value()
 	var hp0: int = int(_duel.enemy_hp)
-	var charge0: int = int(_duel.charge_points)
+	var charge0: int = int(_duel.gold)
 	var turn0: int = int(_duel.turn_count)
 
 	_check(hud.open_esc_menu(), "ESC 菜单可打开")
@@ -129,7 +129,7 @@ func _run() -> void:
 
 	_check(_duel._reward_system._loot.seed_value() == seed0, "打开菜单不消耗 RNG（seed %d）" % seed0)
 	_check(int(_duel.enemy_hp) == hp0, "打开菜单不改 enemy_hp（%d）" % hp0)
-	_check(int(_duel.charge_points) == charge0, "打开菜单不改 charge_points（%d）" % charge0)
+	_check(int(_duel.gold) == charge0, "打开菜单不改金币（%d）" % charge0)
 	_check(int(_duel.turn_count) == turn0, "打开菜单不推进回合（turn %d）" % turn0)
 
 	# —— 关闭菜单：恢复暂停、不残留 ——
@@ -141,7 +141,7 @@ func _run() -> void:
 	_check(menu.rendered_texts.is_empty(), "关闭后页面文本清空（无残留）")
 	_check(_duel._reward_system._loot.seed_value() == seed0, "关闭菜单不消耗 RNG（seed %d）" % seed0)
 	_check(int(_duel.enemy_hp) == hp0, "关闭菜单不改 enemy_hp（%d）" % hp0)
-	_check(int(_duel.charge_points) == charge0, "关闭菜单不改 charge_points（%d）" % charge0)
+	_check(int(_duel.gold) == charge0, "关闭菜单不改金币（%d）" % charge0)
 	_check(int(_duel.turn_count) == turn0, "关闭菜单不推进回合（turn %d）" % turn0)
 
 	# —— B3：上一 SPIN 的只读结算快照 ——
@@ -168,7 +168,6 @@ func _test_last_settlement_acc() -> void:
 	_duel.enemy_status.clear()
 	_duel.player_hp = _duel.player_hp_max
 	_duel.player_shield = 0
-	_duel.charge_points = 0
 	_duel.turn_count = 1
 	_duel.enemy_intent.clear()
 	seed(12345)

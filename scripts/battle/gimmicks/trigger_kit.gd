@@ -26,7 +26,6 @@ extends RefCounted
 #
 # 效果字段：
 #   debuff / turns / stacks / order   → ctrl.apply_debuff(...)
-#   charge                            → 充能增减（整数）
 #
 # 纪律：纯确定性；不掷随机、不读全局 RNG；不直接改玩家字段（一律走 apply_debuff）。
 # ============================================================================
@@ -88,8 +87,6 @@ func fire(when: String, ctrl) -> int:
 
 
 func _apply(e: Dictionary, ctrl) -> void:
-	if e.has("charge"):
-		ctrl.charge_points = maxi(0, int(ctrl.charge_points) + int(e.get("charge", 0)))
 	var id := String(e.get("debuff", ""))
 	if id == "":
 		return

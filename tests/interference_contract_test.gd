@@ -118,7 +118,7 @@ func _test_c_lock_combo() -> void:
 	_check(not bool(r["acc"]["triple"]), "C 锁轮列不进 counts：三连不成立")
 	_check(not bool(r["acc"]["element_resonance"]) and not bool(_ctrl._elem_triple),
 		"C 锁轮列不参与同元素共鸣")
-	_check(int(_ctrl.charge_points) == 0, "C 锁轮列不涨充能（实测 %d）" % int(_ctrl.charge_points))
+	_check(_ctrl.get("charge_points") == null, "C 元素充能已退役")
 	_check(not bool(r["acc"]["counter_triple"]), "C 锁轮列不触发克制核爆/充能追加")
 	_check(int(r["counts"].size()) == 1 and int(r["counts"].values()[0][2]) == 2,
 		"C counts 只含未锁定的 2 格（实测 %d）" % int(r["counts"].values()[0][2]))
@@ -363,7 +363,6 @@ func _settle_shapes(locks: Array, frozens: Array, sym: SymbolData, all_cols: boo
 	_ctrl.enemy_hp = 99999
 	_ctrl.enemy_armor = 0
 	_ctrl.enemy_intent = {"type": "attack", "value": 1}
-	_ctrl.charge_points = 0
 	_ctrl._elem_triple = false
 	_ctrl.turn_resolved = true
 	_ctrl.combat._intent_defense_mult = 1.0

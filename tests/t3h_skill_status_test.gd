@@ -125,7 +125,6 @@ func _settle_skill(sd: SkillData, copies: int) -> Dictionary:
 	_duel.enemy_armor = 0
 	_duel.enemy_hp = 500
 	_duel.enemy_hp_max = 500
-	_duel.charge_points = 0
 	_duel.turn_resolved = false
 	var id := String(sd.resource_path).get_file().get_basename()
 	for r in 3:
@@ -163,7 +162,6 @@ func _settle_cards(syms: Array, elems: Array, srcs: Array) -> Dictionary:
 	_duel.enemy_armor = 0
 	_duel.enemy_hp = 500
 	_duel.enemy_hp_max = 500
-	_duel.charge_points = 0
 	_duel.turn_resolved = false
 	for r in 3:
 		_duel.grid[r][0] = syms[r]

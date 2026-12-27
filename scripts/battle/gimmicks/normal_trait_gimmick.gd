@@ -43,7 +43,6 @@ extends BossGimmick
 #   frost_two_cycle  每 3 拍第 3 拍冻结 2 列                              霜语术士
 #   pierce_heavy     每 3 拍第 3 拍重击附带 25% 穿透护盾                  圣辉游侠
 #   double_poison    每 3 拍第 3 拍双段攻击，每段各附 1 层毒              毒针群蝠
-#   drain_cycle      每 3 拍第 1 拍吸能 -2（当拍仍是直接攻击）            深渊诡匠
 #   big_heavy_self   每 4 拍第 3 拍 250% 重击，之后自损 3%（不致死）      湮灭使徒
 #   vulnerable_phase HP 首次 <40%：敌人易伤 2 回合；易伤期间攻击 +30%（一次） 坍缩星核
 #   attune_value     每 3 拍第 3 拍宣告同调（宣告拍同时造成直接攻击）     裂界游魂
@@ -182,8 +181,6 @@ func on_room_start(ctrl) -> void:
 			ctrl.hud._log("✨ 圣辉：每 3 拍第 3 拍重击，其中 %d%% 伤害穿透护盾" % int(round(_float_param("pierce_pct", 0.25) * 100.0)))
 		"double_poison":
 			ctrl.hud._log("🧪 毒针：每 3 拍第 3 拍双段攻击，每段各附 1 层毒（清净可解）")
-		"drain_cycle":
-			ctrl.hud._log("🔋 深渊诡匠：每 3 拍第 1 拍吸能 -%d（当拍仍是直接攻击）" % _int_param("drain_amount", 2))
 		"big_heavy_self":
 			ctrl.hud._log("💥 湮灭使徒：每 4 拍第 3 拍 250%% 重击，之后自损 3%%（重击后是窗口）")
 		"vulnerable_phase":
@@ -303,9 +300,6 @@ func on_turn_begin(ctrl) -> void:
 			if _every(ctrl, 3) and String(ctrl.enemy_intent.get("type", "")) == "double":
 				ctrl.enemy_attack_poison = 1
 				ctrl.hud._log("🧪 毒针：双段各附 1 层毒")
-		"drain_cycle":
-			if int(ctrl.turn_count) > 1 and int(ctrl.turn_count) % 3 == 1:
-				ctrl.apply_debuff("drain", -1, 1, {"amount": maxi(0, _int_param("drain_amount", 2))})
 		"big_heavy_self":
 			if int(ctrl.turn_count) % 4 == 3 and String(ctrl.enemy_intent.get("type", "")) == "heavy":
 				var bh := maxi(1, int(round(float(ctrl.enemy_atk) * 2.5)))

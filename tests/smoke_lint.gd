@@ -114,7 +114,7 @@ func _check_weapon_content() -> void:
 func _check_items() -> void:
 	const PASSIVE_EFFECTS := ["damage_bonus", "room_shield", "shield", "interference_resist", "damage_mult",
 		"armor_pierce", "element_boost", "status_boost", "dot_reduce", "thorns", "dot_amp", "free_reroll",
-		"charge_start", "first_hit", "heal"]
+		"first_hit", "heal"]
 	# 2026-11-20 更新：trim_belt 由 commit 3998678「精简带子改为道具化」正式引入，
 	# 旧枚举漏登记导致合法道具被误判；补入合法 effect 列表。
 	const ACTIVE_EFFECTS := ["purify", "cleanse", "heal", "assault", "reroll", "element", "attack", "armor_shred", "trim_belt"]
@@ -395,7 +395,7 @@ func _rule_check(ok: bool, act: int, fp: String, rule: String, label: String, us
 
 func _check_balance() -> void:
 	var b: Resource = load("res://resources/config/balance_config.tres")
-	for field in ["player_hp_base", "crit_chance", "charge_max", "ante_act_step_hp", "ante_act_step_atk", "ante_room_step_hp", "ante_room_step_atk", "player_dmg_mult", "gold_per_coin"]:
+	for field in ["player_hp_base", "crit_chance", "ante_act_step_hp", "ante_act_step_atk", "ante_room_step_hp", "ante_room_step_atk", "player_dmg_mult", "gold_per_coin"]:
 		var v = b.get(field)
 		_check(v != null and float(v) > 0.0, "BalanceConfig.%s > 0（=%s）" % [field, v])
 	_check(float(b.crit_chance) < 1.0, "crit_chance < 1")

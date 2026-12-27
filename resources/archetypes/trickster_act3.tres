@@ -10,4 +10,4 @@ intent_weights = {"attack": 75, "heavy": 25}
 hp_base = 95
 atk_base = 12
 armor_base = 0
-desc = "W8 ACT3 专用诡匠：清空 jam/lock/chaos/auto_stop 权重（吸能由循环承载，与共享 trickster 隔离）"
+desc = "W8 ACT3 专用诡匠：清空 jam/lock/chaos/auto_stop 权重（复合乱权由循环承载，与共享 trickster 隔离）"

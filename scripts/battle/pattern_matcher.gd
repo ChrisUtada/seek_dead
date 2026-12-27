@@ -12,7 +12,7 @@ extends RefCounted
 #     raw >= 3        → 同源三连（用该武器专精倍率）      ← 本类 triple_kind = "source"
 #     combo_raw >= 3  → 同族三连（固定 ×1.5）             ← 本类 triple_kind = "family"
 #   _phase_symbols 里
-#     elem_total >= 3 → 元素共鸣（充能+1、本回合状态+1）  ← 本类 G03
+#     elem_total >= 3 → 元素共鸣（共鸣增伤 ×1.15、本回合状态+1）  ← 本类 G03
 # ============================================================================
 
 # 不参与牌型的符号类型：MISS 与废铁同为 trash

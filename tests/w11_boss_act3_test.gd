@@ -505,7 +505,6 @@ func _triple_probe() -> Dictionary:
 	_duel.player_status.clear()
 	_duel.player_buffs.clear()
 	_duel.debuffs.reset()
-	_duel.charge_points = 0
 	_duel._elem_triple = false
 	_duel.enemy_intent = {"type": "attack", "value": 1}
 	_duel.turn_resolved = true

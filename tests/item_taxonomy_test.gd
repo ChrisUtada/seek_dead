@@ -9,7 +9,7 @@ extends Node
 # ② 每项至少有一个真实获取来源，BOSS 信物只从对应 BOSS 掉落；
 # ③ 稀有/传说物品必须有机制差异（武器：状态/特殊/三连；技能：缓冲/恢复/护盾/三连；
 #    护符：代价或条件触发；消耗品：多用途或机制效果），不能只有基础数值；
-# ④ 10 个首版家族都有可用的基础（common）入口；
+# ④ 家族词表（去除 charge 后 9 个）都有可用的基础（common）入口；
 # ⑤ BOSS 主题武器池与开局收藏的幕次/来源口径一致。
 # ============================================================================
 
@@ -23,7 +23,7 @@ const EXPECT_COUNTS := {"weapon": 90, "charm": 45, "consumable": 26, "skill": 42
 
 const CONDITIONAL_CHARM_EFFECTS: Array[String] = [
 	"armor_pierce", "element_boost", "status_boost", "first_hit",
-	"thorns", "dot_amp", "free_reroll", "charge_start", "dot_reduce",
+	"thorns", "dot_amp", "free_reroll", "dot_reduce",
 ]
 const MECHANIC_CONSUMABLE_EFFECTS: Array[String] = [
 	"reroll", "assault", "cleanse", "purify", "element", "armor_shred", "trim_belt",

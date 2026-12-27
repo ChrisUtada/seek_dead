@@ -186,8 +186,7 @@ func _run() -> void:
 	_check((acc.get("source_dmg", {}) as Dictionary).is_empty(), "D2 无 source_dmg")
 	_check(not bool(acc.get("element_resonance", false)), "D2 单张不触发元素共鸣")
 	_check(not bool(_duel._eval_adv), "D2 无元素克制标记")
-	_check((_duel._charge_elem_counts as Dictionary).is_empty(), "D2 无元素充能计数")
-	_check(int(_duel.charge_points) == 0, "D2 充能点不变")
+	_check(_duel.get("_charge_elem_counts") == null and _duel.get("charge_points") == null, "D2 元素充能字段已退役")
 	_check((acc.get("status_stacks", {}) as Dictionary).is_empty(), "D2 无状态层数")
 	_check(_duel.enemy_status.is_empty(), "D2 无 on_hit_status（实测 %s）" % str(_duel.enemy_status))
 	_check((acc.get("source_shield", {}) as Dictionary).has("inferno_axe"), "D2 护盾按武器来源入账")
@@ -355,10 +354,8 @@ func _settle_ward(entries: Array, frozen: Array = []) -> Dictionary:
 	_duel.player_hp = 500
 	_duel.player_hp_max = 500
 	_duel.player_shield = 0
-	_duel.charge_points = 0
 	_duel._eval_adv = false
 	_duel._eval_dis = false
-	_duel._charge_elem_counts = {}
 	for r in 3:
 		if r < entries.size():
 			var e: Array = entries[r]

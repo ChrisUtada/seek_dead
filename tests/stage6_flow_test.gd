@@ -104,7 +104,6 @@ func _settle_cards(syms: Array, elems: Array, sources: Array) -> Dictionary:
 		_duel.reel_system._set_grid_src(r, 0, String(sources[r]))
 	_duel.enemy_element = "none"
 	_duel.enemy_armor = 0
-	_duel.charge_points = 0
 	_duel.enemy_intent = {"data": null, "type": "attack", "value": 0}
 	var acc: Dictionary = _duel.combat._new_acc()
 	_duel.combat._reset_turn_state()

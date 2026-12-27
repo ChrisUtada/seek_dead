@@ -119,7 +119,7 @@ func _test_panel_render() -> void:
 	})
 	var seed0: int = _duel._reward_system._loot.seed_value()
 	var hp0: int = int(_duel.enemy_hp)
-	var charge0: int = int(_duel.charge_points)
+	var charge0: int = int(_duel.gold)
 	var turn0: int = int(_duel.turn_count)
 	_panel.open(rows, sources)
 	_check(_panel.rendered_texts.has("本轮来源"), "给 sources 时出现「本轮来源」区段")
@@ -130,7 +130,7 @@ func _test_panel_render() -> void:
 		"首行包含标签与数值（实测 %s）" % (_panel.rendered_source_texts[0] if not _panel.rendered_source_texts.is_empty() else "<empty>"))
 	_check(_duel._reward_system._loot.seed_value() == seed0, "打开来源面板不消耗 RNG（seed %d）" % seed0)
 	_check(int(_duel.enemy_hp) == hp0, "打开来源面板不改 enemy_hp（%d）" % hp0)
-	_check(int(_duel.charge_points) == charge0, "打开来源面板不改 charge_points（%d）" % charge0)
+	_check(int(_duel.gold) == charge0, "打开来源面板不改金币（%d）" % charge0)
 	_check(int(_duel.turn_count) == turn0, "打开来源面板不推进回合（turn %d）" % turn0)
 	_panel.close()
 
@@ -159,7 +159,6 @@ func _test_real_evaluate() -> void:
 	_duel.enemy_status.clear()
 	_duel.player_hp = _duel.player_hp_max
 	_duel.player_shield = 0
-	_duel.charge_points = 0
 	_duel.turn_count += 1
 	_duel.enemy_intent.clear()
 	seed(12345)

@@ -19,7 +19,7 @@ extends RefCounted
 
 const SAVE_PATH := "user://run_save.json"
 const SAVE_TMP_PATH := "user://run_save.json.tmp"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 # 体验单（2026-12-10）：节点状态机（run_node_mode 打开时随档保存/恢复）。
 const RUN_NODES = preload("res://scripts/systems/run_nodes.gd")
 const DRAFT_COMPOSER = preload("res://scripts/reward/draft_composer.gd")
@@ -55,6 +55,15 @@ static func save_block_reason(ctrl) -> String:
 	if ctrl.run_nodes != null:
 		if ctrl.ROOMS.is_empty() and int(ctrl.room_index) >= 0:
 			return "不在本局中"
+		if ctrl.run_nodes.is_reel_node() and not bool(ctrl.run_nodes.current_node().get("entered", false)):
+			var rr = ctrl.run_nodes.route_reel
+			if rr != null and String(rr.state) in ["spinning", "absorbing"]:
+				return "转轮旋转中无法保存"
+			if ctrl._chapter_pending_next_idx >= 0:
+				return "进入新一幕前请先确认章节头（幕间锻魂），暂时无法保存"
+			if ctrl.room_flow != null and ctrl.room_flow.post_battle_active:
+				return "结算中无法保存"
+			return ""
 		if ctrl.current_room != null:
 			var nk := String(ctrl.current_room.kind)
 			if nk in ["camp", "chest", "event"]:
@@ -217,7 +226,6 @@ func _load_run(ctrl) -> bool:
 	else:
 		ctrl.current_act = int((ctrl.ROOMS[target] as RoomData).act)
 	ctrl.battles_fought = maxi(0, int(d.get("battles_fought", 0)))
-	ctrl.node_reward_tag = String(d.get("node_reward_tag", ""))
 	ctrl.in_interroom = false
 	ctrl._chapter_pending_next_idx = -1
 
@@ -233,11 +241,6 @@ func _load_run(ctrl) -> bool:
 		var fc = d.get("pending_candidates", [])
 		ctrl.run_nodes.from_dict(nd, fc if fc is Array else [])
 		ctrl.current_act = maxi(1, int(ctrl.run_nodes.act))
-		# 常驻商店库存：有字段原样恢复；v2 旧档按当前幕/节点位置重建一次。
-		if ctrl._shop_system != null:
-			var shop_blob = d.get("node_shop", {})
-			ctrl._shop_system.restore_node_stock(
-				shop_blob if shop_blob is Dictionary else {}, true)
 
 	var loadout: Dictionary = d.get("loadout", {}) if d.get("loadout", {}) is Dictionary else {}
 	_restore_belt(ctrl, loadout.get("consumables", []))
@@ -387,9 +390,7 @@ static func _build(ctrl, target: int) -> Dictionary:
 		"imprints": imprints,
 		"boons": {"choices": choices, "granted": granted},
 		"battles_fought": int(ctrl.battles_fought),
-		# 2026-12-12 奖励方向：当前 reward_battle 方向随之入档；领取前读档不丢 tag。
-		"node_reward_tag": String(ctrl.node_reward_tag) if ctrl.get("node_reward_tag") != null else "",
-		"node_shop": ctrl._shop_system.node_stock_to_dict() if ctrl._shop_system != null else {},
+
 		# 本单占位：局内 Journal 是诊断产物（导出包才落盘），不参与读档；奖励队列本单不跨房保存。
 		"journal": {},
 		"circuit": circuit,
@@ -520,6 +521,7 @@ static func _room_state(r: RoomData) -> Dictionary:
 		"path": String(r.resource_path) if kind in ["normal", "elite", "boss"] else "",
 		"params": (r.gimmick_params as Dictionary).duplicate(true),
 		"final_boss": bool(r.final_boss),
+		"node_index": int(r.node_index),
 	}
 	return e
 
@@ -544,7 +546,10 @@ static func _room_from_state(ctrl, e: Dictionary) -> RoomData:
 	if kind in ["normal", "elite", "boss"]:
 		if path == "" or not ResourceLoader.exists(path):
 			return null
-		return load(path) as RoomData
+		var rb := load(path) as RoomData
+		if rb != null:
+			rb.node_index = int(e.get("node_index", -1))
+		return rb
 	if kind == "camp":
 		return ctrl.run_setup.make_camp_room(act)
 	if kind == "shop":
@@ -833,8 +838,7 @@ func _restore_extras(ctrl, ex: Dictionary) -> void:
 		var pp: Dictionary = shop.get("paid_price", {}) if shop.get("paid_price", {}) is Dictionary else {}
 		for k in pp:
 			ctrl._shop_system.paid_price[String(k)] = int(pp[k])
-		ctrl._shop_system.reroll_used = 0 if ctrl._shop_system._node_stock_rebuilt \
-			else int(shop.get("reroll_used", 0))
+		ctrl._shop_system.reroll_used = int(shop.get("reroll_used", 0))
 		ctrl._shop_system.quota_act = int(shop.get("quota_act", -1))
 		ctrl._shop_system.quota_room = int(shop.get("quota_room", -1))
 		ctrl._shop_system.quota_room_start = int(shop.get("quota_room_start", 0))

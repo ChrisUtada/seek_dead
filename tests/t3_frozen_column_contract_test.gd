@@ -121,10 +121,8 @@ func _settle(entries: Array, frozen: Array) -> Dictionary:
 	_duel.player_hp = 500
 	_duel.player_hp_max = 500
 	_duel.player_shield = 0
-	_duel.charge_points = 0
 	_duel._eval_adv = false
 	_duel._eval_dis = false
-	_duel._charge_elem_counts = {}
 	_duel.frozen_cols.assign(frozen)
 	_duel.pending_jam_reel = -1
 	_duel.pending_lock_reel = -1

@@ -110,7 +110,6 @@ func _play(weapons: Array, syms: Array, elems: Array, sources: Array,
 		_duel.enemy_status[String(st)] = int(pre_status[st])
 	_duel.enemy_element = "none"
 	_duel.enemy_armor = 0
-	_duel.charge_points = 0
 	_duel._pattern_enemy_atk_mult = 1.0
 	_duel.enemy_intent = {"data": null, "type": "attack", "value": 0}
 	for r in 3:

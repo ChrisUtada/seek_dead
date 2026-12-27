@@ -212,7 +212,6 @@ func apply_charms() -> void:
 	_ctrl.charm_thorns = 0.0
 	_ctrl.charm_dot_amp = 0
 	_ctrl.charm_free_reroll = 0
-	_ctrl.charm_charge_start = 0
 	_ctrl.charm_first_hit = 1.0
 	_ctrl.charm_breakdown = []   # 明细只做归因，不参与结算
 	# L2-E：遗物（本局收集）与护符（跨局图鉴勾选）共用同一套被动效果结算——拥有即生效。
@@ -248,7 +247,6 @@ func apply_charms() -> void:
 			"thorns":               _ctrl.charm_thorns = max(_ctrl.charm_thorns, cd.mult_value)                 # 石屑之心（信物）：反弹比例取最高
 			"dot_amp":              _ctrl.charm_dot_amp += cd.value                                       # 毒腺囊（信物）：挂 DoT 层数 +N
 			"free_reroll":          _ctrl.charm_free_reroll += cd.value                                   # 迷宫回声（信物）：免费货架刷新次数
-			"charge_start":         _ctrl.charm_charge_start += cd.value                                  # 深渊凝视（信物）：每回合开始充能 +N
 			"first_hit":            _ctrl.charm_first_hit = max(_ctrl.charm_first_hit, cd.mult_value)           # 碎片王冠（信物）：首击倍率取最高
 		# 混合护符的负面效果（未来卡用）：与正面同枚举、加成型数值取反、乘区型乘 downside_mult
 		if cd.downside_effect != "":
@@ -266,7 +264,6 @@ func apply_charms() -> void:
 				"thorns":               _ctrl.charm_thorns = max(0.0, _ctrl.charm_thorns - cd.downside_mult)
 				"dot_amp":              _ctrl.charm_dot_amp = max(0, _ctrl.charm_dot_amp - cd.downside_value)
 				"free_reroll":          _ctrl.charm_free_reroll = max(0, _ctrl.charm_free_reroll - cd.downside_value)
-				"charge_start":         _ctrl.charm_charge_start = max(0, _ctrl.charm_charge_start - cd.downside_value)
 				"first_hit":            _ctrl.charm_first_hit = max(1.0, _ctrl.charm_first_hit - (1.0 - cd.downside_mult))
 	# 总护符乘区硬上限（防失控膨胀）
 	_ctrl.charm_damage_mult = min(_ctrl.charm_damage_mult, BALANCE.charm_mult_cap)
@@ -287,8 +284,6 @@ func apply_charms() -> void:
 		charm_log += " / 挂毒层+%d" % _ctrl.charm_dot_amp
 	if _ctrl.charm_free_reroll > 0:
 		charm_log += " / 免费刷新×%d" % _ctrl.charm_free_reroll
-	if _ctrl.charm_charge_start > 0:
-		charm_log += " / 充能+%d/回合" % _ctrl.charm_charge_start
 	if _ctrl.charm_first_hit != 1.0:
 		charm_log += " / 首击×%s" % ElementCounter.fmt_mult(_ctrl.charm_first_hit)
 	_ctrl.hud._log(charm_log)

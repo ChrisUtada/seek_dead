@@ -98,7 +98,6 @@ func _fresh(duel: DuelController) -> void:
 	duel.enemy_armor_max = 0
 	duel.enemy_hp_max = 10000
 	duel.enemy_hp = 10000
-	duel.charge_points = 0
 	duel.current_gimmick = null
 	# W5（2026-12-06）：软狂暴按本房 turn_count 派生。夹具必须显式归零，
 	# 否则前一用例留下的回合数会让「基线承伤」类断言吃到狂暴乘区（Lv2=+24%）。
@@ -130,7 +129,7 @@ func _run() -> void:
 	var duel: DuelController = await _boot()
 
 	# —— A. 定义完整性 ——
-	var ids := ["weak", "vulnerable", "corrode", "drain", "heal_block", "blind", "entangle", "backlash", "strip"]
+	var ids := ["weak", "vulnerable", "corrode", "strip", "heal_block", "blind", "entangle", "backlash"]
 	var all_ok := true
 	for id in ids:
 		var d: Dictionary = duel.debuffs.DEFS.get(id, {})
@@ -138,10 +137,10 @@ func _run() -> void:
 				or String(d.get("desc", "")) == "" or String(d.get("counter", "")) == "":
 			all_ok = false
 			print("STEP1|INFO|定义缺失：", id)
-	_check(all_ok, "9 个减益定义均含名称/图标/效果/应对")
+	_check(all_ok, "8 个减益定义均含名称/图标/效果/应对")
 	_check(String(duel.debuffs.DEFS["weak"]["kind"]) == "status"
 		and String(duel.debuffs.DEFS["blind"]["kind"]) == "interference"
-		and String(duel.debuffs.DEFS["drain"]["kind"]) == "instant", "减益分类正确（status / interference / instant）")
+		and String(duel.debuffs.DEFS["strip"]["kind"]) == "instant", "减益分类正确（status / interference / instant）")
 
 	# —— B1. 虚弱：伤害 -20%（真实 _phase_attack 结算）——
 	_fresh(duel)
@@ -203,14 +202,8 @@ func _run() -> void:
 	duel.consumable_system.use_heal(load(HEAL_POTION))
 	_check(int(duel.player_hp) == 515, "禁疗：治疗药剂 30 → 15（实测 %d）" % (int(duel.player_hp) - 500))
 
-	# —— B5. 吸能：充能 -2，不低于 0 ——
-	_fresh(duel)
-	duel.charge_points = 5
-	duel.apply_debuff("drain")
-	_check(int(duel.charge_points) == 3, "吸能：充能 5 → 3（实测 %d）" % int(duel.charge_points))
-	duel.charge_points = 1
-	duel.apply_debuff("drain")
-	_check(int(duel.charge_points) == 0, "吸能：充能不低于 0（实测 %d）" % int(duel.charge_points))
+	# —— B5. 吸能已退役；剥增益（strip）仍为即时生效 ——
+	_check(not duel.debuffs.DEFS.has("drain"), "吸能（drain）减益已随元素充能退役")
 
 	# —— C1. 目盲：隐藏预览行 ——
 	_fresh(duel)
@@ -381,7 +374,7 @@ func _run() -> void:
 		{"on": "first_hit", "debuff": "vulnerable", "turns": 2},
 		{"on": "every", "n": 3, "debuff": "heal_block", "turns": 1},
 		{"on": "armor_break", "debuff": "strip"},
-		{"on": "phase", "hp": 0.4, "debuff": "drain"},
+		{"on": "phase", "hp": 0.4, "debuff": "strip"},
 	]})
 	duel.turn_count = 0
 	_check(kit.fire("enter", duel) == 1 and duel.debuffs.has("blind"), "触发：入场生效")
@@ -400,8 +393,7 @@ func _run() -> void:
 	duel.enemy_hp = 100
 	_check(kit.fire("phase", duel) == 0, "触发：阶段未到不触发")
 	duel.enemy_hp = 39
-	duel.charge_points = 5
-	_check(kit.fire("phase", duel) == 1 and int(duel.charge_points) == 3, "触发：阶段（HP 40% 以下）生效且吸能落地")
+	_check(kit.fire("phase", duel) == 1, "触发：阶段（HP 40% 以下）生效")
 	_check(kit.fire("phase", duel) == 0, "触发：同一阶段只执行一次")
 	duel.player_buffs.clear()
 	duel.player_buffs[sym] = 2
@@ -430,7 +422,6 @@ func _run() -> void:
 	duel.apply_debuff("weak", 1)
 	duel.apply_debuff("vulnerable", 2)
 	duel.apply_debuff("corrode")
-	duel.apply_debuff("drain")
 	duel.apply_debuff("blind", 2)
 	duel.apply_debuff("entangle", 1)
 	duel.apply_debuff("heal_block", 1)

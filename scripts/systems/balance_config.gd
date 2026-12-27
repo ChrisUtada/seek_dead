@@ -52,11 +52,6 @@ extends Resource
 @export var anvil_milestone_pct: Array = [0.25, 0.5, 0.75, 1.0]
 @export var anvil_milestone_bonus: Array = [50, 100, 150, 200]
 
-# —— T21 元素充能（覆盖流爆发赛道）——
-@export var charge_max: int = 6               # 克制命中充能上限（满则释放元素爆发）
-@export var charge_burst_pct: float = 0.15    # 元素爆发伤害 = 敌人 max HP × 此比例（穿透直击）
-@export var charge_extra_base: int = 30       # 主导元素爆发附伤基础值（× 该元素克制倍率，2026-08-14）
-
 # —— 三连收益校准（2026-11-11 Step 1，单一数值轴可复测）——
 # ⚠️ 观测（2026-11-18，4种子 strategy_probe）：核爆占总输出 18-25%、每局触发 8-13 次，
 # 偏强（约 1/5 伤害绕过伤害公式）。用户拍板：本次只保留配置外置 + 观测，

@@ -107,10 +107,11 @@ func _run() -> void:
 		"滚动中的锻炉巨剑格直接使用锻炉巨剑图标")
 	_check(fire_icon.get_width() == 96 and forge_icon.get_width() == 96,
 		"武器转轮直接读取96px母版")
-	_check(view.source_icon(load(FIRE_SLASH).icon_tex).resource_path == "res://assets/icons/symbols/fire_slash.png",
-		"通用符号保留已着色32px成品，不读取灰阶母版")
-	_check(view.source_icon(load("res://resources/symbols/miss.tres").icon_tex).resource_path == "res://assets/icons/symbols/miss.png",
-		"MISS保留红色32px成品")
+	# 2026-12-25 e24fb581 起通用符号统一走 _master/<id>_96.png 彩色母版（灰稿仍在 _source，不直读灰稿）。
+	_check(view.source_icon(load(FIRE_SLASH).icon_tex).resource_path == "res://assets/icons/symbols/_master/fire_slash_96.png",
+		"通用符号读取已着色 _master 96px 母版，不读取 _source 灰阶稿")
+	_check(view.source_icon(load("res://resources/symbols/miss.tres").icon_tex).resource_path == "res://assets/icons/symbols/_master/miss_96.png",
+		"MISS 读取已着色 _master 96px 母版")
 
 	# A+A+B：两个来源分别按18/23攻结算，同族混合三连统一为1.5倍。
 	duel.mastery.reset_room()
@@ -121,11 +122,9 @@ func _run() -> void:
 	_check(duel.mastery._settled.has("fire_sword|" + FIRE_SLASH)
 		and duel.mastery._settled.has("forge_greatsword|" + FIRE_SLASH), "两个实际结算的来源都记录武器熟练")
 
-	# 同族克制连线充能1点，同元素共鸣再提供1点，不因来源数重复增加。
-	duel.charge_points = 0
+	# 同族克制仍正常标记 counter_triple；元素充能与主导计数已退役。
 	var charged: Dictionary = _evaluate_grid(duel, ["fire_sword", "fire_sword", "forge_greatsword"], "ice")
-	_check(duel.charge_points == 2, "同族克制与同元素共鸣合计充能2点")
-	_check(int(duel._charge_elem_counts.get("fire", 0)) == 1, "主导元素计数不随来源数翻倍")
+	_check(duel.get("charge_points") == null and duel.get("_charge_elem_counts") == null, "元素充能与主导计数已退役")
 	_check(bool(charged["counter_triple"]), "同族克制连线仍正常标记")
 
 	# 混合格中锻炉巨剑只有1格，不能把它的破甲传给火焰剑，也不能自行凑满三连。

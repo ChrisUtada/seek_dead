@@ -148,11 +148,77 @@ func abandon(instance: Dictionary) -> Dictionary:
 func _analyze_options(ev, act: int, rng: RandomNumberGenerator, shared: Dictionary) -> Array:
 	var out: Array = []
 	for i in 2:
-		out.append(_analyze_option(ev, ev.options[i], act, rng, shared))
+		out.append(_analyze_option(ev, ev.options[i], act, rng, shared, {}))
 	return out
 
 
-func _analyze_option(ev, opt: Dictionary, act: int, rng: RandomNumberGenerator, shared: Dictionary) -> Dictionary:
+# 跨节点入房实时资格重算：绝不重 Roll 已冻结的新物品/回路/shared，
+# 只按当前 HP/金币/装备/腰带重算 target_candidates、selectable、disabled_reason（不耗 RNG）。
+# 冻结的新物品若中途已持有 → 该选项不可选（原因“已持有”），仍允许正常放弃。
+func revalidate(instance: Dictionary) -> Dictionary:
+	if instance.is_empty():
+		return {}
+	var inst: Dictionary = instance.duplicate(true)
+	var eid := String(inst.get("id", ""))
+	var ev = _event_by_id(eid)
+	if ev == null:
+		return inst
+	var act := int(inst.get("act", 1))
+	var shared: Dictionary = inst.get("shared", {}) if inst.get("shared", {}) is Dictionary else {}
+	var frozen_arr: Array = inst.get("frozen", []) if inst.get("frozen", []) is Array else []
+	var targets: Array = []
+	var selectable: Array = []
+	var reasons: Array = []
+	for i in 2:
+		var ef: Dictionary = (frozen_arr[i] as Dictionary) if i < frozen_arr.size() and frozen_arr[i] is Dictionary else {}
+		var row := _analyze_option(ev, ev.options[i], act, null, shared, ef)
+		var legal := bool(row["legal"])
+		var reason := String(row["reason"])
+		var effect := String((ev.options[i] as Dictionary).get("effect_id", ""))
+		if effect in ["weapon_replace", "skill_replace", "charm_replace"]:
+			var np := String(ef.get("new_path", ""))
+			if np != "" and _new_item_held(effect, np):
+				legal = false
+				reason = "已持有"
+		elif effect == "circuit_replace":
+			var nc := String(ef.get("new_circuit", ""))
+			if nc != "" and _ctrl.circuit_system != null \
+					and (_ctrl.circuit_system.inventory.has(nc) or _ctrl.circuit_system.equipped.has(nc)):
+				legal = false
+				reason = "已持有"
+		elif effect == "circuit_draft":
+			var cd_params: Dictionary = (ev.options[i] as Dictionary).get("params", {})
+			var d_idx := int(cd_params.get("draft", -1))
+			var drafts: Array = shared.get("drafts", []) if shared.get("drafts", []) is Array else []
+			if d_idx >= 0 and d_idx < drafts.size() and _ctrl.circuit_system != null:
+				var cid := String(drafts[d_idx])
+				if cid != "" and (_ctrl.circuit_system.inventory.has(cid) or _ctrl.circuit_system.equipped.has(cid)):
+					legal = false
+					reason = "已持有"
+		targets.append((row["targets"] as Array).duplicate(true))
+		selectable.append(legal)
+		reasons.append(reason)
+	inst["target_candidates"] = targets
+	inst["selectable"] = selectable
+	inst["disabled_reason"] = reasons
+	return inst
+
+
+func _new_item_held(effect: String, path: String) -> bool:
+	if _ctrl == null:
+		return false
+	match effect:
+		"weapon_replace":
+			return _ctrl.selected_loadout.has(path) or _ctrl.run_weapon_inventory.has(path)
+		"skill_replace":
+			return _ctrl.selected_skills.has(path)
+		"charm_replace":
+			return _ctrl.selected_charms.has(path)
+	return false
+
+
+func _analyze_option(ev, opt: Dictionary, act: int, rng: RandomNumberGenerator, shared: Dictionary,
+		existing_frozen: Dictionary = {}) -> Dictionary:
 	var cost: Dictionary = opt.get("cost", {})
 	var pay_ok := _can_pay(cost)
 	var pay_reason := "" if pay_ok else _pay_reason(cost)
@@ -178,7 +244,9 @@ func _analyze_option(ev, opt: Dictionary, act: int, rng: RandomNumberGenerator, 
 				reason = "没有合法目标"
 		"weapon_replace":
 			var counter := bool(params.get("boss_counter", false))
-			var new_path := _pick_weapon(act, counter, rng)
+			var new_path := String(existing_frozen.get("new_path", ""))
+			if new_path == "":
+				new_path = _pick_weapon(act, counter, rng)
 			frozen = {"new_path": new_path}
 			targets = _weapon_slots()
 			effect_ok = not targets.is_empty() and new_path != ""
@@ -186,7 +254,9 @@ func _analyze_option(ev, opt: Dictionary, act: int, rng: RandomNumberGenerator, 
 				reason = "没有合法目标"
 		"skill_replace":
 			var mode := String(params.get("mode", "replace"))
-			var new_skill := _pick_skill(act, rng) if mode == "replace" else ""
+			var new_skill := String(existing_frozen.get("new_path", "")) if mode == "replace" else ""
+			if mode == "replace" and new_skill == "":
+				new_skill = _pick_skill(act, rng)
 			frozen = {"new_path": new_skill}
 			targets = _ctrl.selected_skills.duplicate()
 			effect_ok = not targets.is_empty() and (mode != "replace" or new_skill != "")
@@ -194,7 +264,9 @@ func _analyze_option(ev, opt: Dictionary, act: int, rng: RandomNumberGenerator, 
 				reason = "没有合法目标"
 		"charm_replace":
 			var mode2 := String(params.get("mode", "replace"))
-			var new_charm := _pick_charm(act, rng) if mode2 == "replace" else ""
+			var new_charm := String(existing_frozen.get("new_path", "")) if mode2 == "replace" else ""
+			if mode2 == "replace" and new_charm == "":
+				new_charm = _pick_charm(act, rng)
 			frozen = {"new_path": new_charm}
 			targets = _ctrl.selected_charms.duplicate()
 			effect_ok = not targets.is_empty() and (mode2 != "replace" or new_charm != "")
@@ -226,7 +298,9 @@ func _analyze_option(ev, opt: Dictionary, act: int, rng: RandomNumberGenerator, 
 			if not effect_ok and pay_reason == "":
 				reason = "回路已拥有" if _circuit_pool(act).is_empty() else "没有合法目标"
 		"circuit_replace":
-			var new_circuit := _pick_circuit(act, rng)
+			var new_circuit := String(existing_frozen.get("new_circuit", ""))
+			if new_circuit == "":
+				new_circuit = _pick_circuit(act, rng)
 			frozen = {"new_circuit": new_circuit}
 			targets = _ctrl.circuit_system.equipped.duplicate() if _ctrl.circuit_system != null else []
 			effect_ok = new_circuit != "" and not targets.is_empty()

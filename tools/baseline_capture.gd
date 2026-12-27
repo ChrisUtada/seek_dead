@@ -130,7 +130,7 @@ func _dump_run() -> void:
 	_lines.append("")
 	_lines.append("### 关键平衡值（balance_config 实值）")
 	for k in ["player_dmg_mult", "player_hp_base", "ante_act_step_atk", "ante_room_step_atk",
-			"ante_act_step_hp", "ante_room_step_hp", "charge_max", "loadout_min", "meta_anvil_bonus"]:
+			"ante_act_step_hp", "ante_room_step_hp", "loadout_min", "meta_anvil_bonus"]:
 		_lines.append("%s = %s" % [k, str(_duel.BALANCE.get(k))])
 	_lines.append("")
 

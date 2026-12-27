@@ -240,7 +240,7 @@ func _fight(loadout: Array, room: RoomData, seed_base: int, max_turns: int) -> D
 			"enemy_hp": int(_d.enemy_hp),
 			"pattern": String(acc.get("pattern_equipment", "")),
 			"signature": String(acc.get("pattern_signature", "")),
-			"charge_burst": int(_d.combat._turn_charge_burst),
+			"charge_burst": 0,
 			"counter_burst": int(_d.combat._turn_counter_burst),
 		}
 		out["per_turn"].append(rec)
@@ -259,7 +259,6 @@ func _fight(loadout: Array, room: RoomData, seed_base: int, max_turns: int) -> D
 				out["weapon_dmg"] = int(out["weapon_dmg"]) + int((wde as Dictionary)[k])
 		out["charge_burst"] = int(out["charge_burst"]) + int(rec["charge_burst"])
 		out["counter_burst"] = int(out["counter_burst"]) + int(rec["counter_burst"])
-		out["charge_max"] = maxi(int(out["charge_max"]), int(_d.charge_points))
 		if _d.game_state == DuelController.FlowState.WON:
 			out["won"] = true
 			out["turns_to_kill"] = int(_d.turn_count)
@@ -376,7 +375,6 @@ func _test_trio() -> void:
 	print("T3LAB|OBS|wd_per_turn counter=%.1f neutral=%.1f same=%.1f（含武器构筑差异，仅观察）" % [
 		a_wd_turn, float(b["weapon_dmg"]) / float(maxi(1, int(b["turns"]))), c_wd_turn])
 	_check(a_wd_turn > c_wd_turn, "L7 克制组每回合武器伤害 > 同源组（元素乘区方向正确）")
-	_check(int(a["charge_burst"]) >= int(c["charge_burst"]), "L7 克制组元素充能爆发收益不低于同源组")
 
 
 # ---------------------------------------------------------------------------

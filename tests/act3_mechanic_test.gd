@@ -17,7 +17,7 @@ extends Node
 #   G 双拍：ACT3 不得出现「同一回合两次干扰落地」或「连续两拍同类干扰」。
 #   H 复制口径：虚空回响只复制直接攻击；上一拍为干扰时退化为普通攻击。
 #   I 同调口径：attune 只由 intent_cycle 产出；宣告拍同时造成直接攻击并挂下一回合约束。
-#   J 阶段 3：无复合声明；三拍规则/三列可操作/allowlist 清零。
+#   J 阶段 3：仅深渊诡匠声明复合乱权；三拍规则/三列可操作/allowlist 清零。
 #   K 阶段 3 口径声明 + 实测读数（12 行、主动降厚目标 HP 不得加回、中位硬线）。
 #   L 12 只逐只机制正例 + 主动反制/未满足条件反例。
 #
@@ -48,7 +48,7 @@ const EXPECTED := {
 		"tags": ["defense", "heal"], "armor": 0},
 	"毒针群蝠": {"trait": "double_poison", "cycle": ["attack", "attack", "double"], "duty": "build",
 		"tags": ["shield", "cleanse"], "armor": 0},
-	"深渊诡匠": {"trait": "drain_cycle", "cycle": ["attack", "attack", "attack"], "duty": "operation",
+	"深渊诡匠": {"trait": "", "cycle": ["scramble", "attack", "attack"], "duty": "operation",
 		"tags": ["burst", "defense"], "armor": 0},
 	"湮灭使徒": {"trait": "big_heavy_self", "cycle": ["attack", "attack", "heavy", "attack"], "duty": "base",
 		"tags": ["shield", "burst"], "armor": 0},
@@ -234,13 +234,13 @@ func _group_b_first() -> void:
 	_check(int(_duel.player_status.get("poison", 0)) == 2, "B 毒针结算后玩家 2 层毒")
 	_check(int(_duel.player_hp) == 1000 - dv * 2, "B 毒针双段共 %d 伤害（实测 %d）" % [dv * 2, 1000 - int(_duel.player_hp)])
 
-	# 8 深渊诡匠：每 3 拍第 1 拍吸能 -3（当拍仍直接攻击）
+	# 8 深渊诡匠：复合乱权（第 1 拍 scramble 并附加 0.5× 攻击）
 	var trickster := _room("深渊诡匠")
 	_start(trickster)
-	_duel.charge_points = 5
-	_turn(trickster, 4)
-	_check(int(_duel.charge_points) == 2, "B 诡匠吸能 -3（实测 %d）" % int(_duel.charge_points))
-	_check(_intent_type() == "attack", "B 诡匠吸能拍仍是直接攻击（%s）" % _intent_type())
+	var b1: Dictionary = _turn(trickster, 1)
+	_check(_intent_type() == "scramble", "B 诡匠第 1 拍为乱权（%s）" % _intent_type())
+	_check(int(b1.get("compound_attack", 0)) == maxi(1, int(round(float(_duel.enemy_atk) * 0.5))),
+		"B 诡匠乱权拍附加 0.5× 攻击（%d）" % int(b1.get("compound_attack", 0)))
 
 	# 9 湮灭使徒：第 3 拍 250% 重击 + 自损 3%
 	var apostle := _room("湮灭使徒")
@@ -366,11 +366,12 @@ func _group_c_second() -> void:
 
 	var trickster := _room("深渊诡匠")
 	_start(trickster)
-	_duel.charge_points = 5
+	_turn(trickster, 1)
+	_check(_intent_type() == "scramble", "C 诡匠第 1 拍乱权")
 	_turn(trickster, 4)
-	_check(int(_duel.charge_points) == 2, "C 诡匠第一次吸能")
-	_turn(trickster, 7)
-	_check(int(_duel.charge_points) == 0, "C 诡匠第二次吸能（2→0）")
+	_check(_intent_type() == "scramble", "C 诡匠第 4 拍再次乱权（3 拍循环）")
+	_turn(trickster, 5)
+	_check(_intent_type() == "attack", "C 诡匠第 5 拍普攻")
 
 	var apostle := _room("湮灭使徒")
 	_start(apostle)
@@ -654,7 +655,7 @@ func _group_j_stage3_compound_rhythm() -> void:
 			_check(room.intent_cycle.has(tid) and not (tid in IntentDirector.DIRECT_TYPES),
 				"J %s 复合声明 %s 在循环内且非直接" % [nm, tid])
 			declared.append(nm)
-	_check(declared.is_empty(), "J ACT3 普通怪无复合声明（实测 %s）" % str(declared))
+	_check(declared == ["深渊诡匠"], "J ACT3 普通怪仅深渊诡匠声明复合乱权（实测 %s）" % str(declared))
 	for nm in EXPECTED:
 		var room := _room(nm)
 		if room == null:
@@ -922,24 +923,16 @@ func _group_l_mechanics_pos_neg() -> void:
 	_check(neg_type == "attack" and int(_duel.player_status.get("poison", 0)) == 0,
 		"L 毒针反例：非双段拍不附毒（%s）" % neg_type)
 
-	# 8 深渊诡匠：每 3 拍第 1 拍吸能 -3 且当拍直接攻击；非吸能拍不扣；提前释放后不为负
+	# 8 深渊诡匠：复合乱权按 3 拍循环、非乱权拍不附加 0.5× 且摘要写明净化药剂
 	var trickster := _room("深渊诡匠")
 	_start(trickster)
-	_duel.charge_points = 5
-	_turn(trickster, 4)
-	_check(int(_duel.charge_points) == 2, "L 诡匠正例：第 4 拍吸能 -3（5→2，实测 %d）" % int(_duel.charge_points))
-	_check(_intent_type() == "attack", "L 诡匠正例：吸能拍仍为直接攻击")
-	_sandbox()
-	_duel.enemy_system.take_turn(false)
-	_check(int(_duel.player_hp) == 1000 - int(_duel.enemy_atk), "L 诡匠正例：吸能拍真实攻击扣血（HP=%d）" % int(_duel.player_hp))
+	var l1: Dictionary = _turn(trickster, 4)
+	_check(_intent_type() == "scramble" and int(l1.get("compound_attack", 0)) > 0, "L 诡匠正例：第 4 拍复合乱权附加攻击")
 	_start(trickster)
-	_duel.charge_points = 5
 	_turn(trickster, 5)
-	_check(int(_duel.charge_points) == 5, "L 诡匠反例：非吸能拍不扣充能（%d）" % int(_duel.charge_points))
-	_start(trickster)
-	_duel.charge_points = 0
-	_turn(trickster, 4)
-	_check(int(_duel.charge_points) == 0, "L 诡匠反例：提前释放后吸能不低于 0（%d）" % int(_duel.charge_points))
+	_check(_intent_type() == "attack" and int(_duel.enemy_intent.get("compound_attack", 0)) == 0,
+		"L 诡匠反例：非乱权拍为纯攻击且无复合追加")
+	_check(String(trickster.mechanic_summary).contains("净化药剂"), "L 诡匠摘要写明净化药剂抵消")
 
 	# 9 湮灭使徒：第 3 拍 250% 重击 + 自损 3%；自损不致死；非重击拍不自损
 	var apostle := _room("湮灭使徒")

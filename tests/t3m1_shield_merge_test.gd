@@ -125,7 +125,6 @@ func _run_case(shield_n: int, third: String, merge: bool, skip: bool, fresh := f
 	duel.player_hp = 100
 	duel.player_hp_max = 100
 	duel.player_shield = 0
-	duel.charge_points = 0
 	duel.enemy_status.clear()
 	duel.enemy_status_pending.clear()
 	duel.enemy_intent = {}   # 去掉重击意图倍率，固定盘面只比较合并表现

@@ -25,7 +25,7 @@ extends Resource
 # 四级品质战利品 Step 1：构筑家族 / 用途 / 来源 / 机制摘要。
 # 取值见 scripts/items/item_taxonomy.gd；品质只表达机制定位与收藏层级，不直接改符号频率。
 # 机制摘要必须写清「触发条件 + 效果 + 限制」，供奖励卡与图鉴直接展示，不再二次解释。
-@export var family_tags: Array[String] = []      # fire/ice/poison/light/dark/shield/charge/combo/reel/resource
+@export var family_tags: Array[String] = []      # fire/ice/poison/light/dark/shield/combo/reel/resource
 @export var role: String = ""                    # damage|defense|recovery|control|resource|utility|conversion
 @export var mechanism_summary: String = ""
 @export var act_min: int = 1                     # 合法幕次下限（不是品质替代）

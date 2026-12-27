@@ -31,10 +31,10 @@ const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
 # Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const RUN_D_EXPECT_TOTAL_TURNS := 208   # 实测钉死（seed=404，2026-12-23 阶段 9B 收口后两次独立读数；漂移即红）
-# 节点模式（2026-12-12 九节点骨架）：三幕 × 9 节点 + 真·最终 = 28 房。
+const RUN_D_EXPECT_TOTAL_TURNS := 227   # 2026-12-28 元素充能退役后重钉（两次独立 legacy 进程均 227；rooms=25 不变）   # 实测钉死（seed=404，2026-12-23 阶段 9B 收口后两次独立读数；漂移即红）
+# 节点模式（2026-12-27 十节点单带转轮）：三幕 × 10 节点 + 真·最终 = 31 房（每次 10 节点中 4 普通+2 精英+1 Boss+2 特殊+1 营地）。
 # 固定 7 战/幕（4 普通 + 2 精英 + 1 Boss）；回合数按节点路线实跑两次独立读数钉死。
-const RUN_D_EXPECT_ROOMS_NODE := 28
+const RUN_D_EXPECT_ROOMS_NODE := 31
 # 2026-12-12 P3 三连 bot：Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，
 # 改动怪物血量后需整段重测。
 # 2026-12-12 九节点骨架：每幕固定 4 普通 + 2 精英 + 1 Boss（7 战），
@@ -43,7 +43,7 @@ const RUN_D_EXPECT_ROOMS_NODE := 28
 # 2026-12-12 Stage 2 奖励方向：节点 2/3/6 的战后 Draft 按 reward_tag ×2.5，
 # 固定种子 bot 的构筑轨迹改变；重测（seed=404，rooms=28）total_turns=219。
 # 2026-12-13 难度中档爬坡：ria 按幕×节点抬高，同种子整局多 1 回合到 215。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 280   # 实测钉死（seed=404，2026-12-23 阶段 9B 收口后两次独立读数；漂移即红）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 263   # 2026-12-27 工单环形连长修复改变条带顺序后重钉（两次独立进程均为 263）   # 实测钉死（seed=404，2026-12-23 阶段 9B 收口后两次独立读数；漂移即红）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -226,7 +226,7 @@ const P3_TRIPLE_BOT := true
 #   Run D 回合实测 208）；node 实测 checks=5927 / total_checks=5929 / fails=2（本条 + Run D 回合
 #   实测 280）；skipped=13 不变。重钉为 legacy 3869 / Run D 208、node 5927 / Run D 280 后，
 #   各两次独立进程（隔离 APPDATA）读数一致且 fails=0（Run D rooms=25 / 208、rooms=28 / 280）。
-const EXPECTED_CHECKS := 3869  # 2026-12-23 阶段 9B 收口后重定（两次独立运行一致；详见上方段）
+const EXPECTED_CHECKS := 4289   # 2026-12-28 元素充能退役+G03 ×1.15 承接后重钉（两次独立 legacy 进程均 4289）  # 2026-12-23 阶段 9B 收口后重定（两次独立运行一致；详见上方段）
 # 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
 # rooms=31 / max_room=31 / total_turns=612。
@@ -297,7 +297,7 @@ const EXPECTED_CHECKS := 3869  # 2026-12-23 阶段 9B 收口后重定（两次�
 # 2026-12-23 阶段 9B B 目标平衡调值重定（node）：重定前先红，实测 checks=5927 /
 #   total_checks=5929 / fails=2（本条 stale 常量 + Run D 回合实测 280），Run D rooms=28；
 #   重钉为 checks=5927 / Run D 280 后两次独立进程读数一致且 fails=0（Run D rooms=28 / total_turns=280）。
-const EXPECTED_CHECKS_NODE := 5927
+const EXPECTED_CHECKS_NODE := 5864   # 2026-12-28 元素充能退役后重钉（两次独立 node 进程均 5864；263 回合不变）   # 2026-12-27 同上两次独立进程均为 5682（两次旧值 5745 的 2 fails 仅此常量）
 
 var _fails := 0
 var _checks := 0
@@ -835,29 +835,34 @@ func _node_bot_step(duel: DuelController) -> bool:
 		duel._chapter_intro.auto_continue("power")
 		await get_tree().process_frame
 		return true
-	# 固定节点（4/7/8/9 等）：一张确认卡，点击才进入（节点 1 已由章节头直接开打）。
+	# 路线转轮节点：统一走 spin → advance → stop（node_reel_stop 内部当帧落盘）→ 吸附完成进入。
+	if duel.run_nodes != null and duel.run_nodes.is_reel_node() \
+			and not duel._node_entered(duel.run_nodes.current_node()):
+		duel.run_nodes.prepare_current()
+		if duel.run_nodes.route_reel == null or duel.run_nodes.route_reel.cells.is_empty():
+			return false
+		if duel.run_nodes.reel_requires_spin():
+			if duel.run_nodes.route_reel.state == "idle":
+				if not duel.node_reel_spin():
+					return false
+			var stop_after := 0.42 + 0.19 * float(int(duel.run_nodes.index) % 6)
+			var cur_e: float = float(duel.run_nodes.route_reel.elapsed)
+			duel.run_nodes.route_reel.advance(maxf(0.01, stop_after - cur_e))
+			if duel.node_reel_stop().is_empty():
+				return false
+			duel.run_nodes.route_reel.advance(0.2)
+			duel._on_route_reel_settled()
+			await get_tree().process_frame
+			return true
+		duel._on_node_fixed_confirmed()
+		await get_tree().process_frame
+		return true
+	# 固定节点（精英/营地/Boss）：一张确认卡，点击才进入。
 	if duel.run_nodes != null and not duel.run_nodes.is_choice_node() \
-			and int(duel.run_nodes.index) != int(RUN_NODES.OPENING_NODE) \
 			and duel.hud.node_fork_visible() and not duel._node_entered(duel.run_nodes.current_node()):
 		duel.hud._on_node_fork_card_pressed(0)
 		await get_tree().process_frame
 		return true
-	# 岔路：bot 走唯一入口 node_choose（不模拟鼠标/键盘）。
-	if duel.run_nodes != null and duel.run_nodes.is_choice_node():
-		var n: Dictionary = duel.run_nodes.current_node()
-		if int(n.get("chosen", -1)) < 0:
-			var cands: Array = duel.run_nodes.candidates()
-			if cands.is_empty():
-				# 零合法方向：单张普通战斗确认卡，点击后进冻结敌人（原始 Draft）。
-				if duel.hud.node_fork_visible():
-					duel.hud._on_node_fork_card_pressed(0)
-					await get_tree().process_frame
-					return true
-				return false
-			if not duel.node_choose(_node_bot_pick(cands)):
-				return false
-			await get_tree().process_frame
-			return true
 	# 非战斗节点：走真实玩家路径（揭示/放弃/离开/休整），保留原覆盖。
 	var kind := String(duel.current_room.kind) if duel.current_room != null else ""
 	match kind:
@@ -1080,7 +1085,7 @@ func _check_invariants(duel: DuelController, phase_track: Dictionary) -> void:
 		_check(duel.enemy_hp <= duel.enemy_hp_max,
 			"敌人血量不超上限（%d/%d @%s）" % [duel.enemy_hp, duel.enemy_hp_max, duel.enemy_name])
 	_check(duel.enemy_armor >= 0, "护甲非负")
-	_check(duel.charge_points >= 0 and duel.charge_points <= int(DuelController.BALANCE.charge_max), "充能界内")
+	_check(duel.player_shield >= 0, "玩家护盾非负")
 	_check(int(duel.gold) >= 0, "金币非负")
 	_check(int(duel.meta.get("anvil_points", 0)) >= 0, "铁砧点非负")
 	# 相位布尔单调：一旦翻 true 不许回 false（跨回合观察）

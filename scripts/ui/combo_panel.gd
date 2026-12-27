@@ -3,7 +3,7 @@ class_name ComboPanel
 
 # T3-3 C 轮第 1 步（2026-11-25）：组合面板组件（只读）。
 # 只消费 ComboCatalog.build_rows() 的输出；不改传入 rows。
-# 铁律：不调用任何结算/面板以外的系统，不读写 enemy_hp / enemy_status / charge / RNG。
+# 铁律：不调用任何结算/面板以外的系统，不读写 enemy_hp / enemy_status / RNG。
 # C 轮第 2 步：加滚动与关闭入口（closed 信号），仍不改任何战斗状态。
 # 2026-12-03 用户裁定：删除「第三格预览」区段；本面板仅展示整本组合，默认关闭、玩家点击才打开。
 # 停轮前的收益/组合预测不再有任何展示出口。

@@ -47,7 +47,7 @@ const EXPECTED := {
 	"霜语术士": ["frost_two_cycle", 3],
 	"圣辉游侠": ["pierce_heavy", 3],
 	"毒针群蝠": ["double_poison", 3],
-	"深渊诡匠": ["drain_cycle", 3],
+	"深渊诡匠": ["", 3],
 	"湮灭使徒": ["big_heavy_self", 3],
 	"坍缩星核": ["vulnerable_phase", 3],
 	"裂界游魂": ["attune_value", 3],
@@ -79,7 +79,7 @@ func _run() -> void:
 		trait_count += 1
 		seen_traits[tid[0]] = true
 	_check(seen_traits.size() == trait_count, "非空 trait 互不重复（每只怪一个特性，共 %d 个）" % trait_count)
-	_check(trait_count == 30, "30 只怪挂 trait；ACT1 3 只 + ACT2 3 只由循环承载（实测 %d）" % trait_count)
+	_check(trait_count == 29, "29 只怪挂 trait（深渊诡匠改由复合乱权承载，实测 %d）" % trait_count)
 
 	var per_act := {1: 0, 2: 0, 3: 0}
 	for r in duel.ALL_ROOMS:
@@ -433,11 +433,6 @@ func _behavior(duel: DuelController, g, monster: String, trait_id: String) -> vo
 			duel.enemy_system.take_turn(false)
 			_check(int(duel.player_status.get("poison", 0)) == 2, "结算后玩家共 2 层毒")
 			_check(int(duel.player_hp) == 1000 - pv * 2, "双段共造成 %d 伤害（实测 %d）" % [pv * 2, 1000 - int(duel.player_hp)])
-		"drain_cycle":
-			duel.charge_points = 5
-			_set_turn(duel, 4)
-			g.on_turn_begin(duel)
-			_check(int(duel.charge_points) == 2, "深渊诡匠每 3 拍第 1 拍吸能 -3（实测 %d）" % int(duel.charge_points))
 		"big_heavy_self":
 			_set_turn(duel, 3)
 			duel.enemy_hp_max = 1000

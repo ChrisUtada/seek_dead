@@ -5,7 +5,7 @@ extends RefCounted
 #
 # 全 static、无状态。唯一入口 build_rows() 产出固定字段的 Dictionary 数组，
 # 供 C 轮面板消费；面板不得直接读 acc。
-# 铁律：不读写 enemy_hp / enemy_status / charge / RNG；不调用任何会改状态的方法。
+# 铁律：不读写 enemy_hp / enemy_status / 随机流 / RNG；不调用任何会改状态的方法。
 # G01/G02/G03 是 pattern_matcher.gd 的脚本常量，这里合成三行只读展示行，不迁资源。
 
 const MATCHER = preload("res://scripts/battle/pattern_matcher.gd")
@@ -14,7 +14,7 @@ const MATCHER = preload("res://scripts/battle/pattern_matcher.gd")
 const G_ROWS := [
 	{"id": "G01", "name": "同源刻", "desc": "三张同族同来源（非资源牌谱）"},
 	{"id": "G02", "name": "同族刻", "desc": "三张同族，来源不限（非资源牌谱）"},
-	{"id": "G03", "name": "清一色", "desc": "三张同元素（非资源牌谱）"},
+	{"id": "G03", "name": "清一色", "desc": "三张同元素：连线伤害 ×1.15（共鸣增伤）＋本回合已有状态 +1"},
 ]
 
 

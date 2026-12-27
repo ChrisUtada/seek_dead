@@ -120,8 +120,7 @@ func _ready() -> void:
 	_write_json(OUT + "/summary.json", {"runs": results,
 		"builds": BUILDS, "rooms": ROOMS, "seeds": SEEDS,
 		"balance": {"counter_burst_pct": DuelController.BALANCE.counter_burst_pct,
-			"charge_burst_pct": DuelController.BALANCE.charge_burst_pct,
-			"heal_line_mults": DuelController.BALANCE.heal_line_mults}})
+						"heal_line_mults": DuelController.BALANCE.heal_line_mults}})
 	print("BUILD_PROBE|DONE|%d" % results.size())
 	get_tree().quit(0)
 
@@ -228,7 +227,6 @@ func _snapshot(duel: DuelController) -> Dictionary:
 		"hp": int(duel.player_hp), "shield": int(duel.player_shield),
 		"enemy_hp": int(duel.enemy_hp), "armor": int(duel.enemy_armor),
 		"frost": int(duel.player_frost), "poison": int(duel.player_status.get("poison", 0)),
-		"charge": int(duel.charge_points),
 		"intent": String(duel.enemy_intent.get("type", "")),
 		"situation": String(duel.readability.situation),
 		"counters": counters,
@@ -252,7 +250,7 @@ func _turn_record(duel: DuelController, turn: int, before: Dictionary, after: Di
 	var burst := 0
 	if duel.combat != null:
 		tri = int(duel.combat._turn_armor_cleared) > 0
-		burst = int(duel.combat._turn_counter_burst) + int(duel.combat._turn_charge_burst)
+		burst = int(duel.combat._turn_counter_burst)
 	return {
 		"turn": turn, "window": window,
 		"intent": String(before["intent"]),
@@ -265,7 +263,6 @@ func _turn_record(duel: DuelController, turn: int, before: Dictionary, after: Di
 		"enemy_hp_start": int(before["enemy_hp"]), "enemy_hp_end": int(after["enemy_hp"]),
 		"armor_start": int(before["armor"]), "armor_end": int(after["armor"]),
 		"frost_start": int(before["frost"]), "poison_start": int(before["poison"]),
-		"charge_start": int(before["charge"]),
 		"triple": tri, "counter_burst": burst,
 		"damage_dealt": maxi(0, int(before["enemy_hp"]) - int(after["enemy_hp"])),
 		"damage_taken": maxi(0, int(before["hp"]) - int(after["hp"])),
