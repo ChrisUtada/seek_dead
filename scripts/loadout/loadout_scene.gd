@@ -1,155 +1,452 @@
 extends Node2D
 class_name LoadoutScene
 
-# loadout_scene — 纯 2D 整备场景（Node2D 世界 + CanvasLayer 覆盖层）。
-# 布局已抽到 scenes/ui/loadout_scene.tscn：小人坐标、副屏面板、底部栏、标签文字与配色
-# 全部可在编辑器里直接拖/改。本脚本只负责交互（点击命中）与动态内容（卡片/槽位条/高亮）。
+# ============================================================================
+# 整备场景（2026-12-28 重构 · Phase 1：无顶栏 · 两态切换）
 #
-# 进入整备：hud.hide() 隐藏 Game Boy 外框 + 战斗 HUD（根治旧整备 BG 透出敌人文字的 D 项）。
-# 离开/开战：hide_screen() 内 hud.show() 还原。铁砧是 hud 的子覆盖层，故点铁砧小人时先 hud.show() 再开。
+# 态 A「营地总览」：camp_bg.png 满屏，左上出发配置牌 + 5 个工位路牌 +
+#   左下重置/新的一局 + 右下出发印章。无顶栏、无底部通栏、无隐形小人热区。
+# 态 B「折耳两栏工作台」：营地压暗，5 个折耳页签与两栏主面板无缝咬合，
+#   Esc / ← 回营地 返回态 A。底栏在两态共用（重置/新的一局/摘要/出发）。
+#
+# 外部公开接口保持不变：configure / show_screen / hide_screen /
+#   refresh_data / apply_soft_default；confirm_btn 与 _new_run_btn 保留 RunSave 契约。
+# 进入整备时 hud.hide() 隐藏 Game Boy 外框 + 战斗 HUD；离开/开战 hide_screen() 还原。
+# ============================================================================
 
 var controller
 var hud: BattleHud
 
 const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
 
-const CHAR_CATS := ["weapon", "skill", "active", "passive"]
-const TITLES := {"weapon": "武器", "skill": "技能", "active": "消耗品", "passive": "护符"}
-const SHOW_CHIBI := false      # 临时开关：旧的 16×16 小人是否显示
-const SPRITE_TARGET := 44.0     # 小人目标高度(px)，_ready 按贴图高度缩放（位置在 tscn 里手动调）
-const RING_R := 28.0            # 选中环半径
-const SUB_OPEN_X := 282.0       # 副屏展开时左上 x（与 tscn SubPanel.offset_left 对应）
-const CHARS_SHIFT := -42.0      # 副屏展开时小人整体左移量
+# 页签顺序与 camp 工位映射
+const TAB_ORDER := ["weapon", "passive", "skill", "active", "preview"]
+const TAB_CATS := ["weapon", "passive", "skill", "active"]
+const TITLES := {"weapon": "武器", "skill": "技能", "active": "道具", "passive": "护符", "preview": "构筑预览"}
+const SIGNAL_GLYPH := {"weapon": "⚔", "passive": "◈", "skill": "✦", "active": "🧪", "anvil": "📖"}
+const ACT_TITLES := {1: "灰烬回廊", 2: "铜锈深窟", 3: "万象幕布"}
 
-var selected_char := "weapon"
-var loadout_cards := []         # 副屏卡片元数据 {path, btn, selected, kind}
-var sub_open := false
-var _tween: Tween
+var camp_mode := true
+var selected_tab := "weapon"
+var focused_path := ""
+var loadout_cards := []         # 兼容字段：当前列表卡片元数据 {path, btn, selected, kind}
+var _new_run_armed := false
 
-# ---- M1-04 转轮带预览（运行时构建，不改 tscn）----
+# ---- 静态节点（来自 scenes/ui/loadout_scene.tscn）----
+@onready var chars_root: Node2D = $CharsRoot
+@onready var _camp_fx: Node = get_node_or_null("CampFx")
+@onready var camp_dim: ColorRect = $CampDim
+@onready var _ui_layer: CanvasLayer = $UILayer
+@onready var ui_root: Control = $UILayer/UIRoot
+
+@onready var camp_layer: Control = $UILayer/UIRoot/CampLayer
+@onready var act_label: Label = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/ActLabel
+@onready var status_label: Label = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/StatusLabel
+@onready var slot_main_btn: Button = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/SlotMainBtn
+@onready var slot_off_btn: Button = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/SlotOffBtn
+@onready var slot_skill_btn: Button = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/SlotSkillBtn
+@onready var slot_passive_btn: Button = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/SlotPassiveBtn
+@onready var slot_active_btn: Button = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/SlotActiveBtn
+@onready var preview_btn: Button = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/ConfigFoot/PreviewBtn
+@onready var _career_btn: Button = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/ConfigFoot/AchvBtn
+@onready var settings_btn: Button = $UILayer/UIRoot/CampLayer/SettingsBtn
+
+@onready var st_weapon_btn: Button = $UILayer/UIRoot/CampLayer/SignLayer/StWeaponBtn
+@onready var st_skill_btn: Button = $UILayer/UIRoot/CampLayer/SignLayer/StSkillBtn
+@onready var st_active_btn: Button = $UILayer/UIRoot/CampLayer/SignLayer/StActiveBtn
+@onready var st_passive_btn: Button = $UILayer/UIRoot/CampLayer/SignLayer/StPassiveBtn
+@onready var st_anvil_btn: Button = $UILayer/UIRoot/CampLayer/SignLayer/StAnvilBtn
+
+@onready var workbench_layer: Control = $UILayer/UIRoot/WorkbenchLayer
+@onready var tab_bar: HBoxContainer = $UILayer/UIRoot/WorkbenchLayer/TabBar
+@onready var tab_weapon_btn: Button = $UILayer/UIRoot/WorkbenchLayer/TabBar/TabWeaponBtn
+@onready var tab_passive_btn: Button = $UILayer/UIRoot/WorkbenchLayer/TabBar/TabPassiveBtn
+@onready var tab_skill_btn: Button = $UILayer/UIRoot/WorkbenchLayer/TabBar/TabSkillBtn
+@onready var tab_active_btn: Button = $UILayer/UIRoot/WorkbenchLayer/TabBar/TabActiveBtn
+@onready var tab_preview_btn: Button = $UILayer/UIRoot/WorkbenchLayer/TabBar/TabPreviewBtn
+@onready var back_btn: Button = $UILayer/UIRoot/WorkbenchLayer/TabBar/BackBtn
+@onready var main_panel: PanelContainer = $UILayer/UIRoot/WorkbenchLayer/MainPanel
+@onready var filter_bar: HBoxContainer = $UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/LeftCol/FilterBar
+@onready var left_strip: Label = $UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/LeftCol/LeftStrip
+@onready var list_scroll: ScrollContainer = $UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/LeftCol/ListScroll
+@onready var list_vbox: VBoxContainer = $UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/LeftCol/ListScroll/ListVBox
+@onready var detail_scroll: ScrollContainer = $UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/RightCol/DetailScroll
+@onready var detail_vbox: VBoxContainer = $UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/RightCol/DetailScroll/DetailVBox
+@onready var action_row: HBoxContainer = $UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/RightCol/ActionRow
+
+@onready var save_label: Label = $UILayer/UIRoot/ActionBar/SaveLabel
+@onready var _reset_btn: Button = $UILayer/UIRoot/ActionBar/ResetBtn
+@onready var _new_run_btn: Button = $UILayer/UIRoot/ActionBar/NewRunBtn
+@onready var count_label: Label = $UILayer/UIRoot/ActionBar/SummaryLabel
+@onready var confirm_btn: Button = $UILayer/UIRoot/ActionBar/ConfirmBtn
+
+# ---- 兼容访问器：既有测试/旧覆盖层仍引用这些字段，Phase 2/3 将替换其实现 ----
+var sub_list: VBoxContainer
+var sub_scroll: ScrollContainer
+var sub_head: Label
+var anvil_label: Label = null
 var _preview_btn: Button = null
 var _preview_panel: PanelContainer = null
 var _preview_box: VBoxContainer = null
-
-# ---- 体验单（2026-12-10）：局内存档入口（继续本局 / 新的一局）----
-var _new_run_btn: Button = null
-var _save_label: Label = null
-var _new_run_armed := false
-
-# ---- G6-01 生涯成就面板（只读 meta，不改配装/存档）----
-var _career_btn: Button = null
 var _career_panel: PanelContainer = null
 var _career_box: VBoxContainer = null
-
-# ---- G6-05 横向铸式面板（整备选择，写入 anvil_meta.forge_styles）----
 var _forge_btn: Button = null
 var _forge_panel: PanelContainer = null
 var _forge_box: VBoxContainer = null
+var _legacy_holder: Control = null
 
-# ---- 静态节点（来自 scenes/ui/loadout_scene.tscn，可在编辑器调整）----
-@onready var chars_root: Node2D = $CharsRoot
-@onready var _camp_fx: Node = get_node_or_null("CampFx")
-@onready var ring: Line2D = $CharsRoot/Ring
-@onready var _ui_layer: CanvasLayer = $UILayer
-@onready var ui_root: Control = $UILayer/UIRoot
-@onready var title_label: Label = $UILayer/UIRoot/TitleLabel
-@onready var rule_label: Label = $UILayer/UIRoot/RuleLabel
-@onready var sub_panel: PanelContainer = $UILayer/UIRoot/SubPanel
-@onready var sub_head: Label = $UILayer/UIRoot/SubPanel/SubVBox/SubHead
-@onready var sub_strip: HBoxContainer = $UILayer/UIRoot/SubPanel/SubVBox/SubStrip
-@onready var sub_scroll: ScrollContainer = $UILayer/UIRoot/SubPanel/SubVBox/SubScroll
-@onready var sub_list: VBoxContainer = $UILayer/UIRoot/SubPanel/SubVBox/SubScroll/SubList
-@onready var count_label: Label = $UILayer/UIRoot/BottomBar/CountLabel
-@onready var anvil_label: Label = $UILayer/UIRoot/BottomBar/AnvilLabel
-@onready var confirm_btn: Button = $UILayer/UIRoot/BottomBar/ConfirmBtn
-
-var char_nodes := {}            # cat -> Area2D（坐标来自 tscn，可在编辑器改，_input 按实际坐标命中）
+var _tab_btns := {}
 
 
 func _ready() -> void:
-	char_nodes = {
-		"weapon": $CharsRoot/Char_weapon,
-		"skill": $CharsRoot/Char_skill,
-		"active": $CharsRoot/Char_active,
-		"passive": $CharsRoot/Char_passive,
-		"anvil": $CharsRoot/Char_anvil,
+	# 列表/详情静态节点兼容别名（sub_* 供既有布局断言引用）
+	sub_list = list_vbox
+	sub_scroll = list_scroll
+	sub_head = left_strip
+	_tab_btns = {
+		"weapon": tab_weapon_btn, "passive": tab_passive_btn,
+		"skill": tab_skill_btn, "active": tab_active_btn, "preview": tab_preview_btn,
 	}
-	# 按贴图高度把小人缩放到 SPRITE_TARGET；位置保留 tscn 里的手动摆放
-	for cat in char_nodes:
-		var sp: Sprite2D = char_nodes[cat].get_node_or_null("Sprite2D")
-		if sp != null and sp.texture != null:
-			var s := SPRITE_TARGET / float(sp.texture.get_height())
-			sp.scale = Vector2(s, s)
-			sp.visible = SHOW_CHIBI     # 旧的 16×16 小人暂不显示，交互仍由距离判定承担
-	_init_ring_points()
-	_refresh_char_highlight()
+	# 路牌像素指针「▼」：指向背景中对应工位物件
+	for btn in [st_weapon_btn, st_skill_btn, st_active_btn, st_passive_btn, st_anvil_btn]:
+		var tip := Label.new()
+		tip.text = "▼"
+		tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tip.add_theme_font_size_override("font_size", 9)
+		tip.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
+		tip.position = Vector2(btn.size.x * 0.5 - 4.0, btn.size.y - 1.0)
+		btn.add_child(tip)
 
 
-func _init_ring_points() -> void:
-	var pts := PackedVector2Array()
-	for i in range(28):
-		var a := TAU * float(i) / 28.0
-		pts.append(Vector2(cos(a), sin(a)) * RING_R)
-	ring.points = pts
-
-
-# 手动命中测试：不依赖 Area2D/Control 输入派发顺序（CanvasLayer 上的 Control 会干扰
-# Area2D 的 input_event），直接对小人圆心做距离判定，且圆心取 tscn 实际坐标，编辑可拖。
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or camp_mode:
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var mb := event as InputEventMouseButton
-		var mp: Vector2 = mb.position
-		var r := SPRITE_TARGET * 0.5 + 4          # 与碰撞圆同半径
-		var dx := chars_root.position.x          # 副屏展开时小人整体左移
-		for cat in CHAR_CATS:
-			var wp: Vector2 = char_nodes[cat].position + Vector2(dx, 0.0)
-			if mp.distance_to(wp) <= r:
-				_on_char_pressed(cat)
-				get_viewport().set_input_as_handled()
-				return
-		var ap: Vector2 = char_nodes["anvil"].position + Vector2(dx, 0.0)
-		if mp.distance_to(ap) <= r:
-			_on_anvil_pressed()
-			get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_return_camp()
+		get_viewport().set_input_as_handled()
 
 
-# ---- 公开语义接口（与旧 loadout 一致，供 battle_hud 薄包装调用）----
+# ---- 公开接口 ----
 
 func configure(ctrl, h: BattleHud) -> void:
 	controller = ctrl
 	hud = h
-	title_label.text = "⚙ 整备 · 选择携带物品"
-	confirm_btn.text = "确认开战 ▶"
 	confirm_btn.pressed.connect(_on_confirm_pressed)
-	_build_save_entry()
-	_build_preview_ui()
-	_build_career_ui()
-	_build_forge_ui()
-	_update_loadout_anvil()
-
-
-# 体验单（2026-12-10）：整备入口的存档分流。
-# 有局内存档时：确认键 =「继续本局」，另给「新的一局」二级确认（覆盖存档）。
-func _build_save_entry() -> void:
-	if _new_run_btn != null:
-		return
-	var bar: Node = confirm_btn.get_parent()
-	_save_label = Label.new()
-	_save_label.add_theme_font_size_override("font_size", 8)
-	_save_label.add_theme_color_override("font_color", Palette.MUTED)
-	_save_label.text = ""
-	bar.add_child(_save_label)
-	bar.move_child(_save_label, confirm_btn.get_index())
-	_new_run_btn = Button.new()
-	_new_run_btn.add_theme_font_size_override("font_size", 9)
-	_new_run_btn.text = "新的一局"
 	_new_run_btn.pressed.connect(_on_new_run_pressed)
-	_new_run_btn.visible = false
-	bar.add_child(_new_run_btn)
-	bar.move_child(_new_run_btn, confirm_btn.get_index())
+	_reset_btn.pressed.connect(_on_reset_pressed)
+	back_btn.pressed.connect(_return_camp)
+	preview_btn.pressed.connect(func() -> void: _enter_workbench("preview"))
+	_career_btn.pressed.connect(_toggle_career)
 
+	# 5 个营地路牌
+	st_weapon_btn.pressed.connect(func() -> void: _enter_workbench("weapon"))
+	st_skill_btn.pressed.connect(func() -> void: _enter_workbench("skill"))
+	st_active_btn.pressed.connect(func() -> void: _enter_workbench("active"))
+	st_passive_btn.pressed.connect(func() -> void: _enter_workbench("passive"))
+	st_anvil_btn.pressed.connect(_on_anvil_pressed)
+
+	# 配置牌 5 槽位 → 直达对应页签
+	slot_main_btn.pressed.connect(func() -> void: _enter_workbench("weapon"))
+	slot_off_btn.pressed.connect(func() -> void: _enter_workbench("weapon"))
+	slot_skill_btn.pressed.connect(func() -> void: _enter_workbench("skill"))
+	slot_passive_btn.pressed.connect(func() -> void: _enter_workbench("passive"))
+	slot_active_btn.pressed.connect(func() -> void: _enter_workbench("active"))
+
+	# 折耳页签
+	for tab in TAB_ORDER:
+		_tab_btns[tab].pressed.connect(_enter_workbench.bind(tab))
+
+	_build_legacy_overlays()
+	settings_btn.visible = false    # 当前无通用设置入口，按工单隐藏占位
+	_refresh_save_entry()
+
+
+func show_screen() -> void:
+	controller.in_loadout = true
+	apply_soft_default()
+	controller.invalidate_state()
+	hud.hide()
+	# 双重防御：Node2D.visible + CanvasLayer.visible + process_mode
+	visible = true
+	_ui_layer.visible = true
+	_close_legacy_overlays()
+	_enter_camp()
+	process_mode = Node.PROCESS_MODE_INHERIT
+	if _camp_fx != null:
+		_camp_fx.start_ambience()
+
+
+func hide_screen() -> void:
+	controller.in_loadout = false
+	controller.invalidate_state()
+	visible = false
+	_ui_layer.visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED
+	_close_legacy_overlays()
+	if _camp_fx != null:
+		_camp_fx.stop_ambience()
+	hud.show()
+
+
+func refresh_data() -> void:
+	_refresh_all()
+
+
+# ---- 两态切换 ----
+
+func _enter_camp() -> void:
+	camp_mode = true
+	camp_layer.visible = true
+	workbench_layer.visible = false
+	camp_dim.visible = false
+	count_label.visible = false
+	_close_legacy_overlays()
+	_refresh_all()
+
+
+func _enter_workbench(tab: String) -> void:
+	if not TAB_ORDER.has(tab):
+		tab = "weapon"
+	camp_mode = false
+	selected_tab = tab
+	camp_layer.visible = false
+	workbench_layer.visible = true
+	camp_dim.visible = true
+	count_label.visible = true
+	_focus_default_for_tab(tab)
+	_refresh_all()
+
+
+func _return_camp() -> void:
+	_enter_camp()
+
+
+func _focus_default_for_tab(tab: String) -> void:
+	var arr: Array = controller._loadout_system.sel_arr(tab) if tab in TAB_CATS else []
+	focused_path = String(arr[0]) if not arr.is_empty() else ""
+
+
+func _refresh_all() -> void:
+	_refresh_camp_ui()
+	_refresh_workbench()
+	_refresh_save_entry()
+
+
+func _cat_count_text(cat: String, label: String) -> String:
+	var used: int = controller._loadout_system.sel_arr(cat).size()
+	var mx: int = controller._loadout_system.cat_max(cat)
+	var grow := "＋" if controller._loadout_system.cat_cap(cat) == controller.state.UNCAPPED else ""
+	return "%s %d/%d%s" % [label, used, mx, grow]
+
+
+func _short_name(path: String) -> String:
+	if path == "":
+		return "未携带"
+	var res: Resource = load(path)
+	if res == null:
+		return path.get_file().get_basename()
+	var nm := ""
+	if res is WeaponData:
+		nm = res.weapon_name
+	elif res is SkillData:
+		nm = res.buff_name
+	elif res is ItemData:
+		nm = res.item_name
+	if nm == "":
+		nm = path.get_file().get_basename()
+	return nm
+
+
+func _fit_text(txt: String, max_chars: int) -> String:
+	return txt if txt.length() <= max_chars else txt.substr(0, max_chars - 1) + "…"
+
+
+func _codex_progress() -> String:
+	if controller._codex == null:
+		return "0/0"
+	var owned := 0
+	var total := 0
+	for kind in TAB_CATS:
+		owned += controller._codex.owned_count(kind)
+		total += controller._codex.total_count(kind)
+	return "%d/%d" % [owned, total]
+
+
+# ---- 态 A：配置牌与 5 路牌 ----
+
+func _refresh_camp_ui() -> void:
+	var act := int(controller.current_act)
+	act_label.text = "%s · %s" % [Palette.act_name(act), ACT_TITLES.get(act, "远征整备")]
+	var wcount: int = controller.selected_loadout.size()
+	var wmin: int = int(controller.state.LOADOUT_MIN)
+	var ready := wcount >= wmin
+	status_label.text = "就绪" if ready else "缺武器（需 %d 把）" % wmin
+	status_label.add_theme_color_override("font_color",
+		Palette.CARD_SEL_BORDER if ready else Palette.ENEMY)
+
+	var weapons: Array = controller.selected_loadout
+	slot_main_btn.text = "主手 · " + _fit_text(_short_name(String(weapons[0]) if weapons.size() > 0 else ""), 6)
+	slot_off_btn.text = "副手 · " + _fit_text(_short_name(String(weapons[1]) if weapons.size() > 1 else ""), 6)
+	slot_skill_btn.text = "技能 · " + _fit_text(_short_name(String(controller.selected_skills[0]) if controller.selected_skills.size() > 0 else ""), 6)
+	slot_passive_btn.text = "护符 · " + _fit_text(_short_name(String(controller.selected_charms[0]) if controller.selected_charms.size() > 0 else ""), 6)
+	slot_active_btn.text = "道具 · " + _fit_text(_short_name(String(controller.selected_consumables[0]) if controller.selected_consumables.size() > 0 else ""), 6)
+
+	st_weapon_btn.text = "⚔ " + _cat_count_text("weapon", "武器")
+	st_skill_btn.text = "✦ " + _cat_count_text("skill", "技能")
+	st_active_btn.text = "🧪 " + _cat_count_text("active", "道具")
+	st_passive_btn.text = "◈ " + _cat_count_text("passive", "护符")
+	var badge := ""
+	if controller._career != null:
+		var bal: int = controller._career.available_directed()
+		if bal > 0:
+			badge = " ★%d" % bal
+	st_anvil_btn.text = "📖 图鉴·解锁 %s%s" % [_codex_progress(), badge]
+
+
+# ---- 态 B：折耳页签与两栏骨架（Phase 2/3 填真实列表/详情/预览）----
+
+func _refresh_workbench() -> void:
+	for tab in TAB_ORDER:
+		var btn: Button = _tab_btns[tab]
+		var txt := "🎰 构筑预览" if tab == "preview" else ("%s %s" % [SIGNAL_GLYPH[tab], _cat_count_text(tab, TITLES[tab])])
+		btn.text = txt
+		var active: bool = (String(tab) == selected_tab)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.09, 0.07, 0.11, 1) if active else Color(0.07, 0.055, 0.08, 0.96)
+		sb.border_color = Palette.ACCENT_GOLD if active else Color(0.32, 0.27, 0.25, 1)
+		sb.set_border_width_all(1)
+		if active:
+			sb.border_width_bottom = 0
+		sb.content_margin_left = 5
+		sb.content_margin_right = 5
+		sb.content_margin_top = 2
+		sb.content_margin_bottom = 2
+		btn.add_theme_stylebox_override("normal", sb)
+		btn.add_theme_stylebox_override("hover", sb)
+		btn.add_theme_stylebox_override("pressed", sb)
+
+	var summary := "%s · %s · %s · %s" % [
+		_cat_count_text("weapon", "武器"), _cat_count_text("skill", "技能"),
+		_cat_count_text("passive", "护符"), _cat_count_text("active", "道具")]
+	count_label.text = summary
+	left_strip.text = "已带 %d" % (controller._loadout_system.sel_arr(selected_tab).size() if selected_tab in TAB_CATS else 0)
+	_fill_sub(selected_tab)
+
+
+# Phase 1 最小可交互列表（Phase 2 替换为真实筛选/详情/满槽替换）
+func _fill_sub(cat: String) -> void:
+	for c in list_vbox.get_children():
+		list_vbox.remove_child(c)
+		c.queue_free()
+	for c in filter_bar.get_children():
+		filter_bar.remove_child(c)
+		c.queue_free()
+	for c in detail_vbox.get_children():
+		detail_vbox.remove_child(c)
+		c.queue_free()
+	for c in action_row.get_children():
+		action_row.remove_child(c)
+		c.queue_free()
+	loadout_cards = []
+	if not (cat in TAB_CATS):
+		var hint := _line_label("🎰 转轮带与组合预览", TypeScale.LEAD, Palette.ACCENT_GOLD)
+		detail_vbox.add_child(hint)
+		detail_vbox.add_child(_line_label("Phase 2/3 接入真实构成与组合目录", TypeScale.TINY, Palette.MUTED))
+		return
+	var sel: Array = controller._loadout_system.sel_arr(cat)
+	for path in controller._loadout_system.owned_arr(cat):
+		var p := String(path)
+		var is_sel := sel.has(p)
+		var b := Button.new()
+		b.text = ("◆ " if is_sel else "◇ ") + _fit_text(_short_name(p), 9)
+		b.add_theme_font_size_override("font_size", 10)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.clip_text = false
+		b.custom_minimum_size = Vector2(0, 24)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Palette.CARD_SEL_BG if is_sel else Palette.CARD_NORM_BG
+		sb.border_color = Palette.CARD_SEL_BORDER if is_sel else Palette.CARD_NORM_BORDER
+		sb.set_border_width_all(2 if is_sel else 1)
+		sb.content_margin_left = 4
+		sb.content_margin_right = 4
+		sb.content_margin_top = 2
+		sb.content_margin_bottom = 2
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+		b.add_theme_stylebox_override("pressed", sb)
+		b.add_theme_stylebox_override("disabled", sb)
+		b.mouse_entered.connect(func() -> void: _show_detail(cat, p))
+		b.pressed.connect(func() -> void:
+			focused_path = p
+			_show_detail(cat, p))
+		list_vbox.add_child(b)
+		loadout_cards.append({"path": p, "btn": b, "selected": is_sel, "kind": cat})
+	list_scroll.scroll_vertical = 0
+	var fp := focused_path if sel.has(focused_path) or _owns(cat, focused_path) else (String(sel[0]) if not sel.is_empty() else "")
+	focused_path = fp
+	_show_detail(cat, fp)
+
+
+func _owns(cat: String, path: String) -> bool:
+	if path == "":
+		return false
+	for p in controller._loadout_system.owned_arr(cat):
+		if String(p) == path:
+			return true
+	return false
+
+
+func _show_detail(cat: String, path: String) -> void:
+	if not (cat in TAB_CATS):
+		return
+	for c in detail_vbox.get_children():
+		detail_vbox.remove_child(c)
+		c.queue_free()
+	if path == "":
+		detail_vbox.add_child(_line_label("无聚焦物品", TypeScale.BODY, Palette.MUTED))
+		return
+	detail_vbox.add_child(_line_label(_short_name(path), TypeScale.LEAD, Palette.ACCENT_GOLD))
+	detail_vbox.add_child(_line_label(TITLES[cat] + " · 详情将在下一阶段接入", TypeScale.TINY, Palette.MUTED))
+
+
+func _line_label(txt: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = txt
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(190, 0)
+	return l
+
+
+func _update_loadout_cards_visual() -> void:
+	_refresh_all()
+
+
+func _update_loadout_count() -> void:
+	_refresh_all()
+
+
+func _update_loadout_anvil() -> void:
+	pass
+
+
+func _open_sub(cat: String) -> void:
+	_enter_workbench(cat)
+
+
+# ---- 营地铁砧入口：生涯 / 定向解锁 / 图鉴 ----
+
+func _on_anvil_pressed() -> void:
+	# ⚠ CanvasLayer 不随父级 visible 级联——必须显式隐藏，否则整备按钮盖在覆盖层上
+	visible = false
+	_ui_layer.visible = false
+	hud.show()
+	hud._show_career_screen()
+
+
+# ---- RunSave 存档分流（契约保留）----
 
 func _on_confirm_pressed() -> void:
 	_new_run_armed = false
@@ -157,12 +454,11 @@ func _on_confirm_pressed() -> void:
 		if RUN_SAVE.load_run(controller):
 			_refresh_save_entry()
 			return
-		# 读档失败（过期/损坏）：给出提示，留在整备页，按新局处理。
 		var err: String = RUN_SAVE.last_error
 		_refresh_save_entry()
-		if _save_label != null and err != "":
-			_save_label.text = err
-			_save_label.add_theme_color_override("font_color", Palette.ENEMY)
+		if err != "":
+			save_label.text = err
+			save_label.add_theme_color_override("font_color", Palette.ENEMY)
 		return
 	controller._confirm_loadout()
 
@@ -174,241 +470,103 @@ func _on_new_run_pressed() -> void:
 	if not _new_run_armed:
 		_new_run_armed = true
 		_new_run_btn.text = "确认覆盖存档？▶"
-		if _save_label != null:
-			_save_label.text = "再点一次：删除本局存档并从整备重新开局"
-			_save_label.add_theme_color_override("font_color", Palette.ENEMY)
+		save_label.text = "再点一次：删除本局存档并从整备重新开局"
+		save_label.add_theme_color_override("font_color", Palette.ENEMY)
 		return
 	_new_run_armed = false
 	RUN_SAVE.clear_save()
 	controller._confirm_loadout()
 
 
-# 存档入口的显示状态（整备页每次刷新都会重算；玩家动过任何一类也会走到这里）。
+func _on_reset_pressed() -> void:
+	# Phase 2 接入「仅在修改过配置时二次确认」
+	hud._log("重置默认将在选装闭环阶段接入")
+
+
 func _refresh_save_entry() -> void:
-	if _new_run_btn == null:
-		return
 	var has := RUN_SAVE.has_save()
 	_new_run_btn.visible = has
+	_reset_btn.visible = (not has) or (not camp_mode)
 	if not has:
 		_new_run_armed = false
 		_new_run_btn.text = "新的一局"
-		if _save_label != null:
-			_save_label.text = ""
-			_save_label.add_theme_color_override("font_color", Palette.MUTED)
 	confirm_btn.text = ("继续本局 ▶" if has else
-		("确认开战 ▶" if controller.selected_loadout.size() >= controller.state.LOADOUT_MIN
+		("确认出发 ▶" if controller.selected_loadout.size() >= controller.state.LOADOUT_MIN
 			else "至少选 %d 把武器 ▶" % controller.state.LOADOUT_MIN))
 	confirm_btn.disabled = false if has else controller.selected_loadout.size() < controller.state.LOADOUT_MIN
-	if has and not _new_run_armed and _save_label != null:
-		_save_label.text = "有未完成的本局存档"
-		_save_label.add_theme_color_override("font_color", Palette.MUTED)
+	if has:
+		save_label.text = "再点一次：删除本局存档并从整备重新开局" if _new_run_armed else _save_brief()
+		save_label.add_theme_color_override("font_color",
+			Palette.ENEMY if _new_run_armed else Palette.MUTED)
+	else:
+		save_label.text = ""
 
 
-func show_screen() -> void:
-	controller.in_loadout = true
-	apply_soft_default()   # T29（2026-08-24 拍板：立即做基础版）——四类全空时预选默认配装
-	controller.invalidate_state()
-	hud.hide()                 # 隐藏 Game Boy 外框 + 战斗 HUD
-	# 双重防御：Node2D.visible + CanvasLayer.visible + process_mode，
-	# 避免 Godot 4.7 在某些情况下 CanvasLayer 不随父级 visible 级联。
-	visible = true
-	if _ui_layer != null:
-		_ui_layer.visible = true
+func _save_brief() -> String:
+	var f := FileAccess.open(RUN_SAVE.SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return "有未完成的本局存档"
+	var raw := f.get_as_text()
+	f.close()
+	var parsed = JSON.parse_string(raw)
+	if not (parsed is Dictionary):
+		return "有未完成的本局存档"
+	var d: Dictionary = parsed
+	return "ACT%s · 节点%s · HP%s/%s" % [
+		str(d.get("act", 1)), str(d.get("node_index", 0)),
+		str(d.get("hp", 0)), str(d.get("hp_max", 0))]
+
+
+# ---------------------------------------------------------------------------
+# 兼容覆盖层：生涯成就 / 铸式 / 转轮带预览。
+# 营地主界面不再放底栏独立入口（铸式 Phase 2 内嵌武器详情、预览 Phase 3 合并构筑页签），
+# 保留代码层 API 供既有测试与过渡期调用；Phase 4 同步更新测试断言。
+# ---------------------------------------------------------------------------
+
+func _build_legacy_overlays() -> void:
+	if _legacy_holder != null:
+		return
+	_legacy_holder = Control.new()
+	_legacy_holder.name = "LegacyHolder"
+	_legacy_holder.visible = false
+	ui_root.add_child(_legacy_holder)
+
+	_preview_btn = Button.new()
+	_preview_btn.text = "🎰带"
+	_preview_btn.add_theme_font_size_override("font_size", 9)
+	_preview_btn.pressed.connect(_toggle_preview)
+	_legacy_holder.add_child(_preview_btn)
+
+	_forge_btn = Button.new()
+	_forge_btn.text = "🔨"
+	_forge_btn.add_theme_font_size_override("font_size", 9)
+	_forge_btn.pressed.connect(_toggle_forge)
+	_legacy_holder.add_child(_forge_btn)
+
+	_build_preview_panel()
+	_build_career_panel()
+	_build_forge_panel()
+
+
+func _close_legacy_overlays() -> void:
 	if _preview_panel != null:
 		_preview_panel.visible = false
 	if _career_panel != null:
 		_career_panel.visible = false
 	if _forge_panel != null:
 		_forge_panel.visible = false
-	process_mode = Node.PROCESS_MODE_INHERIT
-	_update_loadout_anvil()
-	_fill_sub(selected_char)
-	_update_loadout_count()
-	_refresh_char_highlight()
-	_set_sub_open(true, true)  # 默认展开副屏，小人左移
-	if _camp_fx != null:
-		_camp_fx.start_ambience()
 
 
-func hide_screen() -> void:
-	controller.in_loadout = false
-	controller.invalidate_state()
-	visible = false
-	if _ui_layer != null:
-		_ui_layer.visible = false          # 显式隐藏 CanvasLayer 覆盖层
-	process_mode = Node.PROCESS_MODE_DISABLED   # 顺手停掉本节点的 _input/_process，连鼠标事件都不再接收
-	if _camp_fx != null:
-		_camp_fx.stop_ambience()
-	hud.show()                 # 回到战斗 HUD（含外框）
-
-
-# ---- 小人交互 ----
-
-func _refresh_char_highlight() -> void:
-	ring.position = char_nodes[selected_char].position
-
-
-func _on_char_pressed(cat: String) -> void:
-	if not sub_open:
-		_open_sub(cat)
-	else:
-		selected_char = cat
-		_refresh_char_highlight()
-		_fill_sub(cat)
-		_update_loadout_count()
-
-
-func _on_anvil_pressed() -> void:
-	# S5-2：整备入口归一 → 生涯定向解锁 + 图鉴（meta_screen）。
-	# 摇奖界面暂保留兼容，入口改由 meta_screen 的临时按钮提供；S5-3 正式关闭。
-	# ⚠ CanvasLayer（UILayer=layer 10）不随父级 visible 级联——必须显式隐藏，否则武器栏/确认按钮盖在覆盖层上
-	visible = false
-	if _ui_layer != null:
-		_ui_layer.visible = false
-	hud.show()
-	hud._show_career_screen()
-
-
-func _open_sub(cat: String) -> void:
-	selected_char = cat
-	_refresh_char_highlight()
-	_fill_sub(cat)
-	_set_sub_open(true)
-	_update_loadout_count()
-
-
-func _set_sub_open(open: bool, instant := false) -> void:
-	sub_open = open
-	if _tween and _tween.is_valid():
-		_tween.kill()
-	var sub_x := SUB_OPEN_X if open else 480.0
-	var chars_x := CHARS_SHIFT if open else 0.0
-	if instant:
-		sub_panel.offset_left = sub_x
-		chars_root.position.x = chars_x
-	else:
-		_tween = create_tween()
-		_tween.tween_property(sub_panel, "offset_left", sub_x, 0.18) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_tween.parallel().tween_property(chars_root, "position:x", chars_x, 0.18) \
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-
-
-# ---- 副屏内容 ----
-
-func _fill_sub(cat: String) -> void:
-	sub_head.text = _cat_count_text(cat, TITLES[cat])
-	for c in sub_list.get_children():
-		sub_list.remove_child(c)
-		c.queue_free()
-	loadout_cards = []
-	for path in controller._loadout_system.owned_arr(cat):
-		var data: Resource = load(path)
-		var card = hud._make_item_card(data, path, cat)
-		sub_list.add_child(card["btn"])
-		loadout_cards.append(card)
-	_sync_card_selection()
-	_update_loadout_cards_visual()
-	_refresh_slot_strip()
-	# 2026-11-08 排版验收：换类目时列表回到顶部，避免沿用上一个类目的滚动位置
-	# （技能 10 条滚到底后切到武器，会看到列表停在中间）。
-	sub_scroll.scroll_vertical = 0
-
-
-func _refresh_slot_strip() -> void:
-	var category := selected_char
-	for c in sub_strip.get_children():
-		sub_strip.remove_child(c)
-		c.queue_free()
-	var used = controller._loadout_system.sel_arr(category).size()
-	var unlocked = controller._loadout_system.cat_max(category)
-	var ceiling = controller._loadout_system.cat_cap(category)
-	var uncapped = (ceiling == controller.state.UNCAPPED)
-	var cells = unlocked if uncapped else ceiling
-	for i in cells:
-		var glyph := "·"
-		var tint := Palette.PANEL_BORDER
-		if i < used:
-			glyph = "◆"
-			tint = Palette.CARD_SEL_BORDER
-		elif i < unlocked:
-			glyph = "◇"
-			tint = Palette.MUTED
-		var g = hud._label(glyph, TypeScale.TITLE)
-		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		g.add_theme_color_override("font_color", tint)
-		sub_strip.add_child(g)
-	if uncapped:
-		var plus = hud._label("＋", TypeScale.TITLE)
-		plus.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		plus.add_theme_color_override("font_color", Palette.PANEL_BORDER)
-		sub_strip.add_child(plus)
-
-
-func _update_loadout_cards_visual() -> void:
-	var wfull = controller.state.selected_loadout.size() >= controller._loadout_system.cat_max("weapon")
-	var cfull = controller._loadout_system.sel_arr("active").size() >= controller._loadout_system.cat_max("active")
-	var hfull = controller.state.selected_charms.size() >= controller._loadout_system.cat_max("passive")
-	var bfull = controller.state.selected_skills.size() >= controller._loadout_system.cat_max("skill")
-	for card in loadout_cards:
-		var sb := StyleBoxFlat.new()
-		if card["selected"]:
-			sb.bg_color = Palette.CARD_SEL_BG
-			sb.border_color = Palette.CARD_SEL_BORDER
-			sb.set_border_width_all(2)
-			card["btn"].disabled = false
-		else:
-			sb.bg_color = Palette.CARD_NORM_BG
-			sb.border_color = Palette.CARD_NORM_BORDER
-			sb.set_border_width_all(1)
-			var cf = (card["kind"] == "weapon" and wfull) or (card["kind"] == "active" and cfull) or (card["kind"] == "passive" and hfull) or (card["kind"] == "skill" and bfull)
-			card["btn"].disabled = cf
-		card["btn"].add_theme_stylebox_override("normal", sb)
-		card["btn"].add_theme_stylebox_override("hover", sb)
-		card["btn"].add_theme_stylebox_override("pressed", sb)
-		card["btn"].add_theme_stylebox_override("disabled", sb)
-
-
-func _cat_count_text(cat: String, label: String) -> String:
-	var grow = "＋" if controller._loadout_system.cat_cap(cat) == controller.state.UNCAPPED else ""
-	return "%s %d/%d%s" % [label, controller._loadout_system.sel_arr(cat).size(), controller._loadout_system.cat_max(cat), grow]
-
-
-func _update_loadout_count() -> void:
-	count_label.text = "%s · %s · %s · %s" % [
-		_cat_count_text("weapon", "武器"), _cat_count_text("skill", "技能"),
-		_cat_count_text("active", "消耗品"), _cat_count_text("passive", "护符")]
-	sub_head.text = _cat_count_text(selected_char, TITLES[selected_char])
-	_refresh_slot_strip()
-	_refresh_save_entry()
-	if _preview_panel != null and _preview_panel.visible:
-		_refresh_preview()
-
-
-# ---------------------------------------------------------------------------
-# M1-04 转轮带预览：装备集合 → 真实带子构成（符号/有效元素/实际格数，含聚合/稀有度/
-# 共享来源/MISS/金币）+ 已激活共鸣与触发装备。纯计算（ReelPreview），不写入局内状态。
-# ---------------------------------------------------------------------------
-func _build_preview_ui() -> void:
-	if _preview_panel != null:
-		return
-	_preview_btn = Button.new()
-	_preview_btn.text = "🎰带"
-	_preview_btn.add_theme_font_size_override("font_size", 9)
-	_preview_btn.pressed.connect(_toggle_preview)
-	var bar: Node = confirm_btn.get_parent()
-	bar.add_child(_preview_btn)
-	bar.move_child(_preview_btn, confirm_btn.get_index())
-
-	_preview_panel = PanelContainer.new()
-	_preview_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_preview_panel.z_index = 30
+func _make_overlay(title: String, size: Vector2, z: int) -> Array:
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.z_index = z
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Palette.BG_OVERLAY
-	_preview_panel.add_theme_stylebox_override("panel", sb)
-	_preview_panel.gui_input.connect(func(ev: InputEvent) -> void:
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
-			_preview_panel.visible = false)   # 点遮罩任意处可退出（内容超屏时的兜底）
+			panel.visible = false)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -418,19 +576,38 @@ func _build_preview_ui() -> void:
 	sb2.border_color = Palette.ACCENT_GOLD
 	sb2.set_border_width_all(2)
 	dlg.add_theme_stylebox_override("panel", sb2)
-	dlg.custom_minimum_size = Vector2(430, 240)
+	dlg.custom_minimum_size = size
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(410, 220)
+	scroll.custom_minimum_size = size - Vector2(20, 20)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_preview_box = VBoxContainer.new()
-	_preview_box.add_theme_constant_override("separation", 2)
-	_preview_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_preview_box)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
 	dlg.add_child(scroll)
 	center.add_child(dlg)
-	_preview_panel.add_child(center)
-	ui_root.add_child(_preview_panel)
-	_preview_panel.visible = false
+	panel.add_child(center)
+	ui_root.add_child(panel)
+	panel.visible = false
+	return [panel, box, title]
+
+
+func _build_preview_panel() -> void:
+	var parts := _make_overlay("预览", Vector2(430, 240), 30)
+	_preview_panel = parts[0]
+	_preview_box = parts[1]
+
+
+func _build_career_panel() -> void:
+	var parts := _make_overlay("生涯", Vector2(430, 250), 30)
+	_career_panel = parts[0]
+	_career_box = parts[1]
+
+
+func _build_forge_panel() -> void:
+	var parts := _make_overlay("铸式", Vector2(430, 240), 31)
+	_forge_panel = parts[0]
+	_forge_box = parts[1]
 
 
 func _toggle_preview() -> void:
@@ -439,60 +616,16 @@ func _toggle_preview() -> void:
 		_refresh_preview()
 
 
-# ---------------------------------------------------------------------------
-# G6-01 生涯成就：底栏入口 + 只读列表（一次性解锁来自 meta，跨局保留）。
-# ---------------------------------------------------------------------------
-func _build_career_ui() -> void:
-	if _career_panel != null:
-		return
-	_career_btn = Button.new()
-	_career_btn.text = "🏅"
-	_career_btn.add_theme_font_size_override("font_size", 9)
-	_career_btn.tooltip_text = "生涯成就与下一目标（只发一次，跨局保留）"
-	_career_btn.pressed.connect(_toggle_career)
-	var bar: Node = confirm_btn.get_parent()
-	bar.add_child(_career_btn)
-	bar.move_child(_career_btn, 0)
-
-	_career_panel = PanelContainer.new()
-	_career_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_career_panel.z_index = 30
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Palette.BG_OVERLAY
-	_career_panel.add_theme_stylebox_override("panel", sb)
-	_career_panel.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.pressed:
-			_career_panel.visible = false)
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var dlg := PanelContainer.new()
-	var sb2 := StyleBoxFlat.new()
-	sb2.bg_color = Palette.PANEL_BG
-	sb2.border_color = Palette.ACCENT_GOLD
-	sb2.set_border_width_all(2)
-	dlg.add_theme_stylebox_override("panel", sb2)
-	dlg.custom_minimum_size = Vector2(430, 250)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(410, 230)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_career_box = VBoxContainer.new()
-	_career_box.add_theme_constant_override("separation", 3)
-	_career_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_career_box)
-	dlg.add_child(scroll)
-	center.add_child(dlg)
-	_career_panel.add_child(center)
-	ui_root.add_child(_career_panel)
-	_career_panel.visible = false
-
-
 func _toggle_career() -> void:
-	if _career_panel == null:
-		return
 	_career_panel.visible = not _career_panel.visible
 	if _career_panel.visible:
 		_refresh_career()
+
+
+func _toggle_forge() -> void:
+	_forge_panel.visible = not _forge_panel.visible
+	if _forge_panel.visible:
+		_refresh_forge()
 
 
 func _refresh_career() -> void:
@@ -527,82 +660,12 @@ func _refresh_career() -> void:
 	goal.custom_minimum_size = Vector2(390, 0)
 	goal.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
 	_career_box.add_child(goal)
-	# 2026-11-08 排版验收：本面板原本只能「点任意处退出」，没有可见关闭入口（与预览/铸式弹层不一致）。
 	var close := Button.new()
 	close.text = "关闭"
 	close.add_theme_font_size_override("font_size", 9)
 	close.custom_minimum_size = Vector2(120, 26)
 	close.pressed.connect(func() -> void: _career_panel.visible = false)
 	_career_box.add_child(close)
-
-
-# ---------------------------------------------------------------------------
-# G6-05 横向铸式：底栏入口 + 4 把代表武器（标准 / 变体二选一）。
-# 选择写入 anvil_meta.forge_styles；变体需该武器累计出场 3 局（G7-1 行为条件，老档 R2 保留）。
-# 每行展示优势、代价、属性差异与真实转轮带格数差异（ReelPreview，同 build_strips 口径）。
-# ---------------------------------------------------------------------------
-func _build_forge_ui() -> void:
-	if _forge_panel != null:
-		return
-	_forge_btn = Button.new()
-	_forge_btn.text = "🔨"
-	_forge_btn.add_theme_font_size_override("font_size", 9)
-	_forge_btn.tooltip_text = "横向铸式：4 把代表武器，有得有失（累计出场 3 局解锁变体）"
-	_forge_btn.pressed.connect(_toggle_forge)
-	var bar: Node = confirm_btn.get_parent()
-	bar.add_child(_forge_btn)
-	bar.move_child(_forge_btn, 1)
-
-	_forge_panel = PanelContainer.new()
-	_forge_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_forge_panel.z_index = 31
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Palette.PANEL_BG
-	sb.border_color = Palette.ACCENT_GOLD
-	sb.set_border_width_all(1)
-	_forge_panel.add_theme_stylebox_override("panel", sb)
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 8)
-	margin.add_theme_constant_override("margin_top", 6)
-	margin.add_theme_constant_override("margin_right", 8)
-	margin.add_theme_constant_override("margin_bottom", 6)
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 4)
-	var head := HBoxContainer.new()
-	var title := Label.new()
-	title.text = "🔨 铸式 · 横向变体"
-	title.add_theme_font_size_override("font_size", 11)
-	title.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
-	head.add_child(title)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(spacer)
-	var close := Button.new()
-	close.text = "✕ 关闭"
-	close.add_theme_font_size_override("font_size", 9)
-	close.pressed.connect(func() -> void: _forge_panel.visible = false)
-	head.add_child(close)
-	root.add_child(head)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_forge_box = VBoxContainer.new()
-	_forge_box.add_theme_constant_override("separation", 3)
-	_forge_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_forge_box)
-	root.add_child(scroll)
-	margin.add_child(root)
-	_forge_panel.add_child(margin)
-	ui_root.add_child(_forge_panel)
-	_forge_panel.visible = false
-
-
-func _toggle_forge() -> void:
-	if _forge_panel == null:
-		return
-	_forge_panel.visible = not _forge_panel.visible
-	if _forge_panel.visible:
-		_refresh_forge()
 
 
 func _refresh_forge() -> void:
@@ -630,7 +693,6 @@ func _add_forge_section(fs, path: String) -> void:
 	if not owned:
 		head_txt += "（未拥有）"
 	_forge_box.add_child(_forge_label(head_txt, 10, Palette.ACCENT_GOLD, false))
-
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	var std_btn := Button.new()
@@ -650,7 +712,6 @@ func _add_forge_section(fs, path: String) -> void:
 		Palette.MUTED if fs.unlocked(path) else Palette.ENEMY, false)
 	row.add_child(lock)
 	_forge_box.add_child(row)
-
 	_forge_box.add_child(_forge_label("优势：" + String(d["adv"]), 9, Palette.ACCENT_GOLD))
 	_forge_box.add_child(_forge_label("代价：" + String(d["cost"]), 9, Palette.ENEMY))
 	_forge_box.add_child(_forge_label(fs.stat_line(path), 9, Color(0.9, 0.9, 0.86)))
@@ -661,8 +722,7 @@ func _add_forge_section(fs, path: String) -> void:
 		var diff: Array = fs.strip_diff(path)
 		strip_txt = "带子：格数无变化（变化已计入命中与权重）" if diff.is_empty() else "带子：" + "；".join(diff)
 	_forge_box.add_child(_forge_label(strip_txt, 9, Palette.MUTED_DIM))
-	var sep := HSeparator.new()
-	_forge_box.add_child(sep)
+	_forge_box.add_child(HSeparator.new())
 
 
 func _on_forge_choose(path: String, id: String) -> void:
@@ -679,7 +739,7 @@ func _on_forge_choose(path: String, id: String) -> void:
 	var wname: String = wd.weapon_name if wd != null else path.get_file().get_basename()
 	var label := "标准形态" if id == "" else String(fs.style_def(path).get("name", ""))
 	hud._log("🔨 铸式：%s → %s" % [wname, label])
-	_fill_sub(selected_char)
+	_refresh_all()
 	_refresh_forge()
 	if _preview_panel != null and _preview_panel.visible:
 		_refresh_preview()
@@ -702,7 +762,8 @@ func _refresh_preview() -> void:
 		c.queue_free()
 	var comp: Dictionary = ReelPreview.compose(
 		controller.selected_loadout, controller.selected_skills, controller.selected_charms,
-		[], controller._reward_system.run_symbol_bonus, controller.deprived_level, false, 0, controller.mastery.tune_map(),
+		[], controller._reward_system.run_symbol_bonus, controller.deprived_level, false, 0,
+		controller.mastery.tune_map(),
 		controller._forge_styles.preview_map() if controller._forge_styles != null else {})
 	var head = hud._label("🎰 转轮带预览", TypeScale.MEDIUM)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -737,61 +798,24 @@ func _refresh_preview() -> void:
 	_preview_box.add_child(hint)
 	var close := Button.new()
 	close.text = "关闭"
-	# 2026-11-08 排版验收：早先漏设字号，按默认 16px 渲染，在 480x270 下明显大于全屏其它文字。
 	close.add_theme_font_size_override("font_size", 9)
 	close.custom_minimum_size = Vector2(120, 26)
 	close.pressed.connect(func(): _preview_panel.visible = false)
 	_preview_box.add_child(close)
 
 
-func _sync_card_selection() -> void:
-	var weapons = controller.state.selected_loadout
-	var consumables = controller.state.selected_consumables
-	var charms = controller.state.selected_charms
-	var skills = controller.state.selected_skills
-	for card in loadout_cards:
-		match card["kind"]:
-			"weapon":
-				card["selected"] = weapons.has(card["path"])
-			"active":
-				card["selected"] = consumables.has(card["path"])
-			"passive":
-				card["selected"] = charms.has(card["path"])
-			"skill":
-				card["selected"] = skills.has(card["path"])
-
-
-func _update_loadout_anvil() -> void:
-	# S7：铁砧已删除，隐藏无用标签（S5-4 的长文案曾撑宽底栏导致 480×270 右边距不足）
-	if anvil_label != null:
-		anvil_label.text = ""
-		anvil_label.visible = false
-
-
-# 铁砧授予等 owned 变化后，整备页开着时立即重建副屏（隐藏时由 show_screen 自动重建）
-func refresh_data() -> void:
-	_fill_sub(selected_char)
-	_update_loadout_count()
-	_update_loadout_anvil()
-
-
 # ---------------------------------------------------------------------------
-# T29 整备软默认预选（基础版，2026-08-24 拍板：立即执行；同日修正——只从 owned 预选）
-# 仅当「四类全空」时生效（首次开整备 / 战败回来）——玩家动过任何一类即视为有意图，不再自动补。
-# ⚠ 必须从 owned_arr 预选：整备副屏卡片只构建 owned 项（§12.3 铁律「整备选装唯一约束点 = owned_*」），
-#   从全池预选会产出「隐形选中」——占槽却无卡片可看可改（用户实测：护符 1/1 但列表无选中项且无法更改）。
-# 预选策略：武器火+光（双克制轴）→ 技能治疗 → 消耗品治疗药剂 → 护符守备（防御向兜底）；
-#   偏好未命中 owned 时回落「owned 首件」。T4 完成后只需调整偏好表（数据），逻辑零改动。
+# T29 整备软默认预选（仅四类全空时生效；只从 owned 预选）
 # ---------------------------------------------------------------------------
+
 func apply_soft_default() -> void:
-	var c = controller   # loadout_scene.controller 为无类型引用，动态访问
+	var c = controller
 	if c.selected_loadout.size() > 0 or c.selected_skills.size() > 0 \
 			or c.selected_charms.size() > 0 or c.selected_consumables.size() > 0:
 		return
 	var guard := 0
 	while c.selected_loadout.size() < c.LOADOUT_MIN and guard < 8:
 		guard += 1
-		# 偏好必须是新档就拥有的武器（holy_sword 需铁砧解锁，曾导致双轴意图落空）
 		var p := _pref_pick(c._loadout_system.owned_arr("weapon"), ["fire_sword", "ice_staff"])
 		if p == "" or c.selected_loadout.has(p):
 			p = _first_owned_not_in(c._loadout_system.owned_arr("weapon"), c.selected_loadout)

@@ -1,105 +1,144 @@
 [gd_scene format=3 uid="uid://vx35xcg54ubc"]
 
 [ext_resource type="Script" uid="uid://ki4wfgrl0rn5" path="res://scripts/loadout/loadout_scene.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://dlb8ne5sh8krn" path="res://assets/wq.png" id="2_wq"]
-[ext_resource type="Texture2D" uid="uid://qi7giknmgcij" path="res://assets/jn.png" id="3_jn"]
-[ext_resource type="Texture2D" uid="uid://dgm8w2f23cbs6" path="res://assets/xh.png" id="4_xh"]
-[ext_resource type="Texture2D" uid="uid://d1iy32diy2o17" path="res://assets/hf.png" id="5_hf"]
-[ext_resource type="Texture2D" uid="uid://kctq4oxl4uvp" path="res://assets/tz.png" id="6_tz"]
 [ext_resource type="Texture2D" uid="uid://dbrhpr1f4bp17" path="res://assets/camp_bg.png" id="7_bg"]
 [ext_resource type="Script" uid="uid://d2r3hm513mkle" path="res://scripts/ui/camp_fx.gd" id="8_fx"]
 
-[sub_resource type="CircleShape2D" id="ShapeCircle"]
-radius = 26.0
+[sub_resource type="StyleBoxFlat" id="SbCard"]
+content_margin_left = 4.0
+content_margin_top = 3.0
+content_margin_right = 4.0
+content_margin_bottom = 3.0
+bg_color = Color(0.09, 0.07, 0.1, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.58, 0.46, 0.28, 1)
 
-[sub_resource type="StyleBoxFlat" id="SbPanel"]
-content_margin_left = 6.0
-content_margin_top = 4.0
-content_margin_right = 6.0
-content_margin_bottom = 4.0
-bg_color = Color(0.11, 0.11, 0.16, 1)
+[sub_resource type="StyleBoxFlat" id="SbSign"]
+content_margin_left = 3.0
+content_margin_top = 1.0
+content_margin_right = 3.0
+content_margin_bottom = 1.0
+bg_color = Color(0.1, 0.075, 0.09, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.6, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="SbGold"]
+content_margin_left = 5.0
+content_margin_top = 2.0
+content_margin_right = 5.0
+content_margin_bottom = 2.0
+bg_color = Color(0.24, 0.16, 0.08, 0.96)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.22, 0.22, 0.3, 1)
+border_color = Color(0.84, 0.64, 0.24, 1)
 
-[node name="LoadoutScene" type="Node2D" unique_id=1713510277]
+[sub_resource type="StyleBoxFlat" id="SbPanel"]
+content_margin_left = 4.0
+content_margin_top = 3.0
+content_margin_right = 4.0
+content_margin_bottom = 3.0
+bg_color = Color(0.09, 0.07, 0.11, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.36, 0.3, 1)
+
+[sub_resource type="StyleBoxFlat" id="SbTabActive"]
+content_margin_left = 5.0
+content_margin_top = 2.0
+content_margin_right = 5.0
+content_margin_bottom = 2.0
+bg_color = Color(0.09, 0.07, 0.11, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 0
+border_color = Color(0.72, 0.6, 0.36, 1)
+
+[sub_resource type="StyleBoxFlat" id="SbTabIdle"]
+content_margin_left = 5.0
+content_margin_top = 2.0
+content_margin_right = 5.0
+content_margin_bottom = 2.0
+bg_color = Color(0.07, 0.055, 0.08, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.27, 0.25, 1)
+
+[sub_resource type="StyleBoxFlat" id="SbBtn"]
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+bg_color = Color(0.12, 0.09, 0.13, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.36, 0.3, 1)
+
+[node name="LoadoutScene" type="Node2D"]
 script = ExtResource("1_script")
 
-[node name="Bg" type="ColorRect" parent="." unique_id=1392882453]
+[node name="Bg" type="ColorRect" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.06, 0.06, 0.1, 1)
+color = Color(0.06, 0.04, 0.06, 1)
 
-[node name="CampBg" type="Sprite2D" parent="." unique_id=602200193]
+[node name="CampBg" type="Sprite2D" parent="."]
 position = Vector2(240, 135)
 texture = ExtResource("7_bg")
 
-[node name="CampFx" type="Node2D" parent="." unique_id=1462657953]
+[node name="CampFx" type="Node2D" parent="."]
 script = ExtResource("8_fx")
 
-[node name="CharsRoot" type="Node2D" parent="." unique_id=2101453205]
+[node name="CharsRoot" type="Node2D" parent="."]
 
-[node name="Char_weapon" type="Area2D" parent="CharsRoot" unique_id=480578271]
-position = Vector2(142, 252)
+[node name="Char_weapon" type="Node2D" parent="CharsRoot"]
+position = Vector2(110, 184)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="CharsRoot/Char_weapon" unique_id=1993244107]
-shape = SubResource("ShapeCircle")
+[node name="Char_skill" type="Node2D" parent="CharsRoot"]
+position = Vector2(168, 52)
 
-[node name="Sprite2D" type="Sprite2D" parent="CharsRoot/Char_weapon" unique_id=2087350624]
-texture = ExtResource("2_wq")
+[node name="Char_active" type="Node2D" parent="CharsRoot"]
+position = Vector2(278, 36)
 
-[node name="Char_skill" type="Area2D" parent="CharsRoot" unique_id=2094100784]
-position = Vector2(196, 124)
+[node name="Char_passive" type="Node2D" parent="CharsRoot"]
+position = Vector2(394, 92)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="CharsRoot/Char_skill" unique_id=1399127629]
-shape = SubResource("ShapeCircle")
+[node name="Char_anvil" type="Node2D" parent="CharsRoot"]
+position = Vector2(235, 148)
 
-[node name="Sprite2D" type="Sprite2D" parent="CharsRoot/Char_skill" unique_id=716110371]
-texture = ExtResource("3_jn")
+[node name="CampDim" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.039, 0.024, 0.039, 0.78)
 
-[node name="Char_active" type="Area2D" parent="CharsRoot" unique_id=2020053196]
-position = Vector2(318, 132)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="CharsRoot/Char_active" unique_id=1667379688]
-shape = SubResource("ShapeCircle")
-
-[node name="Sprite2D" type="Sprite2D" parent="CharsRoot/Char_active" unique_id=1976607221]
-texture = ExtResource("4_xh")
-
-[node name="Char_passive" type="Area2D" parent="CharsRoot" unique_id=1019788801]
-position = Vector2(398, 176)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="CharsRoot/Char_passive" unique_id=58393609]
-shape = SubResource("ShapeCircle")
-
-[node name="Sprite2D" type="Sprite2D" parent="CharsRoot/Char_passive" unique_id=893170789]
-texture = ExtResource("5_hf")
-
-[node name="Char_anvil" type="Area2D" parent="CharsRoot" unique_id=2087272657]
-position = Vector2(258, 250)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="CharsRoot/Char_anvil" unique_id=233590344]
-shape = SubResource("ShapeCircle")
-
-[node name="Sprite2D" type="Sprite2D" parent="CharsRoot/Char_anvil" unique_id=717870009]
-texture = ExtResource("6_tz")
-
-[node name="Ring" type="Line2D" parent="CharsRoot" unique_id=724143551]
-closed = true
-width = 2.0
-default_color = Color(0.45, 0.85, 0.5, 1)
-
-[node name="UILayer" type="CanvasLayer" parent="." unique_id=1189558678]
+[node name="UILayer" type="CanvasLayer" parent="."]
 layer = 10
 visible = false
 
-[node name="UIRoot" type="Control" parent="UILayer" unique_id=569399633]
+[node name="UIRoot" type="Control" parent="UILayer"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -108,79 +147,385 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="TitleLabel" type="Label" parent="UILayer/UIRoot" unique_id=2094615762]
+[node name="CampLayer" type="Control" parent="UILayer/UIRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ConfigCard" type="PanelContainer" parent="UILayer/UIRoot/CampLayer"]
 layout_mode = 0
-offset_left = 10.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 126.0
+offset_bottom = 162.0
+mouse_filter = 1
+theme_override_styles/panel = SubResource("SbCard")
+
+[node name="ConfigVBox" type="VBoxContainer" parent="UILayer/UIRoot/CampLayer/ConfigCard"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="ActLabel" type="Label" parent="UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.64, 0.24, 1)
+theme_override_font_sizes/font_size = 9
+text = "ACT I · 远征整备"
+
+[node name="StatusLabel" type="Label" parent="UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.74, 0.3, 1)
+theme_override_font_sizes/font_size = 9
+text = "就绪"
+
+[node name="SlotMainBtn" type="Button" parent="UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox"]
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbBtn")
+theme_override_styles/hover = SubResource("SbBtn")
+theme_override_styles/pressed = SubResource("SbBtn")
+text = "主手 · 未携带"
+
+[node name="SlotOffBtn" type="Button" parent="UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox"]
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbBtn")
+theme_override_styles/hover = SubResource("SbBtn")
+theme_override_styles/pressed = SubResource("SbBtn")
+text = "副手 · 未携带"
+
+[node name="SlotSkillBtn" type="Button" parent="UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox"]
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbBtn")
+theme_override_styles/hover = SubResource("SbBtn")
+theme_override_styles/pressed = SubResource("SbBtn")
+text = "技能 · 未携带"
+
+[node name="SlotPassiveBtn" type="Button" parent="UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox"]
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbBtn")
+theme_override_styles/hover = SubResource("SbBtn")
+theme_override_styles/pressed = SubResource("SbBtn")
+text = "护符 · 未携带"
+
+[node name="SlotActiveBtn" type="Button" parent="UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox"]
+custom_minimum_size = Vector2(0, 17)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbBtn")
+theme_override_styles/hover = SubResource("SbBtn")
+theme_override_styles/pressed = SubResource("SbBtn")
+text = "道具 · 未携带"
+
+[node name="ConfigFoot" type="HBoxContainer" parent="UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="PreviewBtn" type="Button" parent="UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/ConfigFoot"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbBtn")
+theme_override_styles/hover = SubResource("SbBtn")
+theme_override_styles/pressed = SubResource("SbBtn")
+text = "🎰 带子·组合预览"
+
+[node name="AchvBtn" type="Button" parent="UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/ConfigFoot"]
+custom_minimum_size = Vector2(20, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbBtn")
+theme_override_styles/hover = SubResource("SbBtn")
+theme_override_styles/pressed = SubResource("SbBtn")
+text = "🏅"
+
+[node name="SignLayer" type="Control" parent="UILayer/UIRoot/CampLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="StWeaponBtn" type="Button" parent="UILayer/UIRoot/CampLayer/SignLayer"]
+layout_mode = 0
+offset_left = 76.0
+offset_top = 166.0
+offset_right = 146.0
+offset_bottom = 184.0
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbSign")
+theme_override_styles/hover = SubResource("SbSign")
+theme_override_styles/pressed = SubResource("SbSign")
+text = "⚔ 武器 2/2"
+
+[node name="StSkillBtn" type="Button" parent="UILayer/UIRoot/CampLayer/SignLayer"]
+layout_mode = 0
+offset_left = 134.0
+offset_top = 44.0
+offset_right = 204.0
+offset_bottom = 62.0
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbSign")
+theme_override_styles/hover = SubResource("SbSign")
+theme_override_styles/pressed = SubResource("SbSign")
+text = "✦ 技能 1/1"
+
+[node name="StActiveBtn" type="Button" parent="UILayer/UIRoot/CampLayer/SignLayer"]
+layout_mode = 0
+offset_left = 242.0
+offset_top = 28.0
+offset_right = 314.0
+offset_bottom = 46.0
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbSign")
+theme_override_styles/hover = SubResource("SbSign")
+theme_override_styles/pressed = SubResource("SbSign")
+text = "🧪 道具 1/1"
+
+[node name="StPassiveBtn" type="Button" parent="UILayer/UIRoot/CampLayer/SignLayer"]
+layout_mode = 0
+offset_left = 358.0
+offset_top = 84.0
+offset_right = 430.0
+offset_bottom = 102.0
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbSign")
+theme_override_styles/hover = SubResource("SbSign")
+theme_override_styles/pressed = SubResource("SbSign")
+text = "◈ 护符 1/1"
+
+[node name="StAnvilBtn" type="Button" parent="UILayer/UIRoot/CampLayer/SignLayer"]
+layout_mode = 0
+offset_left = 179.0
+offset_top = 139.0
+offset_right = 291.0
+offset_bottom = 157.0
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbSign")
+theme_override_styles/hover = SubResource("SbSign")
+theme_override_styles/pressed = SubResource("SbSign")
+text = "📖 图鉴·解锁 0/0"
+
+[node name="SettingsBtn" type="Button" parent="UILayer/UIRoot/CampLayer"]
+visible = false
+layout_mode = 0
+offset_left = 458.0
+offset_top = 6.0
+offset_right = 474.0
+offset_bottom = 22.0
+theme_override_font_sizes/font_size = 9
+text = "⚙"
+
+[node name="WorkbenchLayer" type="Control" parent="UILayer/UIRoot"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TabBar" type="HBoxContainer" parent="UILayer/UIRoot/WorkbenchLayer"]
+layout_mode = 0
+offset_left = 6.0
 offset_top = 4.0
-offset_right = 10.0
-offset_bottom = 4.0
-theme_override_colors/font_color = Color(0.9, 0.85, 0.7, 1)
-theme_override_font_sizes/font_size = 10
-text = "⚙ 整备 · 选择携带物品"
+offset_right = 474.0
+offset_bottom = 26.0
+theme_override_constants/separation = 2
 
-[node name="RuleLabel" type="Label" parent="UILayer/UIRoot" unique_id=111708033]
-layout_mode = 0
-offset_left = 10.0
-offset_top = 18.0
-offset_right = 10.0
-offset_bottom = 18.0
-theme_override_colors/font_color = Color(0.7, 0.7, 0.75, 1)
-theme_override_font_sizes/font_size = 8
-text = "点小人查看该类目 · 铁砧进入锻造"
+[node name="TabWeaponBtn" type="Button" parent="UILayer/UIRoot/WorkbenchLayer/TabBar"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbTabActive")
+theme_override_styles/hover = SubResource("SbTabActive")
+theme_override_styles/pressed = SubResource("SbTabActive")
+text = "⚔ 武器 2/2"
 
-[node name="SubPanel" type="PanelContainer" parent="UILayer/UIRoot" unique_id=806007537]
+[node name="TabPassiveBtn" type="Button" parent="UILayer/UIRoot/WorkbenchLayer/TabBar"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbTabIdle")
+theme_override_styles/hover = SubResource("SbTabIdle")
+theme_override_styles/pressed = SubResource("SbTabIdle")
+text = "◈ 护符 1/1"
+
+[node name="TabSkillBtn" type="Button" parent="UILayer/UIRoot/WorkbenchLayer/TabBar"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbTabIdle")
+theme_override_styles/hover = SubResource("SbTabIdle")
+theme_override_styles/pressed = SubResource("SbTabIdle")
+text = "✦ 技能 1/1"
+
+[node name="TabActiveBtn" type="Button" parent="UILayer/UIRoot/WorkbenchLayer/TabBar"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbTabIdle")
+theme_override_styles/hover = SubResource("SbTabIdle")
+theme_override_styles/pressed = SubResource("SbTabIdle")
+text = "🧪 道具 1/1"
+
+[node name="TabPreviewBtn" type="Button" parent="UILayer/UIRoot/WorkbenchLayer/TabBar"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbTabIdle")
+theme_override_styles/hover = SubResource("SbTabIdle")
+theme_override_styles/pressed = SubResource("SbTabIdle")
+text = "🎰 构筑预览"
+
+[node name="TabSpacer" type="Control" parent="UILayer/UIRoot/WorkbenchLayer/TabBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="BackBtn" type="Button" parent="UILayer/UIRoot/WorkbenchLayer/TabBar"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbTabIdle")
+theme_override_styles/hover = SubResource("SbTabIdle")
+theme_override_styles/pressed = SubResource("SbTabIdle")
+text = "← 回营地"
+
+[node name="MainPanel" type="PanelContainer" parent="UILayer/UIRoot/WorkbenchLayer"]
 layout_mode = 0
-offset_left = 282.0
+offset_left = 6.0
 offset_top = 26.0
-offset_right = 478.0
-offset_bottom = 210.0
+offset_right = 474.0
+offset_bottom = 230.0
 mouse_filter = 1
 theme_override_styles/panel = SubResource("SbPanel")
 
-[node name="SubVBox" type="VBoxContainer" parent="UILayer/UIRoot/SubPanel" unique_id=966223733]
+[node name="MainHBox" type="HBoxContainer" parent="UILayer/UIRoot/WorkbenchLayer/MainPanel"]
 layout_mode = 2
-size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="LeftCol" type="VBoxContainer" parent="UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="SubHead" type="Label" parent="UILayer/UIRoot/SubPanel/SubVBox" unique_id=1783292457]
+[node name="FilterBar" type="HBoxContainer" parent="UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/LeftCol"]
+custom_minimum_size = Vector2(0, 17)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.85, 0.7, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_constants/separation = 2
 
-[node name="SubStrip" type="HBoxContainer" parent="UILayer/UIRoot/SubPanel/SubVBox" unique_id=1054013641]
+[node name="LeftStrip" type="Label" parent="UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/LeftCol"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.74, 0.3, 1)
+theme_override_font_sizes/font_size = 9
+text = "已带 0"
 
-[node name="SubScroll" type="ScrollContainer" parent="UILayer/UIRoot/SubPanel/SubVBox" unique_id=708999683]
+[node name="ListScroll" type="ScrollContainer" parent="UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/LeftCol"]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="SubList" type="VBoxContainer" parent="UILayer/UIRoot/SubPanel/SubVBox/SubScroll" unique_id=1061834850]
+[node name="ListVBox" type="VBoxContainer" parent="UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/LeftCol/ListScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="BottomBar" type="HBoxContainer" parent="UILayer/UIRoot" unique_id=404727251]
-layout_mode = 0
-offset_left = 6.0
-offset_top = 216.0
-offset_right = 474.0
-offset_bottom = 270.0
-theme_override_constants/separation = 5
-
-[node name="CountLabel" type="Label" parent="UILayer/UIRoot/BottomBar" unique_id=1393023262]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.85, 0.7, 1)
-theme_override_font_sizes/font_size = 9
-
-[node name="AnvilLabel" type="Label" parent="UILayer/UIRoot/BottomBar" unique_id=450404593]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.75, 1)
-theme_override_font_sizes/font_size = 9
-horizontal_alignment = 1
-
-[node name="ConfirmBtn" type="Button" parent="UILayer/UIRoot/BottomBar" unique_id=713096946]
+[node name="RightCol" type="VBoxContainer" parent="UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="DetailScroll" type="ScrollContainer" parent="UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="DetailVBox" type="VBoxContainer" parent="UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/RightCol/DetailScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="ActionRow" type="HBoxContainer" parent="UILayer/UIRoot/WorkbenchLayer/MainPanel/MainHBox/RightCol"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="ActionBar" type="Control" parent="UILayer/UIRoot"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 234.0
+offset_right = 474.0
+offset_bottom = 266.0
+mouse_filter = 2
+
+[node name="SaveLabel" type="Label" parent="UILayer/UIRoot/ActionBar"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 180.0
+offset_bottom = 14.0
+theme_override_colors/font_color = Color(0.66, 0.62, 0.54, 1)
 theme_override_font_sizes/font_size = 9
-text = "确认开战 ▶"
+text = ""
+
+[node name="ResetBtn" type="Button" parent="UILayer/UIRoot/ActionBar"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 14.0
+offset_right = 62.0
+offset_bottom = 32.0
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbBtn")
+theme_override_styles/hover = SubResource("SbBtn")
+theme_override_styles/pressed = SubResource("SbBtn")
+text = "重置默认"
+
+[node name="NewRunBtn" type="Button" parent="UILayer/UIRoot/ActionBar"]
+visible = false
+layout_mode = 0
+offset_left = 0.0
+offset_top = 14.0
+offset_right = 90.0
+offset_bottom = 32.0
+theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbBtn")
+theme_override_styles/hover = SubResource("SbBtn")
+theme_override_styles/pressed = SubResource("SbBtn")
+text = "新的一局"
+
+[node name="SummaryLabel" type="Label" parent="UILayer/UIRoot/ActionBar"]
+visible = false
+layout_mode = 0
+offset_left = 98.0
+offset_top = 14.0
+offset_right = 350.0
+offset_bottom = 32.0
+theme_override_colors/font_color = Color(0.66, 0.62, 0.54, 1)
+theme_override_font_sizes/font_size = 9
+text = ""
+
+[node name="ConfirmBtn" type="Button" parent="UILayer/UIRoot/ActionBar"]
+layout_mode = 0
+offset_left = 358.0
+offset_top = 2.0
+offset_right = 468.0
+offset_bottom = 30.0
+theme_override_colors/font_color = Color(0.9, 0.85, 0.7, 1)
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("SbGold")
+theme_override_styles/hover = SubResource("SbGold")
+theme_override_styles/pressed = SubResource("SbGold")
+text = "确认出发 ▶"

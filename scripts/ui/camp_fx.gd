@@ -35,13 +35,13 @@ const POT_GLOWS: Array[Vector2] = [
 	Vector2(297, 86),
 ]
 
-## 五个站位的「地贴光斑」位置（与 loadout_scene.tscn 的 Area2D 坐标一致）
+## 五个站位的「地贴光斑」位置（与 loadout_scene.tscn 的 5 个工位路牌 x 对齐，y 下移 14px 落在路牌指针下）
 const STATION_SPOTS: Array[Vector2] = [
-	Vector2(120, 252),   # 熔炉 · 武器
-	Vector2(196, 130),   # 书斋 · 技能
-	Vector2(318, 138),   # 药台 · 消耗品
-	Vector2(386, 186),   # 供台 · 护符
-	Vector2(232, 258),   # 铁砧 · 强化
+	Vector2(110, 198),   # 熔炉 · 武器（路牌 110,184）
+	Vector2(168, 66),    # 书斋 · 技能（路牌 168,52）
+	Vector2(278, 50),    # 药台 · 道具（路牌 278,36）
+	Vector2(394, 106),   # 供台 · 护符（路牌 394,92）
+	Vector2(235, 162),   # 铁砧 · 图鉴（路牌 235,148）
 ]
 
 const CANDLES: Array[Vector2] = [
