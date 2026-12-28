@@ -4,6 +4,8 @@ extends Node
 #   Phase 1：无顶栏两态骨架、5 工位路牌、折耳页签切换与 Esc 返回、存档分流兼容
 #   Phase 2：四类真实列表/筛选、右栏真实详情、内嵌铸式、满槽原位替换、主动精简、
 #            重置默认二次确认、§5 只读锁态渲染
+#   Phase 3：构筑预览（左栏真实 30 格带子色条/综合命中/金币与 MISS/符号来源；右栏 ComboCatalog
+#            可触发 G/W/T/签名 + 1–2 条尚未形成；换武器/技能/铸式实时同步；零 RNG 零状态副作用）
 # 运行：Godot_v4.7-stable_win64_console.exe --headless --fixed-fps 60 --path . \
 #       res://tests/loadout_v2_contract_test.tscn
 
@@ -17,9 +19,22 @@ const H := 270.0
 
 var _pass := 0
 var _fail := 0
+var _lobby_snap: Dictionary = {}
+
+
+func _restore_lobby() -> void:
+	if not _lobby_snap.is_empty():
+		SaveSystem.save_lobby_data(_lobby_snap.duplicate(true))
+		SaveSystem.flush_lobby_data()
 
 
 func _ready() -> void:
+	_lobby_snap = SaveSystem.load_lobby_data().duplicate(true)
+	# 兜底守卫：若断言中途触发未预期脚本错误导致协程中止，40 秒内还原大厅存档并退出而非挂死
+	get_tree().create_timer(40.0).timeout.connect(func() -> void:
+		_restore_lobby()
+		print("LOADOUT_V2|RESULT FAIL (timeout guard)")
+		get_tree().quit(2))
 	await _run()
 
 
@@ -310,9 +325,274 @@ func _run() -> void:
 	lo._refresh_workbench()
 	_check(_widget_text(lo.detail_vbox).contains("基础攻击"), "清除 mock 后恢复真实详情")
 
+	# ========================================================================
+	# Phase 3：构筑预览页签（转轮带 + 组合）
+	# ========================================================================
+	const LoadoutPreview = preload("res://scripts/loadout/loadout_preview.gd")
+	var orig_w: Array = duel.selected_loadout.duplicate()
+	var orig_s: Array = duel.selected_skills.duplicate()
+	var orig_c: Array = duel.selected_charms.duplicate()
+	var orig_cons: Array = duel.selected_consumables.duplicate()
+
+	duel.selected_loadout.assign([FIRE, ICE])
+	duel.selected_skills.clear()
+	duel.selected_charms.clear()
+	duel.room_element_mult = {}
+	duel.pending_chaos = false
+	duel.boss_trash = 0
+	lo._enter_workbench("preview")
+	await _frames(3)
+
+	_check(lo.selected_tab == "preview" and not lo.camp_mode, "进入构筑预览页签")
+	_check(not lo.filter_bar.visible, "构筑预览隐藏物品筛选条")
+	_check(lo.strip_bar != null and lo.strip_bar.visible, "左栏渲染逐格色条控件")
+	var pc: Dictionary = lo.preview_comp
+	_check(not pc.is_empty() and int(pc["total_cells"]) >= 30, "预览带长 ≥30（最小带长保护）")
+	_check(int(pc["unit_total"]) > 0 and int(pc["total_cells"]) % int(pc["unit_total"]) == 0,
+		"真实带长为逻辑单位带的整数倍平铺")
+	_check(lo.strip_bar != null and lo.strip_bar.cell_colors.size() == int(pc["total_cells"]),
+		"色条逐格颜色数与真实带长一致（%d 格）" % int(pc["total_cells"]))
+	_check(lo.strip_bar != null and absf(lo.strip_bar.size.x - lo.list_vbox.size.x) <= 2.0,
+		"色条横向铺满左栏")
+	var left_txt := _widget_text(lo.list_vbox)
+	_check(left_txt.contains("综合命中") and left_txt.contains("金币格") and left_txt.contains("MISS"),
+		"左栏展示总格数/综合命中/金币格/MISS")
+	_check(left_txt.contains("来源："), "左栏符号明细含来源说明")
+	_check(lo.preview_comp.get("bar_cells", []).size() == lo.strip_bar.cell_colors.size(),
+		"preview_comp.bar_cells 与控件一致")
+
+	# 退役状态符号（全部 kind == status 的 11 个符号）绝不出现在带子预览
+	var retired_status_paths := {}
+	for f in ResourceLoader.list_directory("res://resources/symbols"):
+		if not String(f).ends_with(".tres"):
+			continue
+		var sd: Resource = load("res://resources/symbols/" + String(f))
+		if sd != null and String(sd.get("kind")) == "status":
+			retired_status_paths[sd.resource_path] = true
+	_check(retired_status_paths.size() >= 5, "已识别退役状态符号集合（%d 个）" % retired_status_paths.size())
+	var found_retired := false
+	for r in (pc["rows_info"] as Array):
+		if retired_status_paths.has(String((r as Dictionary)["path"])):
+			found_retired = true
+	_check(not found_retired, "构筑预览不含任何已退役状态符号")
+
+	# 右栏：ComboCatalog 分组 + 名称/条件/实际效果
+	var pcomb: Dictionary = lo.preview_combos
+	var groups: Dictionary = pcomb["groups"]
+	var right_txt := _widget_text(lo.detail_vbox)
+	var ready_sum := 0
+	var sum_ok := true
+	for gk in LoadoutPreview.GROUP_ORDER:
+		ready_sum += (groups[gk] as Array).size()
+		if int((pcomb["counts"] as Dictionary)[gk]) != (groups[gk] as Array).size():
+			sum_ok = false
+	_check(sum_ok and ready_sum == int(pcomb["ready_total"]), "组合分组计数与 ready_total 一致")
+	_check(int(pcomb["ready_total"]) > 0 and right_txt.contains("条件：") and right_txt.contains("效果："),
+		"右栏展示可触发组合的条件与实际效果")
+	var names_in_ui := true
+	for gk2 in LoadoutPreview.GROUP_ORDER:
+		for item in (groups[gk2] as Array):
+			if not right_txt.contains(String((item as Dictionary)["name"])):
+				names_in_ui = false
+	_check(names_in_ui, "所有 ready 组合名称均渲染在右栏")
+
+	# 可触发口径与战斗解锁集对齐（W 对 selected_loadout，T 对 selected_skills）
+	var unlocked_w_ids := {}
+	for p in (duel._pattern_system.unlocked_patterns(duel.selected_loadout, Callable(duel, "_pattern_tag_of")) as Array):
+		unlocked_w_ids[String(p.id)] = true
+	var unlocked_s_ids := {}
+	for p2 in (duel._pattern_system.unlocked_patterns(duel.selected_skills, Callable(duel, "_pattern_tag_of")) as Array):
+		unlocked_s_ids[String(p2.id)] = true
+	var w_unlock_ok := true
+	for itw in (groups["W"] as Array):
+		if not unlocked_w_ids.has(String((itw as Dictionary)["id"])):
+			w_unlock_ok = false
+	_check(w_unlock_ok, "W 可触发组合均在战斗武器解锁集内")
+	var t_unlock_ok := true
+	for itt in (groups["T"] as Array):
+		if not unlocked_s_ids.has(String((itt as Dictionary)["id"])):
+			t_unlock_ok = false
+	_check(t_unlock_ok, "T 可触发组合均在战斗技能解锁集内")
+
+	# 底部「尚未形成」精简 1–2 条，纯结构条件，不给购买/换装建议
+	var hint_lbls: Array = []
+	for hc in lo.action_row.get_children():
+		if hc is Label:
+			hint_lbls.append(hc)
+	_check(lo.action_row.visible and hint_lbls.size() >= 1 and hint_lbls.size() <= 2,
+		"底部固定展示 1–2 条尚未形成提示（实际 %d）" % hint_lbls.size())
+	_check(hint_lbls.size() == (pcomb["missing_hints"] as Array).size(), "底部提示与 preview_combos.missing_hints 同源")
+	var hint_txt := _widget_text(lo.action_row)
+	_check(not hint_txt.contains("购买") and not hint_txt.contains("商店") and not hint_txt.contains("推荐"),
+		"尚未形成提示不含购买/商店/换装推荐")
+
+	# 布局门禁：480×270 无越界、无横向撑破滚动栏
+	_check_in_screen(lo.main_panel, "预览主面板")
+	_check_in_screen(lo.list_scroll, "预览左栏滚动区")
+	_check_in_screen(lo.detail_scroll, "预览右栏滚动区")
+	_check_in_screen(lo.strip_bar, "预览色条")
+	_check_in_screen(lo.action_row, "预览底部未形成区")
+	_check(lo.main_panel.position.y + lo.main_panel.size.y <= 234.0, "预览主面板不与底栏重叠")
+	var horiz_ok := true
+	for root_c in [lo.list_vbox, lo.detail_vbox, lo.action_row]:
+		var limit_w: float = (root_c.get_parent().get_parent().size.x if root_c.get_parent() is ScrollContainer else root_c.size.x)
+		for ch in root_c.get_children():
+			if ch is Control and (ch as Control).size.x > limit_w + 1.5:
+				horiz_ok = false
+	_check(horiz_ok, "预览两栏卡片均不横向溢出滚动区")
+
+	# 切页回顶
+	lo.list_scroll.scroll_vertical = 40
+	lo.detail_scroll.scroll_vertical = 40
+	lo._enter_workbench("weapon")
+	await _frames(1)
+	lo._enter_workbench("preview")
+	await _frames(2)
+	_check(lo.list_scroll.scroll_vertical == 0 and lo.detail_scroll.scroll_vertical == 0,
+		"切回构筑预览时两栏自动回顶")
+
+	# ---- 零 RNG 与零状态副作用（在调用真实 build_strips 与铸式落盘之前测）----
+	var snap_w: Array = duel.selected_loadout.duplicate()
+	var snap_s: Array = duel.selected_skills.duplicate()
+	var snap_c: Array = duel.selected_charms.duplicate()
+	var snap_cons: Array = duel.selected_consumables.duplicate()
+	var snap_meta_str := str(duel.meta)
+	seed(8675309)
+	var ref_draw := randi()
+	seed(8675309)
+	for round_i in range(4):
+		lo._enter_workbench("preview")
+		lo._fill_preview_tab()
+		lo._fill_preview_tab()
+		lo._enter_workbench("weapon")
+		lo._active_filter = "fire"
+		lo._refresh_workbench()
+		lo._enter_workbench("skill")
+		lo._enter_workbench("preview")
+		lo.back_btn.pressed.emit()
+		lo.preview_btn.pressed.emit()
+	var got_draw := randi()
+	_check(got_draw == ref_draw, "反复切换页签/筛选/预览零全局 RNG 消耗（首抽一致）")
+	_check(duel.selected_loadout == snap_w and duel.selected_skills == snap_s
+		and duel.selected_charms == snap_c and duel.selected_consumables == snap_cons,
+		"预览不改动任何已选装备/技能/护符/道具")
+	_check(str(duel.meta) == snap_meta_str, "预览不改动 meta 数据")
+
+	# ---- 与首房真实带子逐符号格数完全一致（build_strips 消耗 RNG，放在零 RNG 测试之后）----
+	duel.reel_system.build_pool(duel.selected_loadout)
+	duel._sync_pattern_source_meta()
+	lo._enter_workbench("preview")
+	var comp_before_strip: Dictionary = lo.preview_comp.duplicate(true)
+	duel.reel_system.build_strips()
+	var strip: Array = duel.reel_system.reel_strips[0]
+	_check(strip.size() == int(comp_before_strip["total_cells"]),
+		"预览真实带长与 build_strips 实际带长一致（%d vs %d）" % [int(comp_before_strip["total_cells"]), strip.size()])
+	var actual_cnt := {}
+	for cell in strip:
+		var cp := String(cell[0].resource_path)
+		actual_cnt[cp] = int(actual_cnt.get(cp, 0)) + 1
+	var expected_cnt := {}
+	for r2 in (comp_before_strip["rows_info"] as Array):
+		var rp := String((r2 as Dictionary)["path"])
+		expected_cnt[rp] = int(expected_cnt.get(rp, 0)) + int((r2 as Dictionary)["cells"])
+	var per_sym_ok := true
+	for kp in expected_cnt.keys():
+		if int(actual_cnt.get(String(kp), 0)) != int(expected_cnt[kp]):
+			per_sym_ok = false
+	for kp2 in actual_cnt.keys():
+		if String(kp2) == "res://resources/symbols/miss.tres":
+			continue
+		if String(kp2) == String(DuelController.GOLD_SYMBOL.resource_path):
+			continue
+		if not expected_cnt.has(String(kp2)):
+			per_sym_ok = false
+	_check(per_sym_ok, "预览各符号格数与真实带子逐符号一致")
+	_check(int(actual_cnt.get("res://resources/symbols/miss.tres", 0)) == int(comp_before_strip["miss_cells"]),
+		"预览 MISS 格数与真实带子一致")
+	_check(int(actual_cnt.get(String(DuelController.GOLD_SYMBOL.resource_path), 0)) == int(comp_before_strip["gold_cells"]),
+		"预览金币格数与真实带子一致")
+
+	# ---- 更换武器/技能实时同步（停留在预览页直接换装）----
+	lo._enter_workbench("preview")
+	var before_swap_w: String = String(duel.selected_loadout[0])
+	var alt_w := ""
+	for p3 in duel.meta.get("owned_weapons", []):
+		var wd3: WeaponData = load(String(p3))
+		if wd3 != null and not duel.selected_loadout.has(String(p3)) and String(wd3.element) != String(load(String(duel.selected_loadout[0])).element):
+			alt_w = String(p3)
+			break
+	_check(alt_w != "", "找到异元素备用武器用于预览实时同步测试")
+	var wrows_before := str(lo.preview_comp["rows_info"])
+	lo._set_selection("weapon", alt_w, "replace_main")
+	await _frames(2)
+	_check(lo.selected_tab == "preview" and str(lo.preview_comp["rows_info"]) != wrows_before,
+		"停留在构筑预览时替换主手武器实时更新带子预览")
+	_check(duel.selected_loadout[0] == alt_w and String(duel.selected_loadout[0]) != before_swap_w,
+		"替换后已选武器已更新")
+
+	# 换入一个普通非退役技能，确认 T 分组与技能符号格同步
+	var skill_sample := ""
+	for f2 in ResourceLoader.list_directory("res://resources/skills"):
+		if String(f2).ends_with(".tres"):
+			var sdp: String = "res://resources/skills/" + String(f2)
+			var sdd: SkillData = load(sdp)
+			if sdd != null and not sdd.archived and sdd.symbol != null and String(sdd.symbol.kind) != "status" and sdd.weight > 0:
+				skill_sample = sdp
+				break
+	_check(skill_sample != "", "找到可用入池技能样本")
+	lo._set_selection("skill", skill_sample, "equip")
+	await _frames(2)
+	_check(duel.selected_skills.has(skill_sample) and lo.selected_tab == "preview",
+		"预览页换装技能后页签保持且已选技能更新")
+	var psym_on_list := false
+	for r3 in (lo.preview_comp["rows_info"] as Array):
+		var rpath := String((r3 as Dictionary)["path"])
+		if rpath == String((load(skill_sample) as SkillData).symbol.resource_path):
+			psym_on_list = true
+	_check(psym_on_list, "装备技能后左栏带子符号明细出现对应技能符号")
+
+	# ---- 内嵌铸式切换后预览同步 ----
+	duel.meta["codex"] = duel.meta.get("codex", {})
+	var forge_w := ""
+	for wp4 in duel.selected_loadout:
+		if duel._forge_styles != null and duel._forge_styles.is_supported(String(wp4)):
+			forge_w = String(wp4)
+			break
+	_check(forge_w != "", "当前携带武器中有支持铸式的武器")
+	if forge_w != "":
+		duel.meta["codex"][forge_w] = {"uses": 1, "best_rank": 2, "best_mastery": 3, "forge": 0, "tune": {}}
+		duel._codex = preload("res://scripts/systems/codex_system.gd").new(duel)
+		var fs = duel._forge_styles
+		var variant_id := String(fs.style_def(forge_w)["id"])
+		lo._enter_workbench("preview")
+		var std_comp_str := str(lo.preview_comp["comp"]["rows"]) + str(lo.preview_comp["miss_cells"])
+		lo._on_forge_choose(forge_w, variant_id)
+		await _frames(2)
+		var var_comp_str := str(lo.preview_comp["comp"]["rows"]) + str(lo.preview_comp["miss_cells"])
+		_check(lo.selected_tab == "preview" and fs.selected_id(forge_w) == variant_id,
+			"预览页切换铸式成功且页签保持")
+		_check(std_comp_str != var_comp_str, "铸式切换后构筑预览带子构成实时变化")
+		lo._on_forge_choose(forge_w, "")
+		await _frames(1)
+
+	# 未形成提示在缺乏技能符号时仍准确反映缺口
+	duel.selected_skills.clear()
+	lo._enter_workbench("preview")
+	var no_skill_combo := LoadoutPreview.build_combo_preview(duel)
+	_check(int((no_skill_combo["counts"] as Dictionary)["T"]) == 0,
+		"卸下全部技能后无可触发 T 技能术式（与实战需技能牌一致）")
+
+	# 恢复现场与 meta
+	duel.selected_loadout.assign(orig_w)
+	duel.selected_skills.assign(orig_s)
+	duel.selected_charms.assign(orig_c)
+	duel.selected_consumables.assign(orig_cons)
+	lo._enter_camp()
+
 	duel.meta.clear()
 	for k in meta_backup:
 		duel.meta[k] = meta_backup[k]
+	_restore_lobby()
 	_finish()
 
 

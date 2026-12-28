@@ -19,6 +19,26 @@ var hud: BattleHud
 
 const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
 const LoadoutCatalog = preload("res://scripts/loadout/loadout_catalog.gd")
+const LoadoutPreview = preload("res://scripts/loadout/loadout_preview.gd")
+
+
+# 转轮带逐格色条：按真实带格数（含 30 格最小带长平铺倍数）逐格填色，格子间留 1px 分隔线
+class StripColorBar extends Control:
+	var cell_colors: Array[Color] = []
+
+	func _draw() -> void:
+		var n := cell_colors.size()
+		if n <= 0 or size.x <= 0.0 or size.y <= 0.0:
+			return
+		var w := size.x
+		var h := size.y
+		for i in range(n):
+			var x0 := floorf(float(i) * w / float(n))
+			var x1 := floorf(float(i + 1) * w / float(n))
+			draw_rect(Rect2(x0, 0, maxf(1.0, x1 - x0), h), cell_colors[i])
+			if x1 - x0 >= 3.0 and i < n - 1:
+				draw_line(Vector2(x1 - 1.0, 0), Vector2(x1 - 1.0, h), Color(0.08, 0.06, 0.09, 0.9), 1.0)
+		draw_rect(Rect2(0, 0, w, h), Color(0.55, 0.49, 0.42, 1), false, 1.0)
 const UI_BUTTON = preload("res://scenes/ui/ui_button.tscn")
 const ITEM_BUTTON_SCRIPT = preload("res://scripts/ui/item_button.gd")
 
@@ -38,6 +58,9 @@ var _reset_armed := false
 var _active_filter := "all"
 var _initial_snapshot := {}     # 进入整备时的默认配装快照（用于「修改过才二次确认」）
 var detail_lines_cache := []    # 右栏真实详情行（供布局/契约测试只读检查）
+var preview_comp: Dictionary = {}       # Phase 3 当前预览的带子构成快照（只读数据）
+var preview_combos: Dictionary = {}     # Phase 3 当前可触发组合与尚未形成提示
+var strip_bar: Control = null           # 当前左栏 30 格色条控件（切页后重建）
 var lock_info_provider: Callable = Callable()  # §5 预留只读锁态接口；空 = 默认全解锁
 
 # ---- 静态节点（来自 scenes/ui/loadout_scene.tscn）----
@@ -422,10 +445,13 @@ func _fill_sub(cat: String) -> void:
 		c.queue_free()
 	loadout_cards = []
 	detail_lines_cache = []
+	action_row.visible = true
+	filter_bar.visible = true
+	strip_bar = null
+	if cat == "preview":
+		_fill_preview_tab()
+		return
 	if not (cat in TAB_CATS):
-		var hint := _line_label("🎰 转轮带与组合预览", TypeScale.LEAD, Palette.ACCENT_GOLD)
-		detail_vbox.add_child(hint)
-		detail_vbox.add_child(_line_label("Phase 3 接入真实构成与组合目录", TypeScale.TINY, Palette.MUTED))
 		return
 
 	_fill_filter(cat)
@@ -495,6 +521,136 @@ func _fill_sub(cat: String) -> void:
 		fp = String(ordered[0])
 	focused_path = fp
 	_show_detail(cat, fp)
+
+
+# ---- Phase 3：构筑预览页签（左栏真实 30 格带子色条与符号明细，右栏 ComboCatalog 可触发组合 + 底部尚未形成）----
+
+func _fill_preview_tab() -> void:
+	filter_bar.visible = false
+	_preview_empty_row(action_row)   # 清空子节点但保持底部容器承载「尚未形成」固定区
+	preview_comp = LoadoutPreview.compose_belt(controller)
+	preview_combos = LoadoutPreview.build_combo_preview(controller, preview_comp)
+
+	var total_c := int(preview_comp.get("total_cells", 0))
+	var miss_c := int(preview_comp.get("miss_cells", 0))
+	var gold_c := int(preview_comp.get("gold_cells", 0))
+	var sym_c := int(preview_comp.get("symbol_cells", 0))
+	var hit_pct := float(preview_comp.get("hit_pct", 0.0))
+	left_strip.text = "转轮带构成 · 三列同构"
+
+	# ---- 左栏（list_vbox 在 list_scroll 内）----
+	list_vbox.add_child(_pv_label("带长 %d 格 · 综合命中 %d%%" % [total_c, roundi(hit_pct)],
+		TypeScale.BODY, Palette.ACCENT_GOLD))
+	list_vbox.add_child(_pv_label("符号 %d 格 · MISS %d · 金币 %d" % [sym_c, miss_c, gold_c],
+		TypeScale.TINY, Palette.MUTED))
+
+	var bar := StripColorBar.new()
+	bar.name = "StripColorBar"
+	bar.cell_colors = (preview_comp.get("bar_cells", []) as Array).duplicate()
+	bar.custom_minimum_size = Vector2(0, 20)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	list_vbox.add_child(bar)
+	strip_bar = bar
+
+	# 金币格与 MISS 紧贴色条，免滚动即可核对
+	for sp in (preview_comp.get("specials", []) as Array):
+		var d: Dictionary = sp
+		var line := "%s  %d格 · %d%%" % [String(d["name"]), int(d["cells"]), roundi(float(d["pct"]))]
+		var col: Color = d["color"]
+		var card := _pv_card(col, 2)
+		card.add_child(_pv_label(line, TypeScale.TINY, col))
+		list_vbox.add_child(card)
+
+	list_vbox.add_child(_pv_label("符号明细（格数 · 占比 · 来源）", TypeScale.TINY, Palette.MUTED))
+	for r in (preview_comp.get("rows_info", []) as Array):
+		var rd: Dictionary = r
+		var col2: Color = rd["color"]
+		var title := "%s（%s） %d格·%d%%" % [
+			String(rd["name"]), String(rd["elem_label"]), int(rd["cells"]), roundi(float(rd["pct"]))]
+		var srcs: Array = rd.get("sources", [])
+		var src_txt := "、".join(srcs)
+		if srcs.size() > 3:
+			src_txt = "、".join(srcs.slice(0, 3)) + " 等%d源" % srcs.size()
+		var card2 := _pv_card(col2, 3)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 0)
+		card2.add_child(vb)
+		vb.add_child(_pv_label(title, TypeScale.TINY, col2))
+		vb.add_child(_pv_label("来源：" + (src_txt if src_txt != "" else "基础池"), TypeScale.TINY, Palette.MUTED))
+		list_vbox.add_child(card2)
+
+	var syn_text := String(preview_comp.get("synergies_text", ""))
+	if syn_text != "":
+		list_vbox.add_child(_pv_label("共鸣：" + syn_text, TypeScale.TINY, Palette.ACCENT_GOLD))
+	list_scroll.scroll_vertical = 0
+
+	# ---- 右栏（detail_vbox 在 detail_scroll 内）：按 G / W / T / 签名 分组的已可触发组合 ----
+	var groups: Dictionary = preview_combos.get("groups", {})
+	var counts: Dictionary = preview_combos.get("counts", {})
+	detail_vbox.add_child(_pv_label("🎰 当前可触发组合（已解锁且带子可凑）", TypeScale.BODY, Palette.ACCENT_GOLD))
+	detail_vbox.add_child(_pv_label("共 %d 组 · G %d / W %d / T %d / 签名 %d" % [
+		int(preview_combos.get("ready_total", 0)), int(counts.get("G", 0)), int(counts.get("W", 0)),
+		int(counts.get("T", 0)), int(counts.get("SIG", 0))], TypeScale.TINY, Palette.MUTED))
+
+	for gk in LoadoutPreview.GROUP_ORDER:
+		var arr: Array = groups.get(gk, [])
+		detail_vbox.add_child(_pv_label("%s（%d）" % [String(LoadoutPreview.GROUP_TITLES[gk]), arr.size()],
+			TypeScale.TINY, Palette.ACCENT_GOLD))
+		if arr.is_empty():
+			detail_vbox.add_child(_pv_label("  暂无可触发组合", TypeScale.TINY, Palette.MUTED_DIM))
+		for item in arr:
+			var d2: Dictionary = item
+			var badge := String(d2["badge"])
+			var head := ("%s · %s" % [badge, String(d2["name"])]) if badge == "签名" else ("%s %s" % [badge, String(d2["name"])])
+			var border_c := Palette.ACCENT_GOLD if gk == "SIG" else Palette.CARD_SEL_BORDER
+			var card3 := _pv_card(border_c, 1)
+			var vb2 := VBoxContainer.new()
+			vb2.add_theme_constant_override("separation", 0)
+			card3.add_child(vb2)
+			vb2.add_child(_pv_label(head, TypeScale.TINY, Palette.ACCENT_GOLD if gk == "SIG" else Palette.TITLE))
+			vb2.add_child(_pv_label("条件：" + String(d2["condition_text"]), TypeScale.TINY, Palette.MUTED))
+			vb2.add_child(_pv_label("效果：" + String(d2["effect_text"]), TypeScale.TINY, Palette.CARD_SEL_BORDER))
+			detail_vbox.add_child(card3)
+	detail_scroll.scroll_vertical = 0
+
+	# ---- 右栏底部固定「尚未形成」（1–2 条，纯结构条件，不给购买/换装推荐）----
+	var hints: Array = preview_combos.get("missing_hints", [])
+	for i in range(mini(2, hints.size())):
+		action_row.add_child(_pv_label("未形成：%s" % String(hints[i]), TypeScale.TINY, Palette.MUTED))
+
+
+func _preview_empty_row(container: Node) -> void:
+	for c in container.get_children():
+		container.remove_child(c)
+		c.queue_free()
+
+
+func _pv_label(txt: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = txt
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(0, 0)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
+func _pv_card(border_c: Color, left_w: int) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Palette.CARD_NORM_BG
+	sb.border_color = border_c
+	sb.set_border_width_all(1)
+	sb.border_width_left = left_w
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	p.add_theme_stylebox_override("panel", sb)
+	return p
 
 
 func _fill_filter(cat: String) -> void:
