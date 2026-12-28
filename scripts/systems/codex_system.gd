@@ -220,16 +220,61 @@ func list_entries(kind: String) -> Array:
 	return out
 
 
+# P0-1（2026-12-28）：轻量合法池缓存。kind -> {"fp", "paths", "set"}
+# 首次查询 load 一次归类；之后 owned_count / total_count 零 load()、零排序、零字典分配，
+# 结果与 list_entries(kind) 的统计口径严格一致（池长度 + 首/中/尾指纹失效）。
+static var _count_pool_cache: Dictionary = {}
+
+
+static func _pool_fingerprint(pool: Array) -> String:
+	var n := pool.size()
+	if n == 0:
+		return "0"
+	return "%d|%s|%s|%s" % [n, String(pool[0]), String(pool[n / 2]), String(pool[n - 1])]
+
+
+func _count_pool(kind: String) -> Dictionary:
+	var pool: Array = _ctrl.SKILL_POOL if kind == "skill" else (_ctrl.WEAPON_POOL if kind == "weapon" else _ctrl.ITEM_POOL)
+	var fp := _pool_fingerprint(pool)
+	var cached: Dictionary = _count_pool_cache.get(kind, {})
+	if not cached.is_empty() and String(cached.get("fp", "")) == fp:
+		return cached
+	var paths: Array[String] = []
+	var set_d := {}
+	for p in pool:
+		var path := String(p)
+		if set_d.has(path):
+			continue
+		var res = load(path)
+		if res == null:
+			continue
+		if kind == "weapon":
+			if not (res is WeaponData):
+				continue
+		elif kind == "skill":
+			if not (res is SkillData):
+				continue
+		else:
+			if not (res is ItemData and String(res.category) == kind):
+				continue
+		paths.append(path)
+		set_d[path] = true
+	cached = {"fp": fp, "paths": paths, "set": set_d}
+	_count_pool_cache[kind] = cached
+	return cached
+
+
 func owned_count(kind: String) -> int:
+	var valid: Dictionary = _count_pool(kind)["set"]
 	var n := 0
-	for e in list_entries(kind):
-		if bool(e["owned"]):
+	for p in valid:
+		if _owned(String(p)):
 			n += 1
 	return n
 
 
 func total_count(kind: String) -> int:
-	return list_entries(kind).size()
+	return (_count_pool(kind)["paths"] as Array).size()
 
 
 # ---------------------------------------------------------------------------

@@ -5,7 +5,7 @@ extends Node
 #   2. 态 A：CharsRoot 5 站位保留且与 CampFx 光斑对齐；5 个工位路牌可见可点击、互不重叠、不压配置牌；
 #      左上配置牌 5 槽位文案与当前勾选同步，点击槽位直达对应页签；
 #   3. 态 B：480×270 下折耳页签/左列表/右详情/内嵌铸式/构筑预览/底栏按钮无越界、无横向溢出、无裁字；
-#      折耳页签切换后左右列表均回到顶部；悬停信息窗可生成；
+#      折耳页签切换后左右列表均回到顶部；左栏卡片无遮挡 Tooltip（右栏即详情区）；
 #   4. 生涯覆盖层打开后拦截鼠标不穿透，关闭保留当前勾选。
 # 运行：Godot_v4.7-stable_win64_console.exe --headless --fixed-fps 60 --path . res://tests/g8_loadout_layout_test.tscn
 # 建议用隔离 APPDATA 运行（run_smoke.bat 已统一隔离）。
@@ -156,24 +156,16 @@ func _run() -> void:
 			"%s 左列表无横向溢出（min %.1f / scroll %.1f）" % [tab, lo.list_vbox.get_combined_minimum_size().x, lo.list_scroll.size.x])
 		if tab != "preview":
 			_check(lo.loadout_cards.size() > 0, "%s 类目有卡片" % tab)
-			var checked_tip := false
 			for i in range(lo.loadout_cards.size()):
 				var btn: Button = lo.loadout_cards[i]["btn"]
 				if not is_instance_valid(btn) or i >= 12:
 					continue
+				_check(btn.tooltip_text == "", "%s 卡 %d 左栏无遮挡 tooltip" % [tab, i])
 				if i == 0:
 					_check(btn.get_theme_font_size("font_size") == 12, "%s 卡字号=12（原生点阵）" % tab)
 					_check(btn.autowrap_mode == TextServer.AUTOWRAP_OFF, "%s 卡为单行不折行" % tab)
-					if btn.tooltip_text != "":
-						var tip: Control = btn._make_custom_tooltip(btn.tooltip_text)
-						_check(tip is RichTextLabel, "%s 卡悬停信息窗可生成" % tab)
-						if tip != null:
-							tip.free()
-						checked_tip = true
 				_check(btn.size.x <= lo.list_scroll.size.x + 1.0,
 					"%s 卡 %d 宽度不超出列表滚动区" % [tab, i])
-			if not checked_tip:
-				pass
 
 		# 右详情 / 内嵌铸式
 		_check(lo.detail_vbox.get_combined_minimum_size().x <= lo.detail_scroll.size.x + 1.0,

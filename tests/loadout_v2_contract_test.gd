@@ -581,6 +581,219 @@ func _run() -> void:
 	_check(int((no_skill_combo["counts"] as Dictionary)["T"]) == 0,
 		"卸下全部技能后无可触发 T 技能术式（与实战需技能牌一致）")
 
+	# ========================================================================
+	# P0 专项回归（2026-12-28 性能与交互修复工单 §5）
+	# ========================================================================
+	# ---- P0-1 图鉴计数零重扫且与 list_entries 完全一致 ----
+	_check(duel._codex != null, "P0 前置：图鉴系统实例存在")
+	if duel._codex != null:
+		for kind in ["weapon", "passive", "active", "skill"]:
+			var entries: Array = duel._codex.list_entries(kind)
+			var exp_owned := 0
+			for e in entries:
+				if bool(e["owned"]):
+					exp_owned += 1
+			_check(int(duel._codex.total_count(kind)) == entries.size(),
+				"P0 图鉴 total_count(%s) 与 list_entries 一致" % kind)
+			_check(int(duel._codex.owned_count(kind)) == exp_owned,
+				"P0 图鉴 owned_count(%s) 与 list_entries 一致" % kind)
+		# owned_* 变化立即反映（不缓存过期 owned 计数）
+		var own_w_bak: Array = duel.meta["owned_weapons"].duplicate()
+		var cand_w := ""
+		for ep in duel._codex.list_entries("weapon"):
+			if not bool(ep["owned"]):
+				cand_w = String(ep["path"])
+				break
+		if cand_w != "":
+			var oc0: int = duel._codex.owned_count("weapon")
+			duel.meta["owned_weapons"].append(cand_w)
+			_check(int(duel._codex.owned_count("weapon")) == oc0 + 1,
+				"P0 owned_weapons 新增未拥有武器后 owned_count 精确 +1")
+			duel.meta["owned_weapons"] = own_w_bak
+		var t0 := Time.get_ticks_usec()
+		for _i in range(50):
+			for kind2 in ["weapon", "passive", "active", "skill"]:
+				duel._codex.owned_count(kind2)
+				duel._codex.total_count(kind2)
+		var cost_ms := float(Time.get_ticks_usec() - t0) / 1000.0
+		_check(cost_ms < 200.0, "P0 图鉴计数连续 50 轮总耗时毫秒级（实测 %.2f ms）" % cost_ms)
+
+	# ---- P0-4 左栏四类卡片无遮挡 tooltip ----
+	for cat_tip in ["weapon", "passive", "skill", "active"]:
+		lo._enter_workbench(cat_tip)
+		await _frames(2)
+		var tip_empty := lo.loadout_cards.size() > 0
+		for ct in lo.loadout_cards:
+			if String((ct["btn"] as Button).tooltip_text) != "":
+				tip_empty = false
+		_check(tip_empty, "P0 %s 左栏全部卡片 tooltip_text 为空" % cat_tip)
+
+	# ---- P0-2 营地态刷新不空跑重建隐藏工作台 ----
+	lo._enter_camp()
+	await _frames(2)
+	var wb_ids_before: Array = []
+	for wch in lo.list_vbox.get_children():
+		wb_ids_before.append(wch.get_instance_id())
+	lo.refresh_data()
+	_check(wb_ids_before.size() > 0 and _same_instance_ids(lo.list_vbox.get_children(), wb_ids_before),
+		"P0 营地态 refresh_data 不重建隐藏工作台列表")
+	lo.refresh_data()
+
+	# ---- P0-3 / P0-4 武器：hover 零重建、单击不误卸、斜向移动不误换、键盘切焦 ----
+	duel.selected_loadout.assign([FIRE, ICE])
+	lo._enter_workbench("weapon")
+	await _frames(3)
+	_check(lo.loadout_cards.size() >= 12, "P0 武器列表样本充足（%d 件）" % lo.loadout_cards.size())
+	lo.list_scroll.scroll_vertical = 60
+	await _frames(2)
+	var w_sy := int(lo.list_scroll.scroll_vertical)
+	var w_ids: Array = []
+	for wc in lo.loadout_cards:
+		w_ids.append((wc["btn"] as Button).get_instance_id())
+
+	var non_focus_btn: Button = null
+	for wc2 in lo.loadout_cards:
+		if String(wc2["path"]) != lo.focused_path:
+			non_focus_btn = wc2["btn"] as Button
+			break
+	var focus_before_hover: String = lo.focused_path
+	non_focus_btn.mouse_entered.emit()
+	await _frames(2)
+	_check(lo.focused_path == focus_before_hover, "P0 mouse_entered 划过卡片不抢 focused_path")
+	_check(_cards_ids_match(lo, w_ids), "P0 mouse_entered 后左栏按钮实例零重建")
+	_check(int(lo.list_scroll.scroll_vertical) == w_sy, "P0 hover 后左栏滚动条零漂移")
+
+	# 单击已装备武器（非当前聚焦的副手 ICE）只选中查看详情
+	var off_card: Button = _card_btn(lo, ICE)
+	var w_sel_snap: Array = duel.selected_loadout.duplicate()
+	if off_card != null:
+		off_card.pressed.emit()
+		await _frames(2)
+	_check(duel.selected_loadout == w_sel_snap and ICE in duel.selected_loadout,
+		"P0 单击已装备副手不触发卸下")
+	_check(lo.focused_path == ICE, "P0 单击已装备副手后 focused_path 切到该卡")
+	_check(_widget_text(lo.detail_vbox).contains("基础攻击") and _find_btn(lo.action_row, "卸下") != null,
+		"P0 单击后右栏显示对应详情与卸下按钮")
+	_check(_cards_ids_match(lo, w_ids), "P0 单击切聚焦后左栏按钮实例仍不变（O(1) 局部更新）")
+	_check(int(lo.list_scroll.scroll_vertical) == w_sy, "P0 单击切聚焦后左栏 scroll_vertical 不归零")
+
+	# 模拟斜向移向右下「替换主手」按钮：先聚焦未带第三把，再扫过其它卡片，再点替换
+	var third_w := ""
+	for wc3 in lo.loadout_cards:
+		if not bool(wc3["selected"]) and not bool(wc3["locked"]):
+			third_w = String(wc3["path"])
+			break
+	lo._focus_item("weapon", third_w, false)
+	for wc4 in lo.loadout_cards.slice(0, mini(6, lo.loadout_cards.size())):
+		if String(wc4["path"]) != third_w:
+			(wc4["btn"] as Button).mouse_entered.emit()
+	_check(lo.focused_path == third_w, "P0 斜向移向操作按钮途中扫过其它卡不抢焦点")
+	var rep_btn := _find_btn(lo.action_row, "替换主手(")
+	_check(rep_btn != null, "P0 右栏提供「替换主手」明确按钮")
+	if rep_btn != null:
+		rep_btn.pressed.emit()
+		await _frames(2)
+		_check(String(duel.selected_loadout[0]) == third_w and duel.selected_loadout.size() == 2,
+			"P0 点击替换主手精准替换目标 third_w（未因 hover 换错装备）")
+
+	# ---- P0-4 武器安全双击 ----
+	# 恢复满槽双武器
+	lo._enter_workbench("weapon")
+	await _frames(2)
+	var pair_a := String(duel.selected_loadout[0])
+	var pair_b := String(duel.selected_loadout[1])
+	var dbl_third := ""
+	for wc5 in lo.loadout_cards:
+		if not bool(wc5["selected"]) and not bool(wc5["locked"]):
+			dbl_third = String(wc5["path"])
+			break
+	# 1) 满槽双击第三把：不静默替换，仅聚焦
+	_emit_double_click(_card_btn(lo, dbl_third))
+	await _frames(2)
+	_check(duel.selected_loadout.size() == 2 and String(duel.selected_loadout[0]) == pair_a
+		and String(duel.selected_loadout[1]) == pair_b,
+		"P0 武器 2/2 满槽双击第三把不静默替换")
+	_check(lo.focused_path == dbl_third and _find_btn(lo.action_row, "替换副手(") != null,
+		"P0 满槽双击后聚焦该卡并展示替换主/副手按钮")
+
+	# 2) 双击已装备卡卸下
+	_emit_double_click(_card_btn(lo, pair_b))
+	await _frames(2)
+	_check(duel.selected_loadout.size() == 1 and not duel.selected_loadout.has(pair_b),
+		"P0 双击已装备武器触发卸下")
+
+	# 3) 槽未满双击未带卡装备
+	_emit_double_click(_card_btn(lo, dbl_third))
+	await _frames(2)
+	_check(duel.selected_loadout.size() == 2 and duel.selected_loadout.has(dbl_third),
+		"P0 武器槽未满双击未带卡触发装备")
+
+	# 4) 键盘上下切焦：不重建左栏按钮
+	var kb_ids: Array = []
+	for wc6 in lo.loadout_cards:
+		kb_ids.append((wc6["btn"] as Button).get_instance_id())
+	var cur_idx := -1
+	for i in range(lo.loadout_cards.size()):
+		if String(lo.loadout_cards[i]["path"]) == lo.focused_path:
+			cur_idx = i
+			break
+	if cur_idx < 1 or cur_idx >= lo.loadout_cards.size() - 1:
+		cur_idx = mini(1, lo.loadout_cards.size() - 1)
+		lo._focus_item("weapon", String(lo.loadout_cards[cur_idx]["path"]), false)
+	var down_ev := InputEventKey.new()
+	down_ev.keycode = KEY_DOWN
+	down_ev.pressed = true
+	lo._input(down_ev)
+	_check(lo.focused_path == String(lo.loadout_cards[cur_idx + 1]["path"]),
+		"P0 KEY_DOWN 移动 focused_path 到下一张卡")
+	_check(_cards_ids_match(lo, kb_ids), "P0 KEY_DOWN 不重建左栏按钮")
+	var up_ev := InputEventKey.new()
+	up_ev.keycode = KEY_UP
+	up_ev.pressed = true
+	lo._input(up_ev)
+	_check(lo.focused_path == String(lo.loadout_cards[cur_idx]["path"]), "P0 KEY_UP 切回上一张卡")
+	_check(_cards_ids_match(lo, kb_ids), "P0 KEY_UP 不重建左栏按钮")
+
+	# ---- P0-4 护符：单击不误卸 / 双击装卸 / 满槽双击不静默覆盖 ----
+	var charm_a := ""
+	var charm_b := ""
+	for cp in duel.meta["owned_charms"]:
+		if String(cp) != "":
+			if charm_a == "":
+				charm_a = String(cp)
+			elif charm_b == "":
+				charm_b = String(cp)
+				break
+	_check(charm_a != "" and charm_b != "", "P0 护符双击测试样本充足")
+	duel.selected_charms.clear()
+	if charm_a != "":
+		lo._enter_workbench("passive")
+		await _frames(2)
+		_emit_double_click(_card_btn(lo, charm_a))
+		await _frames(2)
+		_check(duel.selected_charms.size() == 1 and String(duel.selected_charms[0]) == charm_a,
+			"P0 空槽双击未带护符触发装备")
+		# 单击已装备护符只聚焦
+		var charm_sel_snap: Array = duel.selected_charms.duplicate()
+		var c_btn := _card_btn(lo, charm_a)
+		if c_btn != null:
+			c_btn.pressed.emit()
+			await _frames(2)
+		_check(duel.selected_charms == charm_sel_snap and lo.focused_path == charm_a
+			and _find_btn(lo.action_row, "卸下") != null,
+			"P0 单击已装备护符只选中不误卸，右栏含卸下按钮")
+		# 满槽双击另一护符不静默覆盖
+		_emit_double_click(_card_btn(lo, charm_b))
+		await _frames(2)
+		_check(duel.selected_charms.size() == 1 and String(duel.selected_charms[0]) == charm_a,
+			"P0 单槽护符满槽双击未带卡不静默覆盖")
+		_check(lo.focused_path == charm_b and _find_btn(lo.action_row, "替换「") != null,
+			"P0 满槽双击后聚焦候选并提供右栏「替换『当前名』」按钮")
+		# 双击已装备护符卸下
+		_emit_double_click(_card_btn(lo, charm_a))
+		await _frames(2)
+		_check(duel.selected_charms.is_empty(), "P0 双击已装备护符触发卸下")
+
 	# 恢复现场与 meta
 	duel.selected_loadout.assign(orig_w)
 	duel.selected_skills.assign(orig_s)
@@ -671,3 +884,40 @@ func _find_btn(node: Node, prefix: String) -> Button:
 func _frames(n: int) -> void:
 	for i in range(n):
 		await get_tree().process_frame
+
+
+func _emit_double_click(b: Button) -> void:
+	if b == null or not is_instance_valid(b):
+		_check(false, "P0 双击目标按钮不存在")
+		return
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	ev.double_click = true
+	b.gui_input.emit(ev)
+
+
+func _card_btn(lo: LoadoutScene, path: String) -> Button:
+	for c in lo.loadout_cards:
+		if String(c["path"]) == path and is_instance_valid(c["btn"]):
+			return c["btn"] as Button
+	return null
+
+
+func _cards_ids_match(lo: LoadoutScene, expected: Array) -> bool:
+	if lo.loadout_cards.size() != expected.size():
+		return false
+	for i in range(expected.size()):
+		var b: Button = lo.loadout_cards[i]["btn"]
+		if not is_instance_valid(b) or b.get_instance_id() != int(expected[i]):
+			return false
+	return true
+
+
+func _same_instance_ids(nodes: Array, expected: Array) -> bool:
+	if nodes.size() != expected.size():
+		return false
+	for i in range(nodes.size()):
+		if (nodes[i] as Node).get_instance_id() != int(expected[i]):
+			return false
+	return true

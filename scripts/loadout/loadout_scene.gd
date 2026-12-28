@@ -122,6 +122,10 @@ var forge_std_btn: Button = null
 var forge_var_btn: Button = null
 
 var _tab_btns := {}
+# P0-2：存档入口摘要缓存，只在 show_screen / 存档分流点击时重读磁盘
+var _save_brief_cache: String = ""
+var _has_save_cache: bool = false
+var _save_cache_ready: bool = false
 
 
 func _ready() -> void:
@@ -161,7 +165,7 @@ func _input(event: InputEvent) -> void:
 				idx = i
 				break
 		idx = clampi(idx + (-1 if event.keycode == KEY_UP else 1), 0, loadout_cards.size() - 1)
-		_focus_item(selected_tab, String(loadout_cards[idx]["path"]))
+		_focus_item(selected_tab, String(loadout_cards[idx]["path"]), true)
 		get_viewport().set_input_as_handled()
 
 
@@ -198,6 +202,7 @@ func configure(ctrl, h: BattleHud) -> void:
 	_build_career_overlay()
 	settings_btn.visible = false    # 当前无通用设置入口，按工单隐藏占位
 	_capture_initial_snapshot()
+	_reload_save_cache()
 	_refresh_save_entry()
 
 
@@ -207,6 +212,7 @@ func show_screen() -> void:
 	_capture_initial_snapshot()
 	_reset_armed = false
 	_new_run_armed = false
+	_reload_save_cache()
 	controller.invalidate_state()
 	hud.hide()
 	# 双重防御：Node2D.visible + CanvasLayer.visible + process_mode
@@ -232,7 +238,7 @@ func hide_screen() -> void:
 
 
 func refresh_data() -> void:
-	_refresh_all()
+	_refresh_current_view()
 
 
 # ---- 两态切换 ----
@@ -244,7 +250,7 @@ func _enter_camp() -> void:
 	camp_dim.visible = false
 	count_label.visible = false
 	_close_career_overlay()
-	_refresh_all()
+	_refresh_current_view()
 
 
 func _enter_workbench(tab: String) -> void:
@@ -259,7 +265,7 @@ func _enter_workbench(tab: String) -> void:
 	camp_dim.visible = true
 	count_label.visible = true
 	_focus_default_for_tab(tab)
-	_refresh_all()
+	_refresh_current_view()
 	detail_scroll.scroll_vertical = 0
 
 
@@ -272,10 +278,17 @@ func _focus_default_for_tab(tab: String) -> void:
 	focused_path = String(arr[0]) if not arr.is_empty() else ""
 
 
-func _refresh_all() -> void:
-	_refresh_camp_ui()
-	_refresh_workbench()
+# P0-2：只刷新当前可见态，绝不对隐藏层空跑刷新
+func _refresh_current_view() -> void:
+	if camp_mode:
+		_refresh_camp_ui()
+	else:
+		_refresh_workbench()
 	_refresh_save_entry()
+
+
+func _refresh_all() -> void:
+	_refresh_current_view()
 
 
 func _cat_count_text(cat: String, label: String) -> String:
@@ -288,7 +301,7 @@ func _cat_count_text(cat: String, label: String) -> String:
 func _short_name(path: String) -> String:
 	if path == "":
 		return "未携带"
-	var res: Resource = load(path)
+	var res: Resource = LoadoutCatalog.res_at(path)
 	if res == null:
 		return path.get_file().get_basename()
 	var nm := ""
@@ -472,9 +485,14 @@ func _fill_sub(cat: String) -> void:
 		if LoadoutCatalog.pass_filter(cat, s, _active_filter):
 			owned.append(s)
 	var ordered: Array = LoadoutCatalog.sort_paths(cat, owned, sel)
+	var fp := focused_path if (_owns(cat, focused_path) and LoadoutCatalog.pass_filter(cat, focused_path, _active_filter)) \
+		else (String(sel[0]) if not sel.is_empty() else "")
+	if fp == "" and not ordered.is_empty():
+		fp = String(ordered[0])
+	focused_path = fp
 	for p in ordered:
 		var path := String(p)
-		var res: Resource = load(path)
+		var res: Resource = LoadoutCatalog.res_at(path)
 		var lock := _lock_info(cat, path)
 		var is_sel := sel.has(path)
 		var locked := not (bool(lock.get("unlocked", true)) and bool(lock.get("loadout_allowed", true)))
@@ -489,50 +507,79 @@ func _fill_sub(cat: String) -> void:
 		b.clip_text = true
 		b.custom_minimum_size = Vector2(0, 22)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.tooltip_text = ""   # P0-4：右栏已是详情区，左栏不弹遮挡黑框
 		var tag: String = ("[" + badge + "] ") if badge != "" else ""
 		b.text = _fit_card_line(b, tag + LoadoutCatalog.res_name(cat, res, path), 152.0)
 		if res != null and res.get("icon_tex") != null:
 			b.icon = res.get("icon_tex")
 			b.add_theme_constant_override("icon_max_width", 14)
-		if res != null:
-			b.tooltip_text = ItemTooltip.for_resource(res, cat)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Palette.CARD_SEL_BG if (is_sel or path == focused_path) else Palette.CARD_NORM_BG
 		var q := "common"
 		if res != null and res.get("rarity") != null and String(res.get("rarity")) != "":
 			q = String(res.get("rarity"))
-		sb.border_color = Palette.MUTED_DIM if locked else (
-			Palette.CARD_SEL_BORDER if (is_sel and path == focused_path) else Palette.quality_color(q))
-		sb.set_border_width_all(1)
-		sb.border_width_left = 3   # 左侧稀有度色条
-		sb.content_margin_left = 4
-		sb.content_margin_right = 3
-		sb.content_margin_top = 1
-		sb.content_margin_bottom = 1
-		b.add_theme_stylebox_override("normal", sb)
-		b.add_theme_stylebox_override("hover", sb)
-		b.add_theme_stylebox_override("pressed", sb)
-		b.add_theme_stylebox_override("disabled", sb)
+		var card := {"path": path, "btn": b, "selected": is_sel, "kind": cat,
+			"locked": locked, "badge": badge, "rarity": q}
+		_apply_card_style(card)
 		if locked:
 			b.modulate = Color(0.58, 0.56, 0.56)
-		# 悬停/方向键聚焦只刷新详情，不改动勾选；单击已选卡卸下，未选卡聚焦由右栏按钮装备
-		b.mouse_entered.connect(func() -> void: _focus_item(cat, path))
-		b.pressed.connect(func() -> void:
-			focused_path = path
-			if is_sel and not locked:
-				_set_selection(cat, path, "unequip")
-			else:
-				_refresh_workbench())
+		# P0-4：不绑 mouse_entered（划过绝不抢焦点/不重建）；单击只聚焦看详情；
+		# 装备/卸下/替换走右栏按钮，或左键双击安全快捷装卸（满槽不静默覆盖）。
+		b.pressed.connect(func() -> void: _focus_item(cat, path, false))
+		b.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and ev.double_click:
+				_on_card_double_click(cat, path))
 		list_vbox.add_child(b)
-		loadout_cards.append({"path": path, "btn": b, "selected": is_sel, "kind": cat,
-			"locked": locked, "badge": badge})
+		loadout_cards.append(card)
 	list_scroll.scroll_vertical = 0
-	var fp := focused_path if (_owns(cat, focused_path) and LoadoutCatalog.pass_filter(cat, focused_path, _active_filter)) \
-		else (String(sel[0]) if not sel.is_empty() else "")
-	if fp == "" and not ordered.is_empty():
-		fp = String(ordered[0])
-	focused_path = fp
-	_show_detail(cat, fp)
+	_show_detail(cat, focused_path)
+
+
+# P0-3：normal / hover 区分样式——hover 仅轻微提亮底色，不抢聚焦金框
+func _card_stylebox(card: Dictionary, for_hover: bool) -> StyleBoxFlat:
+	var is_sel := bool(card.get("selected", false))
+	var is_focus := String(card.get("path", "")) == focused_path
+	var locked := bool(card.get("locked", false))
+	var q := String(card.get("rarity", "common"))
+	var sb := StyleBoxFlat.new()
+	var base_bg: Color = Palette.CARD_SEL_BG if (is_sel or is_focus) else Palette.CARD_NORM_BG
+	sb.bg_color = base_bg.lightened(0.09) if for_hover else base_bg
+	sb.border_color = Palette.MUTED_DIM if locked else (
+		Palette.CARD_SEL_BORDER if (is_sel and is_focus) else Palette.quality_color(q))
+	sb.set_border_width_all(1)
+	sb.border_width_left = 3   # 左侧稀有度色条
+	sb.content_margin_left = 4
+	sb.content_margin_right = 3
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	return sb
+
+
+func _apply_card_style(card: Dictionary) -> void:
+	var b: Button = card.get("btn", null) as Button
+	if b == null or not is_instance_valid(b):
+		return
+	var normal_sb := _card_stylebox(card, false)
+	b.add_theme_stylebox_override("normal", normal_sb)
+	b.add_theme_stylebox_override("hover", _card_stylebox(card, true))
+	b.add_theme_stylebox_override("pressed", normal_sb)
+	b.add_theme_stylebox_override("disabled", normal_sb)
+
+
+# P0-4：左键双击快捷装卸。锁定只聚焦；满槽不静默覆盖，交给右栏明确按钮。
+func _on_card_double_click(cat: String, path: String) -> void:
+	if not (cat in TAB_CATS) or path == "":
+		return
+	if _locked(cat, path):
+		_focus_item(cat, path, false)
+		return
+	var sel: Array = _selection(cat)
+	if sel.has(path):
+		_set_selection(cat, path, "unequip")
+		return
+	var max_slot: int = controller._loadout_system.cat_max(cat)
+	if sel.size() < max_slot:
+		_set_selection(cat, path, "equip")
+	elif focused_path != path:
+		_focus_item(cat, path, false)
 
 
 # ---- Phase 3：构筑预览页签（左栏真实 30 格带子色条与符号明细，右栏 ComboCatalog 可触发组合 + 底部尚未形成）----
@@ -690,13 +737,23 @@ func _fill_filter(cat: String) -> void:
 		filter_bar.add_child(b)
 
 
-func _focus_item(cat: String, path: String) -> void:
+# P0-3：O(1) 局部聚焦——不销毁/重建左栏列表与筛选条，不改动左栏滚动位置
+func _focus_item(cat: String, path: String, ensure_visible: bool = false) -> void:
 	if focused_path == path:
 		return
-	var sy := list_scroll.scroll_vertical
+	var prev := focused_path
 	focused_path = path
-	_refresh_workbench()
-	list_scroll.scroll_vertical = sy
+	for card in loadout_cards:
+		if not (card is Dictionary):
+			continue
+		var cp := String(card.get("path", ""))
+		if cp != prev and cp != path:
+			continue
+		_apply_card_style(card)
+		if ensure_visible and cp == path and is_instance_valid(card.get("btn")):
+			list_scroll.ensure_control_visible(card["btn"])
+	_show_detail(cat, path)
+	detail_scroll.scroll_vertical = 0
 
 
 func _owns(cat: String, path: String) -> bool:
@@ -711,6 +768,7 @@ func _owns(cat: String, path: String) -> bool:
 func _show_detail(cat: String, path: String) -> void:
 	forge_std_btn = null
 	forge_var_btn = null
+	detail_lines_cache = []
 	if not (cat in TAB_CATS):
 		return
 	for c in detail_vbox.get_children():
@@ -822,7 +880,7 @@ func _build_action_row(cat: String, path: String, lock: Dictionary) -> void:
 		else:
 			action_row.add_child(_make_btn("卸下", func() -> void: _set_selection(cat, path, "unequip"), 18))
 	else:
-		var res: Resource = load(path)
+		var res: Resource = LoadoutCatalog.res_at(path)
 		var nm := _fit_text(LoadoutCatalog.res_name(cat, res, path), 5)
 		if cat == "weapon":
 			if sel.size() >= max_slot and max_slot >= 2:
@@ -836,7 +894,7 @@ func _build_action_row(cat: String, path: String, lock: Dictionary) -> void:
 					action_row.add_child(_make_btn("装备副手", func() -> void: _set_selection(cat, path, "equip"), 18))
 		else:
 			if sel.size() >= max_slot:
-				var cur := _fit_text(LoadoutCatalog.res_name(cat, load(String(sel[0])), String(sel[0])), 6)
+				var cur := _fit_text(LoadoutCatalog.res_name(cat, LoadoutCatalog.res_at(String(sel[0])), String(sel[0])), 6)
 				action_row.add_child(_make_btn("替换「%s」" % cur,
 					func() -> void: _set_selection(cat, path, "replace"), 18))
 			else:
@@ -878,15 +936,11 @@ func _set_selection(cat: String, path: String, action: String) -> void:
 			sel[0] = path
 		else:
 			return
-	_focus_item_fresh(cat, path)
+	# P0-2：单次按态刷新，不再先 _focus_item_fresh 再 _refresh_all 双重重建
+	focused_path = path
 	_cancel_reset_confirm()
 	controller.invalidate_state()
-	_refresh_all()
-
-
-func _focus_item_fresh(cat: String, path: String) -> void:
-	focused_path = path
-	_refresh_workbench()
+	_refresh_current_view()
 
 
 func _make_btn(text: String, cb: Callable, min_h: int = 18) -> Button:
@@ -926,11 +980,11 @@ func _line_label(txt: String, size: int, color: Color) -> Label:
 
 
 func _update_loadout_cards_visual() -> void:
-	_refresh_all()
+	_refresh_current_view()
 
 
 func _update_loadout_count() -> void:
-	_refresh_all()
+	_refresh_current_view()
 
 
 func _update_loadout_anvil() -> void:
@@ -956,10 +1010,13 @@ func _on_anvil_pressed() -> void:
 func _on_confirm_pressed() -> void:
 	_new_run_armed = false
 	_reset_armed = false
-	if RUN_SAVE.has_save():
+	_reload_save_cache()
+	if _has_save_cache:
 		if RUN_SAVE.load_run(controller):
+			_reload_save_cache()
 			_refresh_save_entry()
 			return
+		_reload_save_cache()   # load_run 失败可能已清理过期档，重同步一次缓存
 		var err: String = RUN_SAVE.last_error
 		_refresh_save_entry()
 		if err != "":
@@ -967,12 +1024,15 @@ func _on_confirm_pressed() -> void:
 			save_label.add_theme_color_override("font_color", Palette.ENEMY)
 		return
 	controller._confirm_loadout()
+	_reload_save_cache()
 
 
 func _on_new_run_pressed() -> void:
 	_reset_armed = false
-	if not RUN_SAVE.has_save():
+	_reload_save_cache()
+	if not _has_save_cache:
 		controller._confirm_loadout()
+		_reload_save_cache()
 		return
 	if not _new_run_armed:
 		_new_run_armed = true
@@ -983,7 +1043,9 @@ func _on_new_run_pressed() -> void:
 		return
 	_new_run_armed = false
 	RUN_SAVE.clear_save()
+	_reload_save_cache()
 	controller._confirm_loadout()
+	_reload_save_cache()
 
 
 func _on_reset_pressed() -> void:
@@ -994,7 +1056,7 @@ func _on_reset_pressed() -> void:
 			_selection(cat).clear()
 		apply_soft_default()
 		controller.invalidate_state()
-		_refresh_all()
+		_refresh_current_view()
 		hud._log("已重置为默认配装")
 		return
 	if not _is_modified():
@@ -1005,8 +1067,16 @@ func _on_reset_pressed() -> void:
 	_refresh_save_entry()
 
 
+func _reload_save_cache() -> void:
+	_has_save_cache = RUN_SAVE.has_save()
+	_save_brief_cache = _save_brief() if _has_save_cache else ""
+	_save_cache_ready = true
+
+
 func _refresh_save_entry() -> void:
-	var has := RUN_SAVE.has_save()
+	if not _save_cache_ready:
+		_reload_save_cache()
+	var has := _has_save_cache
 	_new_run_btn.visible = has
 	_reset_btn.visible = (not has) or (not camp_mode)
 	_reset_btn.text = "确认重置？" if _reset_armed else "重置默认"
@@ -1021,7 +1091,7 @@ func _refresh_save_entry() -> void:
 		save_label.text = "再点一次「确认重置？」恢复默认配装"
 		save_label.add_theme_color_override("font_color", Palette.ENEMY)
 	elif has:
-		save_label.text = "再点一次：删除本局存档并从整备重新开局" if _new_run_armed else _save_brief()
+		save_label.text = "再点一次：删除本局存档并从整备重新开局" if _new_run_armed else _save_brief_cache
 		save_label.add_theme_color_override("font_color",
 			Palette.ENEMY if _new_run_armed else Palette.MUTED)
 	else:
@@ -1155,7 +1225,7 @@ func _on_forge_choose(path: String, id: String) -> void:
 	var wname: String = wd.weapon_name if wd != null else path.get_file().get_basename()
 	var label := "标准形态" if id == "" else String(fs.style_def(path).get("name", ""))
 	hud._log("🔨 铸式：%s → %s" % [wname, label])
-	_refresh_all()
+	_refresh_current_view()
 
 
 # ---------------------------------------------------------------------------

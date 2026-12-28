@@ -64,6 +64,19 @@ const DOWNSIDE_LABELS := {
 }
 
 static var _patterns_cache: Array = []
+# P0-2：只读资源缓存，避免同帧筛选/排序/详情对同一路径重复 load()
+static var _res_cache: Dictionary = {}
+
+
+static func res_at(path: String) -> Resource:
+	if path == "":
+		return null
+	if _res_cache.has(path):
+		return _res_cache[path]
+	var r: Resource = load(path)
+	if r != null:
+		_res_cache[path] = r
+	return r
 
 
 # §5 预留的只读锁态契约：本单默认全解锁，下一单由 UnlockSystem 提供真实查询。
@@ -86,7 +99,7 @@ static func filter_options(cat: String, owned: Array) -> Array[Dictionary]:
 		"weapon":
 			var present := {}
 			for p in owned:
-				var w: WeaponData = load(String(p))
+				var w: WeaponData = res_at(String(p)) as WeaponData
 				if w != null:
 					present[String(w.element)] = true
 			var elems: Array[String] = []
@@ -102,7 +115,7 @@ static func filter_options(cat: String, owned: Array) -> Array[Dictionary]:
 			var has_pure := false
 			var has_curse := false
 			for p in owned:
-				var it: ItemData = load(String(p))
+				var it: ItemData = res_at(String(p)) as ItemData
 				if it == null:
 					continue
 				if it.downside_effect != "":
@@ -120,7 +133,7 @@ static func filter_options(cat: String, owned: Array) -> Array[Dictionary]:
 static func pass_filter(cat: String, path: String, filter_id: String) -> bool:
 	if filter_id == "" or filter_id == "all":
 		return true
-	var res: Resource = load(path)
+	var res: Resource = res_at(path)
 	if res == null:
 		return false
 	match cat:
@@ -140,7 +153,7 @@ static func sort_paths(cat: String, paths: Array, sel: Array) -> Array:
 	var rank_cache := {}
 	for p in out:
 		var s := String(p)
-		var res: Resource = load(s)
+		var res: Resource = res_at(s)
 		var r: int = 4
 		if res != null and res.get("rarity") != null:
 			r = int(RARITY_ORDER.get(String(res.rarity), 4))
@@ -267,7 +280,7 @@ static func related_patterns(cat: String, res: Resource, path: String) -> Array:
 # good / bad 会渲染为独立带色框，满足护符正面收益与负面代价强制分栏。
 static func detail_lines(cat: String, path: String, ctrl, lock: Dictionary) -> Array[Dictionary]:
 	var lines: Array[Dictionary] = []
-	var res: Resource = load(path)
+	var res: Resource = res_at(path)
 	if res == null:
 		return lines
 	var name: String = res_name(cat, res, path)
