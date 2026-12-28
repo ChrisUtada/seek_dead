@@ -146,6 +146,7 @@ func set_interroom_enabled(on: bool) -> void:
 	if on:
 		enemy_stage_intent.visible = false
 		enemy_stage_name.visible = false
+		_refresh_sprite_tooltips()
 	else:
 		_refresh_meta()
 
@@ -159,6 +160,9 @@ func apply_interroom_entry(mode: String, text: String = "", views: Array = [], f
 		show_node_fork(views, fixed, title_text)
 		_interroom_on = true   # 歇期精简按钮仍可用；下一房按钮保持隐藏
 		_refresh_trim_entry()
+		enemy_stage_intent.visible = false
+		enemy_stage_name.visible = false
+		_refresh_sprite_tooltips()
 		return
 	hide_node_fork()
 	var show_btn := mode == "button"
@@ -517,6 +521,7 @@ var _node_fork_fixed := false
 @onready var player_shadow = $ShadowLayer/PlayerShadow
 @onready var enemy_shadow = $ShadowLayer/EnemyShadow
 @onready var enemy_stage_intent = $Margin/Content/Middle/CenterStage/StageRow/EnemyCenter/EnemySprite/EnemyStageIntent
+@onready var enemy_stage_intent_icon = $Margin/Content/Middle/CenterStage/StageRow/EnemyCenter/EnemySprite/EnemyStageIntent/Row/Icon
 @onready var enemy_stage_intent_label = $Margin/Content/Middle/CenterStage/StageRow/EnemyCenter/EnemySprite/EnemyStageIntent/Row/Label
 @onready var enemy_stage_name = $Margin/Content/Middle/CenterStage/StageRow/EnemyCenter/EnemySprite/EnemyStageName
 # P1 可读性原型：目标声明 + 换拍预览 + 每列停轮结果（纯展示，不参与结算）
@@ -810,6 +815,7 @@ func _build_ui() -> void:
 	_build_charm_row()
 	_build_relic_row()   # L2-F：遗物行（护符行下方，风格一致）
 	_hide_panel_vitals()
+	_setup_stage_minimal_hud()
 
 	# 房间歇态按钮（▶ 下一房）：静态节点已在 battle_hud.tscn，这里只接信号
 	interroom_next_btn.connect("pressed", next_room_requested.emit)
@@ -1797,13 +1803,13 @@ var popup_on_hp_count: int = 0
 
 # 飘字：在 anchor 面板顶部中央弹出并上浮淡出（对象池实现见 scripts/ui/popup_pool.gd）
 # slow=true 走 DoT 慢速档（上浮更慢、驻留更久），与攻击红字快弹区分。
-func _popup(text: String, color: Color, anchor: Control, slow: bool = false) -> void:
+func _popup(text: String, color: Color, anchor: Control, slow: bool = false, font_size: int = 0) -> void:
 	damage_pop_count += 1
 	if player_hp_label != null and anchor == player_hp_label:
 		popup_on_hp_count += 1
 	if popup_layer == null:
 		return
-	popup_layer.popup(text, color, anchor, slow)
+	popup_layer.popup(text, color, anchor, slow, font_size)
 
 
 # 2026-11-15 转轮凑牌 §9.1：常驻牌谱面板。
@@ -2044,6 +2050,23 @@ const STATUS_BADGE_SYMBOLS := {
 	"holy_burn": preload("res://resources/symbols/holy_burn.tres"),
 	"shadow_blight": preload("res://resources/symbols/shadow_blight.tres"),
 }
+# 2026-12-28 去面板化：头顶极简无框意图统一使用 16px 像素贴图（12×12 NEAREST 绘制），
+# 不再把 IntentData.icon 的 emoji 当主图标，也不写中文意图长词。
+const INTENT_MINI_ICONS := {
+	"attack": preload("res://assets/icons/symbols/16/iron_slash.png"),
+	"double": preload("res://assets/icons/symbols/16/iron_slash.png"),
+	"heavy": preload("res://assets/icons/16/axe_slash.png"),
+	"jam": preload("res://assets/icons/symbols/16/trash.png"),
+	"lock": preload("res://assets/icons/symbols/16/shadow_chain.png"),
+	"steal": preload("res://assets/icons/symbols/16/life_siphon.png"),
+	"auto_stop": preload("res://assets/icons/symbols/16/miss.png"),
+	"confuse": preload("res://assets/icons/symbols/16/buff_nightmare_gaze.png"),
+	"chaos": preload("res://assets/icons/symbols/16/arcane_bolt.png"),
+	"scramble": preload("res://assets/icons/symbols/16/arcane_bolt.png"),
+	"attune": preload("res://assets/icons/symbols/16/buff_aura_of_order.png"),
+	"poison": preload("res://assets/icons/symbols/16/poison.png"),
+	"rule": preload("res://assets/icons/symbols/16/holy_verdict.png"),
+}
 const VITAL_FLASH := 0.34
 const HEAL_BAR_GROW := 1.25   # 治疗血条增长动画时长，对齐治愈音(1.5s)播放期
 # 盾段与血条同尺：满盾（盾量 = 生命上限）延伸一段「与血段等长」的宽度。
@@ -2253,6 +2276,38 @@ func _hide_panel_vitals() -> void:
 			(row as Control).visible = false
 
 
+# 去面板化舞台：右栏 EnemyPanel 与头顶 BOSS 名永久隐藏（面板内 Label 仍照常刷新供契约读取），
+# 立绘本体承接极简 tooltip；EnemyStageIntent 改为 StyleBoxEmpty 无框像素标识并透传悬停。
+func _setup_stage_minimal_hud() -> void:
+	if player_panel != null:
+		player_panel.visible = false
+	if enemy_panel != null:
+		enemy_panel.visible = false
+	if enemy_stage_name != null:
+		enemy_stage_name.visible = false
+	if player_sprite != null:
+		player_sprite.mouse_filter = Control.MOUSE_FILTER_PASS
+	if enemy_sprite != null:
+		enemy_sprite.mouse_filter = Control.MOUSE_FILTER_PASS
+	if enemy_stage_intent != null:
+		enemy_stage_intent.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		enemy_stage_intent.mouse_filter = Control.MOUSE_FILTER_PASS
+		enemy_stage_intent.anchor_left = 0.5
+		enemy_stage_intent.anchor_right = 0.5
+	if enemy_stage_intent_icon != null:
+		enemy_stage_intent_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		enemy_stage_intent_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		enemy_stage_intent_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		enemy_stage_intent_icon.custom_minimum_size = Vector2(12, 12)
+		enemy_stage_intent_icon.size = Vector2(12, 12)
+		enemy_stage_intent_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if enemy_stage_intent_label != null:
+		enemy_stage_intent_label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.06, 1.0))
+		enemy_stage_intent_label.add_theme_constant_override("outline_size", 2)
+		enemy_stage_intent_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		enemy_stage_intent_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
 func _build_vitals() -> void:
 	if player_sprite != null:
 		var pv := _make_vitals(player_sprite, HP_BAR_RED)
@@ -2290,13 +2345,14 @@ func _make_vitals(host: Control, hp_color: Color) -> Dictionary:
 	hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hp)
 
-	# 血条正下方：状态 / Buff 图标徽标行（无激活状态时 visible=false 零占位）。
+	# 血条正上方（y = -16..-2）：状态 / Buff 图标徽标行，
+	# 不被底部转轮挡住、不压角色头顶；可见时自动把护符行 / 遗物行 / BOSS 意图牌向上顺移 16px。
 	var icons := HBoxContainer.new()
 	icons.name = "StatusIcons"
 	icons.add_theme_constant_override("separation", 2)
 	icons.alignment = BoxContainer.ALIGNMENT_CENTER
 	icons.mouse_filter = Control.MOUSE_FILTER_PASS
-	icons.position = Vector2(0, VITAL_HP_H + 2.0)
+	icons.position = Vector2(0.0, -16.0)
 	icons.size = Vector2(VITAL_W, 14.0)
 	icons.custom_minimum_size = Vector2(VITAL_W, 14.0)
 	icons.visible = false
@@ -2383,7 +2439,18 @@ func play_damage_events(events: Array, hp_max: int, skip: bool) -> void:
 			_apply_hp_bar(enemy_hp_bar, enemy_vitals, ratio, prev_ratio, 0.0, false)
 			var color: Color = ElementCounter.color(elem) if elem != "none" else Palette.POP_DAMAGE
 			var text: String = ("%s -%d" % [tag, amount]) if tag != "" else ("-%d" % amount)
-			_popup(text, color, _enemy_sprite_anchor(), kind == "dot" or kind == "dot_burst")
+			var font_size := 0
+			# 感受型弱抗反馈（纯展示）：克制亮金红+「！」并略放大；抵抗冷灰暗，不写任何公式文案。
+			if kind != "dot" and kind != "dot_burst":
+				var mult := float(e.get("em", _attack_mult_hint()))
+				if mult > 1.0 + 0.001:
+					color = Color(1.0, 0.78, 0.28)
+					font_size = TypeScale.OVERLAY + 3
+					if not text.ends_with("！"):
+						text += "！"
+				elif mult < 1.0 - 0.001:
+					color = Color(0.66, 0.68, 0.74)
+			_popup(text, color, _enemy_sprite_anchor(), kind == "dot" or kind == "dot_burst", font_size)
 			await get_tree().create_timer(0.12).timeout
 		prev_ratio = ratio
 		last_ratio = ratio
@@ -2393,6 +2460,16 @@ func play_damage_events(events: Array, hp_max: int, skip: bool) -> void:
 		_apply_hp_bar(enemy_hp_bar, enemy_vitals, last_ratio, _ev_hp_prev, 0.0, false)
 	# A5：用 controller.enemy_hp 原始字段，不读惰性缓存 controller.state.enemy_hp（可能过期）。
 	_ev_hp_prev = clampf(float(int(controller.enemy_hp)) / mx, 0.0, 1.0) if controller != null else last_ratio
+
+
+func _attack_mult_hint() -> float:
+	if controller == null:
+		return 1.0
+	if bool(controller.get("_eval_dis")):
+		return 0.85
+	if bool(controller.get("_eval_adv")):
+		return 1.5
+	return 1.0
 
 
 # 盾段长度：盾量 / 生命上限 × 血段满宽（与红段同尺）；有一点盾就至少 2px 可见
@@ -2451,6 +2528,32 @@ func _refresh_vitals() -> void:
 	_refresh_status_icons(true)
 	_refresh_status_icons(false)
 	_sync_sprite_life()
+	_refresh_sprite_tooltips()
+
+
+# 立绘悬停极简浮窗：仅名称 + HP / 护甲（玩家仅 HP / 护盾），不写弱抗倍率或机制长文。
+func _refresh_sprite_tooltips() -> void:
+	if controller == null or controller.state == null:
+		return
+	if player_sprite != null:
+		var p_hp_max: int = maxi(1, int(controller.state.player_hp_max))
+		var p_hp: int = maxi(0, int(_shown_player_hp(int(controller.state.player_hp))))
+		var p_shield: int = maxi(0, int(controller.state.player_shield))
+		var p_tip: String = "HP %d/%d" % [p_hp, p_hp_max]
+		if p_shield > 0:
+			p_tip += " · 护盾 %d" % p_shield
+		player_sprite.tooltip_text = p_tip
+	if enemy_sprite != null:
+		var e_hp: int = maxi(0, int(controller.state.enemy_hp))
+		if e_hp <= 0 or _interroom_on:
+			enemy_sprite.tooltip_text = ""
+		else:
+			var e_max: int = maxi(1, int(controller.state.enemy_hp_max))
+			var e_armor: int = maxi(0, int(controller.state.enemy_armor))
+			var tip: String = "%s\nHP %d/%d" % [String(controller.state.enemy_name), e_hp, e_max]
+			if e_armor > 0:
+				tip += " · 护甲 %d" % e_armor
+			enemy_sprite.tooltip_text = tip
 
 
 # 血条旁状态/Buff 徽标：只读 controller.state；签名不变不重建，零状态时隐藏零占位。
@@ -2533,6 +2636,7 @@ func _refresh_status_icons(is_player: bool) -> void:
 				box.remove_child(c)
 				c.queue_free()
 		box.set_meta("sig", "")
+		_sync_overhead_stack(is_player)
 		return
 
 	var sig_parts: Array[String] = []
@@ -2549,18 +2653,54 @@ func _refresh_status_icons(is_player: bool) -> void:
 	if items.size() > 1:
 		total_w += float(items.size() - 1) * 2.0
 	var sig := "|".join(sig_parts)
+	var bar: VitalBar = player_hp_bar if is_player else enemy_hp_bar
 	if String(box.get_meta("sig", "")) == sig and box.get_child_count() == items.size():
+		_position_status_icons(box, bar, total_w)
+		_sync_overhead_stack(is_player)
 		return
 	box.set_meta("sig", sig)
 	for c in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
 
-	box.position = Vector2((VITAL_W - total_w) * 0.5, VITAL_HP_H + 2.0)
-	box.size = Vector2(maxf(total_w, VITAL_W), 14.0)
-	box.custom_minimum_size = Vector2(maxf(total_w, VITAL_W), 14.0)
+	_position_status_icons(box, bar, total_w)
 	for i in range(items.size()):
 		box.add_child(_make_status_badge(items[i], widths[i]))
+	_sync_overhead_stack(is_player)
+
+
+const STATUS_ROW_SHIFT := 16.0   # 14px 徽标行 + 2px 间距
+
+func _position_status_icons(box: HBoxContainer, bar: VitalBar, total_w: float) -> void:
+	var bar_w: float = bar.size.x if (bar != null and is_instance_valid(bar) and bar.size.x > 0.0) else VITAL_W
+	var box_w: float = maxf(total_w, bar_w)
+	box.size = Vector2(box_w, 14.0)
+	box.custom_minimum_size = Vector2(box_w, 14.0)
+	# 紧贴血条正上方 2px（Vitals 内 y = -16..-2）；水平按 bar_w 与 box_w 精确居中。
+	box.position = Vector2((bar_w - box_w) * 0.5, -STATUS_ROW_SHIFT)
+
+
+# 状态徽标可见时，把血条上方的护符/遗物行（玩家）或头顶极简意图标识（敌人）向上顺移 16px，避免重叠。
+func _sync_overhead_stack(is_player: bool) -> void:
+	if is_player:
+		var shift: float = STATUS_ROW_SHIFT if (player_status_icons != null and player_status_icons.visible) else 0.0
+		if charm_row != null and is_instance_valid(charm_row):
+			charm_row.offset_bottom = -(VITAL_HP_H + 4.0 + 2.0) - shift
+			charm_row.offset_top = charm_row.offset_bottom - CHARM_SLOT
+		if relic_row != null and is_instance_valid(relic_row):
+			relic_row.offset_bottom = -(VITAL_HP_H + 4.0 + 2.0) - shift - CHARM_SLOT - 2.0
+			relic_row.offset_top = relic_row.offset_bottom - CHARM_SLOT
+	else:
+		var shift: float = STATUS_ROW_SHIFT if (enemy_status_icons != null and enemy_status_icons.visible) else 0.0
+		if enemy_stage_intent != null and is_instance_valid(enemy_stage_intent):
+			enemy_stage_intent.anchor_left = 0.5
+			enemy_stage_intent.anchor_right = 0.5
+			enemy_stage_intent.offset_bottom = -14.0 - shift
+			enemy_stage_intent.offset_top = enemy_stage_intent.offset_bottom - 20.0
+			# 宽度随图标/数字收缩并围绕立绘中心（anchor 0.5）水平居中，适配不同 art_scale 立绘宽度。
+			var w: float = maxf(enemy_stage_intent.get_combined_minimum_size().x, 12.0)
+			enemy_stage_intent.offset_left = -w * 0.5
+			enemy_stage_intent.offset_right = w * 0.5
 
 
 func _status_badge_item(st: String, count: int) -> Dictionary:
@@ -2888,6 +3028,7 @@ func set_enemy_art(tex: Texture2D, art_scale: float = 1.0, instant: bool = false
 	var target := tex if tex != null else DEFAULT_ENEMY_TEXTURE
 	var target_size := ENEMY_SPRITE_SIZE * art_scale
 	if enemy_sprite.texture == target and enemy_sprite.modulate.a >= 1.0 and enemy_sprite.custom_minimum_size == target_size:
+		_sync_overhead_stack(false)
 		return
 	if instant:
 		# 按拍交替切图（如碎裂石像鬼石壳↔展翼）：直接换图不做淡入淡出，避免每回合闪动。
@@ -2896,6 +3037,7 @@ func set_enemy_art(tex: Texture2D, art_scale: float = 1.0, instant: bool = false
 		enemy_sprite.modulate = Color.WHITE
 		enemy_sprite.scale = Vector2.ONE
 		_sync_sprite_life()
+		_sync_overhead_stack(false)
 		return
 	var tw := create_tween()
 	tw.tween_property(enemy_sprite, "modulate:a", 0.0, 0.16)
@@ -3100,7 +3242,7 @@ func _refresh_meta() -> void:
 	enemy_name_label.text = controller.state.enemy_name
 	enemy_name_label.tooltip_text = controller.state.enemy_name
 	enemy_stage_name.text = controller.state.enemy_name
-	enemy_stage_name.visible = is_boss
+	enemy_stage_name.visible = false   # BOSS 名称归入立绘悬停浮窗，头顶不再常驻
 	boss_badge.visible = is_boss
 	# C4-1：右栏图标化——HP / 护甲各一组图标 + 数值；顺序 name → HP → armor → 弱/抗 → 意图 → 状态 → 机制
 	enemy_hp_label.text = "%d/%d" % [max(controller.state.enemy_hp, 0), controller.state.enemy_hp_max]
@@ -3259,10 +3401,64 @@ func _refresh_meta() -> void:
 			intent_color = Palette.POP_DAMAGE
 	enemy_intent_label.add_theme_color_override("font_color", intent_color)
 	enemy_intent_label.add_theme_font_size_override("font_size", TypeScale.BODY)
-	enemy_stage_intent.visible = is_boss and stage_intent_txt != ""
-	enemy_stage_intent_label.text = stage_intent_txt
+	_refresh_stage_intent()
+	_refresh_sprite_tooltips()
 	_refresh_attune_banner()
 	_sync_sprite_life()
+
+
+# 极简无框意图（全敌人通用）：攻击类仅图标+伤害数字，干扰/状态类仅对应像素图标
+# （lock/steal/confuse/auto_stop 有目标列时最多附 1 位 1-based 列号；复合直伤附追加伤害数字）。
+# 文字详情与循环说明仅放在按需 tooltip（enemy_intent_label 仍完整刷新供契约测试断言）。
+func _refresh_stage_intent() -> void:
+	if enemy_stage_intent == null or not is_instance_valid(enemy_stage_intent):
+		return
+	if enemy_intent_label != null:
+		enemy_stage_intent.tooltip_text = String(enemy_intent_label.tooltip_text)
+	var it: Dictionary = controller.state.enemy_intent if controller.state.enemy_intent != null else {}
+	var t: String = String(it.get("type", "none"))
+	var peace: bool = bool(it.get("peace", false)) or bool(controller.get("peaceful_win"))
+	var alive: bool = int(controller.state.enemy_hp) > 0
+	var show: bool = not it.is_empty() and t != "none" and not peace and not _interroom_on and alive
+	enemy_stage_intent.visible = show
+	if not show:
+		_sync_overhead_stack(false)
+		return
+
+	var txt: String = ""
+	var col: Color = Color(0.890196, 0.356863, 0.313725, 1.0)   # 暖红 #e35b50
+	var fsize: int = 9
+	var base_v: int = int(it.get("value", 0))
+	match t:
+		"attack":
+			txt = str(controller.combat.enemy_attack_effective(base_v))
+		"heavy":
+			txt = str(controller.combat.enemy_attack_effective(base_v))
+			col = Color(1.0, 0.360784, 0.301961, 1.0)             # 亮红 #ff5c4d
+			fsize = 10
+		"double":
+			txt = "%d×2" % controller.combat.enemy_attack_effective(base_v)
+		_:
+			var parts: Array[String] = []
+			if t in ["lock", "steal", "confuse", "auto_stop"] and it.has("reel"):
+				parts.append(str(int(it["reel"]) + 1))
+			var rider: int = int(it.get("compound_attack", 0))
+			if rider > 0:
+				parts.append(str(controller.combat.enemy_attack_effective(rider)))
+			txt = " ".join(parts)
+			col = Color(0.94, 0.80, 0.50, 1.0) if rider <= 0 else Color(0.890196, 0.356863, 0.313725, 1.0)
+
+	var icon: TextureRect = enemy_stage_intent_icon
+	if icon != null and is_instance_valid(icon):
+		icon.texture = INTENT_MINI_ICONS.get(t, INTENT_MINI_ICONS["jam"]) as Texture2D
+		icon.visible = icon.texture != null
+		icon.custom_minimum_size = Vector2(12, 12)
+		icon.size = Vector2(12, 12)
+	enemy_stage_intent_label.text = txt
+	enemy_stage_intent_label.visible = txt != ""
+	enemy_stage_intent_label.add_theme_font_size_override("font_size", fsize)
+	enemy_stage_intent_label.add_theme_color_override("font_color", col)
+	_sync_overhead_stack(false)
 
 
 # W4（2026-12-06）：同调短横幅。两态（W4 §2.4）：生效中 / 已失谐。
@@ -4765,9 +4961,8 @@ func _refresh_charm_row() -> void:
 	var total: float = n * CHARM_SLOT + float(n - 1) * CHARM_GAP
 	charm_row.offset_left = -total * 0.5
 	charm_row.offset_right = total * 0.5
-	# 血条块占 -12..-4，护符行贴在其上方 2px
-	charm_row.offset_bottom = -(VITAL_HP_H + 4.0 + 2.0)
-	charm_row.offset_top = charm_row.offset_bottom - CHARM_SLOT
+	# 血条块占 -12..-4，护符行贴在其上方 2px（有状态徽标行时同步上移 STATUS_ROW_SHIFT）
+	_sync_overhead_stack(true)
 	for i in n:
 		var cpath := String(paths[i])
 		var d = load(cpath)
@@ -4868,9 +5063,8 @@ func _refresh_relic_row() -> void:
 	var total: float = n * CHARM_SLOT + float(n - 1) * CHARM_GAP
 	relic_row.offset_left = -total * 0.5
 	relic_row.offset_right = total * 0.5
-	# 护符行贴在血条上方（offset_bottom = -(VITAL_HP_H+4+2)），遗物行再往上 1 槽高 + 2px
-	relic_row.offset_bottom = -(VITAL_HP_H + 4.0 + 2.0) - CHARM_SLOT - 2.0
-	relic_row.offset_top = relic_row.offset_bottom - CHARM_SLOT
+	# 护符行贴在血条上方，遗物行再往上 1 槽高 + 2px（有状态徽标行时同步上移 STATUS_ROW_SHIFT）
+	_sync_overhead_stack(true)
 	for i in n:
 		var cpath := String(paths[i])
 		var d = load(cpath)

@@ -114,10 +114,10 @@ func play_attack(attacker: String, target: String, with_slash: bool = false) -> 
 	_kill_dict_tween(_flash_tw, attacker)
 	_kill_dict_tween(_offset_tw, target)
 	_kill_dict_tween(_flash_tw, target)
-	_kill_rot_tween()
 	atk.scale = Vector2.ONE
-	if enemy_sprite != null:
-		enemy_sprite.rotation = 0.0
+	if attacker == "enemy":
+		_kill_rot_tween()
+		atk.rotation = 0.0
 
 	# 2026-12-28 方案 3：支点改脚底中心，前摇压低与前冲拉伸全部以双脚为支点发力。
 	_foot_pivot(atk)

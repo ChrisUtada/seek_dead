@@ -42,7 +42,7 @@ func _make_label() -> Label:
 # 在 anchor 面板顶部中央弹出并上浮淡出。
 # 同一锚点已有飘字在场时，本条自动上移 STACK_STEP，避免完全重叠。
 # slow=true 走 DoT 慢速档：上浮更慢、驻留更久，与攻击红字的快弹区分。
-func popup(text: String, color: Color, anchor: Control, slow: bool = false) -> void:
+func popup(text: String, color: Color, anchor: Control, slow: bool = false, font_size: int = 0) -> void:
 	if anchor == null:
 		return
 	var key: int = anchor.get_instance_id()
@@ -51,7 +51,7 @@ func popup(text: String, color: Color, anchor: Control, slow: bool = false) -> v
 	var offset: float = float(mini(depth, STACK_MAX)) * STACK_STEP
 	var lbl: Label = _free.pop_back() if not _free.is_empty() else _make_label()
 	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", TypeScale.OVERLAY)
+	lbl.add_theme_font_size_override("font_size", font_size if font_size > 0 else TypeScale.OVERLAY)
 	lbl.add_theme_color_override("font_color", color)
 	lbl.modulate = Color(1, 1, 1, 1)
 	lbl.visible = true

@@ -118,17 +118,7 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.227451, 0.133333, 0.168627, 1)
 
-[sub_resource type="StyleBoxFlat" id="sb_stage_intent"]
-content_margin_left = 2.0
-content_margin_top = 1.0
-content_margin_right = 2.0
-content_margin_bottom = 1.0
-bg_color = Color(0.113725, 0.070588, 0.098039, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.54902, 0.203922, 0.219608, 1)
+[sub_resource type="StyleBoxEmpty" id="sb_stage_intent"]
 
 [sub_resource type="StyleBoxFlat" id="sb_bar_band"]
 bg_color = Color(0.054902, 0.043137, 0.058824, 0.92)
@@ -582,6 +572,7 @@ alignment = 2
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 size_flags_horizontal = 4
+mouse_filter = 1
 texture = ExtResource("4_knight")
 stretch_mode = 5
 
@@ -602,37 +593,50 @@ custom_minimum_size = Vector2(48, 48)
 expand_mode = 1
 layout_mode = 2
 size_flags_horizontal = 4
+mouse_filter = 1
 texture = ExtResource("5_enemy")
 stretch_mode = 5
 
 [node name="EnemyStageIntent" type="PanelContainer" parent="Margin/Content/Middle/CenterStage/StageRow/EnemyCenter/EnemySprite"]
 visible = false
 layout_mode = 0
-offset_left = 0.0
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -24.0
 offset_top = -34.0
-offset_right = 96.0
+offset_right = 24.0
 offset_bottom = -14.0
-mouse_filter = 2
+mouse_filter = 1
 theme_override_styles/panel = SubResource("sb_stage_intent")
 
 [node name="Row" type="HBoxContainer" parent="Margin/Content/Middle/CenterStage/StageRow/EnemyCenter/EnemySprite/EnemyStageIntent"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 2
 alignment = 1
 
 [node name="Icon" type="TextureRect" parent="Margin/Content/Middle/CenterStage/StageRow/EnemyCenter/EnemySprite/EnemyStageIntent/Row"]
+texture_filter = 1
+custom_minimum_size = Vector2(12, 12)
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
 texture = ExtResource("11_intent")
 stretch_mode = 5
 
 [node name="Label" type="Label" parent="Margin/Content/Middle/CenterStage/StageRow/EnemyCenter/EnemySprite/EnemyStageIntent/Row"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(0.890196, 0.356863, 0.313725, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.03, 0.06, 1)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 9
-text = "重击 18"
+text = "14"
+vertical_alignment = 1
 
 [node name="EnemyStageName" type="Label" parent="Margin/Content/Middle/CenterStage/StageRow/EnemyCenter/EnemySprite"]
+visible = false
 layout_mode = 0
 offset_left = 0.0
 offset_top = -10.0
@@ -648,6 +652,7 @@ custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 
 [node name="EnemyPanel" type="PanelContainer" parent="Margin/Content/Middle" unique_id=2000227142]
+visible = false
 size_flags_vertical = 4
 custom_minimum_size = Vector2(88, 0)
 layout_mode = 2
