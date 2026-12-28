@@ -107,10 +107,13 @@ func _run() -> void:
 		for j in range(i + 1, sign_rects.size()):
 			_check(not sign_rects[i].intersects(sign_rects[j]),
 				"路牌 %d 与路牌 %d 不重叠" % [i, j])
-	var card_rect := Rect2(lo.get_node("UILayer/UIRoot/CampLayer/ConfigCard").global_position,
-		(lo.get_node("UILayer/UIRoot/CampLayer/ConfigCard") as Control).size)
+	var cfg_card := lo.get_node("UILayer/UIRoot/CampLayer/ConfigCard") as Control
+	var card_rect := Rect2(cfg_card.global_position, cfg_card.size)
 	for i in range(sign_rects.size()):
 		_check(not sign_rects[i].intersects(card_rect), "路牌 %d 不压左上配置牌" % i)
+	_check(cfg_card.size.y <= 140.5, "P1 配置牌高度收紧至 ≤140px（实际 %.1f）" % cfg_card.size.y)
+	_check(lo.get_node_or_null("UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/StatusLabel") == null,
+		"P1 配置牌已移除冗余 StatusLabel")
 
 	# 配置牌 5 槽位同步与直达
 	_check(lo.slot_main_btn.text.begins_with("主手") and lo.slot_off_btn.text.begins_with("副手")
@@ -151,6 +154,11 @@ func _run() -> void:
 			if tb is Button and (tb as Button).is_visible_in_tree():
 				_check(_btn_text_fits(tb), "%s 页签按钮文案不裁切（%s）" % [tab, (tb as Button).text])
 
+		# P1-1 计数去重：底栏 SummaryLabel 隐藏空串；四类选装页隐藏 LeftStrip
+		_check(not lo.count_label.visible and lo.count_label.text == "",
+			"%s 底栏 SummaryLabel 隐藏且无计数复读" % tab)
+		_check(lo.left_strip.visible == (tab == "preview"), "%s LeftStrip 显隐符合 P1 约定" % tab)
+
 		# 左列表宽度与卡片
 		_check(lo.list_vbox.get_combined_minimum_size().x <= lo.list_scroll.size.x + 1.0,
 			"%s 左列表无横向溢出（min %.1f / scroll %.1f）" % [tab, lo.list_vbox.get_combined_minimum_size().x, lo.list_scroll.size.x])
@@ -164,6 +172,8 @@ func _run() -> void:
 				if i == 0:
 					_check(btn.get_theme_font_size("font_size") == 12, "%s 卡字号=12（原生点阵）" % tab)
 					_check(btn.autowrap_mode == TextServer.AUTOWRAP_OFF, "%s 卡为单行不折行" % tab)
+					_check(btn.focus_mode == Control.FOCUS_NONE, "%s 卡 FOCUS_NONE 无默认焦点虚线框" % tab)
+					_check(btn.get_script() == null, "%s 卡不再挂 Tooltip 专用脚本" % tab)
 				_check(btn.size.x <= lo.list_scroll.size.x + 1.0,
 					"%s 卡 %d 宽度不超出列表滚动区" % [tab, i])
 
@@ -176,9 +186,16 @@ func _run() -> void:
 			if dchild is Label:
 				_check((dchild as Label).autowrap_mode != TextServer.AUTOWRAP_OFF,
 					"%s 详情标签开启自动换行" % tab)
-		for ab in lo.action_row.get_children():
-			if ab is Button:
-				_check(_btn_text_fits(ab), "%s 底部操作按钮文案不裁切（%s）" % [tab, (ab as Button).text])
+		# P1-2：ActionRow 按钮在子 HBox 内水平并排，递归检查文案不裁切且不含重复构筑预览键
+		var act_btns: Array[Button] = []
+		_collect_buttons(lo.action_row, act_btns)
+		for ab in act_btns:
+			_check(_btn_text_fits(ab), "%s 底部操作按钮文案不裁切（%s）" % [tab, ab.text])
+			if tab != "preview":
+				_check(ab.text != "🎰 构筑预览", "%s 底部不再有重复构筑预览按钮" % tab)
+		if tab != "preview":
+			_check(lo.action_row.get_child_count() == 1 and lo.action_row.get_child(0) is HBoxContainer,
+				"%s 选装操作按钮统一由子 HBoxContainer 承载" % tab)
 
 		# 主面板 / ActionRow / 底栏几何不重叠不越界
 		var mp_top: float = lo.main_panel.global_position.y
@@ -193,6 +210,21 @@ func _run() -> void:
 		_check(lo.confirm_btn.global_position.x + lo.confirm_btn.size.x <= SCREEN_W + 0.5
 			and lo.confirm_btn.global_position.y + lo.confirm_btn.size.y <= SCREEN_H + 0.5,
 			"%s 出发按钮不越出屏幕" % tab)
+
+	# ---- 3b. P1-0a 聚焦金框（未装备卡聚焦同样亮金） ----
+	lo._enter_workbench("weapon")
+	await _frames(2)
+	for c in lo.loadout_cards:
+		if not bool(c["selected"]):
+			var uf_btn := c["btn"] as Button
+			lo._focus_item("weapon", String(c["path"]), false)
+			var n_sb := uf_btn.get_theme_stylebox("normal") as StyleBoxFlat
+			_check(n_sb != null and n_sb.border_color == Palette.ACCENT_GOLD,
+				"P1 未装备卡聚焦后 normal 边框为 ACCENT_GOLD")
+			var h_sb := uf_btn.get_theme_stylebox("hover") as StyleBoxFlat
+			_check(h_sb != null and h_sb.border_color == Palette.ACCENT_GOLD,
+				"P1 聚焦卡 hover 边框同为 ACCENT_GOLD 不丢金框")
+			break
 
 	# ---- 4. 切页回顶：技能滚到底 → 切武器 ----
 	lo._enter_workbench("skill")
@@ -253,6 +285,13 @@ func _btn_text_fits(btn: Button) -> bool:
 		return true
 	var wrapped: Vector2 = f.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, avail, fs)
 	return wrapped.x <= avail + 1.0 and wrapped.y <= btn.size.y + 3.0
+
+
+func _collect_buttons(root: Node, out: Array[Button]) -> void:
+	for c in root.get_children():
+		if c is Button:
+			out.append(c as Button)
+		_collect_buttons(c, out)
 
 
 func _all_descendants(node: Node) -> Array[Node]:

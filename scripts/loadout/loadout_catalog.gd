@@ -290,7 +290,15 @@ static func detail_lines(cat: String, path: String, ctrl, lock: Dictionary) -> A
 	var qname: String = LootSourceTable.quality_label(rarity)
 	var qcol: Color = Palette.quality_color(rarity)
 	lines.append({"kind": "title", "text": name})
-	lines.append({"kind": "rarity", "text": qname, "color": qcol})
+	if cat == "weapon" and res is WeaponData:
+		# P1-3：武器头部第 2 行合并稀有度 · 元素 · 原型 · 近/远程（共 2 行头部）
+		var w0 := res as WeaponData
+		var arch0: String = String(ARCHETYPE_LABELS.get(int(w0.archetype), "MEDIUM"))
+		var rng0 := "近战" if w0.weapon_type == WeaponData.WeaponType.MELEE else "远程"
+		lines.append({"kind": "rarity", "text": "%s · %s · %s · %s" % [
+			qname, ElementCounter.label(w0.element), arch0, rng0], "color": qcol})
+	else:
+		lines.append({"kind": "rarity", "text": qname, "color": qcol})
 
 	# §5 预留锁态分支：只读展示条件线索、进度与定向解封按钮位
 	if not bool(lock.get("unlocked", true)) or not bool(lock.get("loadout_allowed", true)):
@@ -319,9 +327,6 @@ static func detail_lines(cat: String, path: String, ctrl, lock: Dictionary) -> A
 static func _lines_weapon(lines: Array[Dictionary], path: String, w: WeaponData, ctrl) -> void:
 	if w == null:
 		return
-	var arch: String = String(ARCHETYPE_LABELS.get(int(w.archetype), "MEDIUM"))
-	var elem: String = ElementCounter.label(w.element)
-	lines.append({"kind": "text", "text": "%s · %s · %s" % [elem, arch, "近战" if w.weapon_type == WeaponData.WeaponType.MELEE else "远程"]})
 	var power: int = int(ctrl.weapon_power(path)) if ctrl != null else int(w.base_power)
 	var hit: int = int(round((ctrl.weapon_hit(path) if ctrl != null else w.hit_rate) * 100.0))
 	var forge_n: int = int(ctrl.mastery.forge_bonus(path)) if (ctrl != null and ctrl.mastery != null) else 0
@@ -361,14 +366,11 @@ static func _lines_passive(lines: Array[Dictionary], it: ItemData) -> void:
 		return
 	lines.append({"kind": "muted", "text": "生效时机：" + charm_timing(it.effect)})
 	# 正面收益：准确数值独立框
+	# P1-4：有结构化 effect_text 时不再复读 it.description；仅未知效果回退 short_desc
 	var positive := effect_text(it.effect, it.value, it.mult_value)
 	if positive == "":
 		positive = short_desc(it.description, 42)
 	lines.append({"kind": "good", "text": "正面收益：" + positive})
-	if it.description != "":
-		var desc := short_desc(it.description, 46)
-		if not desc.begins_with(positive):
-			lines.append({"kind": "muted", "text": desc})
 	# 负面代价：强制单独红框，绝不与正面混行
 	if it.downside_effect != "":
 		lines.append({"kind": "bad", "text": "负面代价：" + downside_text(it)})

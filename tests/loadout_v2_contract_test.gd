@@ -10,6 +10,8 @@ extends Node
 #       res://tests/loadout_v2_contract_test.tscn
 
 const DUEL_SCENE := "res://scenes/duel/duel.tscn"
+const LC = preload("res://scripts/loadout/loadout_catalog.gd")
+const TAB_CATS_FOR_TEST := ["weapon", "passive", "skill", "active"]
 const FIRE := "res://resources/weapon_templates/fire_sword.tres"
 const DAGGER := "res://resources/weapon_templates/dagger.tres"
 const AXE := "res://resources/weapon_templates/battle_axe.tres"
@@ -160,6 +162,15 @@ func _run() -> void:
 	for key in ["基础攻击", "命中", "暴击", "三连", "转轮符号", "横向铸式", "标准形态", "优势", "代价"]:
 		_check(wtxt.contains(key), "武器详情含真实字段「%s」" % key)
 	_check(lo.forge_std_btn != null and lo.forge_var_btn != null, "内嵌铸式标准/变体按钮已挂进详情树")
+	# P1-3：武器头部 2 行（名称 + 稀有度·元素·原型·近/远程合并行），铸式移至符号/签名后且不含 stat_line
+	_check(lo.detail_lines_cache.size() >= 2 and String(lo.detail_lines_cache[1]["kind"]) == "rarity"
+		and String(lo.detail_lines_cache[1]["text"]).split(" · ").size() == 4,
+		"P1 武器头部第 2 行合并稀有度·元素·原型·近远程")
+	_check(wtxt.find("横向铸式") > wtxt.find("转轮符号") and wtxt.find("横向铸式") > wtxt.find("基础攻击"),
+		"P1 铸式条位于转轮符号与基础攻击之后")
+	if duel._forge_styles != null:
+		var sl: String = duel._forge_styles.stat_line(FIRE)
+		_check(sl == "" or not wtxt.contains(sl), "P1 内嵌铸式不再重复输出 stat_line")
 
 	var curse_charm := ""
 	var pure_charm := ""
@@ -178,9 +189,15 @@ func _run() -> void:
 		_check(kinds.has("good") and kinds.has("bad"), "混合护符正面收益与负面代价独立分栏")
 		var dtxt := _widget_text(lo.detail_vbox)
 		_check(dtxt.contains("正面收益") and dtxt.contains("负面代价"), "混合护符详情写明两侧代价")
+		# P1-4：5 行精简结构（名称/稀有度/时机/正面/负面），不再追加 description 复读行
+		var cit: ItemData = load(curse_charm)
+		var cpos := LC.effect_text(cit.effect, cit.value, cit.mult_value)
+		_check(lo.detail_lines_cache.size() == 5 and (cpos == "" or dtxt.contains("正面收益：" + cpos)),
+			"P1 混合护符结构化效果展示且无多余描述行")
 	if pure_charm != "":
 		lo._show_detail("passive", pure_charm)
 		_check(_widget_text(lo.detail_vbox).contains("无负面代价"), "纯增益护符简标无负面代价")
+		_check(lo.detail_lines_cache.size() == 5, "P1 纯增益护符同样为 5 行无复读结构")
 
 	lo._enter_workbench("skill")
 	await _frames(2)
@@ -296,9 +313,14 @@ func _run() -> void:
 		_check_in_screen(lo.detail_scroll, "右栏详情 %s" % cat)
 		_check(lo.main_panel.position.y + lo.main_panel.size.y <= 234.0,
 			"主面板不与底栏重叠（%s）" % cat)
-		for root in [lo.filter_bar, lo.list_vbox, lo.action_row]:
+		for root in [lo.filter_bar, lo.list_vbox]:
 			for c in root.get_children():
 				_check_text_fits(c, "%s/%s" % [cat, c.name])
+		# P1-2：action_row 内按钮包在子 HBoxContainer 中，递归检查文案不裁切
+		var abtns: Array[Button] = []
+		_collect_all_buttons(lo.action_row, abtns)
+		for ab in abtns:
+			_check_text_fits(ab, "%s/ActionBtn(%s)" % [cat, ab.text])
 
 	# ---- §5 预留只读锁态渲染 ----
 	lo.lock_info_provider = func(cat: String, path: String) -> Dictionary:
@@ -354,8 +376,13 @@ func _run() -> void:
 	_check(lo.strip_bar != null and absf(lo.strip_bar.size.x - lo.list_vbox.size.x) <= 2.0,
 		"色条横向铺满左栏")
 	var left_txt := _widget_text(lo.list_vbox)
-	_check(left_txt.contains("综合命中") and left_txt.contains("金币格") and left_txt.contains("MISS"),
-		"左栏展示总格数/综合命中/金币格/MISS")
+	_check(left_txt.contains("综合命中") and left_txt.contains("MISS") and left_txt.contains("金币"),
+		"左栏展示总格数/综合命中/金币/MISS 摘要")
+	# P1-5：左栏不再重复渲染「金币格 / MISS（无效格）」独立卡片，摘要后直接符号明细
+	_check(not left_txt.contains("金币格") and not left_txt.contains("MISS（无效格）")
+		and left_txt.find("综合命中") < left_txt.find("符号明细"),
+		"P1 预览左栏金币/MISS 仅保留顶部摘要、无重复独立卡片")
+	_check(lo.left_strip.visible and not lo.count_label.visible, "P1 预览保留精简 LeftStrip 且底栏 SummaryLabel 隐藏")
 	_check(left_txt.contains("来源："), "左栏符号明细含来源说明")
 	_check(lo.preview_comp.get("bar_cells", []).size() == lo.strip_bar.cell_colors.size(),
 		"preview_comp.bar_cells 与控件一致")
@@ -394,6 +421,13 @@ func _run() -> void:
 			if not right_txt.contains(String((item as Dictionary)["name"])):
 				names_in_ui = false
 	_check(names_in_ui, "所有 ready 组合名称均渲染在右栏")
+	# P1-5：空分组不输出分组标题（0）与「暂无可触发组合」占位行
+	var no_empty_hdr := true
+	for gk3 in LoadoutPreview.GROUP_ORDER:
+		if (groups[gk3] as Array).is_empty() and right_txt.contains(String(LoadoutPreview.GROUP_TITLES[gk3]) + "（0）"):
+			no_empty_hdr = false
+	_check(no_empty_hdr and not right_txt.contains("  暂无可触发组合"),
+		"P1 预览右栏空分组不输出标题与占位行")
 
 	# 可触发口径与战斗解锁集对齐（W 对 selected_loadout，T 对 selected_skills）
 	var unlocked_w_ids := {}
@@ -794,6 +828,132 @@ func _run() -> void:
 		await _frames(2)
 		_check(duel.selected_charms.is_empty(), "P0 双击已装备护符触发卸下")
 
+	# ========================================================================
+	# P1 专项回归（2026-12-28 信息瘦身与去重优化工单 §5）
+	# ========================================================================
+	# ---- P1-0a 聚焦亮金：未装备卡 / 锁态卡 / 已装备卡区分明确，FOCUS_NONE ----
+	duel.selected_loadout.assign([FIRE, ICE])
+	lo._enter_workbench("weapon")
+	await _frames(2)
+	var p1_uneq := ""
+	for pc1 in lo.loadout_cards:
+		if not bool(pc1["selected"]) and not bool(pc1["locked"]):
+			p1_uneq = String(pc1["path"])
+			break
+	_check(p1_uneq != "", "P1 存在可聚焦的未装备武器卡")
+	var p1_eq_btn := _card_btn(lo, ICE)
+	lo._focus_item("weapon", p1_uneq, false)
+	var p1_ub := _card_btn(lo, p1_uneq)
+	_check(p1_ub != null and p1_ub.focus_mode == Control.FOCUS_NONE and p1_ub.get_script() == null,
+		"P1 左栏卡 FOCUS_NONE 且不再挂 item_button 脚本")
+	if p1_ub != null:
+		var usbn := p1_ub.get_theme_stylebox("normal") as StyleBoxFlat
+		_check(usbn != null and usbn.border_color == Palette.ACCENT_GOLD, "P1 未装备卡聚焦 normal 亮金框")
+		var rs := p1_ub.get_node_or_null("RarityStrip") as ColorRect
+		_check(rs != null and rs.color != Palette.ACCENT_GOLD, "P1 聚焦卡左侧 3px 稀有度色条独立于金框")
+	if p1_eq_btn != null:
+		var esbn := p1_eq_btn.get_theme_stylebox("normal") as StyleBoxFlat
+		_check(esbn != null and esbn.border_color != Palette.ACCENT_GOLD,
+			"P1 已装备未聚焦卡不与聚焦金框混淆")
+
+	# 锁态卡聚焦同样亮金
+	lo.lock_info_provider = func(_cat: String, p: String) -> Dictionary:
+		if p == p1_uneq:
+			return {"unlocked": false, "loadout_allowed": false, "clue": "通关测试", "progress": "0/1", "can_direct": true}
+		return {"unlocked": true, "loadout_allowed": true, "clue": "", "progress": "", "can_direct": false}
+	lo._enter_workbench("weapon")   # 先让列表按新 provider 刷新 locked 状态
+	await _frames(2)
+	lo._focus_item("weapon", p1_uneq, false)
+	await _frames(1)
+	var lbtn := _card_btn(lo, p1_uneq)
+	if lbtn != null:
+		var lsbn := lbtn.get_theme_stylebox("normal") as StyleBoxFlat
+		var lrs := lbtn.get_node_or_null("RarityStrip") as ColorRect
+		_check(lsbn != null and lsbn.border_color == Palette.ACCENT_GOLD and lrs != null and lrs.color == Palette.MUTED_DIM,
+			"P1 锁态卡聚焦亮金外框且左侧保留暗灰条")
+	lo.lock_info_provider = Callable()
+	lo._refresh_workbench()
+	await _frames(2)
+
+	# ---- P1-0b 双击消费事件（accept_event） ----
+	var dbl_target := ""
+	for pc2 in lo.loadout_cards:
+		if String(pc2["path"]) != lo.focused_path and not bool(pc2["locked"]):
+			dbl_target = String(pc2["path"])
+			break
+	var dtb := _card_btn(lo, dbl_target)
+	if dtb != null:
+		var ev_d := InputEventMouseButton.new()
+		ev_d.button_index = MOUSE_BUTTON_LEFT
+		ev_d.pressed = true
+		ev_d.double_click = true
+		dtb.gui_input.emit(ev_d)
+		_check(get_viewport().is_input_handled(), "P1 双击回调后 accept_event 标记输入已消费")
+		await _frames(2)
+	lo._enter_workbench("weapon")
+	await _frames(2)
+
+	# ---- P1-2 右栏操作区 HBox 单行、无重复预览键、满槽双替换不裁字 ----
+	duel.selected_loadout.assign([FIRE, ICE])
+	lo._enter_workbench("weapon")
+	await _frames(2)
+	var p1_cand := ""
+	for pc3 in lo.loadout_cards:
+		if not bool(pc3["selected"]):
+			p1_cand = String(pc3["path"])
+			break
+	lo._focus_item("weapon", p1_cand, false)
+	await _frames(2)
+	var ar_btns: Array[Button] = []
+	_collect_all_buttons(lo.action_row, ar_btns)
+	_check(ar_btns.size() == 2, "P1 满槽聚焦未带武器仅 2 个替换按钮（无预览跳转键，实际 %d）" % ar_btns.size())
+	_check(lo.action_row.get_child_count() == 1 and lo.action_row.get_child(0) is HBoxContainer,
+		"P1 选装页 ActionRow 内仅含 1 个 HBoxContainer")
+	if ar_btns.size() == 2:
+		_check(absf(ar_btns[0].global_position.y - ar_btns[1].global_position.y) < 0.5,
+			"P1 替换主/副手按钮水平同行（y=%.1f / %.1f）" % [ar_btns[0].global_position.y, ar_btns[1].global_position.y])
+		_check(ar_btns[0].size.y <= 20.5 and ar_btns[1].size.y <= 20.5, "P1 单行操作按钮高度 ≤20px")
+		_check_text_fits(ar_btns[0], "P1 替换主手按钮")
+		_check_text_fits(ar_btns[1], "P1 替换副手按钮")
+	for cat_np in TAB_CATS_FOR_TEST:
+		lo._enter_workbench(cat_np)
+		await _frames(1)
+		var nb: Array[Button] = []
+		_collect_all_buttons(lo.action_row, nb)
+		var has_pv := false
+		for bnp in nb:
+			if bnp.text.contains("构筑预览"):
+				has_pv = true
+		_check(not has_pv, "P1 %s 右栏无重复构筑预览按钮" % cat_np)
+
+	# ---- P1-6 营地 ConfigCard 收紧 / 无 StatusLabel / 空主手红字 ----
+	lo._enter_camp()
+	await _frames(2)
+	var cfgc := lo.get_node("UILayer/UIRoot/CampLayer/ConfigCard") as Control
+	_check(cfgc.size.y <= 140.5 and lo.get_node_or_null("UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/StatusLabel") == null,
+		"P1 营地配置牌高度收紧且无 StatusLabel")
+	duel.selected_loadout.clear()
+	lo._refresh_current_view()
+	_check(lo.slot_main_btn.text == "主手 · 未携带" and lo.slot_main_btn.get_theme_color("font_color") == Palette.ENEMY,
+		"P1 空主手槽标红「主手 · 未携带」")
+	duel.selected_loadout.assign([FIRE, ICE])
+
+	# ---- P1-5 全空/部分组合预览去重与统一空提示 ----
+	duel.selected_loadout.clear()
+	duel.selected_skills.clear()
+	duel.selected_charms.clear()
+	duel.selected_consumables.clear()
+	lo._enter_workbench("preview")
+	await _frames(2)
+	var p1_rt := int(lo.preview_combos.get("ready_total", 0))
+	var p1_rtxt := _widget_text(lo.detail_vbox)
+	_check(not p1_rtxt.contains("  暂无可触发组合"), "P1 空组无「  暂无可触发组合」占位行")
+	if p1_rt <= 0:
+		_check(p1_rtxt.contains("当前配置暂无可触发组合") and p1_rtxt.count("暂无可触发组合") == 1,
+			"P1 ready_total=0 时仅显示一行统一提示")
+	else:
+		_check(not p1_rtxt.contains("当前配置暂无可触发组合"), "P1 ready_total>0 时不显示统一空提示")
+
 	# 恢复现场与 meta
 	duel.selected_loadout.assign(orig_w)
 	duel.selected_skills.assign(orig_s)
@@ -902,6 +1062,13 @@ func _card_btn(lo: LoadoutScene, path: String) -> Button:
 		if String(c["path"]) == path and is_instance_valid(c["btn"]):
 			return c["btn"] as Button
 	return null
+
+
+func _collect_all_buttons(root: Node, out: Array[Button]) -> void:
+	for c in root.get_children():
+		if c is Button:
+			out.append(c as Button)
+		_collect_all_buttons(c, out)
 
 
 func _cards_ids_match(lo: LoadoutScene, expected: Array) -> bool:

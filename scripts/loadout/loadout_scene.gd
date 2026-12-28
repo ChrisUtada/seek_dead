@@ -40,7 +40,6 @@ class StripColorBar extends Control:
 				draw_line(Vector2(x1 - 1.0, 0), Vector2(x1 - 1.0, h), Color(0.08, 0.06, 0.09, 0.9), 1.0)
 		draw_rect(Rect2(0, 0, w, h), Color(0.55, 0.49, 0.42, 1), false, 1.0)
 const UI_BUTTON = preload("res://scenes/ui/ui_button.tscn")
-const ITEM_BUTTON_SCRIPT = preload("res://scripts/ui/item_button.gd")
 
 # 页签顺序与 camp 工位映射
 const TAB_ORDER := ["weapon", "passive", "skill", "active", "preview"]
@@ -72,7 +71,6 @@ var lock_info_provider: Callable = Callable()  # §5 预留只读锁态接口；
 
 @onready var camp_layer: Control = $UILayer/UIRoot/CampLayer
 @onready var act_label: Label = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/ActLabel
-@onready var status_label: Label = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/StatusLabel
 @onready var slot_main_btn: Button = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/SlotMainBtn
 @onready var slot_off_btn: Button = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/SlotOffBtn
 @onready var slot_skill_btn: Button = $UILayer/UIRoot/CampLayer/ConfigCard/ConfigVBox/SlotSkillBtn
@@ -249,6 +247,7 @@ func _enter_camp() -> void:
 	workbench_layer.visible = false
 	camp_dim.visible = false
 	count_label.visible = false
+	count_label.text = ""
 	_close_career_overlay()
 	_refresh_current_view()
 
@@ -263,7 +262,9 @@ func _enter_workbench(tab: String) -> void:
 	camp_layer.visible = false
 	workbench_layer.visible = true
 	camp_dim.visible = true
-	count_label.visible = true
+	# P1-1：底栏不再复读四类计数（SummaryLabel 常驻隐藏空串，保留节点兼容旧只读引用）
+	count_label.visible = false
+	count_label.text = ""
 	_focus_default_for_tab(tab)
 	_refresh_current_view()
 	detail_scroll.scroll_vertical = 0
@@ -350,19 +351,20 @@ func _codex_progress() -> String:
 func _refresh_camp_ui() -> void:
 	var act := int(controller.current_act)
 	act_label.text = "%s · %s" % [Palette.act_name(act), ACT_TITLES.get(act, "远征整备")]
-	var wcount: int = controller.selected_loadout.size()
-	var wmin: int = int(controller.state.LOADOUT_MIN)
-	var ready := wcount >= wmin
-	status_label.text = "就绪" if ready else "缺武器（需 %d 把）" % wmin
-	status_label.add_theme_color_override("font_color",
-		Palette.CARD_SEL_BORDER if ready else Palette.ENEMY)
-
+	# P1-6：不再单独打 StatusLabel；空武器槽直接红字「主手/副手 · 未携带」提示缺武器
 	var weapons: Array = controller.selected_loadout
 	slot_main_btn.text = "主手 · " + _fit_text(_short_name(String(weapons[0]) if weapons.size() > 0 else ""), 6)
 	slot_off_btn.text = "副手 · " + _fit_text(_short_name(String(weapons[1]) if weapons.size() > 1 else ""), 6)
 	slot_skill_btn.text = "技能 · " + _fit_text(_short_name(String(controller.selected_skills[0]) if controller.selected_skills.size() > 0 else ""), 6)
 	slot_passive_btn.text = "护符 · " + _fit_text(_short_name(String(controller.selected_charms[0]) if controller.selected_charms.size() > 0 else ""), 6)
 	slot_active_btn.text = "道具 · " + _fit_text(_short_name(String(controller.selected_consumables[0]) if controller.selected_consumables.size() > 0 else ""), 6)
+	for wb_pair in [[slot_main_btn, weapons.size() > 0 and String(weapons[0]) != ""],
+			[slot_off_btn, weapons.size() > 1 and String(weapons[1]) != ""]]:
+		var wb_btn: Button = wb_pair[0]
+		if bool(wb_pair[1]):
+			wb_btn.remove_theme_color_override("font_color")
+		else:
+			wb_btn.add_theme_color_override("font_color", Palette.ENEMY)
 
 	st_weapon_btn.text = "⚔ " + _cat_count_text("weapon", "武器")
 	st_skill_btn.text = "✦ " + _cat_count_text("skill", "技能")
@@ -398,16 +400,11 @@ func _refresh_workbench() -> void:
 		btn.add_theme_stylebox_override("hover", sb)
 		btn.add_theme_stylebox_override("pressed", sb)
 
-	var summary := "%s · %s · %s · %s" % [
-		_cat_count_text("weapon", "武器"), _cat_count_text("skill", "技能"),
-		_cat_count_text("passive", "护符"), _cat_count_text("active", "道具")]
-	count_label.text = summary
-	if selected_tab in TAB_CATS:
-		var sel: Array = _selection(selected_tab)
-		left_strip.text = "已带 %d/%d · 共 %d 件" % [sel.size(), controller._loadout_system.cat_max(selected_tab),
-			controller._loadout_system.owned_arr(selected_tab).size()]
-	else:
-		left_strip.text = "转轮带 · 组合"
+	# P1-1：计数只保留顶部折耳页签一处；底栏 SummaryLabel 与四类页 LeftStrip 均不显示
+	count_label.text = ""
+	count_label.visible = false
+	left_strip.visible = (selected_tab == "preview")
+	left_strip.text = "转轮带构成" if left_strip.visible else ""
 	_fill_sub(selected_tab)
 
 
@@ -470,6 +467,8 @@ func _fill_sub(cat: String) -> void:
 	detail_lines_cache = []
 	action_row.visible = true
 	filter_bar.visible = true
+	left_strip.visible = (cat == "preview")
+	left_strip.text = "转轮带构成" if left_strip.visible else ""
 	strip_bar = null
 	if cat == "preview":
 		_fill_preview_tab()
@@ -477,15 +476,17 @@ func _fill_sub(cat: String) -> void:
 	if not (cat in TAB_CATS):
 		return
 
-	_fill_filter(cat)
+	# P1-0b：单次填充复用同一份 owned_arr，不再重复取 4 次
+	var raw_owned: Array = controller._loadout_system.owned_arr(cat)
+	_fill_filter(cat, raw_owned)
 	var sel: Array = _selection(cat)
 	var owned: Array = []
-	for p in controller._loadout_system.owned_arr(cat):
+	for p in raw_owned:
 		var s := String(p)
 		if LoadoutCatalog.pass_filter(cat, s, _active_filter):
 			owned.append(s)
 	var ordered: Array = LoadoutCatalog.sort_paths(cat, owned, sel)
-	var fp := focused_path if (_owns(cat, focused_path) and LoadoutCatalog.pass_filter(cat, focused_path, _active_filter)) \
+	var fp := focused_path if (raw_owned.has(focused_path) and LoadoutCatalog.pass_filter(cat, focused_path, _active_filter)) \
 		else (String(sel[0]) if not sel.is_empty() else "")
 	if fp == "" and not ordered.is_empty():
 		fp = String(ordered[0])
@@ -498,7 +499,7 @@ func _fill_sub(cat: String) -> void:
 		var locked := not (bool(lock.get("unlocked", true)) and bool(lock.get("loadout_allowed", true)))
 		var badge := LoadoutCatalog.status_badge(cat, path, sel, lock)
 		var b: Button = UI_BUTTON.instantiate() as Button
-		b.set_script(ITEM_BUTTON_SCRIPT)
+		b.focus_mode = Control.FOCUS_NONE   # P1-0a：不显示引擎默认焦点框
 		b.add_theme_font_size_override("font_size", TypeScale.CARD)
 		b.add_theme_constant_override("line_spacing", 0)
 		# 左栏紧凑单行卡：12px 原生点阵 + 左对齐 + 像素宽度收口，不折行不留残影
@@ -513,6 +514,19 @@ func _fill_sub(cat: String) -> void:
 		if res != null and res.get("icon_tex") != null:
 			b.icon = res.get("icon_tex")
 			b.add_theme_constant_override("icon_max_width", 14)
+		# 左侧 3px 稀有度色条独立绘制，使聚焦态上/右/下金框与左侧稀有度条并存
+		var rstrip := ColorRect.new()
+		rstrip.name = "RarityStrip"
+		rstrip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rstrip.anchor_left = 0.0
+		rstrip.anchor_right = 0.0
+		rstrip.anchor_top = 0.0
+		rstrip.anchor_bottom = 1.0
+		rstrip.offset_left = 0.0
+		rstrip.offset_right = 3.0
+		rstrip.offset_top = 0.0
+		rstrip.offset_bottom = 0.0
+		b.add_child(rstrip)
 		var q := "common"
 		if res != null and res.get("rarity") != null and String(res.get("rarity")) != "":
 			q = String(res.get("rarity"))
@@ -526,6 +540,8 @@ func _fill_sub(cat: String) -> void:
 		b.pressed.connect(func() -> void: _focus_item(cat, path, false))
 		b.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and ev.double_click:
+				# 先 accept_event 消费本次双击再装卸（装卸可能重建列表把 b 移出树，事后再 accept 会拿不到 viewport）
+				b.accept_event()
 				_on_card_double_click(cat, path))
 		list_vbox.add_child(b)
 		loadout_cards.append(card)
@@ -533,19 +549,23 @@ func _fill_sub(cat: String) -> void:
 	_show_detail(cat, focused_path)
 
 
-# P0-3：normal / hover 区分样式——hover 仅轻微提亮底色，不抢聚焦金框
+# P1-0a：分离「已装备」与「当前聚焦」——聚焦一律亮金框 + 提亮底（不限已带/锁态）；
+# 已装备未聚焦靠角标与 CARD_SEL_BG 底色区分；hover 仅轻微提亮，不抢聚焦金框。
 func _card_stylebox(card: Dictionary, for_hover: bool) -> StyleBoxFlat:
 	var is_sel := bool(card.get("selected", false))
 	var is_focus := String(card.get("path", "")) == focused_path
 	var locked := bool(card.get("locked", false))
 	var q := String(card.get("rarity", "common"))
 	var sb := StyleBoxFlat.new()
-	var base_bg: Color = Palette.CARD_SEL_BG if (is_sel or is_focus) else Palette.CARD_NORM_BG
-	sb.bg_color = base_bg.lightened(0.09) if for_hover else base_bg
-	sb.border_color = Palette.MUTED_DIM if locked else (
-		Palette.CARD_SEL_BORDER if (is_sel and is_focus) else Palette.quality_color(q))
+	var base_bg: Color = Palette.CARD_SEL_BG if is_sel else Palette.CARD_NORM_BG
+	sb.bg_color = base_bg.lightened(0.14 if not for_hover else 0.20) if is_focus else (
+		base_bg.lightened(0.07) if for_hover else base_bg)
+	if is_focus:
+		sb.border_color = Palette.ACCENT_GOLD
+	else:
+		sb.border_color = Palette.MUTED_DIM if locked else Palette.quality_color(q)
 	sb.set_border_width_all(1)
-	sb.border_width_left = 3   # 左侧稀有度色条
+	sb.border_width_left = 3   # 左侧宽度保留给稀有度色条（RarityStrip 覆盖颜色）
 	sb.content_margin_left = 4
 	sb.content_margin_right = 3
 	sb.content_margin_top = 1
@@ -562,6 +582,9 @@ func _apply_card_style(card: Dictionary) -> void:
 	b.add_theme_stylebox_override("hover", _card_stylebox(card, true))
 	b.add_theme_stylebox_override("pressed", normal_sb)
 	b.add_theme_stylebox_override("disabled", normal_sb)
+	var rs := b.get_node_or_null("RarityStrip") as ColorRect
+	if rs != null:
+		rs.color = Palette.MUTED_DIM if bool(card.get("locked", false)) else Palette.quality_color(String(card.get("rarity", "common")))
 
 
 # P0-4：左键双击快捷装卸。锁定只聚焦；满槽不静默覆盖，交给右栏明确按钮。
@@ -597,13 +620,17 @@ func _fill_preview_tab() -> void:
 	var gold_c := int(preview_comp.get("gold_cells", 0))
 	var sym_c := int(preview_comp.get("symbol_cells", 0))
 	var hit_pct := float(preview_comp.get("hit_pct", 0.0))
-	left_strip.text = "转轮带构成 · 三列同构"
+	left_strip.visible = true
+	left_strip.text = "转轮带构成"
 
-	# ---- 左栏（list_vbox 在 list_scroll 内）----
+	# ---- 左栏（list_vbox 在 list_scroll 内）：摘要 + 色条后直接符号明细，不再重复建 MISS/金币卡 ----
 	list_vbox.add_child(_pv_label("带长 %d 格 · 综合命中 %d%%" % [total_c, roundi(hit_pct)],
 		TypeScale.BODY, Palette.ACCENT_GOLD))
-	list_vbox.add_child(_pv_label("符号 %d 格 · MISS %d · 金币 %d" % [sym_c, miss_c, gold_c],
-		TypeScale.TINY, Palette.MUTED))
+	var special_line := "符号 %d · MISS %d · 金币 %d" % [sym_c, miss_c, gold_c]
+	var trash_c := int(preview_comp.get("trash_cells", 0))
+	if trash_c > 0:
+		special_line += " · 废铁 %d" % trash_c
+	list_vbox.add_child(_pv_label(special_line, TypeScale.TINY, Palette.MUTED))
 
 	var bar := StripColorBar.new()
 	bar.name = "StripColorBar"
@@ -613,15 +640,6 @@ func _fill_preview_tab() -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	list_vbox.add_child(bar)
 	strip_bar = bar
-
-	# 金币格与 MISS 紧贴色条，免滚动即可核对
-	for sp in (preview_comp.get("specials", []) as Array):
-		var d: Dictionary = sp
-		var line := "%s  %d格 · %d%%" % [String(d["name"]), int(d["cells"]), roundi(float(d["pct"]))]
-		var col: Color = d["color"]
-		var card := _pv_card(col, 2)
-		card.add_child(_pv_label(line, TypeScale.TINY, col))
-		list_vbox.add_child(card)
 
 	list_vbox.add_child(_pv_label("符号明细（格数 · 占比 · 来源）", TypeScale.TINY, Palette.MUTED))
 	for r in (preview_comp.get("rows_info", []) as Array):
@@ -654,12 +672,13 @@ func _fill_preview_tab() -> void:
 		int(preview_combos.get("ready_total", 0)), int(counts.get("G", 0)), int(counts.get("W", 0)),
 		int(counts.get("T", 0)), int(counts.get("SIG", 0))], TypeScale.TINY, Palette.MUTED))
 
+	# P1-5：隐藏空分组（不输出空组标题与「暂无可触发组合」占位）；全空时只统一给一行提示
 	for gk in LoadoutPreview.GROUP_ORDER:
 		var arr: Array = groups.get(gk, [])
+		if arr.is_empty():
+			continue
 		detail_vbox.add_child(_pv_label("%s（%d）" % [String(LoadoutPreview.GROUP_TITLES[gk]), arr.size()],
 			TypeScale.TINY, Palette.ACCENT_GOLD))
-		if arr.is_empty():
-			detail_vbox.add_child(_pv_label("  暂无可触发组合", TypeScale.TINY, Palette.MUTED_DIM))
 		for item in arr:
 			var d2: Dictionary = item
 			var badge := String(d2["badge"])
@@ -673,6 +692,8 @@ func _fill_preview_tab() -> void:
 			vb2.add_child(_pv_label("条件：" + String(d2["condition_text"]), TypeScale.TINY, Palette.MUTED))
 			vb2.add_child(_pv_label("效果：" + String(d2["effect_text"]), TypeScale.TINY, Palette.CARD_SEL_BORDER))
 			detail_vbox.add_child(card3)
+	if int(preview_combos.get("ready_total", 0)) <= 0:
+		detail_vbox.add_child(_pv_label("当前配置暂无可触发组合", TypeScale.TINY, Palette.MUTED))
 	detail_scroll.scroll_vertical = 0
 
 	# ---- 右栏底部固定「尚未形成」（1–2 条，纯结构条件，不给购买/换装推荐）----
@@ -714,8 +735,8 @@ func _pv_card(border_c: Color, left_w: int) -> PanelContainer:
 	return p
 
 
-func _fill_filter(cat: String) -> void:
-	var opts: Array[Dictionary] = LoadoutCatalog.filter_options(cat, controller._loadout_system.owned_arr(cat))
+func _fill_filter(cat: String, all_owned: Array) -> void:
+	var opts: Array[Dictionary] = LoadoutCatalog.filter_options(cat, all_owned)
 	filter_bar.visible = not opts.is_empty()
 	if opts.is_empty():
 		_active_filter = "all"
@@ -756,15 +777,6 @@ func _focus_item(cat: String, path: String, ensure_visible: bool = false) -> voi
 	detail_scroll.scroll_vertical = 0
 
 
-func _owns(cat: String, path: String) -> bool:
-	if path == "":
-		return false
-	for p in controller._loadout_system.owned_arr(cat):
-		if String(p) == path:
-			return true
-	return false
-
-
 func _show_detail(cat: String, path: String) -> void:
 	forge_std_btn = null
 	forge_var_btn = null
@@ -801,9 +813,9 @@ func _show_detail(cat: String, path: String) -> void:
 					Color(0.10, 0.13, 0.09, 0.92) if kind == "good" else Color(0.17, 0.07, 0.07, 0.94)))
 			_:
 				detail_vbox.add_child(_line_label(text, TypeScale.TINY, Palette.TITLE))
-		# 内嵌横向铸式紧跟基础攻击/命中行（免滚动即可见），不支持的武器自动跳过
-		if cat == "weapon" and kind == "gold" and forge_std_btn == null:
-			_append_forge_strip_if_supported(path)
+	# P1-3：铸式移到攻击/命中/符号/状态/签名之后，优先保证核心属性首屏免滚可见
+	if cat == "weapon" and forge_std_btn == null:
+		_append_forge_strip_if_supported(path)
 	_build_action_row(cat, path, lock)
 
 
@@ -830,12 +842,15 @@ func _box_label(text: String, border: Color, bg: Color) -> PanelContainer:
 	return panel
 
 
+# P1-3：铸式条压缩为 4 行（标题状态合并 + 按钮行 + 优势 + 代价），删去重复的 stat_line
 func _append_forge_strip(path: String) -> void:
 	var fs = controller._forge_styles
 	var d: Dictionary = fs.style_def(path)
 	if d.is_empty():
 		return
-	detail_vbox.add_child(_line_label("🔨 横向铸式", TypeScale.TINY, Palette.ACCENT_GOLD))
+	var is_un := bool(fs.unlocked(path))
+	detail_vbox.add_child(_line_label("🔨 横向铸式 · " + String(fs.unlock_text(path)),
+		TypeScale.TINY, Palette.ACCENT_GOLD if is_un else Palette.ENEMY))
 	var sid := String(fs.selected_id(path))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
@@ -845,24 +860,25 @@ func _append_forge_strip(path: String) -> void:
 	if sid == "":
 		std_btn.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
 	row.add_child(std_btn)
-	var style_btn := _make_btn(String(d["name"]) + ("" if fs.unlocked(path) else "（需3局）"),
+	var style_btn := _make_btn(String(d["name"]),
 		func() -> void: _on_forge_choose(path, String(d["id"])), 18)
 	style_btn.name = "ForgeVarBtn"
 	forge_var_btn = style_btn
-	if sid == String(d["id"]) and fs.unlocked(path):
+	if sid == String(d["id"]) and is_un:
 		style_btn.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
 	row.add_child(style_btn)
 	detail_vbox.add_child(row)
-	var unlock_col: Color = Palette.MUTED if fs.unlocked(path) else Palette.ENEMY
-	detail_vbox.add_child(_line_label(String(fs.unlock_text(path)), TypeScale.TINY, unlock_col))
 	detail_vbox.add_child(_line_label("优势：" + String(d["adv"]), TypeScale.TINY, Palette.ACCENT_GOLD))
 	detail_vbox.add_child(_line_label("代价：" + String(d["cost"]), TypeScale.TINY, Palette.ENEMY))
-	var stat := String(fs.stat_line(path))
-	if stat != "":
-		detail_vbox.add_child(_line_label(stat, TypeScale.TINY, Palette.MUTED))
 
 
+# P1-2：按钮统一放进单行 HBoxContainer（separation=3），不再竖叠挤压右栏详情；顶部已有预览页签故删底部预览键
 func _build_action_row(cat: String, path: String, lock: Dictionary) -> void:
+	var btn_row := HBoxContainer.new()
+	btn_row.name = "ActionButtons"
+	btn_row.add_theme_constant_override("separation", 3)
+	btn_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_row.add_child(btn_row)
 	var sel: Array = _selection(cat)
 	var is_sel := sel.has(path)
 	var locked := not (bool(lock.get("unlocked", true)) and bool(lock.get("loadout_allowed", true)))
@@ -871,38 +887,34 @@ func _build_action_row(cat: String, path: String, lock: Dictionary) -> void:
 		if bool(lock.get("can_direct", false)):
 			var lock_btn := _make_btn("定向解封（下一单接入）", func() -> void: pass, 18)
 			lock_btn.disabled = true
-			action_row.add_child(lock_btn)
+			btn_row.add_child(lock_btn)
 	elif is_sel:
 		if cat == "weapon":
 			var slot: int = sel.find(path)
-			action_row.add_child(_make_btn("卸下主手" if slot == 0 else "卸下副手",
+			btn_row.add_child(_make_btn("卸下主手" if slot == 0 else "卸下副手",
 				func() -> void: _set_selection(cat, path, "unequip"), 18))
 		else:
-			action_row.add_child(_make_btn("卸下", func() -> void: _set_selection(cat, path, "unequip"), 18))
+			btn_row.add_child(_make_btn("卸下", func() -> void: _set_selection(cat, path, "unequip"), 18))
 	else:
 		var res: Resource = LoadoutCatalog.res_at(path)
 		var nm := _fit_text(LoadoutCatalog.res_name(cat, res, path), 5)
 		if cat == "weapon":
 			if sel.size() >= max_slot and max_slot >= 2:
-				action_row.add_child(_make_btn("替换主手(%s)" % nm,
+				btn_row.add_child(_make_btn("替换主手(%s)" % nm,
 					func() -> void: _set_selection(cat, path, "replace_main"), 18))
-				action_row.add_child(_make_btn("替换副手(%s)" % nm,
+				btn_row.add_child(_make_btn("替换副手(%s)" % nm,
 					func() -> void: _set_selection(cat, path, "replace_off"), 18))
 			else:
-				action_row.add_child(_make_btn("装备主手", func() -> void: _set_selection(cat, path, "equip"), 18))
+				btn_row.add_child(_make_btn("装备主手", func() -> void: _set_selection(cat, path, "equip"), 18))
 				if max_slot >= 2 and sel.size() < 1:
-					action_row.add_child(_make_btn("装备副手", func() -> void: _set_selection(cat, path, "equip"), 18))
+					btn_row.add_child(_make_btn("装备副手", func() -> void: _set_selection(cat, path, "equip"), 18))
 		else:
 			if sel.size() >= max_slot:
 				var cur := _fit_text(LoadoutCatalog.res_name(cat, LoadoutCatalog.res_at(String(sel[0])), String(sel[0])), 6)
-				action_row.add_child(_make_btn("替换「%s」" % cur,
+				btn_row.add_child(_make_btn("替换「%s」" % cur,
 					func() -> void: _set_selection(cat, path, "replace"), 18))
 			else:
-				action_row.add_child(_make_btn("装备", func() -> void: _set_selection(cat, path, "equip"), 18))
-	# 右栏底部固定跳构筑预览
-	var preview_jump := _make_btn("🎰 构筑预览", func() -> void: _enter_workbench("preview"), 17)
-	preview_jump.add_theme_color_override("font_color", Palette.MUTED)
-	action_row.add_child(preview_jump)
+				btn_row.add_child(_make_btn("装备", func() -> void: _set_selection(cat, path, "equip"), 18))
 
 
 func _set_selection(cat: String, path: String, action: String) -> void:
