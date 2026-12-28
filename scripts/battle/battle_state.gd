@@ -46,6 +46,7 @@ var pending_attune: bool = false         # 同调已置位（下一回合仅有�
 var pending_confuse_reel: int = -1       # 混乱目标列（HUD 紫框标记；-1 无）
 var confused_cols: Array = []            # 本轮混乱列（结算/HUD 读取，最多一列）
 var player_status: Dictionary = {}       # 2026-08-09：玩家侧 DoT（{"poison": 层数}，HUD 状态行读取）
+var player_buffs: Dictionary = {}        # 2026-12-28：SymbolData -> 剩余回合（只读快照，供血条旁增益徽标读取）
 var player_dot_bomb_stacks: int = 10     # 2026-08-09：玩家 DoT 爆炸阈值（HUD 警示色判定）
 var shop_reroll_used: int = 0            # 2026-08-09 商店刷新：本房间歇期已刷次数（价格 = base + used×step）
 var free_spin_budget: int = 2            # T3-J3：本局共享免费重转剩余预算
@@ -128,6 +129,7 @@ static func build(ctrl) -> BattleState:
 	s.pending_confuse_reel = ctrl.pending_confuse_reel
 	s.confused_cols = ctrl.confused_cols
 	s.player_status = ctrl.player_status
+	s.player_buffs = ctrl.player_buffs
 	s.player_dot_bomb_stacks = ctrl.player_dot_bomb_stacks
 	s.enemy_armor_max = ctrl.enemy_armor_max
 	s.consumable_slots = ctrl.consumable_slots

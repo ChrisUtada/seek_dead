@@ -2023,6 +2023,27 @@ func is_act_boon_banner_visible() -> bool:
 const VITAL_W := 46.0           # 血条（红段）宽度
 const VITAL_HP_H := 8.0
 const VITAL_CELLS := 6
+# 血条正下方状态/Buff 像素徽标（12px 图标 + 9px 层数；语义色细框，不碰立绘本体像素）
+const STATUS_BADGE_ORDER := ["burn", "frost", "poison", "holy_burn", "shadow_blight"]
+const STATUS_BADGE_NAMES := {
+	"burn": "灼烧", "frost": "霜冻", "poison": "中毒",
+	"holy_burn": "圣灼", "shadow_blight": "蚀影",
+}
+const STATUS_BADGE_COLORS := {
+	"burn": Color(0.92, 0.46, 0.20),
+	"frost": Color(0.42, 0.76, 0.98),
+	"poison": Color(0.42, 0.80, 0.36),
+	"holy_burn": Color(0.96, 0.78, 0.30),
+	"shadow_blight": Color(0.62, 0.44, 0.86),
+	"buff": Color(0.74, 0.58, 0.92),
+}
+const STATUS_BADGE_SYMBOLS := {
+	"burn": preload("res://resources/symbols/burn.tres"),
+	"frost": preload("res://resources/symbols/frost.tres"),
+	"poison": preload("res://resources/symbols/poison.tres"),
+	"holy_burn": preload("res://resources/symbols/holy_burn.tres"),
+	"shadow_blight": preload("res://resources/symbols/shadow_blight.tres"),
+}
 const VITAL_FLASH := 0.34
 const HEAL_BAR_GROW := 1.25   # 治疗血条增长动画时长，对齐治愈音(1.5s)播放期
 # 盾段与血条同尺：满盾（盾量 = 生命上限）延伸一段「与血段等长」的宽度。
@@ -2211,6 +2232,8 @@ var player_vitals: Control
 var enemy_vitals: Control
 var player_hp_bar: VitalBar
 var enemy_hp_bar: VitalBar
+var player_status_icons: HBoxContainer = null
+var enemy_status_icons: HBoxContainer = null
 var sprite_life: Node2D = null
 var _pv_hp_prev := 1.0
 var _ev_hp_prev := 1.0
@@ -2235,12 +2258,14 @@ func _build_vitals() -> void:
 		var pv := _make_vitals(player_sprite, HP_BAR_RED)
 		player_vitals = pv["root"]
 		player_hp_bar = pv["hp"]
+		player_status_icons = pv["icons"]
 		# 玩家血条承接护盾/守护 tooltip（原 WardBadge 文字徽标的说明移到这里）
 		player_hp_bar.mouse_filter = Control.MOUSE_FILTER_PASS
 	if enemy_sprite != null:
 		var ev := _make_vitals(enemy_sprite, HP_BAR_RED)
 		enemy_vitals = ev["root"]
 		enemy_hp_bar = ev["hp"]
+		enemy_status_icons = ev["icons"]
 	_refresh_vitals()
 
 
@@ -2265,8 +2290,20 @@ func _make_vitals(host: Control, hp_color: Color) -> Dictionary:
 	hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(hp)
 
+	# 血条正下方：状态 / Buff 图标徽标行（无激活状态时 visible=false 零占位）。
+	var icons := HBoxContainer.new()
+	icons.name = "StatusIcons"
+	icons.add_theme_constant_override("separation", 2)
+	icons.alignment = BoxContainer.ALIGNMENT_CENTER
+	icons.mouse_filter = Control.MOUSE_FILTER_PASS
+	icons.position = Vector2(0, VITAL_HP_H + 2.0)
+	icons.size = Vector2(VITAL_W, 14.0)
+	icons.custom_minimum_size = Vector2(VITAL_W, 14.0)
+	icons.visible = false
+	root.add_child(icons)
+
 	# 2026-12-24：条尾汉字徽标（WardBadge）移除——守护改由盾段着色表达（见 _refresh_ward_shield）。
-	return {"root": root, "hp": hp}
+	return {"root": root, "hp": hp, "icons": icons}
 
 
 # 整条（血段 + 盾段）按实际宽度重新居中
@@ -2411,7 +2448,215 @@ func _refresh_vitals() -> void:
 	_apply_hp_bar(enemy_hp_bar, enemy_vitals, ev_r, _ev_hp_prev, ev_sl, false)
 	_ev_hp_prev = ev_r
 	_recenter_vitals(enemy_vitals, enemy_hp_bar)
+	_refresh_status_icons(true)
+	_refresh_status_icons(false)
 	_sync_sprite_life()
+
+
+# 血条旁状态/Buff 徽标：只读 controller.state；签名不变不重建，零状态时隐藏零占位。
+func _refresh_status_icons(is_player: bool) -> void:
+	if controller == null or controller.state == null:
+		return
+	var root: Control = player_vitals if is_player else enemy_vitals
+	var box: HBoxContainer = player_status_icons if is_player else enemy_status_icons
+	if root == null or not is_instance_valid(root):
+		return
+	if box == null or not is_instance_valid(box):
+		box = root.get_node_or_null("StatusIcons") as HBoxContainer
+	if box == null:
+		return
+	var items: Array[Dictionary] = []
+	if is_player:
+		var pstat: Dictionary = controller.state.player_status if controller.state.player_status != null else {}
+		var merged: Dictionary = {}
+		for k in pstat.keys():
+			if int(pstat[k]) > 0:
+				merged[String(k)] = int(pstat[k])
+		if int(controller.state.player_frost) > 0:
+			merged["frost"] = int(merged.get("frost", 0)) + int(controller.state.player_frost)
+		for st in STATUS_BADGE_ORDER:
+			if int(merged.get(st, 0)) > 0:
+				items.append(_status_badge_item(String(st), int(merged[st])))
+		var extra_keys: Array = []
+		for k in merged.keys():
+			if not STATUS_BADGE_ORDER.has(String(k)):
+				extra_keys.append(String(k))
+		extra_keys.sort()
+		for st in extra_keys:
+			items.append(_status_badge_item(String(st), int(merged[st])))
+		var buffs: Dictionary = controller.state.player_buffs if controller.state.player_buffs != null else {}
+		for bkey in buffs.keys():
+			var turns := int(buffs[bkey])
+			if turns <= 0:
+				continue
+			var bname := "增益"
+			var beffect := ""
+			var bval := 0.0
+			var btex: Texture2D = null
+			if bkey is Object:
+				var obj := bkey as Object
+				if obj.get("name") != null and String(obj.get("name")) != "":
+					bname = String(obj.get("name"))
+				if obj.get("buff_effect") != null:
+					beffect = String(obj.get("buff_effect"))
+				if obj.get("buff_value") != null:
+					bval = float(obj.get("buff_value"))
+				if obj.get("icon_tex") is Texture2D:
+					btex = obj.get("icon_tex") as Texture2D
+			elif bkey is String:
+				bname = String(bkey)
+			items.append({
+				"key": "buff:" + bname,
+				"name": bname,
+				"count": turns,
+				"color": STATUS_BADGE_COLORS["buff"],
+				"tex": btex,
+				"tip": "%s\n剩余 %d 回合\n%s" % [bname, turns, _buff_badge_desc(beffect, bval)],
+			})
+	else:
+		var estat: Dictionary = controller.state.enemy_status if controller.state.enemy_status != null else {}
+		for st in STATUS_BADGE_ORDER:
+			if int(estat.get(st, 0)) > 0:
+				items.append(_status_badge_item(String(st), int(estat[st])))
+		var eextra: Array = []
+		for k in estat.keys():
+			if int(estat[k]) > 0 and not STATUS_BADGE_ORDER.has(String(k)):
+				eextra.append(String(k))
+		eextra.sort()
+		for st in eextra:
+			items.append(_status_badge_item(String(st), int(estat[st])))
+
+	box.visible = not items.is_empty()
+	if items.is_empty():
+		if box.get_child_count() > 0:
+			for c in box.get_children():
+				box.remove_child(c)
+				c.queue_free()
+		box.set_meta("sig", "")
+		return
+
+	var sig_parts: Array[String] = []
+	var widths: Array[float] = []
+	var total_w := 0.0
+	for it in items:
+		var cnt_txt := str(int(it["count"]))
+		var has_icon := it["tex"] != null
+		# 图标宽 12 + 数字宽（每位约 5px）+ 边框内边距 4；纯文字回退徽标略宽一点
+		var bw := (16.0 if has_icon else 13.0) + float(cnt_txt.length() * 5)
+		widths.append(bw)
+		total_w += bw
+		sig_parts.append("%s:%d:%s" % [String(it["key"]), int(it["count"]), cnt_txt])
+	if items.size() > 1:
+		total_w += float(items.size() - 1) * 2.0
+	var sig := "|".join(sig_parts)
+	if String(box.get_meta("sig", "")) == sig and box.get_child_count() == items.size():
+		return
+	box.set_meta("sig", sig)
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+	box.position = Vector2((VITAL_W - total_w) * 0.5, VITAL_HP_H + 2.0)
+	box.size = Vector2(maxf(total_w, VITAL_W), 14.0)
+	box.custom_minimum_size = Vector2(maxf(total_w, VITAL_W), 14.0)
+	for i in range(items.size()):
+		box.add_child(_make_status_badge(items[i], widths[i]))
+
+
+func _status_badge_item(st: String, count: int) -> Dictionary:
+	var cname := String(STATUS_BADGE_NAMES.get(st, st))
+	var desc := ""
+	if controller != null and controller.status_system != null:
+		var sd: StatusDef = controller.status_system.status_def(st)
+		if sd != null:
+			if sd.desc != "":
+				desc = sd.desc
+			elif String(STATUS_BADGE_NAMES.get(st, "")) == "" and sd.name != "":
+				cname = sd.name
+	if desc == "":
+		match st:
+			"burn": desc = "每回合受到火属性灼烧伤害"
+			"frost": desc = "降低攻击或限制转轮列"
+			"poison": desc = "每回合受到毒属性伤害"
+			"holy_burn": desc = "每回合受到光属性圣灼伤害"
+			"shadow_blight": desc = "每回合受到暗属性蚀影伤害"
+			_: desc = "持续战斗状态"
+	var tex: Texture2D = null
+	var sym = STATUS_BADGE_SYMBOLS.get(st, null)
+	if sym != null and sym.get("icon_tex") is Texture2D:
+		tex = sym.get("icon_tex") as Texture2D
+	return {
+		"key": st,
+		"name": cname,
+		"count": count,
+		"color": STATUS_BADGE_COLORS.get(st, STATUS_BADGE_COLORS["buff"]),
+		"tex": tex,
+		"tip": "%s\n当前层数：%d\n%s" % [cname, count, desc],
+	}
+
+
+func _make_status_badge(it: Dictionary, badge_w: float) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.custom_minimum_size = Vector2(badge_w, 14.0)
+	pc.size = Vector2(badge_w, 14.0)
+	pc.mouse_filter = Control.MOUSE_FILTER_PASS
+	pc.tooltip_text = String(it["tip"])
+	pc.set_meta("status_key", String(it["key"]))
+	pc.set_meta("count", int(it["count"]))
+	var col: Color = it["color"]
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(col.r * 0.20, col.g * 0.20, col.b * 0.20, 0.94)
+	sb.border_color = col.darkened(0.22)
+	sb.set_border_width_all(1)
+	sb.content_margin_left = 1
+	sb.content_margin_right = 1
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	pc.add_theme_stylebox_override("panel", sb)
+
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 1)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_child(hb)
+
+	if it["tex"] != null:
+		var tr := TextureRect.new()
+		tr.texture = it["tex"]
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(12, 12)
+		tr.size = Vector2(12, 12)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(tr)
+	else:
+		var glyph := Label.new()
+		glyph.text = String(it["name"]).left(1)
+		glyph.add_theme_font_size_override("font_size", 9)
+		glyph.add_theme_color_override("font_color", col)
+		glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(glyph)
+
+	var num := Label.new()
+	num.name = "CountLabel"
+	num.text = str(int(it["count"]))
+	num.add_theme_font_size_override("font_size", 9)
+	num.add_theme_color_override("font_color", Color.WHITE)
+	num.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.06, 1.0))
+	num.add_theme_constant_override("outline_size", 2)
+	num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(num)
+	return pc
+
+
+func _buff_badge_desc(effect: String, value: float) -> String:
+	match effect:
+		"power": return "增益效果：符号力量 +%s" % str(value)
+		"shield": return "增益效果：每回合获得护盾 %s" % str(value)
+		"regen": return "增益效果：每回合回复生命 %s" % str(value)
+		"damage_mult": return "增益效果：总伤害倍率 ×%s" % str(value)
+	return "主动技能提供的临时增益"
 
 
 ## 把当前房间 / 意图 / 状态 / HP 推给 SpriteLife（纯只读同步，不改任何结算与 RNG）。
@@ -2639,6 +2884,7 @@ func set_enemy_art(tex: Texture2D, art_scale: float = 1.0, instant: bool = false
 	if sprite_life != null:
 		sprite_life.reset_enemy_runtime()
 		sprite_life.set_enemy_profile(controller.current_room if controller != null else null)
+	_sync_sprite_life()
 	var target := tex if tex != null else DEFAULT_ENEMY_TEXTURE
 	var target_size := ENEMY_SPRITE_SIZE * art_scale
 	if enemy_sprite.texture == target and enemy_sprite.modulate.a >= 1.0 and enemy_sprite.custom_minimum_size == target_size:
@@ -2649,6 +2895,7 @@ func set_enemy_art(tex: Texture2D, art_scale: float = 1.0, instant: bool = false
 		enemy_sprite.custom_minimum_size = target_size
 		enemy_sprite.modulate = Color.WHITE
 		enemy_sprite.scale = Vector2.ONE
+		_sync_sprite_life()
 		return
 	var tw := create_tween()
 	tw.tween_property(enemy_sprite, "modulate:a", 0.0, 0.16)
@@ -2660,8 +2907,12 @@ func set_enemy_art(tex: Texture2D, art_scale: float = 1.0, instant: bool = false
 		enemy_sprite.scale = Vector2.ONE)
 	tw.tween_property(enemy_sprite, "modulate:a", 1.0, 0.16)
 	tw.tween_callback(func() -> void:
-		if sprite_life != null:
-			sprite_life.reset_enemy_runtime())
+		# 仅清瞬态打击参数并重新同步当前房间状态；不得把已同步的待机/意图参数清回初始态。
+		var m := enemy_sprite.material as ShaderMaterial
+		if m != null:
+			m.set_shader_parameter("hit_flash", 0.0)
+			m.set_shader_parameter("vertex_offset", Vector2.ZERO)
+		_sync_sprite_life())
 
 
 # S4：元素样式缓存。旋转最高速约 28 跳/秒 × 3 列，若每次 new StyleBoxFlat
@@ -4851,4 +5102,4 @@ func _cell_symbol_tex(reel: int, row: int, s: SymbolData) -> Texture2D:
 	return _cell_icon(s.icon_tex)
 
 # 2026-12-28：旧整图 1px 上下跳变待机呼吸与旧立绘描边材质工厂已移除，
-# 立绘材质、四档待机、扫光、重击脉动与状态染色统一由 scripts/ui/sprite_life.gd（CHARACTER_LIFE_SHADER）驱动。
+# 立绘材质、四档待机、脚底弹性与前冲位移统一由 scripts/ui/sprite_life.gd（CHARACTER_LIFE_SHADER）驱动。

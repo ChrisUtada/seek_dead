@@ -65,9 +65,16 @@ func _run() -> void:
 	_check(not SL.CHARACTER_LIFE_SHADER.contains("breath_px") and not SL.CHARACTER_LIFE_SHADER.contains("round("),
 		"CHARACTER_LIFE_SHADER 无整图二值跳变 round(breath*...) 或连续缩放重采样")
 	_check(SL.CHARACTER_LIFE_SHADER.contains("split_y") and SL.CHARACTER_LIFE_SHADER.contains("vertex_offset")
-		and SL.CHARACTER_LIFE_SHADER.contains("hit_flash") and SL.CHARACTER_LIFE_SHADER.contains("charge_pulse")
-		and SL.CHARACTER_LIFE_SHADER.contains("status_tint") and SL.CHARACTER_LIFE_SHADER.contains("glint_pos"),
-		"统一 Shader 含 split_y / vertex_offset / hit_flash / charge_pulse / status_tint / glint 全部 uniform")
+		and SL.CHARACTER_LIFE_SHADER.contains("hit_flash") and SL.CHARACTER_LIFE_SHADER.contains("idle_float_y")
+		and SL.CHARACTER_LIFE_SHADER.contains("gel_squash"),
+		"统一 Shader 保留 split_y / vertex_offset / hit_flash / 四档待机核心 uniform")
+	_check(not SL.CHARACTER_LIFE_SHADER.contains("glint_pos") and not SL.CHARACTER_LIFE_SHADER.contains("glint_strength")
+		and not SL.CHARACTER_LIFE_SHADER.contains("glint_color") and not SL.CHARACTER_LIFE_SHADER.contains("status_tint")
+		and not SL.CHARACTER_LIFE_SHADER.contains("charge_pulse"),
+		"反向守卫：CHARACTER_LIFE_SHADER 不含 glint / status_tint / charge_pulse（待机不闪白、本体不染色）")
+	var sl_src := FileAccess.get_file_as_string("res://scripts/ui/sprite_life.gd")
+	_check(not sl_src.contains("_update_glint") and not sl_src.contains("_p_glint_t") and not sl_src.contains("_e_glint_t"),
+		"反向守卫：SpriteLife 已删除 _update_glint 与扫光计时器")
 	_check(SL.GROUNDED_SPLIT_Y == 0.68 and SL.GROUNDED_USE_SPLIT_BREATH, "可调常量 GROUNDED_SPLIT_Y=0.68 与开关存在")
 	var sink_vals := {}
 	for i in range(240):
@@ -158,13 +165,13 @@ func _run() -> void:
 	# 意图与状态联动
 	sl.sync_combat_state({"intent_type": "heavy", "enemy_statuses": {}, "enemy_hp_ratio": 1.0})
 	sl._process(0.016)
-	_check(float(sl.enemy_material.get_shader_parameter("charge_pulse")) == 1.0 and absf(sl.enemy_time_rate - 1.5) < 0.001
+	_check(absf(sl.enemy_time_rate - 1.5) < 0.001
 		and absf(float(sl.enemy_material.get_shader_parameter("jitter_x"))) <= 0.81 and float(sl.enemy_material.get_shader_parameter("jitter_x")) != 0.0,
-		"重击 heavy：charge_pulse=1、呼吸/待机速率 ×1.5、间歇微颤激活")
+		"重击 heavy：保留待机速率 ×1.5 与微颤（不依赖染色）")
+	_check(sl.enemy_material.get_shader_parameter("charge_pulse") == null, "材质上不存在 charge_pulse uniform")
 	sl.sync_combat_state({"intent_type": "attack", "enemy_statuses": {"frost": 1}, "enemy_hp_ratio": 1.0})
-	_check(float(sl.enemy_material.get_shader_parameter("charge_pulse")) == 0.0
-		and float(sl.enemy_material.get_shader_parameter("status_tint").a) > 0.1
-		and absf(sl.enemy_time_rate - 0.3) < 0.001, "霜冻 1 层：减速至 0.3× 并叠冷蓝霜染")
+	_check(absf(sl.enemy_time_rate - 0.3) < 0.001 and sl.enemy_material.get_shader_parameter("status_tint") == null,
+		"霜冻 1 层：保留待机减速至 0.3×，不写整图冷蓝染色")
 	sl.sync_combat_state({"intent_type": "attack", "enemy_statuses": {"frost": 3}, "enemy_hp_ratio": 1.0})
 	var clk_before: float = sl._e_clock
 	sl._process(0.5)
@@ -172,17 +179,75 @@ func _run() -> void:
 	sl.sync_combat_state({"intent_type": "attack", "enemy_statuses": {}, "enemy_hp_ratio": 0.25})
 	_check(absf(sl.enemy_time_rate - 1.0 / 0.75) < 0.001, "低血量 ≤30% 周期加快至 0.75×（速率 ×1.333）")
 
-	# 元素微粒与状态附加微粒：≤8 颗/角色，本地 _rng
+	# 300 帧（5 秒）普通待机：玩家/敌人 hit_flash 恒为 0，绝无常态闪白
+	sl.set_enemy_profile("res://resources/rooms/frost_bat.tres")
+	sl.sync_combat_state({"intent_type": "attack", "enemy_statuses": {}, "enemy_hp_ratio": 1.0, "element": "fire"})
+	p_c.visible = true
+	e_c.visible = true
+	p_c.modulate = Color.WHITE
+	e_c.modulate = Color.WHITE
+	(sl.player_material as ShaderMaterial).set_shader_parameter("hit_flash", 0.0)
+	(sl.enemy_material as ShaderMaterial).set_shader_parameter("hit_flash", 0.0)
+	var idle_max_flash := 0.0
+	for i in range(300):
+		sl._process(1.0 / 60.0)
+		idle_max_flash = maxf(idle_max_flash, float(sl.player_material.get_shader_parameter("hit_flash")))
+		idle_max_flash = maxf(idle_max_flash, float(sl.enemy_material.get_shader_parameter("hit_flash")))
+	_check(idle_max_flash == 0.0, "300 帧普通待机期间玩家/敌人 hit_flash 恒为 0.0（实测最大 %s）" % str(idle_max_flash))
+
+	# 粒子收口：仅敌人元素外围微粒（≤3，none 为 0），无状态附加粒子、玩家状态不误增敌粒子、外缘出生
+	_check(SL.MAX_PARTICLES == 3, "粒子池上限 MAX_PARTICLES = 3")
 	sl.set_enemy_profile("res://resources/rooms/corrupted_slime.tres")
-	sl.sync_combat_state({"intent_type": "attack", "enemy_statuses": {"burn": 2, "poison": 2}, "enemy_hp_ratio": 1.0, "element": "poison"})
+	sl.sync_combat_state({"intent_type": "attack", "enemy_statuses": {"burn": 3, "poison": 3},
+		"player_statuses": {"burn": 5, "poison": 5}, "enemy_hp_ratio": 1.0, "element": "none"})
+	for i in range(120):
+		sl._process(1.0 / 30.0)
+	_check(sl.enemy_particle_count() == 0 and sl.player_particle_count() == 0,
+		"none 元素即使有灼烧/中毒状态也不产生状态粒子（敌 %d / 玩 %d）" % [sl.enemy_particle_count(), sl.player_particle_count()])
+
+	sl.sync_combat_state({"enemy_statuses": {}, "player_statuses": {"burn": 4, "poison": 4}, "element": "fire"})
+	for i in range(120):
+		sl._process(1.0 / 30.0)
+	var cnt_no_pstatus: int = sl.enemy_particle_count()
+	sl.sync_combat_state({"player_statuses": {"burn": 0, "poison": 0}})
+	sl._clear_pool(sl._e_pool)
+	sl._process(1.0 / 60.0)
+	var cnt_with_pstatus_clean := 0
+	for i in range(120):
+		sl._process(1.0 / 30.0)
+		cnt_with_pstatus_clean = maxi(cnt_with_pstatus_clean, sl.enemy_particle_count())
+	_check(cnt_no_pstatus <= 3 and cnt_no_pstatus >= 1 and sl.enemy_particle_count() <= 3 and sl.player_particle_count() == 0,
+		"玩家 burn/poison 不改变敌人元素微粒（≤3），玩家本体恒 0 微粒")
+
+	# 直接采样 _spawn_into 出生坐标：必须在 [0.06..0.22] 或 [0.78..0.94] 外缘两侧
+	var r_e: Rect2 = e_c.get_global_rect()
+	var spawn_edge_ok := true
+	var sample_p := {}
+	for i in range(60):
+		sl._spawn_into(sample_p, e_c, false)
+		var nx: float = (float(sample_p["x"]) - r_e.position.x) / maxf(r_e.size.x, 1.0)
+		var in_band: bool = (nx >= 0.059 and nx <= 0.221) or (nx >= 0.779 and nx <= 0.941)
+		if not in_band:
+			spawn_edge_ok = false
+	_check(spawn_edge_ok, "粒子出生点全部落在立绘外缘两侧（左 0.06~0.22 / 右 0.78~0.94），避开面部躯干中心")
+
+	sl.sync_combat_state({"enemy_statuses": {"burn": 3, "poison": 3}, "element": "poison"})
+	sl._clear_pool(sl._e_pool)
 	var max_seen_e := 0
 	var max_seen_p := 0
+	var runtime_edge_ok := true
 	for i in range(240):
 		sl._process(1.0 / 30.0)
 		max_seen_e = maxi(max_seen_e, sl.enemy_particle_count())
 		max_seen_p = maxi(max_seen_p, sl.player_particle_count())
-	_check(max_seen_e >= 3 and max_seen_e <= SL.MAX_PARTICLES, "敌人元素+灼烧+中毒微粒活跃且不超上限（峰值 %d/%d）" % [max_seen_e, SL.MAX_PARTICLES])
-	_check(max_seen_p == 0, "主角无元素常驻微粒时保持干净克制")
+		for p in sl._e_pool:
+			if bool(p["on"]):
+				var nx2: float = (float(p["x"]) - r_e.position.x) / maxf(r_e.size.x, 1.0)
+				if nx2 > 0.30 and nx2 < 0.70:
+					runtime_edge_ok = false
+	_check(max_seen_e >= 1 and max_seen_e <= 3 and max_seen_p == 0,
+		"敌人元素微粒叠加灼烧/中毒状态仍 ≤3 颗（峰值 %d）" % max_seen_e)
+	_check(runtime_edge_ok, "微粒生命周期内持续在外围漂移，不飘入立绘中央区域")
 
 	# 最终 BOSS P3 和解态
 	sl.set_enemy_profile("res://resources/rooms/hero_shadow.tres")
@@ -190,9 +255,8 @@ func _run() -> void:
 	for i in range(90):
 		sl._process(1.0 / 60.0)
 	_check(sl.peace_mode and absf(sl.enemy_time_rate - SL.BREATH_PERIOD / SL.PEACE_PERIOD) < 0.001
-		and float(sl.enemy_material.get_shader_parameter("charge_pulse")) == 0.0
 		and sl.enemy_particle_count() == 0 and sl.shadow_factors("enemy") == Vector2.ONE,
-		"hero_shadow 意图 none 和解态：4.0s 平缓呼吸、无蓄力脉动、无攻击性粒子")
+		"hero_shadow 意图 none 和解态：4.0s 平缓呼吸、无攻击性粒子")
 	sl.free()
 
 	# ---- 4. 独立 BattleAnimator：脚底支点、前冲、击退、纯白闪、击杀清理、零全局 RNG ----
@@ -258,7 +322,30 @@ func _run() -> void:
 		max_knock = minf(max_knock, tv.x)
 	_check(max_lunge <= -12.5 and max_knock <= -4.0, "敌人攻击向左前冲与玩家向左击退（lunge %.2f / knock %.2f）" % [max_lunge, max_knock])
 
-	# play_kill 清理运行时参数与粒子
+	# 连击 / 双段攻击 Tween 不冲突：0.08s 间隔连发两次，播完后双方参数与 scale 全部归位
+	for who in ["player", "enemy"]:
+		anim.play_attack(who, "enemy" if who == "player" else "player", false)
+		await get_tree().create_timer(0.08).timeout
+		anim.play_attack(who, "enemy" if who == "player" else "player", false)
+		await _frames(45)
+		var pv_end: Vector2 = (p_c.material as ShaderMaterial).get_shader_parameter("vertex_offset")
+		var ev_end: Vector2 = (e_c.material as ShaderMaterial).get_shader_parameter("vertex_offset")
+		_check(pv_end == Vector2.ZERO and ev_end == Vector2.ZERO
+			and float((p_c.material as ShaderMaterial).get_shader_parameter("hit_flash")) == 0.0
+			and float((e_c.material as ShaderMaterial).get_shader_parameter("hit_flash")) == 0.0
+			and p_c.scale == Vector2.ONE and e_c.scale == Vector2.ONE,
+			"%s 0.08s 双连击播完后 vertex_offset / hit_flash / scale 全部归位" % who)
+	# 交叉连段（敌双段途中玩家反击）也不残留半途回调
+	anim.play_attack("enemy", "player", false)
+	await get_tree().create_timer(0.08).timeout
+	anim.play_attack("player", "enemy", false)
+	await _frames(45)
+	_check(((p_c.material as ShaderMaterial).get_shader_parameter("vertex_offset") as Vector2) == Vector2.ZERO
+		and ((e_c.material as ShaderMaterial).get_shader_parameter("vertex_offset") as Vector2) == Vector2.ZERO
+		and p_c.scale == Vector2.ONE and e_c.scale == Vector2.ONE,
+		"敌我交叉连段播完后双方 vertex_offset 与 scale 无旧回调截断残留")
+
+	# play_kill 清理运行时参数、粒子与活跃 Tween
 	rig_sl.set_enemy_profile("res://resources/rooms/corrupted_slime.tres")
 	rig_sl.sync_combat_state({"intent_type": "heavy", "enemy_statuses": {"burn": 3}, "enemy_hp_ratio": 0.5, "element": "fire"})
 	for i in range(10):
@@ -267,9 +354,11 @@ func _run() -> void:
 	e_c.material.set_shader_parameter("vertex_offset", Vector2(12, 0))
 	var ktw = anim.play_kill(true)
 	_check(float((e_c.material as ShaderMaterial).get_shader_parameter("hit_flash")) == 0.0
-		and float((e_c.material as ShaderMaterial).get_shader_parameter("charge_pulse")) == 0.0
 		and ((e_c.material as ShaderMaterial).get_shader_parameter("vertex_offset") as Vector2) == Vector2.ZERO
-		and rig_sl.enemy_particle_count() == 0, "play_kill 立即清零 hit_flash/charge_pulse/vertex_offset 并停粒子")
+		and rig_sl.enemy_particle_count() == 0
+		and not anim._scale_tw.has("enemy") and not anim._offset_tw.has("enemy") and not anim._flash_tw.has("enemy")
+		and anim._rot_tw == null and e_c.rotation == 0.0,
+		"play_kill 立即清零 hit_flash/vertex_offset、停粒子并 kill 敌方全部活跃动作 Tween")
 	if ktw != null:
 		await ktw.finished
 	_check(e_c.modulate.a < 0.01, "play_kill(true) 溶解到 alpha=0（实测 %.3f）" % e_c.modulate.a)
@@ -323,16 +412,103 @@ func _run() -> void:
 	_check(sh_w_high < sh_w_low and sh_a_high < sh_a_low,
 		"enemy_shadow 随 floating 高度反相缩放（高 %.1f/%.2f vs 低 %.1f/%.2f）" % [sh_w_high, sh_a_high, sh_w_low, sh_a_low])
 
-	# 真实意图刷新链路：写入 state.enemy_intent = heavy 后 _refresh_meta → charge_pulse=1
+	# 真实意图刷新链路：写入 enemy_intent = heavy 后 _refresh_meta → 行为层速率 ×1.5 + 微颤（无染色 uniform）
 	var saved_intent: Dictionary = duel.enemy_intent.duplicate(true)
+	var saved_estatus: Dictionary = duel.enemy_status.duplicate(true)
+	var saved_pstatus: Dictionary = duel.player_status.duplicate(true)
+	var saved_pfrost: int = int(duel.player_frost)
+	var saved_pbuffs: Dictionary = duel.player_buffs.duplicate(true)
+	duel.enemy_status = {}
 	duel.enemy_intent = {"type": "heavy", "value": 20}
 	hud._refresh_meta()
-	_check(float((hud.enemy_sprite.material as ShaderMaterial).get_shader_parameter("charge_pulse")) == 1.0, "HUD _refresh_meta 推送 heavy 意图驱动 charge_pulse")
-	duel.enemy_intent = saved_intent
-	hud._refresh_meta()
-	_check(float((hud.enemy_sprite.material as ShaderMaterial).get_shader_parameter("charge_pulse")) == 0.0, "意图切回非 heavy 后 charge_pulse 归零")
+	hud.sprite_life._process(0.016)
+	_check(absf(hud.sprite_life.enemy_time_rate - 1.5) < 0.001
+		and (hud.enemy_sprite.material as ShaderMaterial).get_shader_parameter("charge_pulse") == null,
+		"HUD _refresh_meta 推送 heavy 意图驱动待机速率 ×1.5，且无 charge_pulse 染色 uniform")
 
-	# 换图 / 换房复位：制造脏参数后 set_enemy_art 与切房均复位
+	# ---- 状态 / Buff 像素徽标（只读 controller.state）----
+	_check(hud.player_buff_label != null and hud.enemy_status_label != null, "既有 PlayerBuffLabel / EnemyStatusLabel 字段保留")
+	duel.enemy_intent = {"type": "attack", "value": 8}
+	duel.enemy_status = {"burn": 3, "frost": 2}
+	hud._refresh_meta()
+	var e_box: HBoxContainer = hud.enemy_vitals.get_node_or_null("StatusIcons") as HBoxContainer
+	_check(e_box != null and e_box.visible and e_box.get_child_count() == 2,
+		"敌人 burn=3, frost=2：enemy_vitals/StatusIcons 可见且恰渲染 2 枚徽标")
+	var e_counts: Array[String] = []
+	var e_tips_ok := true
+	if e_box != null:
+		for badge in e_box.get_children():
+			var lbl := badge.find_child("CountLabel", true, false) as Label
+			if lbl != null:
+				e_counts.append(lbl.text)
+			if badge.tooltip_text.find("层数") < 0 or badge.tooltip_text.length() < 8:
+				e_tips_ok = false
+	_check(e_counts.has("3") and e_counts.has("2") and e_tips_ok,
+		"敌人徽标附 9px 层数 3/2 与中文层数效果 tooltip（实测数字 %s）" % str(e_counts))
+	duel.enemy_status = {}
+	hud._refresh_meta()
+	_check(e_box != null and not e_box.visible and e_box.get_child_count() == 0, "敌人状态清零后 StatusIcons 自动隐藏零占位")
+
+	duel.player_status = {"poison": 2}
+	hud._refresh_meta()
+	var p_box: HBoxContainer = hud.player_vitals.get_node_or_null("StatusIcons") as HBoxContainer
+	var p_poison_ok := false
+	if p_box != null and p_box.visible:
+		for badge in p_box.get_children():
+			if String(badge.get_meta("status_key", "")) == "poison" and int(badge.get_meta("count", 0)) == 2:
+				p_poison_ok = true
+	_check(p_poison_ok, "玩家 player_status.poison=2 时 player_vitals/StatusIcons 显示中毒 2 层徽标")
+
+	duel.player_status = {}
+	duel.player_frost = 1
+	hud._refresh_meta()
+	var p_frost_ok := false
+	if p_box != null and p_box.visible:
+		for badge in p_box.get_children():
+			if String(badge.get_meta("status_key", "")) == "frost" and int(badge.get_meta("count", 0)) == 1:
+				p_frost_ok = true
+	_check(p_frost_ok, "玩家 player_frost=1 时 StatusIcons 显示霜冻 1 层徽标")
+
+	var rage_sym: SymbolData = load("res://resources/symbols/buff_rage.tres")
+	duel.player_frost = 0
+	duel.player_buffs = {rage_sym: 3}
+	hud._refresh_meta()
+	var p_buff_ok := false
+	if p_box != null and p_box.visible:
+		for badge in p_box.get_children():
+			if String(badge.get_meta("status_key", "")).begins_with("buff:") and int(badge.get_meta("count", 0)) == 3:
+				p_buff_ok = true
+	_check(p_buff_ok, "玩家激活 player_buffs（狂怒 3 回合）时 StatusIcons 显示增益徽标与剩余回合")
+
+	# set_enemy_art 淡入回调不得把刚同步的 heavy/frost 待机状态清回默认
+	duel.player_buffs = {}
+	duel.enemy_status = {"frost": 1}
+	duel.enemy_intent = {"type": "heavy", "value": 20}
+	hud._refresh_meta()
+	var rate_before_art: float = hud.sprite_life.enemy_time_rate
+	var orig_tex: Texture2D = hud.enemy_sprite.texture
+	var orig_cmin: Vector2 = hud.enemy_sprite.custom_minimum_size
+	var alt_tex := _solid_tex(Color(0.5, 0.7, 0.4, 1.0))
+	hud.set_enemy_art(alt_tex, 1.0, false)
+	(hud.enemy_sprite.material as ShaderMaterial).set_shader_parameter("hit_flash", 1.0)
+	await get_tree().create_timer(0.40).timeout
+	_check(rate_before_art > 0.4 and absf(hud.sprite_life.enemy_time_rate - rate_before_art) < 0.001
+		and hud.sprite_life.intent_type == "heavy"
+		and float((hud.enemy_sprite.material as ShaderMaterial).get_shader_parameter("hit_flash")) == 0.0,
+		"set_enemy_art 0.16s 淡入回调后仍保持 heavy+frost 当前待机速率（%.3f），仅清瞬态 hit_flash" % rate_before_art)
+	hud.enemy_sprite.texture = orig_tex
+	hud.enemy_sprite.custom_minimum_size = orig_cmin
+	hud.enemy_sprite.modulate = Color.WHITE
+	hud.enemy_sprite.scale = Vector2.ONE
+
+	duel.enemy_intent = saved_intent
+	duel.enemy_status = saved_estatus
+	duel.player_status = saved_pstatus
+	duel.player_frost = saved_pfrost
+	duel.player_buffs = saved_pbuffs
+	hud._refresh_meta()
+
+	# 换图 / 换房复位：制造脏参数后 set_enemy_art instant 与切房均复位
 	hud.enemy_sprite.material.set_shader_parameter("hit_flash", 1.0)
 	hud.enemy_sprite.material.set_shader_parameter("vertex_offset", Vector2(15, 0))
 	hud.sprite_life.enemy_particle_count()
