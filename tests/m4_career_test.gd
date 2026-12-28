@@ -345,8 +345,20 @@ func _test_panel(duel: DuelController) -> void:
 		return
 	_check(ls._career_panel != null, "整备屏构建生涯面板")
 	_check(ls._career_btn != null, "整备屏构建生涯按钮")
+	_check(ls._career_btn != null and ls.camp_layer.is_ancestor_of(ls._career_btn),
+		"生涯按钮位于营地配置牌内（CampLayer）")
+	_check(ls.st_anvil_btn != null, "营地铁砧工位图鉴/解锁入口路牌存在")
+	ls._enter_camp()
 	ls._refresh_career()
 	# 1 行标题 + 10 个成就 + 1 行下一目标 + 1 个关闭按钮（2026-11-08 排版验收补可见关闭入口）
 	_check(ls._career_box.get_child_count() == 13, "生涯面板列出 10 条成就与目标行")
 	_check(ls._career_box.get_child(ls._career_box.get_child_count() - 1) is Button,
 		"生涯面板末尾有关闭按钮")
+	var sel_before: Array = duel.selected_loadout.duplicate()
+	(ls._career_btn as Button).pressed.emit()
+	_check(ls._career_panel.visible, "点击营地生涯按钮打开成就覆盖层")
+	_check(ls._career_panel.mouse_filter == Control.MOUSE_FILTER_STOP, "生涯覆盖层拦截底层鼠标不穿透")
+	var close_btn: Button = ls._career_box.get_child(ls._career_box.get_child_count() - 1)
+	close_btn.pressed.emit()
+	_check(not ls._career_panel.visible, "生涯覆盖层可关闭")
+	_check(duel.selected_loadout == sel_before, "开关生涯覆盖层保留当前勾选")

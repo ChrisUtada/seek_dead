@@ -224,20 +224,53 @@ func _test_strip_diffs(duel: DuelController) -> void:
 func _test_ui(duel: DuelController) -> void:
 	_unlock_all(duel)
 	duel.meta["owned_weapons"] = [FIRE, DAGGER, AXE, ICE]
+	duel.selected_loadout.clear()
+	duel.selected_loadout.append(FIRE)
+	duel.selected_loadout.append(ICE)
 	var scene = duel.hud.loadout_screen
 	_check(scene != null, "整备屏存在")
-	_check(scene._forge_btn != null and scene._forge_panel != null, "整备屏构建铸式按钮与面板")
-	scene._toggle_forge()
-	_check(scene._forge_panel.visible, "铸式面板可打开")
-	var before: int = int(scene._forge_box.get_child_count())
-	_check(before >= 12, "铸式面板列出 4 把武器的优势/代价/属性/带子")
-	scene._on_forge_choose(FIRE, "lie_ren")
-	_check(duel.meta["forge_styles"].get(FIRE, "") == "lie_ren", "面板选择写入存档")
-	scene._on_forge_choose(FIRE, "")
-	_check(not duel.meta["forge_styles"].has(FIRE), "面板可切回标准形态")
-	scene._toggle_forge()
-	_check(not scene._forge_panel.visible, "铸式面板可关闭")
-	_check(_widget_text(scene._forge_box).contains("标准形态"), "面板文案含标准形态按钮")
+	if scene == null:
+		return
+	# 独立铸式弹窗已移除，铸式内嵌在武器详情右栏
+	_check(not ("_forge_panel" in scene) and not ("_forge_btn" in scene), "旧独立铸式弹窗已移除")
+	duel.hud._show_loadout_screen()
+	scene._enter_workbench("weapon")
+	scene.focused_path = FIRE
+	scene._refresh_workbench()
+	_check(scene.selected_tab == "weapon" and not scene.camp_mode, "进入武器工作台页签")
+	_check(scene.forge_std_btn != null and scene.forge_var_btn != null,
+		"武器详情内嵌铸式标准/变体按钮存在")
+	if scene.forge_std_btn == null or scene.forge_var_btn == null:
+		return
+	_check(scene.detail_vbox.is_ancestor_of(scene.forge_std_btn)
+		and scene.detail_vbox.is_ancestor_of(scene.forge_var_btn), "铸式按钮位于右栏详情容器内")
+	var txt := _widget_text(scene.detail_vbox)
+	for k in ["横向铸式", "标准形态", "优势：", "代价："]:
+		_check(txt.contains(k), "内嵌铸式文案含「%s」" % k)
+	_check(scene.forge_var_btn.text.contains("烈刃"), "内嵌变体按钮名为烈刃")
+
+	scene.forge_var_btn.pressed.emit()
+	_check(String(duel.meta["forge_styles"].get(FIRE, "")) == "lie_ren", "点击内嵌变体写入存档")
+	_check(scene.forge_std_btn != null and scene.forge_var_btn != null
+		and String(scene.controller._forge_styles.selected_id(FIRE)) == "lie_ren",
+		"切换后详情原地刷新且当前铸式为烈刃")
+	_check(not ("_forge_panel" in scene), "切换铸式不弹独立窗口")
+
+	scene.forge_std_btn.pressed.emit()
+	_check(not duel.meta["forge_styles"].has(FIRE), "点击内嵌标准形态恢复默认")
+	_check(String(scene.controller._forge_styles.selected_id(FIRE)) == "", "当前铸式恢复标准")
+
+	# 不支持的武器不显示铸式条
+	var other: String = ""
+	for p in duel._loadout_system.owned_arr("weapon"):
+		if not scene.controller._forge_styles.is_supported(String(p)):
+			other = String(p)
+			break
+	if other != "":
+		scene.focused_path = other
+		scene._refresh_workbench()
+		_check(scene.forge_std_btn == null and scene.forge_var_btn == null, "不支持铸式的武器不渲染内嵌铸式条")
+	scene.hide_screen()
 
 
 func _diff(loadout: Array, path: String, def: Dictionary) -> Array:

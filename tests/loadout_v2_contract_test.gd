@@ -111,8 +111,7 @@ func _run() -> void:
 
 	# ---- 兼容契约（既有测试）----
 	_check(lo._career_btn != null and lo._career_panel != null and lo._career_box != null, "生涯成就覆盖层兼容")
-	_check(lo._forge_btn != null and lo._forge_panel != null, "铸式覆盖层兼容访问器")
-	_check(lo._preview_btn != null and lo._preview_panel != null, "预览覆盖层兼容访问器")
+	_check(not ("_forge_panel" in lo) and not ("_preview_panel" in lo), "独立铸式/预览弹窗已移除，全部内嵌工作台")
 	lo._toggle_career()
 	_check(lo._career_panel.visible and lo._career_box.get_child_count() == 13, "生涯成就面板 13 行")
 	lo._toggle_career()
@@ -160,7 +159,7 @@ func _run() -> void:
 	var wtxt := _widget_text(lo.detail_vbox)
 	for key in ["基础攻击", "命中", "暴击", "三连", "转轮符号", "横向铸式", "标准形态", "优势", "代价"]:
 		_check(wtxt.contains(key), "武器详情含真实字段「%s」" % key)
-	_check(not lo._forge_panel.visible, "内嵌铸式不弹独立窗口")
+	_check(lo.forge_std_btn != null and lo.forge_var_btn != null, "内嵌铸式标准/变体按钮已挂进详情树")
 
 	var curse_charm := ""
 	var pure_charm := ""
@@ -278,7 +277,7 @@ func _run() -> void:
 	lo._refresh_workbench()
 	var lie_ren_btn := _find_btn(lo.detail_vbox, "烈刃")
 	_check(lie_ren_btn != null, "火焰剑详情内嵌铸式变体按钮")
-	_check(not lo._forge_panel.visible, "详情切换铸式时独立铸式窗口保持关闭")
+	_check(lo.forge_var_btn == lie_ren_btn, "变体按钮与内嵌铸式引用一致")
 	if lie_ren_btn != null:
 		lie_ren_btn.pressed.emit()
 		_check(String(duel.meta["forge_styles"].get(FIRE, "")) == "lie_ren", "内嵌铸式写入 meta")

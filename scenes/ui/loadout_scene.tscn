@@ -477,8 +477,9 @@ offset_left = 0.0
 offset_top = 0.0
 offset_right = 180.0
 offset_bottom = 14.0
-theme_override_colors/font_color = Color(0.66, 0.62, 0.54, 1)
+theme_override_colors/font_color = Color(0.88, 0.84, 0.74, 1)
 theme_override_font_sizes/font_size = 9
+theme_override_styles/normal = SubResource("SbBtn")
 text = ""
 
 [node name="ResetBtn" type="Button" parent="UILayer/UIRoot/ActionBar"]
@@ -513,8 +514,9 @@ offset_left = 98.0
 offset_top = 14.0
 offset_right = 350.0
 offset_bottom = 32.0
-theme_override_colors/font_color = Color(0.66, 0.62, 0.54, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.88, 0.84, 0.74, 1)
+theme_override_font_sizes/font_size = 10
+theme_override_styles/normal = SubResource("SbBtn")
 text = ""
 
 [node name="ConfirmBtn" type="Button" parent="UILayer/UIRoot/ActionBar"]

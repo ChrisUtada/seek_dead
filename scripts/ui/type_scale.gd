@@ -14,6 +14,7 @@ extends RefCounted
 # 字号取 VonwaonBitmap-12px.tres 的缓存位图尺寸（9/10/16/50），
 # 非缓存尺寸会被非整数缩放导致像素发虚（观感像换了字体）——故阶梯全部落在缓存值上。
 const SYMBOL   := 16  # 转轮格子内符号（格子 38px；16 为缓存位图尺寸，不虚）
+const CARD     := 12  # 整备左栏单行卡标题（12 同时是 Vonwaon 与 zpix 中文原生点阵，缩放 10px 会毛边）
 const REEL     := 10  # 转轮格子符号 / 全屏覆盖大字（原 11 非缓存，缩放发虚）
 const OVERLAY  := 10  # 飘字 / 覆盖层标题
 const TITLE    := 10  # 界面主标题（Seek Dead · 老虎机对决；原 11 非缓存）
