@@ -2465,10 +2465,14 @@ func play_damage_events(events: Array, hp_max: int, skip: bool) -> void:
 func _attack_mult_hint() -> float:
 	if controller == null:
 		return 1.0
-	if bool(controller.get("_eval_dis")):
-		return 0.85
-	if bool(controller.get("_eval_adv")):
+	var adv := bool(controller.get("_eval_adv"))
+	var dis := bool(controller.get("_eval_dis"))
+	if adv and dis:
+		return 1.0
+	if adv:
 		return 1.5
+	if dis:
+		return 0.85
 	return 1.0
 
 
@@ -3046,7 +3050,8 @@ func set_enemy_art(tex: Texture2D, art_scale: float = 1.0, instant: bool = false
 		enemy_sprite.texture = target
 		enemy_sprite.custom_minimum_size = target_size
 		enemy_sprite.modulate = Color.WHITE
-		enemy_sprite.scale = Vector2.ONE)
+		enemy_sprite.scale = Vector2.ONE
+		_sync_overhead_stack(false))
 	tw.tween_property(enemy_sprite, "modulate:a", 1.0, 0.16)
 	tw.tween_callback(func() -> void:
 		# 仅清瞬态打击参数并重新同步当前房间状态；不得把已同步的待机/意图参数清回初始态。
