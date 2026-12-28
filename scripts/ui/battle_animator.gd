@@ -103,34 +103,67 @@ func play_attack(attacker: String, target: String, with_slash: bool = false) -> 
 	var tgt = _sprite(target)
 	if atk == null or tgt == null:
 		return
-	_center_pivot(atk)
-	var home_scale = atk.scale
+	# 2026-12-28 方案 3：支点改脚底中心，前摇压低与前冲拉伸全部以双脚为支点发力。
+	_foot_pivot(atk)
+	_foot_pivot(tgt)
+	var home_scale: Vector2 = atk.scale
+	# 方向：玩家朝右 +1，敌人朝左 -1；前摇后撤取 -dir，前冲与击退顺着 dir 方向。
+	var dir: float = 1.0 if attacker == "player" else -1.0
 
 	# 斩击粒子只在玩家武器攻击时播；~0.33s 与演出 ~0.34s 等长，弧光峰值对齐命中。
 	if with_slash:
 		_play_slash_fx()
 
-	# 前摇：官方 WIND→CUT，略收身再前冲；只用 scale，不动 VBoxContainer 布局。
+	# 前摇下蹲 (1.03, 0.94) → 突进拉伸 (1.08, 0.96) → 命中顿帧 → 弹性回位；总窗口保持 ACT_* 不变。
 	var tw = create_tween()
-	tw.tween_property(atk, "scale", Vector2(home_scale.x * 0.94, home_scale.y * 1.10), ACT_WINDUP * 0.65)
-	tw.tween_property(atk, "scale", Vector2(home_scale.x * 1.16, home_scale.y * 0.96), ACT_WINDUP * 0.35)
-	tw.tween_interval(ACT_FREEZE)   # hit-stop：命中瞬间定格
-	tw.tween_property(atk, "scale", home_scale, ACT_RECOVER)
+	tw.tween_property(atk, "scale", Vector2(home_scale.x * 1.03, home_scale.y * 0.94), ACT_WINDUP * 0.65)
+	tw.tween_property(atk, "scale", Vector2(home_scale.x * 1.08, home_scale.y * 0.96), ACT_WINDUP * 0.35)
+	tw.tween_interval(ACT_FREEZE)
+	tw.tween_property(atk, "scale", home_scale, ACT_RECOVER).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	# VERTEX 前冲位移：后撤 -4px → 前冲 +14px → 定格 → 弹性退回 0px。
+	# 走 Shader uniform（只动立绘四边形，不动 Control 位置 → 血条/护符/头顶意图不跟着乱跳）。
+	var mat_a := _mat_of(atk)
+	if mat_a != null:
+		mat_a.set_shader_parameter("vertex_offset", Vector2.ZERO)
+		var tw_l := create_tween()
+		tw_l.tween_property(mat_a, "shader_parameter/vertex_offset", Vector2(-dir * 4.0, 0.0), ACT_WINDUP * 0.65)
+		tw_l.tween_property(mat_a, "shader_parameter/vertex_offset", Vector2(dir * 14.0, 0.0), ACT_WINDUP * 0.35)
+		tw_l.tween_interval(ACT_FREEZE)
+		tw_l.tween_property(mat_a, "shader_parameter/vertex_offset", Vector2.ZERO, ACT_RECOVER) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw_l.tween_callback(func() -> void:
+			if is_instance_valid(mat_a):
+				mat_a.set_shader_parameter("vertex_offset", Vector2.ZERO))
 
 	if attacker == "enemy":
 		var twr = create_tween()
-		twr.tween_property(atk, "rotation", -0.10, ACT_WINDUP)
+		twr.tween_property(atk, "rotation", -0.08, ACT_WINDUP)
 		twr.tween_property(atk, "rotation", 0.0, ACT_FREEZE + ACT_RECOVER)
 
-	# 目标受击暖白闪延迟到命中点才起，不再从攻击一开始就亮。
-	# 2026-11-16：闪白总长压进调用方的等待窗口——interval ACT_WINDUP(0.231) + 0.06 + 0.12
-	# ≈ 0.41s，与攻击者 tween(~0.34s) 同步收尾，不再拖到 0.54s 被后续飘字/收尾 tween 覆盖
-	# 掉 modulate（表现为受击白闪被截断）。
-	var base = tgt.modulate
-	var tw2 = create_tween()
-	tw2.tween_interval(ACT_WINDUP)
-	tw2.tween_property(tgt, "modulate", Color(1.75, 1.70, 1.55), 0.06)
-	tw2.tween_property(tgt, "modulate", base, 0.12)
+	# 目标受击纯白剪影闪（hit_flash=1.0 保持 0.05s → 0.10s 缓退）+ 击退弹性回弹。
+	# 总收尾 ACT_WINDUP(0.231) + max(0.05+0.10, 0.045+0.125) = 0.401s，在既有 0.34~0.41s 窗口内，不拖慢回合节拍。
+	var mat_t := _mat_of(tgt)
+	if mat_t != null:
+		mat_t.set_shader_parameter("hit_flash", 0.0)
+		var tw2 = create_tween()
+		tw2.tween_interval(ACT_WINDUP)
+		tw2.tween_property(mat_t, "shader_parameter/hit_flash", 1.0, 0.0)
+		tw2.tween_interval(0.05)
+		tw2.tween_property(mat_t, "shader_parameter/hit_flash", 0.0, 0.10)
+		tw2.tween_callback(func() -> void:
+			if is_instance_valid(mat_t):
+				mat_t.set_shader_parameter("hit_flash", 0.0))
+
+		var tw_k = create_tween()
+		tw_k.tween_interval(ACT_WINDUP)
+		# 击退方向顺着打击前进方向：玩家打敌人 → 敌人向右 +7px；敌人打玩家 → 玩家向左 -7px。
+		tw_k.tween_property(mat_t, "shader_parameter/vertex_offset", Vector2(dir * 7.0, 0.0), 0.045)
+		tw_k.tween_property(mat_t, "shader_parameter/vertex_offset", Vector2.ZERO, 0.125) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw_k.tween_callback(func() -> void:
+			if is_instance_valid(mat_t):
+				mat_t.set_shader_parameter("vertex_offset", Vector2.ZERO))
 
 
 # P1：敌人反击动作（前冲 + 玩家红闪）。
@@ -166,6 +199,16 @@ func play_counter(kind: String) -> void:
 func play_kill(skip: bool = false) -> Tween:
 	if enemy_sprite == null:
 		return null
+	_foot_pivot(enemy_sprite)
+	# 击杀前清零闪白 / 蓄力 / 位移参数，并停掉敌方微粒，避免尸体消失后空中残留粒子或高亮。
+	var mat_e := _mat_of(enemy_sprite)
+	if mat_e != null:
+		mat_e.set_shader_parameter("hit_flash", 0.0)
+		mat_e.set_shader_parameter("charge_pulse", 0.0)
+		mat_e.set_shader_parameter("vertex_offset", Vector2.ZERO)
+		mat_e.set_shader_parameter("jitter_x", 0.0)
+	if hud != null and hud.get("sprite_life") != null:
+		hud.sprite_life.stop_enemy_particles()
 	var dur: float = 0.001 if skip else 0.5
 	var tw := create_tween()
 	tw.tween_property(enemy_sprite, "modulate:a", 0.0, dur)
@@ -175,6 +218,17 @@ func play_kill(skip: bool = false) -> Tween:
 
 func _center_pivot(c: Control) -> void:
 	c.pivot_offset = c.size * 0.5
+
+
+func _foot_pivot(c: Control) -> void:
+	if c != null:
+		c.pivot_offset = Vector2(c.size.x * 0.5, c.size.y)
+
+
+func _mat_of(c: Control) -> ShaderMaterial:
+	if c != null and c.material is ShaderMaterial:
+		return c.material as ShaderMaterial
+	return null
 
 
 # 屏幕轻微震动：通过 viewport canvas_transform 偏移（不影响任何布局）

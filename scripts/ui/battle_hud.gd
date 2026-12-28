@@ -15,6 +15,7 @@ const REEL_SPIN_VIEW = preload("res://scripts/ui/reel_spin_view.gd")
 const POPUP_POOL = preload("res://scripts/ui/popup_pool.gd")
 const SYMBOL_TOOLTIP = preload("res://scripts/ui/symbol_tooltip.gd")
 const META_SCENE = preload("res://scenes/ui/meta_screen.tscn")
+const SPRITE_LIFE_SCRIPT = preload("res://scripts/ui/sprite_life.gd")
 const REWARD_SCENE = preload("res://scenes/ui/reward_screen.tscn")
 const SHOP_SCENE = preload("res://scenes/ui/shop_screen.tscn")
 const LOADOUT_SCENE = preload("res://scenes/ui/loadout_scene.tscn")
@@ -839,13 +840,15 @@ func _build_ui() -> void:
 	add_child(animator)
 	animator.setup(self)
 
-	# 2026-11-17 P0：给立绘加 1px 暗色描边，把角色从复杂背景（雪地石砖明暗交错）里分离出来。
-	# 2026-12-23：描边 shader 同时承载「待机呼吸」——整像素上下 1px 浮动（非缩放，避免像素行重采样波纹）。
-	# 玩家/敌人各一份材质（同一 shader、不同相位），避免两边同步呼吸。
-	if player_sprite != null:
-		player_sprite.material = _icon_outline_material(0.0)
-	if enemy_sprite != null:
-		enemy_sprite.material = _icon_outline_material(ENEMY_BREATH_PHASE)
+	# 2026-12-28：立绘鲜活化由 SpriteLife 统一驱动（1px 描边 + 四档待机 + 前冲/受击闪白 + 微粒），
+	# 与 BattleAnimator / BattleFx 并列挂在 BattleHud 下，只读表现层、零全局 RNG。
+	sprite_life = SPRITE_LIFE_SCRIPT.new()
+	sprite_life.name = "SpriteLife"
+	add_child(sprite_life)
+	sprite_life.setup(self)
+	if controller != null and controller.get("current_room") != null:
+		sprite_life.set_enemy_profile(controller.current_room)
+	_sync_sprite_life()
 
 	# 特效层：属性攻击的像素特效（冰风/爆发/冰锥），同样由 setup 缓存立绘引用
 	fx = BattleFx.new()
@@ -2208,6 +2211,7 @@ var player_vitals: Control
 var enemy_vitals: Control
 var player_hp_bar: VitalBar
 var enemy_hp_bar: VitalBar
+var sprite_life: Node2D = null
 var _pv_hp_prev := 1.0
 var _ev_hp_prev := 1.0
 
@@ -2407,6 +2411,34 @@ func _refresh_vitals() -> void:
 	_apply_hp_bar(enemy_hp_bar, enemy_vitals, ev_r, _ev_hp_prev, ev_sl, false)
 	_ev_hp_prev = ev_r
 	_recenter_vitals(enemy_vitals, enemy_hp_bar)
+	_sync_sprite_life()
+
+
+## 把当前房间 / 意图 / 状态 / HP 推给 SpriteLife（纯只读同步，不改任何结算与 RNG）。
+func _sync_sprite_life() -> void:
+	if sprite_life == null or controller == null or controller.state == null:
+		return
+	var r = controller.current_room
+	var rid := ""
+	if r != null and String(r.resource_path) != "":
+		rid = String(r.resource_path).get_file().get_basename()
+	if r != null and sprite_life.enemy_room_id != rid:
+		sprite_life.set_enemy_profile(r)
+	var intent_d: Dictionary = controller.state.enemy_intent if controller.state.enemy_intent != null else {}
+	var itype := String(intent_d.get("type", "none")) if not intent_d.is_empty() else "none"
+	var statuses: Dictionary = controller.state.enemy_status if controller.state.enemy_status != null else {}
+	var ehp_now := float(max(int(controller.state.enemy_hp), 0))
+	var ehp_max := float(max(int(controller.state.enemy_hp_max), 1))
+	var php_max := maxf(float(controller.state.player_hp_max), 1.0)
+	sprite_life.sync_combat_state({
+		"intent_type": itype,
+		"peace": bool(intent_d.get("peace", false)),
+		"enemy_statuses": statuses,
+		"enemy_hp_ratio": clampf(ehp_now / maxf(ehp_max, 1.0), 0.0, 1.0),
+		"player_statuses": controller.state.player_status if controller.state.player_status != null else {},
+		"player_hp_ratio": clampf(float(controller.state.player_hp) / php_max, 0.0, 1.0),
+		"element": String(r.element) if r != null else "none",
+	})
 
 
 
@@ -2604,6 +2636,9 @@ func _player_hit_breakdown_popup() -> void:
 func set_enemy_art(tex: Texture2D, art_scale: float = 1.0, instant: bool = false) -> void:
 	if enemy_sprite == null:
 		return
+	if sprite_life != null:
+		sprite_life.reset_enemy_runtime()
+		sprite_life.set_enemy_profile(controller.current_room if controller != null else null)
 	var target := tex if tex != null else DEFAULT_ENEMY_TEXTURE
 	var target_size := ENEMY_SPRITE_SIZE * art_scale
 	if enemy_sprite.texture == target and enemy_sprite.modulate.a >= 1.0 and enemy_sprite.custom_minimum_size == target_size:
@@ -2624,6 +2659,9 @@ func set_enemy_art(tex: Texture2D, art_scale: float = 1.0, instant: bool = false
 		enemy_sprite.modulate = Color.WHITE
 		enemy_sprite.scale = Vector2.ONE)
 	tw.tween_property(enemy_sprite, "modulate:a", 1.0, 0.16)
+	tw.tween_callback(func() -> void:
+		if sprite_life != null:
+			sprite_life.reset_enemy_runtime())
 
 
 # S4：元素样式缓存。旋转最高速约 28 跳/秒 × 3 列，若每次 new StyleBoxFlat
@@ -2973,6 +3011,7 @@ func _refresh_meta() -> void:
 	enemy_stage_intent.visible = is_boss and stage_intent_txt != ""
 	enemy_stage_intent_label.text = stage_intent_txt
 	_refresh_attune_banner()
+	_sync_sprite_life()
 
 
 # W4（2026-12-06）：同调短横幅。两态（W4 §2.4）：生效中 / 已失谐。
@@ -4743,13 +4782,19 @@ func _process(_delta: float) -> void:
 # 幂等，可在 _process 每帧调用；立绘 scale 动画不影响 global_rect（pivot 居中），
 # 但敌人 art_scale 切换会改尺寸，故每帧对齐最稳。
 func _place_foot_shadows() -> void:
-	_place_one_shadow(player_shadow, player_sprite, 32.0, 11.0, 48.0)
-	_place_one_shadow(enemy_shadow, enemy_sprite, 56.0, 16.0, 96.0)
+	var pf := Vector2.ONE
+	var ef := Vector2.ONE
+	if sprite_life != null:
+		pf = sprite_life.shadow_factors("player")
+		ef = sprite_life.shadow_factors("enemy")
+	_place_one_shadow(player_shadow, player_sprite, 32.0, 11.0, 48.0, pf)
+	_place_one_shadow(enemy_shadow, enemy_sprite, 56.0, 16.0, 96.0, ef)
 
 
 # 2026-12-14：art_scale 改 2.5 后立绘框 120（旧 96），阴影底宽是写死的，会显窄。
 # 加 ref_w（该立绘 1x 基准宽度）：按实际框宽比例缩放，玩家 48 / 敌人 96。
-func _place_one_shadow(shadow: Control, sprite: Control, base_w: float, h: float, ref_w: float) -> void:
+# 2026-12-28：接入 SpriteLife 浮空/弹性联动——飞高时影宽 ×(1-0.16h)、影淡 ×(1-0.25h)；软体随 scale.x 伸缩。
+func _place_one_shadow(shadow: Control, sprite: Control, base_w: float, h: float, ref_w: float, life_f: Vector2 = Vector2.ONE) -> void:
 	if shadow == null or sprite == null or not sprite.visible:
 		if shadow != null:
 			shadow.visible = false
@@ -4758,13 +4803,18 @@ func _place_one_shadow(shadow: Control, sprite: Control, base_w: float, h: float
 	# 立绘可能被动画 scale（受击放大/死亡缩小），按实际可见宽度缩放阴影，但设下限避免消失
 	var scale_factor: float = clampf(absf(sprite.scale.x), 0.3, 2.0)
 	var box_ratio: float = clampf(r.size.x / maxf(ref_w, 1.0), 0.5, 2.5)
-	var w: float = base_w * scale_factor * box_ratio
+	var w: float = base_w * scale_factor * box_ratio * clampf(life_f.x, 0.5, 1.5)
 	h = h * box_ratio
 	var cx: float = r.position.x + r.size.x * 0.5
 	var foot_y: float = r.position.y + r.size.y
 	shadow.visible = sprite.modulate.a > 0.15
 	shadow.position = Vector2(cx - w * 0.5, foot_y - h * 0.5)
+	if shadow is TextureRect:
+		# 取消贴图 48px 最小尺寸钳制并允许横向拉伸，飞高时阴影宽度才能真正缩小
+		(shadow as TextureRect).expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		(shadow as TextureRect).stretch_mode = TextureRect.STRETCH_SCALE
 	shadow.size = Vector2(w, h)
+	shadow.modulate.a = clampf(life_f.y, 0.2, 1.0)
 
 
 ## 与滚动层共用 96px 母版解析；缺失时回退到现有符号图。
@@ -4798,51 +4848,7 @@ func _cell_symbol_tex(reel: int, row: int, s: SymbolData) -> Texture2D:
 		var wtex := WeaponIcons.reel_icon_for_id(wid)
 		if wtex != null:
 			return wtex
-	return _cell_icon(s.icon_tex)# 转轮图标描边：在图标四周外扩一圈暗色，让它"压"在奶油色底面上而不是浮着。
-# 2026-11-17：底栏改为整图烘焙后，奶油格与图标缺少融合感，靠这层描边补上。
-# 2026-12-23：叠加「待机呼吸」——整像素上下浮动（不是 UV 缩放）。
-#   像素画缩放会让整行像素被重采样/抽行，观感像水波纹（v1 已否）；
-#   改为按整数纹理像素整体位移 1px，采样点始终落在原像素格中心，画面不糊不变形。
-const BREATH_PX := 1.0             # 浮动幅度（整数纹理像素，1 = 1px）
-const BREATH_PERIOD := 3.6         # 一次呼吸周期（秒）
-const ENEMY_BREATH_PHASE := 2.1    # 敌人与玩家错开的正弦相位（弧度）
-const ICON_OUTLINE_SHADER := """
-shader_type canvas_item;
-uniform vec4 outline_color : source_color = vec4(0.05, 0.03, 0.05, 0.85);
-uniform float breath_px = 1.0;
-uniform float breath_period = 3.6;
-uniform float breath_phase = 0.0;
-void fragment() {
-	// 0..1 呼吸量（只在原位与上浮 1px 两档间切换，不下沉，避免脚陷进地面）
-	float breath = 0.5 + 0.5 * sin(TIME * 6.28318530718 / max(breath_period, 0.001) + breath_phase);
-	vec2 uv = UV + vec2(0.0, round(breath * breath_px)) * TEXTURE_PIXEL_SIZE;
-	// 移出纹理的 1px 边缘直接留空（不 clamp 拉伸，避免底/顶行被抹成一条线）
-	float inb = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-	vec2 px = TEXTURE_PIXEL_SIZE;
-	vec4 c = texture(TEXTURE, uv);
-	float a = 0.0;
-	a = max(a, texture(TEXTURE, uv + vec2(px.x, 0.0)).a);
-	a = max(a, texture(TEXTURE, uv - vec2(px.x, 0.0)).a);
-	a = max(a, texture(TEXTURE, uv + vec2(0.0, px.y)).a);
-	a = max(a, texture(TEXTURE, uv - vec2(0.0, px.y)).a);
-	a = max(a, texture(TEXTURE, uv + px * 0.7).a);
-	vec4 edge = vec4(outline_color.rgb, outline_color.a * a);
-	vec4 col = mix(edge, c, c.a);
-	col.a *= inb;
-	COLOR = col;
-}
-"""
-var _icon_shader: Shader = null
+	return _cell_icon(s.icon_tex)
 
-
-## 每个立绘一份独立材质（相位可不同）；shader 只编译一次。
-func _icon_outline_material(breath_phase: float = 0.0) -> ShaderMaterial:
-	if _icon_shader == null:
-		_icon_shader = Shader.new()
-		_icon_shader.code = ICON_OUTLINE_SHADER
-	var mat := ShaderMaterial.new()
-	mat.shader = _icon_shader
-	mat.set_shader_parameter("breath_px", BREATH_PX)
-	mat.set_shader_parameter("breath_period", BREATH_PERIOD)
-	mat.set_shader_parameter("breath_phase", breath_phase)
-	return mat
+# 2026-12-28：旧整图 1px 上下跳变待机呼吸与旧立绘描边材质工厂已移除，
+# 立绘材质、四档待机、扫光、重击脉动与状态染色统一由 scripts/ui/sprite_life.gd（CHARACTER_LIFE_SHADER）驱动。
