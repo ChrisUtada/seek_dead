@@ -423,6 +423,8 @@ func evaluate() -> void:
 	_ctrl.hud.hold_enemy_preview()
 	# T3-3 C 轮：结算完成、表现回放之前落只读快照（duplicate(true)，表现层改动不回写）。
 	_ctrl.last_settlement_acc = acc.duplicate(true)
+	if _ctrl.get("_unlock_system") != null:
+		_ctrl._unlock_system.on_turn_settled(acc)
 	await _present_turn(acc, counts)
 
 
@@ -1712,7 +1714,7 @@ func _dot_pop_color(tag: String) -> Color:
 # src_tag: 来源标签（如 "☣ 中毒" / "🔥 灼烧"），由调用方传入，用于 DoT/反弹飘字与日志的具体分类；留空则用 reason 默认文案。
 # W1/C8（2026-12-06）：敌人攻击的「有效伤害」单一真源。
 # 闸口 enemy_deal_damage 与 HUD 意图预告都调这里，保证「预告值 = 结算值」（W0 §7）。
-# 包含：敌人减攻（霜/毒层）、机制强化倍率（boss_atk_mult）、玩家易伤、牌谱霜封、软狂暴（W5）。
+# 包含：敌人减攻（霜/毒层）、机制强化倍率（boss_atk_mult）、玩家易伤、牌谱霜封、无封顶递增重击（P0-1 加法式增益）。
 # 不含：玩家护盾吸收（盾是结算结果，不是预告值的一部分）。
 # W5（2026-12-06）：软狂暴加在这里（W0 §7 要求 HUD 预告同步）。include_enrage=false 仅用于
 # DoT/反弹等非直接攻击——狂暴是「基础 ATK」倍率，不应抬高毒伤/爆炸/反弹。
@@ -1721,10 +1723,13 @@ func enemy_attack_effective(raw: int, include_enrage: bool = true) -> int:
 	var taken_mult: float = _ctrl.debuffs.taken_mult() if _ctrl.debuffs != null else 1.0
 	var pattern_mult: float = float(_ctrl._pattern_enemy_atk_mult)
 	var enrage_mult: float = _ctrl.enrage_mult() if include_enrage else 1.0
-	return int(round(float(raw) * atk_down * _ctrl.boss_atk_mult * taken_mult * pattern_mult * enrage_mult))
+	# P0-1 防霜/毒减攻抵消：递增增益按加法叠在减攻系数上（增量不被减攻腰斩）；lv==0 时退化为原公式。
+	var enrage_bonus: float = (enrage_mult - 1.0) if include_enrage else 0.0
+	var effective_atk_factor: float = atk_down + enrage_bonus
+	return int(round(float(raw) * effective_atk_factor * _ctrl.boss_atk_mult * taken_mult * pattern_mult))
 
 
-func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = "", attack_element: String = "") -> void:
+func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = "", attack_element: String = "", pierce_pct: float = -1.0) -> void:
 	var atk_down = 1.0 - min(0.5, _ctrl.enemy_status.get("frost", 0) * 0.2 + _ctrl.enemy_status.get("poison", 0) * 0.2)
 	# 2026-11-12 Step 1：易伤在敌人→玩家唯一伤害闸口折算（+25%）。
 	var taken_mult: float = _ctrl.debuffs.taken_mult() if _ctrl.debuffs != null else 1.0
@@ -1754,9 +1759,19 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 		_ctrl.hud._log("🛡 %s攻击 × %s守护（%s）= %d" % [
 			ElementCounter.label(elem), ElementCounter.label(ward),
 			ElementCounter.fmt_mult(ward_mult), adjusted])
-	var blocked = min(_ctrl.player_shield, adjusted)
+	# P0-1 递增穿盾闸口内拆分（不走额外扣血旁路）：pierce_dmg 直击 HP，shieldable 走护盾吸收；
+	# 恒等式 blocked + dealt == adjusted（护盾任意值均成立），与 HUD 预告 enemy_attack_effective 严格一致。
+	var p_pct := 0.0
+	if reason == "attack":
+		p_pct = pierce_pct if pierce_pct >= 0.0 else _ctrl.enrage_pierce_pct()
+		p_pct = clampf(p_pct, 0.0, 0.80)
+	var pierce_dmg: int = clampi(int(round(float(adjusted) * p_pct)), 0, adjusted) if p_pct > 0.0 else 0
+	var shieldable: int = maxi(0, adjusted - pierce_dmg)
+	var blocked = min(_ctrl.player_shield, shieldable)
 	_ctrl.player_shield -= blocked
-	var dealt = max(0, adjusted - blocked)
+	if int(blocked) > 0 and _ctrl.get("_unlock_system") != null:
+		_ctrl._unlock_system.record_blocked(int(blocked))
+	var dealt: int = pierce_dmg + maxi(0, shieldable - blocked)
 	# W14-E3：盾破归因——本段吃了守护且把护盾打空，后续段将按无守护结算。
 	if ward != "none" and reason == "attack" and int(_ctrl.player_shield) == 0:
 		_ctrl.hud._log("🛡 护盾被打空：守护失效，后续段按无守护结算")
@@ -1767,7 +1782,7 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 	# 多段攻击（主攻击+追加）均走 attack，由 add_player_segment 聚合，hp_before 只在第一段记录。
 	if reason == "attack" and _ctrl.damage_preview != null:
 		_ctrl.damage_preview.add_player_segment(hp_before_hit, eff, blocked, dealt,
-			adjusted, elem, ward, ward_mult)
+			adjusted, elem, ward, ward_mult, pierce_dmg)
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_player_hit(adjusted, blocked, dealt)   # M1-06：意图出手/承伤/格挡
 		_ctrl._telemetry.on_player_damage(dealt)              # W5：按房承伤
@@ -1786,7 +1801,11 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 			_ctrl.hud._popup("%s -%d" % [tag, dealt], _dot_pop_color(tag), _ctrl.hud._player_sprite_anchor(), true)
 	# P1：日志按来源分类——原来所有 reason 都写「敌人攻击」，DoT/反弹也被误记成敌人出手
 	var log_tag: String = src_tag if src_tag != "" else ("敌人攻击" if reason == "attack" else ("↩ 反弹" if reason == "reflect" else "☣ 状态侵蚀"))
-	_ctrl.hud._log("%s %d（盾挡 %d，受 %d）" % [log_tag, adjusted, blocked, dealt])
+	if pierce_dmg > 0:
+		_ctrl.hud._log("%s %d（盾挡 %d，受 %d，递增穿盾直击 %d/%d%%）" % [
+			log_tag, adjusted, blocked, dealt, pierce_dmg, int(round(p_pct * 100.0))])
+	else:
+		_ctrl.hud._log("%s %d（盾挡 %d，受 %d）" % [log_tag, adjusted, blocked, dealt])
 	# 石屑之心（信物）：反弹 thorns×原始攻击 给敌人（穿透护甲直击 HP；被剥夺时失效）
 	var thorns: float = _ctrl.charm_thorns if _ctrl.deprived_level < 1 else 0.0
 	if thorns > 0.0 and dealt > 0:
@@ -1945,6 +1964,8 @@ func tick_status() -> int:
 		# T4 表现去重：DoT 标签/元素已随事件进账本，飘字统一由 play_damage_events 按 tag 弹出，
 		# 这里不再 _popup，避免同一段被弹两次。
 		_ctrl.hud._log("状态结算 %d 伤害（灼烧/毒·含克制）" % dot)
+	if dot > 0 and _ctrl.get("_unlock_system") != null:
+		_ctrl._unlock_system.record_status_damage(dot)
 	return dot
 
 

@@ -133,6 +133,12 @@ func _run() -> void:
 			"charms": duel.meta["owned_charms"] = arr
 			"consumables": duel.meta["owned_consumables"] = arr
 			"skills": duel.meta["owned_skills"] = arr
+	# P0-2：本夹具把收藏扩为全目录，同步解锁 62 项（Rare/Epic 武器仍 loadout_allowed=false）。
+	if duel.get("_unlock_system") != null and duel.meta.get("unlocks") is Dictionary:
+		var U = load("res://scripts/systems/unlock_system.gd")
+		duel.meta["unlocks"]["unlocked_weapons"] = U.catalog_paths("weapon")
+		duel.meta["unlocks"]["unlocked_charms"] = U.catalog_paths("passive")
+		duel._unlock_system.initialize(false)
 	for cat in ["weapon", "skill", "passive", "active"]:
 		duel._loadout_system.sel_arr(cat).clear()
 	lo.apply_soft_default()
@@ -269,7 +275,13 @@ func _run() -> void:
 	lo._set_selection("weapon", String(duel.selected_loadout[0]), "unequip")
 	_check(duel.selected_loadout.size() == 1 and lo.confirm_btn.disabled
 		and lo.confirm_btn.text.contains("至少选 2 把武器"), "武器低于 LOADOUT_MIN 禁止出发并说明原因")
-	lo._set_selection("weapon", FIRE, "equip")
+	# P0-2：FIRE 为 Rare（loadout_allowed=false），补回武器改用当前已解锁可携带候选。
+	var second_w := ""
+	for wp2 in lo._legal_pool("weapon"):
+		if not duel.selected_loadout.has(String(wp2)):
+			second_w = String(wp2)
+			break
+	lo._set_selection("weapon", second_w, "equip")
 	_check(not lo.confirm_btn.disabled, "补回第二把武器后恢复可出发")
 
 	# ---- 重置默认二次确认 ----
@@ -337,6 +349,7 @@ func _run() -> void:
 			break
 	_check(fire_card != null and bool(fire_card["locked"]) and String(fire_card["badge"]) == "🔒局内池",
 		"锁态卡片暗态 + 🔒局内池角标")
+	lo._focus_item("weapon", FIRE, false)   # P0-2：软默认主手改为 iron_sword，显式聚焦 FIRE 查看其锁态详情
 	var ltxt := _widget_text(lo.detail_vbox) + _widget_text(lo.action_row)
 	_check(ltxt.contains("未解锁") and ltxt.contains("通关 ACT I 解锁") and ltxt.contains("0/1"),
 		"锁态详情展示条件线索与进度")

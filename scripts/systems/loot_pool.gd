@@ -92,6 +92,8 @@ func candidates(source: String, act: int, opts: Dictionary = {}) -> Dictionary:
 			continue
 		if not _demo_allows(e):
 			continue
+		if not _unlock_ok(String(e["kind"]), String(e["path"]), opts):
+			continue
 		out.append(String(e["path"]))
 	out.sort()
 	return {"ok": true, "reason": "" if not out.is_empty() else "no_candidates",
@@ -116,7 +118,7 @@ func roll(source: String, act: int, opts: Dictionary = {}, forced_quality: Strin
 		# 不静默返回空奖励。forced_quality 由调用方指定，保持原样失败。
 		if forced_quality != "":
 			return {"ok": false, "reason": "empty_tier", "quality": quality, "path": "", "item": {}}
-		var avail := _available_weights(pool["items"], source, act)
+		var avail := _fallback_weights(pool["items"], source, act)
 		var alt := _roll_quality_from(avail, _rng)
 		if alt == "":
 			return {"ok": false, "reason": "empty_tier", "quality": quality, "path": "", "item": {}}
@@ -141,6 +143,22 @@ func _available_weights(items: Array, source: String, act: int) -> Dictionary:
 		if present.has(q) and int(weights.get(q, 0)) > 0:
 			out[q] = int(weights[q])
 	return out
+
+
+# P0-2：解锁过滤后候选层可能只剩来源权重表为 0 的品质（如 Boss 池仅剩 common 铁剑）；
+# 此时退化为「池内真实存在品质」等权抽取，保证非空池不因品质层权重为零而整组丢失。
+func _fallback_weights(items: Array, source: String, act: int) -> Dictionary:
+	var w := _available_weights(items, source, act)
+	if not w.is_empty():
+		return w
+	var present := {}
+	for p in items:
+		var r := String(_entry(String(p)).get("rarity", ""))
+		if r != "":
+			present[r] = true
+	for q in present.keys():
+		w[q] = 1
+	return w
 
 
 func _roll_quality_from(weights: Dictionary, rng: RandomNumberGenerator) -> String:
@@ -182,7 +200,7 @@ func roll_n(source: String, act: int, n: int, opts: Dictionary = {}, forced_qual
 		if forced_quality != "":
 			result["reason"] = "empty_tier"
 			return result
-		var avail := _available_weights(pool["items"], source, act)
+		var avail := _fallback_weights(pool["items"], source, act)
 		var alt := _roll_quality_from(avail, _rng)
 		if alt == "":
 			result["reason"] = "empty_tier"
@@ -213,7 +231,8 @@ func roll_ladder(act: int, tiers: Array, opts: Dictionary = {}) -> Array:
 	var rng: RandomNumberGenerator = _rng
 	if opts.get("rng") is RandomNumberGenerator:
 		rng = opts["rng"]
-	_build_index()
+	if _index.is_empty():
+		_build_index()
 	var used := {}
 	for p in opts.get("exclude", []):
 		used[String(p)] = true
@@ -245,14 +264,25 @@ func roll_ladder(act: int, tiers: Array, opts: Dictionary = {}) -> Array:
 			cand = _ladder_candidates(act, quality, "", used, fb_opts)
 			if not cand.is_empty():
 				via = "同品质换类别(%s→任意)" % quality
-		# ③ 候选不足 2 条仅在回退路径上视为空池：主路径的合法单候选照常上架；
-		# 回退时才不用唯一一件道具硬塞异类别格（ACT1 trim_scissors 8/8 的根因）。
-		if cand.size() < 2 and via != "本层":
-			Debug.log("SHOP_FALLBACK act=%d 品质=%s 类别=%s → 实际=%s 候选数=%d（空池留格）" % [
-				act, quality, want_cat if want_cat != "" else "(任意)", "empty_tier", cand.size()])
-			out.append({"ok": false, "quality": quality, "path": "", "reason": "empty_tier"})
-			continue
-		if via != "本层":
+		# ③ 候选不足 2 条仅在回退路径上视为空池：保持原有阈值，先尝试按目标类别从已解锁池补格。
+		if cand.size() < 2 and (via != "本层" or cand.is_empty()):
+			var filled := false
+			if _unlock_filter_active(opts):
+				var fill := _unlocked_fallback_candidates(act, used, opts, false, want_cat)
+				if fill.is_empty():
+					fill = _unlocked_fallback_candidates(act, used, opts, true, want_cat)
+				if fill.is_empty():
+					fill = _unlocked_fallback_candidates(act, used, opts, true, "")
+				if not fill.is_empty():
+					cand = fill
+					via = "已解锁池补格"
+					filled = true
+			if not filled:
+				Debug.log("SHOP_FALLBACK act=%d 品质=%s 类别=%s → 实际=%s 候选数=%d（空池留格）" % [
+					act, quality, want_cat if want_cat != "" else "(任意)", "empty_tier", cand.size()])
+				out.append({"ok": false, "quality": quality, "path": "", "reason": "empty_tier"})
+				continue
+		if via != "本层" and not _unlock_filter_active(opts):
 			Debug.log("SHOP_FALLBACK act=%d 品质=%s 类别=%s → 实际=%s 候选数=%d" % [
 				act, quality, want_cat if want_cat != "" else "(任意)", via, cand.size()])
 		var path := String(cand[rng.randi_range(0, cand.size() - 1)])
@@ -286,9 +316,53 @@ func _ladder_candidates(act: int, quality: String, category: String, used: Dicti
 			continue
 		if not _demo_allows(e):
 			continue
+		if not _unlock_ok(String(e["kind"]), String(e["path"]), opts):
+			continue
 		cand.append(String(e["path"]))
 	cand.sort()
 	return cand
+
+
+# P0-2 解锁过滤：LootPool.new(null) 或 opts.ignore_unlocks=true 时不拦；信物与武器/护符以外类别不受影响。
+func _unlock_filter_active(opts: Dictionary) -> bool:
+	if bool(opts.get("ignore_unlocks", false)) or _ctrl == null:
+		return false
+	return _ctrl.get("_unlock_system") != null
+
+
+func _unlock_ok(kind: String, path: String, opts: Dictionary) -> bool:
+	if kind != "weapon" and kind != "passive":
+		return true
+	if path.ends_with("_relic.tres"):
+		return true
+	if not _unlock_filter_active(opts):
+		return true
+	return bool(_ctrl._unlock_system.is_unlocked(kind, path))
+
+
+func _unlocked_fallback_candidates(act: int, used: Dictionary, opts: Dictionary,
+		ignore_excl_kind: bool, cat_filter: String = "") -> Array[String]:
+	var out: Array[String] = []
+	var excl_kind := "" if ignore_excl_kind else String(opts.get("exclude_kind", ""))
+	for e in _index:
+		if bool(e["relic"]) or bool(e.get("archived", false)):
+			continue
+		var k := String(e["kind"])
+		if k != "weapon" and k != "passive":
+			continue
+		if cat_filter != "" and k != cat_filter:
+			continue
+		if excl_kind != "" and k == excl_kind:
+			continue
+		if used.has(String(e["path"])) or not ("shop" in (e["tags"] as Array)):
+			continue
+		if not (act >= int(e["act_min"]) and act <= int(e["act_max"])):
+			continue
+		if not _demo_allows(e) or not _unlock_ok(k, String(e["path"]), opts):
+			continue
+		out.append(String(e["path"]))
+	out.sort()
+	return out
 
 
 # 打乱顺序也走专用流，不消耗地图 RNG。

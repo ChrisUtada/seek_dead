@@ -33,6 +33,10 @@ func on_card_toggled(card: Dictionary) -> void:
 		card["selected"] = false
 		arr.erase(card["path"])
 	else:
+		if _ctrl.get("_unlock_system") != null \
+				and not _ctrl._unlock_system.is_loadout_allowed_path(String(cat), String(card.get("path", ""))):
+			_ctrl.hud._log("该物品未解锁或仅局内获取，不可整备携带")
+			return
 		if arr.size() >= cat_max(cat):
 			_ctrl.hud._log("%s已达上限 %d" % [cat_name(cat), cat_max(cat)])
 			return

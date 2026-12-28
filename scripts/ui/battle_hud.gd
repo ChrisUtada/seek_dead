@@ -3545,6 +3545,9 @@ func _intent_cycle_tooltip() -> String:
 		var pierce_pct: int = int(round(float(controller.enemy_attack_pierce_pct) * 100.0))
 		if pierce_pct > 0:
 			parts.append("穿透：%d%%（直扣 HP，不吃守护/护盾）" % pierce_pct)
+		var enr_pierce: int = int(round(float(controller.enrage_pierce_pct()) * 100.0))
+		if enr_pierce > 0 and (et == "attack" or et == "heavy"):
+			parts.append("递增穿盾：%d%%（在攻击结算内拆分直击 HP）" % enr_pierce)
 		if et == "double":
 			parts.append("多段：2 段，每段独立判盾")
 	# 阶段 1：复合干扰拍——追加攻击与真实结算同源，tooltip 明确写出。

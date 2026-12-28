@@ -20,6 +20,7 @@ var player_raw_attack: int = 0           # 敌方原始攻击（闸口乘区后�
 var player_shield_blocked: int = 0       # 护盾格挡（多段累加）
 var player_hp_loss: int = 0              # 实际 HP 损失（多段累加）
 var player_pierce_bypass: int = 0        # 穿透护盾直扣 HP（圣辉游侠旁路，多段累加）
+var player_enrage_pierce: int = 0         # P0-1 闸口内递增穿盾直击分量（已含在 player_hp_loss 内，只读归因）
 var player_segment_count: int = 0        # 敌人攻击段数（主攻击 + 追加攻击）
 var player_ghost_hp: int = -1            # 玩家幽灵 HP（命中前显示；-1 = 不显示，跟随真实值）
 # W14-E2（2026-12-09）：元素守护分解（只读，供 HUD/测试归因；不参与任何扣血）。
@@ -57,7 +58,7 @@ func player_total_hp_loss() -> int:
 # W14-E2：额外记录攻击元素 / 生效守护 / 守护倍率；旧调用不传则等价于无守护。
 func add_player_segment(hp_before_hit: int, eff: int, blocked: int, dealt: int,
 		adjusted: int = -1, attack_element: String = "none",
-		ward_element: String = "none", ward_mult: float = 1.0) -> void:
+		ward_element: String = "none", ward_mult: float = 1.0, pierce_dmg: int = 0) -> void:
 	if player_segment_count == 0:
 		player_hp_before = hp_before_hit
 	var adj: int = eff if adjusted < 0 else adjusted
@@ -68,9 +69,11 @@ func add_player_segment(hp_before_hit: int, eff: int, blocked: int, dealt: int,
 	player_hp_loss += dealt
 	if ward_element != "none":
 		player_ward_element = ward_element
+	player_enrage_pierce += pierce_dmg
 	player_segments.append({
 		"kind": "attack", "raw": eff, "adjusted": adj, "blocked": blocked,
 		"dealt": dealt, "element": attack_element, "ward": ward_element, "mult": ward_mult,
+		"pierce": pierce_dmg,
 	})
 
 # 记录一次穿透护盾旁路直扣 HP（enemy_system._do_attack 的圣辉游侠 pierce_pct）。
@@ -94,6 +97,7 @@ func reset(turn: int) -> void:
 	player_shield_blocked = 0
 	player_hp_loss = 0
 	player_pierce_bypass = 0
+	player_enrage_pierce = 0
 	player_segment_count = 0
 	player_ghost_hp = -1
 	player_ward_adjusted = 0

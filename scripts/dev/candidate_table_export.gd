@@ -48,7 +48,8 @@ static func prepare(ctrl) -> void:
 	ctrl._reward_system.reset_run()
 	# 奖励系统自带的 LootPool 用固定 seed 重置，保证精英克制武器样例可重复。
 	# 直接换一个全新 LootPool：避免测试进程里此前抽卡留下的索引/状态影响样例。
-	ctrl._reward_system._loot = LootPool.new(ctrl)
+	# P0-2：冻结表是静态全内容契约，使用纯池（不绑定 controller 解锁进度），保证跨局/跨流程字节一致。
+	ctrl._reward_system._loot = LootPool.new(null)
 	ctrl._reward_system._loot.reset_run(ELITE_SEED)
 
 

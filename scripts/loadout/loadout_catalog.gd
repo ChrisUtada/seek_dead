@@ -147,8 +147,9 @@ static func pass_filter(cat: String, path: String, filter_id: String) -> bool:
 	return true
 
 
-# 稳定排序：已带优先（武器按主/副手顺序）→ 稀有度 → 路径字典序。零 RNG。
-static func sort_paths(cat: String, paths: Array, sel: Array) -> Array:
+# P0-2 稳定排序：已带 → 已解锁可携带 → 已解锁仅局内 → 未解锁锁态 → 稀有度 → 路径字典序。
+# lock_lookup 预建 rank_cache（每路径只查一次锁态），比较器内零重复计算、零 RNG。
+static func sort_paths(cat: String, paths: Array, sel: Array, lock_lookup: Callable = Callable()) -> Array:
 	var out := paths.duplicate()
 	var rank_cache := {}
 	for p in out:
@@ -159,9 +160,20 @@ static func sort_paths(cat: String, paths: Array, sel: Array) -> Array:
 			r = int(RARITY_ORDER.get(String(res.rarity), 4))
 		var sel_idx: int = sel.find(s)
 		if cat == "weapon" and sel_idx == 1:
-			sel_idx = 0   # 副手与主键同优先级，下面用 sel_pos 细分
+			sel_idx = 0
+		var group := 0 if sel.has(s) else 1
+		if lock_lookup.is_valid() and not sel.has(s):
+			var lk: Dictionary = lock_lookup.call(cat, s)
+			var u := bool(lk.get("unlocked", true))
+			var la := bool(lk.get("loadout_allowed", true))
+			if u and la:
+				group = 1
+			elif u:
+				group = 2
+			else:
+				group = 3
 		rank_cache[s] = {
-			"selected": 0 if sel.has(s) else 1,
+			"group": group,
 			"sel_pos": sel_idx if sel_idx >= 0 else 99,
 			"rarity": r,
 			"path": s,
@@ -169,9 +181,9 @@ static func sort_paths(cat: String, paths: Array, sel: Array) -> Array:
 	out.sort_custom(func(a, b):
 		var ka: Dictionary = rank_cache[String(a)]
 		var kb: Dictionary = rank_cache[String(b)]
-		if ka["selected"] != kb["selected"]:
-			return int(ka["selected"]) < int(kb["selected"])
-		if ka["sel_pos"] != kb["sel_pos"]:
+		if ka["group"] != kb["group"]:
+			return int(ka["group"]) < int(kb["group"])
+		if ka["group"] == 0 and ka["sel_pos"] != kb["sel_pos"]:
 			return int(ka["sel_pos"]) < int(kb["sel_pos"])
 		if ka["rarity"] != kb["rarity"]:
 			return int(ka["rarity"]) < int(kb["rarity"])
@@ -181,8 +193,10 @@ static func sort_paths(cat: String, paths: Array, sel: Array) -> Array:
 
 
 static func status_badge(cat: String, path: String, sel: Array, lock: Dictionary) -> String:
-	if not bool(lock.get("unlocked", true)) or not bool(lock.get("loadout_allowed", true)):
+	if not bool(lock.get("unlocked", true)):
 		return "🔒局内池"
+	if not bool(lock.get("loadout_allowed", true)):
+		return "局内获取"
 	if cat == "weapon":
 		var i: int = sel.find(path)
 		if i == 0:
@@ -300,8 +314,8 @@ static func detail_lines(cat: String, path: String, ctrl, lock: Dictionary) -> A
 	else:
 		lines.append({"kind": "rarity", "text": qname, "color": qcol})
 
-	# §5 预留锁态分支：只读展示条件线索、进度与定向解封按钮位
-	if not bool(lock.get("unlocked", true)) or not bool(lock.get("loadout_allowed", true)):
+	# §5 锁态分支：未解锁给条件线索与进度；已解锁仅局内武器单独说明（不可整备开局携带）。
+	if not bool(lock.get("unlocked", true)):
 		lines.append({"kind": "bad", "text": "🔒 未解锁 · 仅局内掉落池"})
 		var clue: String = String(lock.get("clue", ""))
 		if clue != "":
@@ -311,6 +325,9 @@ static func detail_lines(cat: String, path: String, ctrl, lock: Dictionary) -> A
 			lines.append({"kind": "muted", "text": "进度：" + prog})
 		lines.append({"kind": "muted", "text": "定向解封：下一单接入生涯余额"})
 		return lines
+	if not bool(lock.get("loadout_allowed", true)):
+		lines.append({"kind": "bad", "text": "已解锁 · 局内获取"})
+		lines.append({"kind": "muted", "text": "Rare / Epic 武器不可整备开局携带，可在局内掉落、商店与奖励中获取。"})
 
 	match cat:
 		"weapon":

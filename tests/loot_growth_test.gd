@@ -52,6 +52,11 @@ func _boot() -> DuelController:
 	add_child(duel)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# P0-2：本套件测重复武器/护符转化与结算幂等，夹具全解锁 62 项避免主题层因未解锁为空。
+	var U = load("res://scripts/systems/unlock_system.gd")
+	duel.meta["unlocks"]["unlocked_weapons"] = U.catalog_paths("weapon")
+	duel.meta["unlocks"]["unlocked_charms"] = U.catalog_paths("passive")
+	duel._unlock_system.initialize(false)
 	return duel
 
 

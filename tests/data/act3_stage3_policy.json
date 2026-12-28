@@ -41,9 +41,9 @@
     "rule": "毒针群蝠、霜语术士、裂界游魂属于主动降厚；不得因为它们 HP 下降再追加第二套机制补偿；若中位仍 <=2 不得把 HP 加回去，应追加机制/ATK 或登记例外",
     "configs": ["a3_swarm_poison", "a3_caster_ice", "riftsoul_wanderer"],
     "target_hp": {
-      "a3_swarm_poison": 520,
-      "a3_caster_ice": 380,
-      "riftsoul_wanderer": 360
+      "a3_swarm_poison": 175,
+      "a3_caster_ice": 165,
+      "riftsoul_wanderer": 180
     }
   },
   "monsters": {

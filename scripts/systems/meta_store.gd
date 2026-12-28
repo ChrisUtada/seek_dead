@@ -14,6 +14,7 @@ const BALANCE = preload("res://resources/config/balance_config.tres")
 
 var _ctrl: DuelController          # DuelController 实例（类型标注，编译期检查）
 var meta: Dictionary = {}   # controller.meta 引用（注入，直接改键后 save_meta 落盘）
+var had_save_on_load: bool = false   # load_meta 时存档是否已存在 anvil_meta（供老档迁移判定）
 
 func _init(ctrl: DuelController, m: Dictionary) -> void:
 	_ctrl = ctrl
@@ -37,6 +38,9 @@ func load_meta() -> void:
 		for k in defaults.keys():
 			if parsed.has(k):
 				meta[k] = parsed[k]
+		if parsed.has("unlocks") and parsed["unlocks"] is Dictionary:
+			meta["unlocks"] = parsed["unlocks"]
+	had_save_on_load = had_save
 	# G7-C 迁移：老档（有存档但无 owned_skills）只授予 G7-C 之前已有的 17 件技能，
 	# 不把新增的 23 件直接送掉；也不回收老档已能用的内容。
 	# 用固定清单而非目录扫描，避免以后新增技能被老档迁移一次性送完。
@@ -69,13 +73,18 @@ func save_meta() -> void:
 # M1-03 新档初始收藏（M0-02 已确认）：4 把初始武器 + 4 个基础护符 + 全部基础消耗品。
 # 目的：新档保留真实未解锁内容，铁砧/图鉴有成长空间（旧行为播种全池 → 图鉴一步到 76%，里程碑集中补发）。
 # T3 阶段 1（2026-11-27）：dagger 已归档，起始位改由 iron_sword 承担（带 start 标签）。
+# P0-2：新档收敛为 4 把纯净 Common 武器 + 2 个纯净 Common 护符。
 const STARTER_WEAPONS: Array[String] = [
-	"res://resources/weapon_templates/battle_axe.tres",
 	"res://resources/weapon_templates/iron_sword.tres",
-	"res://resources/weapon_templates/fire_sword.tres",
-	"res://resources/weapon_templates/ice_staff.tres",
+	"res://resources/weapon_templates/cinder_saber.tres",
+	"res://resources/weapon_templates/frost_dagger.tres",
+	"res://resources/weapon_templates/mace.tres",
 ]
-const STARTER_CHARM_COUNT := 4
+const STARTER_CHARM_COUNT := 2
+const STARTER_CHARMS: Array[String] = [
+	"res://resources/charms/guard_charm.tres",
+	"res://resources/charms/pilgrim_ward.tres",
+]
 # M6-C4：新档护符只给「纯增益的防御向 common」——混合/诅咒护符带 downside，不能作为开局默认。
 const STARTER_CHARM_DEFENSE_EFFECTS: Array[String] = ["shield", "room_shield", "heal", "interference_resist"]
 # G7-C：新档只给 4 个基础技能（原技能池最早的 4 件），其余技能靠铁砧/商店收集。
@@ -143,35 +152,9 @@ func _starter_weapons() -> Array:
 	return out
 
 
-# 初始护符（M6-C4 修订）：非 BOSS 信物、无负面、common 且属于防御向家族，按路径稳定排序取前 N。
-# 目的：新档拿到一套「纯增益基础防御」，而不是排序靠前的混合/诅咒护符。
-# 不足 N 时依次回退：无负面 common → 全池（仍排除信物）。
+# P0-2：初始护符明确锁定 guard_charm + pilgrim_ward（纯增益、无负面、Common）。
 func _starter_charms() -> Array:
-	var pool := []
-	for p in _ctrl.ITEM_POOL:
-		var d = load(p)
-		if d is ItemData and d.category == "passive" and not _is_boss_relic(d, p):
-			pool.append(p)
-	pool.sort()
-	var defense := pool.filter(func(p):
-		var d = load(p)
-		var pure_common: bool = String(d.get("rarity")) == "common" and String(d.get("downside_effect")) == ""
-		return pure_common and STARTER_CHARM_DEFENSE_EFFECTS.has(String(d.get("effect"))))
-	var out: Array = defense.slice(0, STARTER_CHARM_COUNT)
-	if out.size() < STARTER_CHARM_COUNT:
-		for p in pool:
-			if out.size() >= STARTER_CHARM_COUNT:
-				break
-			var d = load(p)
-			if not out.has(p) and String(d.get("rarity")) == "common" and String(d.get("downside_effect")) == "":
-				out.append(p)
-	if out.size() < STARTER_CHARM_COUNT:
-		for p in pool:
-			if out.size() >= STARTER_CHARM_COUNT:
-				break
-			if not out.has(p):
-				out.append(p)
-	return out
+	return _existing_paths(STARTER_CHARMS)
 
 
 func _all_active_items() -> Array:

@@ -38,6 +38,11 @@ func _run() -> void:
 		print("LOOTOFFER|RESULT FAIL (boot)")
 		get_tree().quit(2)
 		return
+	# P0-2：本套件验证短层/转化/满槽等 LootOffer 机制契约，将夹具收藏 62 项全解锁以隔离渐进过滤。
+	var U = load("res://scripts/systems/unlock_system.gd")
+	duel.meta["unlocks"]["unlocked_weapons"] = U.catalog_paths("weapon")
+	duel.meta["unlocks"]["unlocked_charms"] = U.catalog_paths("passive")
+	duel._unlock_system.initialize(false)
 	_test_same_tier_three(duel)
 	_test_short_tier_conversions(duel)
 	_test_duplicate_and_overflow(duel)

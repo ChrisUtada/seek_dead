@@ -500,14 +500,20 @@ func _yan_mie(ctrl, t: int, type: String) -> void:
 		var cycle: int = int((t - 1) / 3)
 		var step: float = float(_params.get("heavy_step", 0.1))
 		var cap: float = float(_params.get("heavy_cap", 0.4))
-		var bonus: float = minf(cap, step * float(cycle))
+		var raw_bonus: float = minf(cap, step * float(cycle))
+		# P0-1：进入全域递增期后屏蔽原生重击 bonus，防止与无封顶递增叠乘。
+		var bonus: float = raw_bonus if ctrl.enrage_level() <= 0 else 0.0
 		var hv: int = int(round(float(_heavy_value(ctrl)) * (1.0 + bonus)))
 		_set_intent(ctrl, "heavy", hv)
 		_last_heavy_cycle = cycle
 		var self_dmg: int = maxi(0, int(round(float(ctrl.enemy_hp_max) * float(_params.get("self_pct", 0.06)))))
 		ctrl.enemy_self_damage_after = self_dmg
 		_weak_next = true
-		ctrl.hud._log("💥 湮灭重击 +%d%%（%d），行动后自损 %d" % [int(round(bonus * 100.0)), hv, self_dmg])
+		if bonus > 0.0:
+			ctrl.hud._log("💥 湮灭重击 +%d%%（%d），行动后自损 %d" % [int(round(bonus * 100.0)), hv, self_dmg])
+		else:
+			ctrl.hud._log("💥 湮灭重击 %d（全域递增期屏蔽原生 +%d%% 加成），行动后自损 %d" % [
+				hv, int(round(raw_bonus * 100.0)), self_dmg])
 		return
 	if idx == 1 and type == "attack" and _weak_next:
 		_weak_next = false

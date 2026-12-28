@@ -361,25 +361,24 @@ func _group_c_second() -> void:
 	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.45)),
 		"C 咒师第二轮强化攻击 ×1.45（%d）" % _intent_value())
 
-	# 领主：每循环 +1%，第 4 拍 +1%，第 10 拍 +3%，第 13 拍 +4%，第 16 拍封顶仍 +5%。
+	# P0-1：第 4 拍未进全域递增（elite 第 9 回合起算）保留原生 +1%；第 10/13/16 拍已进入全域递增 → 屏蔽原生 bonus 防叠乘。
 	var lord := _room("湮灭领主")
 	_start(lord)
 	_turn(lord, 4)
 	var plus10 := _intent_value()
 	_check(_intent_type() == "heavy" and plus10 == int(round(float(_duel.enemy_atk) * 2.0 * 1.01)),
-		"C 领主第二循环重击 +1%%（%d）" % plus10)
+		"C 领主未进全域递增（第 4 拍 lv=0）保留原生 +1%%（%d）" % plus10)
 	_start(lord)
 	_turn(lord, 10)
-	var plus30 := _intent_value()
-	_check(plus30 == int(round(float(_duel.enemy_atk) * 2.0 * 1.03)), "C 领主第 4 循环 +3%%（%d）" % plus30)
+	var base_hv := int(round(float(_duel.enemy_atk) * 2.0))
+	_check(_intent_value() == base_hv and _duel.enrage_level() >= 1, "C 领主第 10 拍 lv≥1 屏蔽原生 +3%%（%d）" % _intent_value())
 	_start(lord)
 	_turn(lord, 13)
-	var plus40 := _intent_value()
-	_check(plus40 == int(round(float(_duel.enemy_atk) * 2.0 * 1.04)), "C 领主第 5 循环 +4%%（%d）" % plus40)
+	_check(_intent_value() == base_hv and _duel.enrage_level() >= 1, "C 领主第 13 拍屏蔽原生 +4%% 防叠乘（%d）" % _intent_value())
 	_start(lord)
 	_turn(lord, 16)
-	_check(_intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.05)),
-		"C 领主成长封顶 +5%%（%d）" % _intent_value())
+	_check(_intent_value() == base_hv and _duel.enrage_level() >= 1,
+		"C 领主第 16 拍屏蔽原生 +5%% 防叠乘（%d）" % _intent_value())
 
 	# 终焉：第二轮 A 拍再目盲。
 	var zhong := _room("终焉守望")

@@ -147,6 +147,9 @@ func _test_reveal_stage_no_early_settle() -> void:
 
 # B：揭示展示的物品与实际获得一致
 func _test_reveal_matches_grant() -> void:
+	# P0-2：iron_sword 为新档软默认装备武器，先卸下避免走「重复武器转化熟练」分支。
+	_duel.selected_loadout.erase(WEAPON_PATH)
+	_duel.run_weapon_inventory.erase(WEAPON_PATH)
 	_enter_chest("weapon", WEAPON_PATH)
 	_check(_press_special_button("开启"), "B 找到开启按钮")
 	var reveal_txt: String = _special_labels_text()

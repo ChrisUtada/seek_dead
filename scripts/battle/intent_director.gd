@@ -120,11 +120,43 @@ func finalize(base: Dictionary) -> Dictionary:
 			if _ctrl._telemetry != null:
 				_ctrl._telemetry.on_forced_attack("streak")
 			_ctrl.hud._log("⏱ 连续干扰上限：本回合强制直接攻击（上限 %d）" % maxs)
+	# P0-1 无 heavy 升格兜底：递增期内距上次已执行 heavy ≥2 个已执行非重击拍时，将 attack 升格为 heavy。
+	_apply_enrage_heavy_promotion(out, ot)
 	# W14-E1：攻击元素的唯一收口点——所有覆写/兜底完成后按最终类型校验。
 	out = _stamp_attack_element(out, base)
 	# 阶段 1：复合干扰拍的 0.5× 攻击追加值也在收口点写入，保证 HUD 预告 = 结算。
 	out = _apply_compound(out)
 	return out
+
+
+# P0-1 递增期 heavy 升格兜底：仅处理 ot=="attack"（绝不升格 none / 和平拍 / 非直接拍），
+# 节拍统一取「history 中距上次 heavy 的已执行非重击拍数 >= 2」——无 heavy 房间与 heavy 断档房间
+# 同口径约每 3 个已执行拍一次 heavy（自然 heavy 执行后计时归零），零全局 RNG。
+func _apply_enrage_heavy_promotion(out: Dictionary, ot: String) -> void:
+	if _ctrl == null or ot != "attack":
+		return
+	if String(out.get("type", "attack")) != "attack" or out.get("peace", false) == true:
+		return
+	if bool(_ctrl.peaceful_win) or _ctrl.enrage_level() <= 0:
+		return
+	if _executed_since_heavy() < 2:
+		return
+	var sd_heavy: IntentData = _ctrl.status_system.intent_def("heavy")
+	var mult: float = float(sd_heavy.value_mult) if sd_heavy != null else 2.0
+	out["type"] = "heavy"
+	out["data"] = sd_heavy
+	out["value"] = int(round(float(_ctrl.enemy_atk) * mult))
+	out.erase("reel")
+	_ctrl.hud._log("🔥 战局升温：本次攻击升格为重击")
+
+
+func _executed_since_heavy() -> int:
+	var cnt := 0
+	for i in range(history.size() - 1, -1, -1):
+		if String(history[i]) == "heavy":
+			break
+		cnt += 1
+	return cnt
 
 
 # 阶段 1（2026-12-14）：复合干扰拍。RoomData.compound_intents 声明哪些干扰意图

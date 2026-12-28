@@ -860,6 +860,8 @@ func _make_weapon_acquire_defs() -> Array:
 		var p: String = String(path)
 		if p.is_empty() or _ctrl.run_weapon_inventory.has(p) or _archived_path(p):
 			continue
+		if _ctrl.get("_unlock_system") != null and not _ctrl._unlock_system.is_unlocked("weapon", p):
+			continue
 		var weapon: Resource = ResourceLoader.load(p)
 		if weapon == null:
 			continue
@@ -1701,8 +1703,11 @@ func _slot_build_pool(kind: String, act: int) -> Array:
 # 是否还有未装备武器可给（避免「新武器」卡没有具体对象）。
 func has_weapon_candidate() -> bool:
 	for p in _ctrl.WEAPON_POOL:
-		if not _ctrl.selected_loadout.has(p) and not _archived_path(String(p)):
-			return true
+		if _ctrl.selected_loadout.has(p) or _archived_path(String(p)):
+			continue
+		if _ctrl.get("_unlock_system") != null and not _ctrl._unlock_system.is_unlocked("weapon", String(p)):
+			continue
+		return true
 	return false
 
 

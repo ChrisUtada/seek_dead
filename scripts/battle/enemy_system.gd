@@ -110,7 +110,8 @@ func _do_attack(it: Dictionary) -> void:
 				_ctrl.damage_preview.add_player_pierce(hp_before_pierce, pierce)
 			_ctrl.hud._popup("🗡穿透 -%d" % pierce, Palette.POP_DAMAGE, _ctrl.hud._player_sprite_anchor())
 			_ctrl.hud._log("🗡 穿透护盾：%d 点直接命中（本次攻击 %d 的 %d%%）" % [pierce, raw, int(round(pct * 100.0))])
-	_ctrl.combat.enemy_deal_damage(raw, "attack", "", String(it.get("attack_element", "none")))
+	# P0-1 递增穿盾由唯一伤害闸口内部拆分结算（与上面旧圣辉旁路分离，递增部分绝不走旁路累加）。
+	_ctrl.combat.enemy_deal_damage(raw, "attack", "", String(it.get("attack_element", "none")), _ctrl.enrage_pierce_pct())
 	# 毒针群蝠：主攻击附带毒层
 	if int(_ctrl.enemy_attack_poison) > 0:
 		var stacks: int = int(_ctrl.enemy_attack_poison)

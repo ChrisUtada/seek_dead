@@ -734,10 +734,10 @@ func _group_k_stage3_policy() -> void:
 	_check(thin_cfgs.size() == 3 and thin_cfgs.has("a3_swarm_poison")
 		and thin_cfgs.has("a3_caster_ice") and thin_cfgs.has("riftsoul_wanderer"),
 		"K 主动降厚名单为毒针/霜语/裂界（%s）" % str(thin_cfgs))
-	_check(int(thin_targets.get("a3_swarm_poison", 0)) == 520
-		and int(thin_targets.get("a3_caster_ice", 0)) == 380
-		and int(thin_targets.get("riftsoul_wanderer", 0)) == 360,
-		"K 主动降厚目标 HP 520/380/360（%s）" % str(thin_targets))
+	_check(int(thin_targets.get("a3_swarm_poison", 0)) == 175
+		and int(thin_targets.get("a3_caster_ice", 0)) == 165
+		and int(thin_targets.get("riftsoul_wanderer", 0)) == 180,
+		"K 主动降厚目标 HP 175/165/180（P0-1 清理畸形血牛，%s）" % str(thin_targets))
 	var exc_map: Dictionary = policy.get("median_exceptions", {})
 	var measured: Dictionary = {}
 	if FileAccess.file_exists(STAGE3_MEASURED):

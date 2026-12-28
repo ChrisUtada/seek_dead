@@ -233,10 +233,13 @@ func _run() -> void:
 	lo.list_scroll.scroll_vertical = 100000
 	await _frames(3)
 	var scrolled: int = lo.list_scroll.scroll_vertical
+	# P0-2：切武器页前固定技能页的 max/page（武器目录扩为 30 把后切页再读 vbar 会误读到武器页高度）。
+	var skill_max: float = vbar.max_value
+	var skill_page: float = vbar.page
 	lo.tab_weapon_btn.pressed.emit()
 	await _frames(4)
-	_check(scrolled > 0 or vbar.max_value <= vbar.page, "技能列表可滚动或条目少（scroll=%d max=%.0f page=%.0f）" % [
-		scrolled, vbar.max_value, vbar.page])
+	_check(scrolled > 0 or skill_max <= skill_page, "技能列表可滚动或条目少（scroll=%d max=%.0f page=%.0f）" % [
+		scrolled, skill_max, skill_page])
 	_check(lo.list_scroll.scroll_vertical == 0, "折耳页签切换后左列表回到顶部")
 
 	lo.detail_scroll.scroll_vertical = 100000

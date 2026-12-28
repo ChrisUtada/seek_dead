@@ -412,6 +412,7 @@ var pending_boss_relic := ""
 var meta: Dictionary = {"anvil_points": 0, "owned_weapons": [], "owned_charms": [], "owned_consumables": [], "owned_skills": [], "anvil_pity": 0, "collection_milestones": [], "item_sources": {}, "career": {"unlocked": [], "bosses": []}, "codex": {}, "forge_styles": {}}
 const ANVIL_SAVE_KEY := "anvil_meta"   # 铁砧元进度存于 SaveSystem.lobby_data
 var _meta_store                        # 存档子系统 MetaStore（步骤1抽出；_ready 实例化并注入 self + meta）
+var _unlock_system                     # P0-2：武器/常规护符渐进解锁子系统（UnlockSystem，无 class_name）
 var _career                            # G6-01：生涯成就子系统 CareerSystem（只读局内事件，跨局记录）
 var _run_summary                      # G6-03：局末路线总结（只读本局状态，不写存档）
 var _codex                            # G6-04：图鉴详情与跨局使用统计
@@ -567,11 +568,16 @@ func _ready() -> void:
 	_meta_store.sanitize_owned()   # 自愈：清洗历史上误写入 owned_* 的非本类路径（如技能）
 	_meta_store.seed_default_owned()
 	_career = preload("res://scripts/systems/career_system.gd").new(self)   # G6-01：生涯成就（只读事件，不改数值）
+	_unlock_system = preload("res://scripts/systems/unlock_system.gd").new(self)
+	_unlock_system.initialize(bool(_meta_store.had_save_on_load))
+	_meta_store.save_meta()
 	_run_summary = preload("res://scripts/systems/run_summary.gd").new(self)   # G6-03：局末路线总结
 	_codex = preload("res://scripts/systems/codex_system.gd").new(self)   # G6-04：图鉴详情（只读资源 + meta 统计）
 	_forge_styles = preload("res://scripts/systems/forge_style_system.gd").new(self)   # G6-05：铸式（整备选择，运行时修正）
 	_trim = preload("res://scripts/systems/strip_trim_system.gd").new(self)   # G7-B B1：主动减带（每幕 1 次）
 	hud.build_all()   # P2：HUD 自构建全部界面（build_all 内部调各 _build_* + _show_loadout_screen），controller 不再戳私有构建方法
+	if hud.get("loadout_screen") != null:
+		hud.loadout_screen.lock_info_provider = Callable(_unlock_system, "lock_info")
 	# P2：HUD 意图信号 → controller 处理器（HUD 不再调用 controller 私有方法）
 	hud.spin_requested.connect(_on_spin_button_pressed)
 	hud.reel_clicked.connect(_on_reel_clicked)
@@ -1625,6 +1631,8 @@ func _reset_run_state() -> void:
 	_chapter_pending_next_idx = -1
 	_boon_banner_acts.clear()
 	battles_fought = 0   # 体验单（2026-12-10）：本局已结算战斗数随新局清零
+	if _unlock_system != null:
+		_unlock_system.reset_run_state()
 	_linear_events_used = []   # 段 3：线性事件记账随新局清零
 	_run_save_loading = false
 	run_nodes = null     # 体验单（2026-12-10）：节点状态机随新局重建（run_node_mode 关闭时恒为 null）
@@ -2676,6 +2684,8 @@ func _roll_camp_offers() -> Array:
 		var wd0 = load(String(p))
 		if wd0 != null and wd0.get("archived") == true:
 			continue
+		if _unlock_system != null and not _unlock_system.is_unlocked("weapon", String(p)):
+			continue
 		weapons.append(String(p))
 	if not weapons.is_empty():
 		out.append(_camp_offer(String(_reward_system.acq_weighted_pick(weapons)), "weapon"))
@@ -2684,6 +2694,8 @@ func _roll_camp_offers() -> Array:
 		var d = load(p)
 		if d is ItemData and String(d.category) == "passive" and not selected_charms.has(String(p)) \
 			and not _meta_store._is_boss_relic(d, String(p)):
+			if _unlock_system != null and not _unlock_system.is_unlocked("passive", String(p)):
+				continue
 			charms.append(String(p))
 	if not charms.is_empty():
 		out.append(_camp_offer(String(_reward_system.acq_weighted_pick(charms)), "passive"))
@@ -3040,16 +3052,15 @@ func _input(event) -> void:
 
 
 # ---------------------------------------------------------------------------
-# W5（2026-12-06）：软狂暴（W0 §6 冻结值）
-# 普通：第 7 回合起，每 2 回合 +1 级，每级 +12%（线性），上限 5 级；
-# 精英：第 9 回合起，每 2 回合 +1 级，每级 +10%（线性），上限 6 级；
-# Boss：不套用（含显式 enrage_start_turn，恒 Lv0）。
-# 等级只由本房 turn_count 推导（无缓存、无写回）——阶段切换/gimmick 钩子无法重置它。
-# 乘区唯一消费点在 combat.enemy_attack_effective()（W1/C8 单一真源）。
 # ---------------------------------------------------------------------------
-const ENRAGE_DEFAULT_START := {"normal": 7, "elite": 9}
-const ENRAGE_CAP := {"normal": 5, "elite": 6}
-const ENRAGE_STEP := {"normal": 0.12, "elite": 0.10}
+# P0-1（2026-12-28）：无封顶递增重击（取代旧 W5 软狂暴；禁止与旧 enrage 叠乘，因纯 turn_count 推导天然单源）。
+# 普通：第 7 回合起 lv=floor((turn-start)/2)+1（无上限），每级 +35%；
+# 精英：第 9 回合起，每级 +30%；Boss（常规 Boss + hero_shadow P1/P2）：第 11 回合起，每级 +20%。
+# RoomData.enrage_start_turn > 0 仍可覆盖起算回合；等级只由 turn_count 推导（阶段切换/gimmick 钩子无法重置）。
+# 勇者的阴影 P3 和平阶段显式豁免：enrage_level=0 / enrage_mult=1.0 / enrage_pierce_pct=0.0。
+# ---------------------------------------------------------------------------
+const ENRAGE_DEFAULT_START := {"normal": 7, "elite": 9, "boss": 11}
+const ENRAGE_STEP := {"normal": 0.35, "elite": 0.30, "boss": 0.20}
 
 
 func _enrage_room() -> RoomData:
@@ -3060,7 +3071,18 @@ func _enrage_room() -> RoomData:
 	return null
 
 
-# 起算回合：0 = 按 kind 默认；Boss/非战斗房恒 0（不启用）。
+# 勇者的阴影 P3 和平豁免：peaceful_win / 和平 none 拍 / current_gimmick._phase3 任一成立即豁免。
+func _enrage_p3_exempt() -> bool:
+	if peaceful_win:
+		return true
+	if enemy_intent is Dictionary and enemy_intent.get("peace", false) == true:
+		return true
+	if current_gimmick != null and current_gimmick.get("_phase3") == true:
+		return true
+	return false
+
+
+# 起算回合：0 = 按 kind 默认（normal 7 / elite 9 / boss 11）；非战斗 kind 恒 0。
 func enrage_start_turn() -> int:
 	var r := _enrage_room()
 	if r == null:
@@ -3073,19 +3095,15 @@ func enrage_start_turn() -> int:
 	return int(ENRAGE_DEFAULT_START[kind])
 
 
-# 等级 = clamp(floor((turn - start) / 2) + 1, 0, cap)。
-# 用浮点 floor 而不是整数除法：GDScript 整数除法向零截断，第 6 回合 (6-7)/2 会得 0 而非 -1。
+# 无封顶等级：maxi(0, floor((turn - start) / 2) + 1)；P3 豁免恒 0。
 func enrage_level() -> int:
+	if _enrage_p3_exempt():
+		return 0
 	var start := enrage_start_turn()
 	if start <= 0:
 		return 0
-	var r := _enrage_room()
-	var kind := String(r.kind) if r != null else ""
-	var cap: int = int(ENRAGE_CAP.get(kind, 0))
-	if cap <= 0:
-		return 0
 	var lv: int = int(floor(float(int(turn_count) - start) / 2.0)) + 1
-	return clampi(lv, 0, cap)
+	return maxi(0, lv)
 
 
 func enrage_step() -> float:
@@ -3094,13 +3112,40 @@ func enrage_step() -> float:
 	return float(ENRAGE_STEP.get(kind, 0.0))
 
 
-# 加在基础 ATK 上的线性乘区（1 + level × step）。
+# 线性递增倍率（1 + lv × step，无上限）；Lv.0 / P3 = 1.0。
 func enrage_mult() -> float:
 	var lv := enrage_level()
 	if lv <= 0:
 		return 1.0
 	return 1.0 + float(lv) * enrage_step()
 
+
+# 高叠层递进穿盾比例（只在直接攻击 reason=="attack" 的闸口内部拆分生效）：
+# normal/elite：lv<3=0，lv3=25%，lv4=40%，lv≥5=60%（此后每级 +5%，上限 80%）；
+# boss：lv<4=0，lv4=25%，lv5=40%，lv≥6=60%（此后每级 +5%，上限 80%）；P3 恒 0。
+func enrage_pierce_pct() -> float:
+	var lv := enrage_level()
+	if lv <= 0:
+		return 0.0
+	var r := _enrage_room()
+	var kind := String(r.kind) if r != null else ""
+	if kind == "normal" or kind == "elite":
+		if lv < 3:
+			return 0.0
+		if lv == 3:
+			return 0.25
+		if lv == 4:
+			return 0.40
+		return minf(0.80, 0.60 + float(lv - 5) * 0.05)
+	if kind == "boss":
+		if lv < 4:
+			return 0.0
+		if lv == 4:
+			return 0.25
+		if lv == 5:
+			return 0.40
+		return minf(0.80, 0.60 + float(lv - 6) * 0.05)
+	return 0.0
 
 ## W1/C2（2026-12-06）：敌方自损唯一出口——自损永远不能把敌人打到 0。
 ## 口径来自 W0 §6「自损统一钳 1 HP」：所有 gimmick / enemy_system 的自损分支都走这里，
@@ -3169,6 +3214,8 @@ func add_enemy_status(st: String, layers: int) -> void:
 	if layers <= 0 or st == "":
 		return
 	enemy_status[st] = int(enemy_status.get(st, 0)) + layers
+	if _unlock_system != null:
+		_unlock_system.record_status_applied(st, layers)
 	if turn_resolved:
 		enemy_status_pending[st] = int(enemy_status_pending.get(st, 0)) + layers
 
@@ -3183,3 +3230,5 @@ func notify_armor_break() -> void:
 		debuffs.clear_on_armor_break(self)
 	if current_gimmick != null and current_gimmick.has_method("on_armor_break"):
 		current_gimmick.on_armor_break(self)
+	if _unlock_system != null:
+		_unlock_system.record_armor_break()

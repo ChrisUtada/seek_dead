@@ -45,6 +45,12 @@ func _boot() -> DuelController:
 	add_child(duel)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# P0-2：本套件专测未过滤来源品质表与阶梯分布，夹具解锁全部 62 项；渐进过滤由 p0_2_unlock_contract_test 守护。
+	if duel.get("_unlock_system") != null and duel.meta.get("unlocks") is Dictionary:
+		var U = load("res://scripts/systems/unlock_system.gd")
+		duel.meta["unlocks"]["unlocked_weapons"] = U.catalog_paths("weapon")
+		duel.meta["unlocks"]["unlocked_charms"] = U.catalog_paths("passive")
+		duel._unlock_system.initialize(false)
 	return duel
 
 

@@ -75,8 +75,8 @@ const LOCK := "res://resources/intents/lock.tres"
 #   rooms 61 / archetypes 21 / probes 75 / chars 28353）。
 # 2026-12-20 阶段 6 最终 BOSS：勇者的阴影 HP 515→535（唯一数值改动）进入快照，旧 f1e6ca8f...3359 → 新 8522297f...447a（两次独立进程复核一致；rooms 61 / archetypes 21 / probes 75 / chars 28348）。
 # 2026-12-23 阶段 9B 目标平衡调值收口（12 只仅怪物侧 gimmick_params/摘要进入快照；基础 HP/ATK/护甲未动），8522297f...447a → e3ec50fa...c3（两次独立进程复核一致；rooms 61 / archetypes 21 / probes 75 / chars 28357）。
-# 2026-12-28 充能退役承接：a3_trickster_dark 改复合乱权（cycle/params/摘要与 trickster_act3 desc）重钉；HP/ATK/护甲未动。
-const EXPECTED_SNAPSHOT := "e7a9fc5795a6207b8de6ff7d59c5a49ef40d3266d6d71cda43868b660969fe1a"
+# 2026-12-28 充能退役承接与 P0-1 三只 ACT3 血牛 hp 清理（520→175 / 380→165 / 360→180）重钉；其余 HP/ATK/护甲未动。
+const EXPECTED_SNAPSHOT := "3aed85f754fc84361be69d470768a7e6af17131147d28903a225cd4b807620df"
 
 var _checks := 0
 var _fails := 0

@@ -22,6 +22,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	duel.demo_config.enabled = false
+	# P0-2：本项核对 14 件护符的 source_tags 可达性，夹具全解锁 62 项隔离渐进解锁过滤。
+	var U = load("res://scripts/systems/unlock_system.gd")
+	duel.meta["unlocks"]["unlocked_weapons"] = U.catalog_paths("weapon")
+	duel.meta["unlocks"]["unlocked_charms"] = U.catalog_paths("passive")
+	duel._unlock_system.initialize(false)
 	duel._confirm_loadout()
 	await get_tree().process_frame
 

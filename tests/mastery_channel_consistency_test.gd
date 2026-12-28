@@ -25,6 +25,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_duel.demo_config.enabled = false
+	# P0-2：跨通道稀有度熟练一致性需要 rare 武器在池，夹具全解锁 62 项。
+	var U = load("res://scripts/systems/unlock_system.gd")
+	_duel.meta["unlocks"]["unlocked_weapons"] = U.catalog_paths("weapon")
+	_duel.meta["unlocks"]["unlocked_charms"] = U.catalog_paths("passive")
+	_duel._unlock_system.initialize(false)
 	_duel._confirm_loadout()
 	await get_tree().process_frame
 	_test_cross_quality()

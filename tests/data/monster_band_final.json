@@ -2289,19 +2289,19 @@
       ],
       "soft_rage_turn": 7,
       "armor": 0,
-      "hp_base": 380,
+      "hp_base": 165,
       "atk_base": 11,
       "hp_eff_by_ria": {
-        "4": 1583,
-        "5": 1710,
-        "6": 1847
+        "4": 687,
+        "5": 742,
+        "6": 802
       },
       "atk_eff_by_ria": {
         "4": 22,
         "5": 23,
         "6": 24
       },
-      "hp_eff_max": 1847,
+      "hp_eff_max": 802,
       "atk_eff_max": 24,
       "nodes": [
         {
@@ -2356,7 +2356,8 @@
       "two_turn_win_pct": 0.0,
       "softrage_pct": 0.0,
       "builds": {},
-      "measure_source": "stage0 god+real s3 seeds 2001–2020"
+      "measure_source": "stage0 god+real s3 seeds 2001–2020",
+      "hp_sync_note": "P0-1 hp_base/hp_eff_by_ria 同步新 HP；turn_med/生存读数为上一期 S3 历史样本（未重跑 61 全量）"
     },
     {
       "config_id": "a3_elite_trickster_dark",
@@ -2613,19 +2614,19 @@
       ],
       "soft_rage_turn": 7,
       "armor": 0,
-      "hp_base": 520,
+      "hp_base": 175,
       "atk_base": 7,
       "hp_eff_by_ria": {
-        "4": 2167,
-        "5": 2340,
-        "6": 2527
+        "4": 729,
+        "5": 787,
+        "6": 850
       },
       "atk_eff_by_ria": {
         "4": 14,
         "5": 14,
         "6": 15
       },
-      "hp_eff_max": 2527,
+      "hp_eff_max": 850,
       "atk_eff_max": 15,
       "nodes": [
         {
@@ -2680,7 +2681,8 @@
       "two_turn_win_pct": 0.0,
       "softrage_pct": 0.0,
       "builds": {},
-      "measure_source": "stage0 god+real s3 seeds 2001–2020"
+      "measure_source": "stage0 god+real s3 seeds 2001–2020",
+      "hp_sync_note": "P0-1 hp_base/hp_eff_by_ria 同步新 HP；turn_med/生存读数为上一期 S3 历史样本（未重跑 61 全量）"
     },
     {
       "config_id": "a3_trickster_dark",
@@ -3932,19 +3934,19 @@
       ],
       "soft_rage_turn": 7,
       "armor": 0,
-      "hp_base": 360,
+      "hp_base": 180,
       "atk_base": 20,
       "hp_eff_by_ria": {
-        "4": 1500,
-        "5": 1620,
-        "6": 1750
+        "4": 750,
+        "5": 810,
+        "6": 875
       },
       "atk_eff_by_ria": {
         "4": 40,
         "5": 41,
         "6": 43
       },
-      "hp_eff_max": 1750,
+      "hp_eff_max": 875,
       "atk_eff_max": 43,
       "nodes": [
         {
@@ -3999,7 +4001,8 @@
       "two_turn_win_pct": 0.0,
       "softrage_pct": 0.0,
       "builds": {},
-      "measure_source": "stage0 god+real s3 seeds 2001–2020"
+      "measure_source": "stage0 god+real s3 seeds 2001–2020",
+      "hp_sync_note": "P0-1 hp_base/hp_eff_by_ria 同步新 HP；turn_med/生存读数为上一期 S3 历史样本（未重跑 61 全量）"
     },
     {
       "config_id": "rust_blind_bat",

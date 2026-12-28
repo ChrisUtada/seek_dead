@@ -1084,7 +1084,10 @@ func _group_l_stage6() -> void:
 		p2_bag[int(b)] = true
 	_check(g2p._bag.size() == 10 and p2_bag.has(8) and p2_bag.has(9),
 		"L3 P2 袋追加 ACT3 机制（10 项，含 abyss_erosion/split_ego）")
-	_duel.grid[0][0] = load(FIRE)
+	# P0-2：镜像随机抽列回敬，软默认武器改变后其余列 [0] 可能为 0 基础符号；全列放同测试符号保证只测倍率分支。
+	for gc in range(_duel.grid.size()):
+		if (_duel.grid[gc] as Array).size() > 0:
+			_duel.grid[gc][0] = load(FIRE)
 	_duel.boss_atk_mult = 1.0
 	g2p._apply_mirror(_duel)
 	_check(float(_duel.boss_atk_mult) > 1.0,

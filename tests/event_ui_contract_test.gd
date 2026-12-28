@@ -279,6 +279,8 @@ func _case_keyboard() -> void:
 # 冻结目标只读 + UI 不消耗 RNG + 未选选项不泄露目标名。
 func _case_frozen_targets_and_rng() -> void:
 	_reset_base()
+	# P0-2：先清灌注余额再 prepare（前序用例已消耗 run_symbol_bonus，原 clear 在 prepare 后会导致目标池触顶为空）。
+	_duel._reward_system.run_symbol_bonus.clear()
 	var inst := _prep("symbol_infusion", 109)
 	var frozen_targets: Array = (inst.get("target_candidates") as Array)[0].duplicate(true)
 	var s0: int = _duel.run_setup.special_rng.state

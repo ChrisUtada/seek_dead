@@ -257,6 +257,11 @@ func _test_real_entry() -> void:
 	add_child(_duel)
 	for i in range(4):
 		await get_tree().process_frame
+	# P0-2：本段验证 BOSS 主题池真实出货的品质/不重复契约，夹具 62 项全解锁以隔离渐进过滤。
+	var U = load("res://scripts/systems/unlock_system.gd")
+	_duel.meta["unlocks"]["unlocked_weapons"] = U.catalog_paths("weapon")
+	_duel.meta["unlocks"]["unlocked_charms"] = U.catalog_paths("passive")
+	_duel._unlock_system.initialize(false)
 	var rs = _duel._reward_system
 	var rooms: Array = _boss_rooms()
 	_check(rs != null and not rooms.is_empty(), "奖励系统可用且取到 BOSS 房间（%d）" % rooms.size())

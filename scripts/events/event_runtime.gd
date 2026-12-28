@@ -428,6 +428,8 @@ func _weapon_pool(act: int, boss_counter: bool) -> Array[String]:
 			continue
 		if _boss_exclusive(wd):
 			continue
+		if _ctrl.get("_unlock_system") != null and not _ctrl._unlock_system.is_unlocked("weapon", path):
+			continue
 		if boss_counter and ElementCounter.multiplier(String(wd.element), boss_elem) != ElementCounter.MULT_ADVANTAGE:
 			continue
 		out.append(path)
@@ -462,6 +464,8 @@ func _pick_charm(act: int, rng: RandomNumberGenerator) -> String:
 		if cd == null or String(cd.category) != "passive" or String(cd.rarity) == "relic":
 			continue
 		if cd.get("archived") == true or not _act_legal(cd, act):
+			continue
+		if _ctrl.get("_unlock_system") != null and not _ctrl._unlock_system.is_unlocked("passive", path):
 			continue
 		pool.append(path)
 	return _pick(pool, rng)

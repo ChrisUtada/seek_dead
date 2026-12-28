@@ -29,6 +29,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_duel.demo_config.enabled = false
 	_duel.shop_run_seed = 20261123
+	# P0-2：boss_wager 等事件机制契约需完整克制武器池，夹具全解锁 62 项。
+	var U = load("res://scripts/systems/unlock_system.gd")
+	_duel.meta["unlocks"]["unlocked_weapons"] = U.catalog_paths("weapon")
+	_duel.meta["unlocks"]["unlocked_charms"] = U.catalog_paths("passive")
+	_duel._unlock_system.initialize(false)
 	_duel._confirm_loadout()
 	await get_tree().process_frame
 	_base_loadout.assign(_duel.selected_loadout)

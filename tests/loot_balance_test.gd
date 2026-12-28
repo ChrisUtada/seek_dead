@@ -98,6 +98,11 @@ func _boot() -> DuelController:
 	_duel = scene_res.instantiate() as DuelController
 	add_child(_duel)
 	await _frames(3)
+	# P0-2：本套件验证全内容层各品质层可用性，夹具全解锁 62 项以隔离渐进过滤（过滤本身由 p0_2 契约测试覆盖）。
+	var U = load("res://scripts/systems/unlock_system.gd")
+	_duel.meta["unlocks"]["unlocked_weapons"] = U.catalog_paths("weapon")
+	_duel.meta["unlocks"]["unlocked_charms"] = U.catalog_paths("passive")
+	_duel._unlock_system.initialize(false)
 	_duel._confirm_loadout()
 	TestRooms.start_battle(_duel)
 	await _frames(3)

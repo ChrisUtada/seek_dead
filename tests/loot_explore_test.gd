@@ -56,6 +56,11 @@ func _boot() -> DuelController:
 	add_child(duel)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# P0-2：本套件测 chest 来源品质权重与探索契约，夹具全解锁 62 项；渐进过滤由 p0_2 测试覆盖。
+	var U = load("res://scripts/systems/unlock_system.gd")
+	duel.meta["unlocks"]["unlocked_weapons"] = U.catalog_paths("weapon")
+	duel.meta["unlocks"]["unlocked_charms"] = U.catalog_paths("passive")
+	duel._unlock_system.initialize(false)
 	return duel
 
 

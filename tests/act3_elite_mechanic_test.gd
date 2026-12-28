@@ -240,8 +240,8 @@ func _group_b_mechanics() -> void:
 	_duel.enemy_hp_max = 1000
 	_duel.enemy_hp = 1000
 	_turn(lord, 16)
-	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0 * 1.05)),
-		"B 领主正例：成长上限 +5%%（%d）" % _intent_value())
+	_check(_intent_type() == "heavy" and _intent_value() == int(round(float(_duel.enemy_atk) * 2.0)),
+		"B 领主正例：全域递增期（第16拍 lv≥1）屏蔽原生 +5%% 防叠乘（%d）" % _intent_value())
 	_start(lord)
 	_turn(lord, 2)
 	_check(_intent_type() == "attack" and _intent_value() == int(_duel.enemy_atk),

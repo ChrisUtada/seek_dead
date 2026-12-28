@@ -20,6 +20,7 @@ var hud: BattleHud
 const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
 const LoadoutCatalog = preload("res://scripts/loadout/loadout_catalog.gd")
 const LoadoutPreview = preload("res://scripts/loadout/loadout_preview.gd")
+const _UNLOCK_SCRIPT = preload("res://scripts/systems/unlock_system.gd")
 
 
 # 转轮带逐格色条：按真实带格数（含 30 格最小带长平铺倍数）逐格填色，格子间留 1px 分隔线
@@ -207,6 +208,7 @@ func configure(ctrl, h: BattleHud) -> void:
 func show_screen() -> void:
 	controller.in_loadout = true
 	apply_soft_default()
+	_ensure_legal_selection()
 	_capture_initial_snapshot()
 	_reset_armed = false
 	_new_run_armed = false
@@ -476,8 +478,8 @@ func _fill_sub(cat: String) -> void:
 	if not (cat in TAB_CATS):
 		return
 
-	# P1-0b：单次填充复用同一份 owned_arr，不再重复取 4 次
-	var raw_owned: Array = controller._loadout_system.owned_arr(cat)
+	# P1-0b：单次填充复用同一份列表源；P0-2：weapon 列全 30 池、passive 列 32 常规护符 + 已拥有信物。
+	var raw_owned: Array = _display_catalog(cat)
 	_fill_filter(cat, raw_owned)
 	var sel: Array = _selection(cat)
 	var owned: Array = []
@@ -485,7 +487,7 @@ func _fill_sub(cat: String) -> void:
 		var s := String(p)
 		if LoadoutCatalog.pass_filter(cat, s, _active_filter):
 			owned.append(s)
-	var ordered: Array = LoadoutCatalog.sort_paths(cat, owned, sel)
+	var ordered: Array = LoadoutCatalog.sort_paths(cat, owned, sel, Callable(self, "_lock_info"))
 	var fp := focused_path if (raw_owned.has(focused_path) and LoadoutCatalog.pass_filter(cat, focused_path, _active_filter)) \
 		else (String(sel[0]) if not sel.is_empty() else "")
 	if fp == "" and not ordered.is_empty():
@@ -884,7 +886,12 @@ func _build_action_row(cat: String, path: String, lock: Dictionary) -> void:
 	var locked := not (bool(lock.get("unlocked", true)) and bool(lock.get("loadout_allowed", true)))
 	var max_slot: int = controller._loadout_system.cat_max(cat)
 	if locked:
-		if bool(lock.get("can_direct", false)):
+		if bool(lock.get("unlocked", false)) and not bool(lock.get("loadout_allowed", true)):
+			var inrun_btn := _make_btn("已解锁·局内获取", func() -> void: pass, 18)
+			inrun_btn.disabled = true
+			inrun_btn.tooltip_text = "可在局内掉落/商店/奖励获取，不可整备开局携带"
+			btn_row.add_child(inrun_btn)
+		elif bool(lock.get("can_direct", false)):
 			var lock_btn := _make_btn("定向解封（下一单接入）", func() -> void: pass, 18)
 			lock_btn.disabled = true
 			btn_row.add_child(lock_btn)
@@ -1244,17 +1251,78 @@ func _on_forge_choose(path: String, id: String) -> void:
 # T29 整备软默认预选（仅四类全空时生效；只从 owned 预选）
 # ---------------------------------------------------------------------------
 
+func _display_catalog(cat: String) -> Array:
+	if controller == null or controller.get("_unlock_system") == null:
+		return controller._loadout_system.owned_arr(cat)
+	if cat == "weapon":
+		return _UNLOCK_SCRIPT.catalog_paths("weapon")
+	if cat == "passive":
+		var out: Array = _UNLOCK_SCRIPT.catalog_paths("passive")
+		for p in controller._loadout_system.owned_arr("passive"):
+			var sp := String(p)
+			var d = load(sp)
+			if d != null and String(d.get("rarity")) == "relic" and not out.has(sp):
+				out.append(sp)
+		return out
+	return controller._loadout_system.owned_arr(cat)
+
+
+func _legal_pool(cat: String) -> Array:
+	var out: Array = []
+	for p in controller._loadout_system.owned_arr(cat):
+		if not _locked(cat, String(p)):
+			out.append(String(p))
+	# demo 白名单与 P0-2 四初始交集可能不足 2 把：软默认候选池回退补入全解锁可携带目录，保证可出发。
+	if cat == "weapon" and out.size() < 2:
+		for p2 in _UNLOCK_SCRIPT.catalog_paths("weapon"):
+			var s := String(p2)
+			if not out.has(s) and not _locked(cat, s):
+				out.append(s)
+	return out
+
+
+func _prune_illegal_selection() -> void:
+	if controller == null:
+		return
+	for cat in ["weapon", "passive"]:
+		var sel: Array = _selection(cat)
+		for p in sel.duplicate():
+			if _locked(cat, String(p)):
+				sel.erase(p)
+
+
+# 老档带入 Rare/Epic 或未解锁项时安全剔除并补足合法开局武器（不碰 confirm_loadout 运行时直写路径）。
+func _ensure_legal_selection() -> void:
+	_prune_illegal_selection()
+	if controller == null:
+		return
+	var c = controller
+	if c.selected_loadout.size() < c.LOADOUT_MIN:
+		var pool := _legal_pool("weapon")
+		for want in ["iron_sword", "cinder_saber"]:
+			var wp := "res://resources/weapon_templates/%s.tres" % want
+			if pool.has(wp) and not c.selected_loadout.has(wp) and c.selected_loadout.size() < c.LOADOUT_MIN:
+				c.selected_loadout.append(wp)
+		for p2 in pool:
+			if c.selected_loadout.size() >= c.LOADOUT_MIN:
+				break
+			if not c.selected_loadout.has(p2):
+				c.selected_loadout.append(p2)
+
+
 func apply_soft_default() -> void:
 	var c = controller
+	_prune_illegal_selection()
 	if c.selected_loadout.size() > 0 or c.selected_skills.size() > 0 \
 			or c.selected_charms.size() > 0 or c.selected_consumables.size() > 0:
 		return
 	var guard := 0
+	var wpool := _legal_pool("weapon")
 	while c.selected_loadout.size() < c.LOADOUT_MIN and guard < 8:
 		guard += 1
-		var p := _pref_pick(c._loadout_system.owned_arr("weapon"), ["fire_sword", "ice_staff"])
+		var p := _pref_pick(wpool, ["iron_sword", "cinder_saber", "frost_dagger", "mace"])
 		if p == "" or c.selected_loadout.has(p):
-			p = _first_owned_not_in(c._loadout_system.owned_arr("weapon"), c.selected_loadout)
+			p = _first_owned_not_in(wpool, c.selected_loadout)
 		if p == "":
 			break
 		c.selected_loadout.append(p)
@@ -1263,7 +1331,8 @@ func apply_soft_default() -> void:
 		if s != "":
 			c.selected_skills.append(s)
 	if c.selected_charms.is_empty():
-		var ch := _pref_pick(c._loadout_system.owned_arr("passive"), ["guard_charm", "sharp_charm"])
+		var cpool := _legal_pool("passive")
+		var ch := _pref_pick(cpool, ["guard_charm", "pilgrim_ward"])
 		if ch != "":
 			c.selected_charms.append(ch)
 	if c.selected_consumables.is_empty():

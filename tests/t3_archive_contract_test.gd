@@ -43,7 +43,13 @@ const LEGACY_SKILL_SYMBOLS := [
 	"res://resources/symbols/ignite.tres",
 	"res://resources/symbols/shadow_blight.tres",
 ]
-const STARTER := [BATTLE_AXE, IRON_SWORD, FIRE_SWORD, ICE_STAFF]
+# P0-2：新档初始武器改为 4 把纯净 Common（不再含 Rare 火焰剑/霜晶法杖与战斧）。
+const STARTER := [
+	"res://resources/weapon_templates/iron_sword.tres",
+	"res://resources/weapon_templates/cinder_saber.tres",
+	"res://resources/weapon_templates/frost_dagger.tres",
+	"res://resources/weapon_templates/mace.tres",
+]
 # 阶段 3 冻结名单：31 把归档且原带状态符号的武器（按 basename 字典序）。
 # 迁移后必须 status_migrated=true、family 非空、chance 三档、stacks=1、无 status 符号。
 const ARCHIVED_STATUS_WEAPONS := [
@@ -221,7 +227,7 @@ func _test_a3_starter() -> void:
 	got.sort()
 	var want := STARTER.duplicate()
 	want.sort()
-	_check(got == want, "A-3 starter 集合 = 战斧/铁剑/火焰剑/霜晶法杖（实测 %s）" % str(got))
+	_check(got == want, "A-3 P0-2 starter 集合 = 铁剑/薪火军刀/霜刺匕首/钉锤（实测 %s）" % str(got))
 	var dagger: WeaponData = load(DAGGER)
 	var iron: WeaponData = load(IRON_SWORD)
 	_check(dagger != null and not (dagger.source_tags as Array).has("start"),
@@ -243,8 +249,8 @@ func _test_a4_demo_whitelist() -> void:
 		if not keep_ids.has(id):
 			bad.append(id)
 	_check(bad.is_empty(), "A-4 demo 白名单 ⊆ 正式 30 把（越界 %s）" % str(bad))
-	for p in STARTER:
-		_check(pool.has(String(p)), "A-4 starter 在白名单内：%s" % String(p).get_file())
+	# P0-2：demo 白名单冻结 10 把不变，新 4 初始中 iron_sword 在白名单内（其余 3 把为正式全库初始）。
+	_check(pool.has(IRON_SWORD), "A-4 iron_sword 在 demo 白名单内")
 
 
 # 500 次获取采样：普通/精英/Boss/宝箱/商店 × 三幕。

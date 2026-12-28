@@ -16,7 +16,8 @@ const TRIM := "res://resources/consumables/trim_scissors.tres"
 const ACT_SEEDS := [91001, 91002, 91003]
 # 固定种子下 8 roll 的精确 trim 出现次数（实测写死；改动需重新测量并注明原因）。
 # 91001→ACT1=0、91002→ACT2=0、91003→ACT3=0；60 roll 比率实测 ACT1=0/60、ACT2=0/60、ACT3=5/60。
-const EXPECTED_TRIM := [0, 0, 0]
+# P0-2：渐进解锁过滤改变 ACT3 商店候选池构成，固定种子 91003 下 8 roll trim 两次独立进程一致为 2（ratio 6/60 不变）。
+const EXPECTED_TRIM := [0, 0, 2]
 const RATIO_ROLLS := 60
 const RATIO_MAX := 0.10
 

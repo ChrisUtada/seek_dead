@@ -305,23 +305,20 @@ func _test_starter_seed(duel: DuelController) -> void:
 	var ms = duel._meta_store
 	var starters: Array = ms._starter_weapons()
 	_check(starters.size() == 4 and starters.has("res://resources/weapon_templates/iron_sword.tres")
-		and starters.has("res://resources/weapon_templates/fire_sword.tres")
-		and starters.has("res://resources/weapon_templates/battle_axe.tres")
-		and starters.has("res://resources/weapon_templates/ice_staff.tres"), "初始武器子集 = 铁剑/火焰剑/战斧/霜晶法杖")
+		and starters.has("res://resources/weapon_templates/cinder_saber.tres")
+		and starters.has("res://resources/weapon_templates/frost_dagger.tres")
+		and starters.has("res://resources/weapon_templates/mace.tres"), "P0-2 初始武器子集 = 铁剑/薪火军刀/霜刺匕首/钉锤（4 把纯 Common）")
 	var charms: Array = ms._starter_charms()
-	_check(charms.size() == 4, "初始护符子集 4 件")
-	# M6-C4：只给纯增益的防御向 common（混合/诅咒护符不得成为新档默认）。
+	_check(charms.size() == 2, "P0-2 初始护符子集 2 件")
 	var expected := {
 		"res://resources/charms/guard_charm.tres": true,
 		"res://resources/charms/pilgrim_ward.tres": true,
-		"res://resources/charms/regen_charm.tres": true,
-		"res://resources/charms/resist_charm.tres": true,
 	}
 	var all_expected := true
 	for p in charms:
 		if not expected.has(String(p)):
 			all_expected = false
-	_check(all_expected, "初始护符 = 守备 / 旅人护壁 / 回春 / 抗扰（纯增益防御向）")
+	_check(all_expected, "P0-2 初始护符 = 守备 / 旅人护壁（纯增益 Common）")
 	var relic_leak := false
 	var downside_leak := false
 	for p in charms:
@@ -340,7 +337,7 @@ func _test_starter_seed(duel: DuelController) -> void:
 	duel.meta["owned_consumables"] = []
 	ms.seed_default_owned()
 	_check(duel.meta["owned_weapons"].has("res://resources/weapon_templates/iron_sword.tres"), "老档已获得的武器不被删除")
-	_check(duel.meta["owned_weapons"].has("res://resources/weapon_templates/fire_sword.tres"), "老档补足基础武器子集")
+	_check(duel.meta["owned_weapons"].has("res://resources/weapon_templates/cinder_saber.tres"), "老档补足基础武器子集")
 	_check(duel.meta["owned_consumables"].size() > 0, "基础消耗品已播种")
 	var pct: float = duel._career.collection_pct()
 	_check(pct < 0.5, "新档初始图鉴完成度 < 50%（存在真实未解锁内容）")

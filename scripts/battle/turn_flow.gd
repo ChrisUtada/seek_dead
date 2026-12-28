@@ -251,6 +251,8 @@ func resolve_peaceful_win() -> void:
 	if _ctrl.peaceful_win or _ctrl.game_state != _ctrl.FlowState.PLAYING:
 		return
 	_ctrl.peaceful_win = true
+	if _ctrl.get("_unlock_system") != null:
+		_ctrl._unlock_system.on_final_cleared(true)
 	_ctrl.game_state = _ctrl.FlowState.WON
 	_ctrl.hud._log("🤝 勇者放下武器，与阴影握手言和——非暴力通关！")
 	_ctrl.hud._popup("🤝 和解！", Palette.POP_HEAL, _ctrl.hud._player_sprite_anchor())

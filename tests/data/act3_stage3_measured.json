@@ -70,7 +70,7 @@
     {
       "config_id": "a3_caster_ice",
       "name": "霜语术士",
-      "hp_base": 380,
+      "hp_base": 165,
       "atk_base": 11,
       "turn_med": 5.0,
       "near_pct": 100.0,
@@ -81,7 +81,8 @@
       "class": "达标",
       "measure_source": "stage3 god+real s3 seeds 2001-2020",
       "median_exception": false,
-      "exception_reason": ""
+      "exception_reason": "",
+      "hp_sync_note": "P0-1 hp_base 已同步新基础 HP；其余为阶段3历史测量读数"
     },
     {
       "config_id": "a3_striker_light",
@@ -102,7 +103,7 @@
     {
       "config_id": "a3_swarm_poison",
       "name": "毒针群蝠",
-      "hp_base": 520,
+      "hp_base": 175,
       "atk_base": 7,
       "turn_med": 3.0,
       "near_pct": 100.0,
@@ -113,7 +114,8 @@
       "class": "达标",
       "measure_source": "stage3 god+real s3 seeds 2001-2020",
       "median_exception": false,
-      "exception_reason": ""
+      "exception_reason": "",
+      "hp_sync_note": "P0-1 hp_base 已同步新基础 HP；其余为阶段3历史测量读数"
     },
     {
       "config_id": "a3_trickster_dark",
@@ -166,7 +168,7 @@
     {
       "config_id": "riftsoul_wanderer",
       "name": "裂界游魂",
-      "hp_base": 360,
+      "hp_base": 180,
       "atk_base": 20,
       "turn_med": 3.0,
       "near_pct": 100.0,
@@ -177,7 +179,8 @@
       "class": "达标",
       "measure_source": "stage3 god+real s3 seeds 2001-2020",
       "median_exception": false,
-      "exception_reason": ""
+      "exception_reason": "",
+      "hp_sync_note": "P0-1 hp_base 已同步新基础 HP；其余为阶段3历史测量读数"
     },
     {
       "config_id": "void_echo",

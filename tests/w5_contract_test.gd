@@ -7,9 +7,9 @@ const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 #
 # 覆盖：
 #   A 自损审计：全仓 enemy_hp 写入点归类（仅唯一出口允许机制自损）+ 三点 HP=1 钳制
-#   B 狂暴数值：普通 7 起 / 精英 9 起；+12%/+10% 线性；上限 5/6 级；显式起算
+#   B 递增数值（P0-1）：普通 7 起 +35%/级、精英 9 起 +30%/级、Boss 11 起 +20%/级，每 2 回合 +1 级且无上限；显式起算
 #   C 单源与预告：enemy_attack_effective 含狂暴；HUD 预告 == 实际承伤；DoT 不吃狂暴
-#   D 不重置：阶段钩子跳变后等级不归零；Boss 恒 Lv0
+#   D 不重置：阶段钩子跳变后等级不归零（等级纯由 turn_count 推导）
 #   E 埋点正确：attack/jam/steal 计数、连续非攻击、干扰计数、CSV 列齐
 #   F probe 可复现：同种子两次独立进程运行的 CSV 逐字节一致（列齐 §3.1）
 #   G HUD/R5：SPIN 前同调横幅；狂暴/污染/呪语常驻；无状态不占位
@@ -66,6 +66,12 @@ func _run() -> void:
 	await _test_f_probe_repro()
 	_test_g_hud()
 	await _test_h_live_enrage()
+	_test_p01_uncapped_curve()
+	_test_p01_atkdown_and_pierce_table()
+	_test_p01_no_heavy_promotion()
+	_test_p01_boss_and_p3_exempt()
+	await _test_p01_preview_eq_settlement()
+	_test_p01_zero_rng()
 	print("---")
 	print("W5C|RESULT %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -145,39 +151,39 @@ func _test_b_enrage_values() -> void:
 	_check(_lv("normal", 9) == 2, "普通第 9 回合 Lv2")
 	_check(_lv("normal", 11) == 3, "普通第 11 回合 Lv3")
 	_check(_lv("normal", 15) == 5, "普通第 15 回合 Lv5")
-	_check(_lv("normal", 40) == 5, "普通上限 Lv5")
+	_check(_lv("normal", 40) == 17, "普通第 40 回合 Lv17（无封顶）")
+	_check(_lv("normal", 107) == 51, "普通第 107 回合 Lv51（无封顶）")
 	_check(_lv("elite", 8) == 0, "精英第 8 回合 Lv0")
 	_check(_lv("elite", 9) == 1, "精英第 9 回合 Lv1")
 	_check(_lv("elite", 11) == 2, "精英第 11 回合 Lv2")
 	_check(_lv("elite", 19) == 6, "精英第 19 回合 Lv6")
-	_check(_lv("elite", 40) == 6, "精英上限 Lv6")
-	# 线性倍率
+	_check(_lv("elite", 40) == 16, "精英第 40 回合 Lv16（无封顶）")
 	_use_room("normal")
 	_ctrl.turn_count = 7
-	_check(abs(_ctrl.enrage_mult() - 1.12) < 0.0001, "普通 Lv1 = +12%%（实测 %.4f）" % _ctrl.enrage_mult())
+	_check(abs(_ctrl.enrage_mult() - 1.35) < 0.0001, "普通 Lv1 = 1.35×（实测 %.4f）" % _ctrl.enrage_mult())
 	_ctrl.turn_count = 15
-	_check(abs(_ctrl.enrage_mult() - 1.60) < 0.0001, "普通 Lv5 = +60%%（实测 %.4f）" % _ctrl.enrage_mult())
+	_check(abs(_ctrl.enrage_mult() - 2.75) < 0.0001, "普通 Lv5 = 2.75×（实测 %.4f）" % _ctrl.enrage_mult())
 	_use_room("elite")
 	_ctrl.turn_count = 9
-	_check(abs(_ctrl.enrage_mult() - 1.10) < 0.0001, "精英 Lv1 = +10%%（实测 %.4f）" % _ctrl.enrage_mult())
+	_check(abs(_ctrl.enrage_mult() - 1.30) < 0.0001, "精英 Lv1 = 1.30×（实测 %.4f）" % _ctrl.enrage_mult())
 	_ctrl.turn_count = 19
-	_check(abs(_ctrl.enrage_mult() - 1.60) < 0.0001, "精英 Lv6 = +60%%（实测 %.4f）" % _ctrl.enrage_mult())
-	# 显式起算
+	_check(abs(_ctrl.enrage_mult() - 2.80) < 0.0001, "精英 Lv6 = 2.80×（实测 %.4f）" % _ctrl.enrage_mult())
 	var r := _use_room("normal")
 	r.enrage_start_turn = 5
 	_ctrl.turn_count = 4
 	_check(_ctrl.enrage_level() == 0, "显式起算 5：第 4 回合 Lv0")
 	_ctrl.turn_count = 5
 	_check(_ctrl.enrage_level() == 1, "显式起算 5：第 5 回合 Lv1")
-	# 默认起算表
 	_check(int(_ctrl.enrage_start_turn()) == 5, "显式起算值被读取")
 	_use_room("normal")
 	_check(_ctrl.enrage_start_turn() == 7, "normal 默认起算 7")
 	_use_room("elite")
 	_check(_ctrl.enrage_start_turn() == 9, "elite 默认起算 9")
-	_use_room("boss")
-	_check(_ctrl.enrage_start_turn() == 0, "boss 不启用（起算 0）")
-
+	var br := _use_room("boss")
+	_check(_ctrl.enrage_start_turn() == 11, "boss 默认起算 11（常规 Boss 与 hero_shadow P1/P2 同档）")
+	br.enrage_start_turn = 4
+	_ctrl.turn_count = 4
+	_check(_ctrl.enrage_level() == 1, "Boss 显式 enrage_start_turn=4 同样生效")
 
 func _lv(kind: String, turn: int) -> int:
 	_use_room(kind)
@@ -193,7 +199,7 @@ func _test_c_single_source() -> void:
 	_ctrl.turn_count = 7
 	_ctrl.enemy_atk = 20
 	var eff: int = _ctrl.combat.enemy_attack_effective(20)
-	_check(eff == 22, "enemy_attack_effective 含狂暴：20×1.12→22（实测 %d）" % eff)
+	_check(eff == 27, "enemy_attack_effective 含递增：20×1.35→27（实测 %d）" % eff)
 	var eff_no: int = _ctrl.combat.enemy_attack_effective(20, false)
 	_check(eff_no == 20, "include_enrage=false 不含狂暴（实测 %d）" % eff_no)
 	# HUD 预告（同一真源）
@@ -203,11 +209,11 @@ func _test_c_single_source() -> void:
 	_ctrl.player_shield = 0
 	_ctrl.debuffs.reset()
 	_ctrl.hud._refresh_meta()
-	_check(_ctrl.hud.enemy_intent_label.text.contains("22"),
-		"HUD 预告值 == 22（实测「%s」）" % _ctrl.hud.enemy_intent_label.text)
+	_check(_ctrl.hud.enemy_intent_label.text.contains("27"),
+		"HUD 预告值 == 27（实测「%s」）" % _ctrl.hud.enemy_intent_label.text)
 	# 实际结算 == 预告
 	_ctrl.combat.enemy_deal_damage(20, "attack")
-	_check(int(_ctrl.player_hp) == 78, "实际承伤 22（100→%d）" % int(_ctrl.player_hp))
+	_check(int(_ctrl.player_hp) == 73, "实际承伤 27（100→%d）" % int(_ctrl.player_hp))
 	# DoT/反弹不吃「基础 ATK」倍率
 	_ctrl.player_hp = 100
 	_ctrl.player_shield = 0
@@ -228,12 +234,12 @@ func _test_d_no_reset() -> void:
 	g.on_turn_begin(_ctrl)   # 模拟阶段钩子改写 boss_atk_mult
 	_check(_ctrl.enrage_level() == 2, "阶段钩子执行后等级不归零（仍 Lv2）")
 	_ctrl.current_gimmick = null
-	# Boss 恒 Lv0（含显式起算）
+	# Boss 递增期同样纯由 turn_count 推导，不被阶段钩子重置
 	var br := _use_room("boss")
 	br.enrage_start_turn = 1
 	_ctrl.turn_count = 30
-	_check(_ctrl.enrage_level() == 0, "Boss 房恒 Lv0（turn=30）")
-	_check(abs(_ctrl.enrage_mult() - 1.0) < 0.0001, "Boss 房倍率恒 1.0")
+	_check(_ctrl.enrage_level() == 15, "Boss 房显式起算 turn=30 → Lv15（%d）" % _ctrl.enrage_level())
+	_check(abs(_ctrl.enrage_mult() - 4.0) < 0.0001, "Boss Lv15 倍率 = 1+15×0.2 = 4.0（%.4f）" % _ctrl.enrage_mult())
 
 
 # ---------------------------------------------------------------------------
@@ -593,3 +599,281 @@ func _check(cond: bool, msg: String) -> void:
 	else:
 		_fails += 1
 		printerr("FAIL  " + msg)
+
+# ============================================================================
+# P0-1 无封顶递增重击 · 六项定向契约
+# ============================================================================
+func _p01_room(kind: String) -> RoomData:
+	var r := _use_room(kind)
+	_ctrl.peaceful_win = false
+	_ctrl.current_gimmick = null
+	_ctrl.ward_element = "none"
+	_ctrl.charm_thorns = 0.0
+	_ctrl._pattern_enemy_atk_mult = 1.0
+	_ctrl.boss_atk_mult = 1.0
+	_ctrl.in_interroom = false
+	_ctrl.hud.set_interroom_enabled(false)
+	_ctrl.intent_director.begin_room()
+	return r
+
+
+func _p01_real_room(path: String) -> RoomData:
+	var r: RoomData = load(path)
+	_ctrl.ROOMS.clear()
+	_ctrl.ROOMS.append(r)
+	_ctrl.room_index = 0
+	_ctrl.current_room = r
+	_ctrl.current_act = int(r.act)
+	_ctrl.turn_count = 1
+	_ctrl.enemy_hp_max = 5000
+	_ctrl.enemy_hp = 5000
+	_ctrl.current_gimmick = null
+	_ctrl.peaceful_win = false
+	_ctrl.ward_element = "none"
+	_ctrl.charm_thorns = 0.0
+	_ctrl.boss_atk_mult = 1.0
+	_ctrl.enemy_intent = {}
+	_ctrl.enemy_status.clear()
+	_ctrl.debuffs.reset()
+	_ctrl.in_interroom = false
+	_ctrl.hud.set_interroom_enabled(false)
+	_ctrl.intent_director.begin_room()
+	return r
+
+
+# ① 无封顶递增：normal 35% / elite 30% / boss 20%，lv 公式无上限与显式覆盖
+func _test_p01_uncapped_curve() -> void:
+	for case_k in [["normal", 7, 0.35], ["elite", 9, 0.30], ["boss", 11, 0.20]]:
+		var kind := String(case_k[0])
+		var start := int(case_k[1])
+		var step := float(case_k[2])
+		_p01_room(kind)
+		var curve_ok := true
+		for t in [start - 1, start, start + 2, start + 10, 60, 120, 240]:
+			_ctrl.turn_count = int(t)
+			var want_lv: int = maxi(0, int(floor(float(int(t) - start) / 2.0)) + 1)
+			var want_mult := 1.0 + float(want_lv) * step
+			if _ctrl.enrage_level() != want_lv or absf(_ctrl.enrage_mult() - want_mult) > 0.0001:
+				curve_ok = false
+		_check(curve_ok, "P0-1 ① %s 从第 %d 回合每 2 回合 +1 级、步长 %.2f 且无上限" % [kind, start, step])
+	_p01_room("normal")
+	_ctrl.turn_count = 60
+	var lv_before: int = _ctrl.enrage_level()
+	_ctrl.boss_atk_mult = 1.5
+	_check(_ctrl.enrage_level() == lv_before, "P0-1 ① 等级纯由 turn_count 推导，与倍率/外部写入无关")
+
+
+# ② 满霜毒不抵消（单源加法式公式）+ 穿盾阈值表 + DoT 不吃递增/穿盾
+func _test_p01_atkdown_and_pierce_table() -> void:
+	for kind in ["normal", "elite"]:
+		_p01_room(kind)
+		var start: int = _ctrl.enrage_start_turn()
+		var want := {1: 0.0, 2: 0.0, 3: 0.25, 4: 0.40, 5: 0.60, 6: 0.65, 7: 0.70, 9: 0.80, 15: 0.80}
+		var ok_p := true
+		for lv in want.keys():
+			_ctrl.turn_count = start + 2 * (int(lv) - 1)
+			if absf(_ctrl.enrage_pierce_pct() - float(want[lv])) > 0.0001:
+				ok_p = false
+		_check(ok_p, "P0-1 ② %s 穿盾档位 0/0/25/40/60…80%% 全部精确" % kind)
+	_p01_room("boss")
+	var bwant := {1: 0.0, 2: 0.0, 3: 0.0, 4: 0.25, 5: 0.40, 6: 0.60, 7: 0.65, 10: 0.80, 20: 0.80}
+	var bok := true
+	for lv2 in bwant.keys():
+		_ctrl.turn_count = 11 + 2 * (int(lv2) - 1)
+		if absf(_ctrl.enrage_pierce_pct() - float(bwant[lv2])) > 0.0001:
+			bok = false
+	_check(bok, "P0-1 ② Boss 穿盾档位 lv<4=0 / lv4=25 / lv5=40 / lv6+=60…80%% 全部精确")
+
+	# 满霜/毒 atk_down = 0.5，普通 Lv.3（enrage_mult = 2.05）→ 有效系数 0.5 + 1.05 = 1.55
+	_p01_room("normal")
+	_ctrl.turn_count = 11   # lv = 3
+	_ctrl.enemy_status = {"frost": 5, "poison": 5}
+	_ctrl.enemy_atk = 100
+	_check(_ctrl.enrage_level() == 3 and absf(_ctrl.enrage_mult() - 2.05) < 0.0001, "P0-1 ② 夹具确认普通 Lv.3")
+	var eff_yes: int = _ctrl.combat.enemy_attack_effective(100, true)
+	var eff_no: int = _ctrl.combat.enemy_attack_effective(100, false)
+	_check(eff_yes == 155 and eff_no == 50, "P0-1 ② 满霜毒 Lv.3 系数 0.5+1.05=1.55（实 %d），DoT 侧 %d" % [eff_yes, eff_no])
+	# lv == 0 退化原公式
+	_ctrl.turn_count = 1
+	_check(_ctrl.combat.enemy_attack_effective(100, true) == 50, "P0-1 ② lv==0 时公式退化为原 atk_down 公式")
+
+	# DoT 即使高 Lv 也不吃穿盾与递增（护盾正常抵扣，player_enrage_pierce 不变）
+	_p01_room("normal")
+	_ctrl.turn_count = 41
+	_ctrl.enemy_status = {"poison": 3}
+	_ctrl.player_hp = 10000
+	_ctrl.player_hp_max = 10000
+	_ctrl.player_shield = 200
+	_ctrl.damage_preview.reset(_ctrl.turn_count)
+	var pv_pe0: int = int(_ctrl.damage_preview.player_enrage_pierce)
+	_ctrl.combat.enemy_deal_damage(100, "dot", "☣ 测试毒")
+	var pv_dot = _ctrl.damage_preview
+	_check(int(pv_dot.player_enrage_pierce) == pv_pe0 and int(pv_dot.player_pierce_bypass) == 0,
+		"P0-1 ② 高 Lv 下 DoT 不穿递增盾也不吃递增伤害")
+
+
+# ③ 附录无 heavy 房间全部可自动升格、节拍 ≥2、none/非攻击不升格、零重拍连升
+func _test_p01_no_heavy_promotion() -> void:
+	var no_heavy_ids := [
+		"a1_trickster_dark", "corrupted_slime", "toxin_spore", "a1_hexer_none", "frost_bat", "rust_blind_bat", "a1_swarm_ice",
+		"a1_elite_caster_poison", "humus_worm",
+		"defiled_scribe", "beguiling_lantern", "a2_swarm_fire", "void_whisperer", "a2_caster_poison", "a2_striker_dark",
+		"maze_whisperer",
+		"a3_swarm_poison", "a3_caster_ice", "riftsoul_wanderer", "a3_trickster_dark",
+	]
+	var all_ok := true
+	var promoted_count := 0
+	for cid in no_heavy_ids:
+		var rp := "res://resources/rooms/%s.tres" % String(cid)
+		var room := _p01_real_room(rp)
+		_check(room != null and not room.intent_cycle.has("heavy"), "P0-1 ③ %s 房间无 heavy 循环配置" % cid)
+		var intents_have_heavy := false
+		if room.intent_cycle.is_empty():
+			for it in room.intents:
+				if String(it.resource_path).get_file() == "heavy.tres":
+					intents_have_heavy = true
+		if intents_have_heavy:
+			all_ok = false
+		# 让房间处在递增期（若该房 turn 8/11 未到则推进至对应起算后）
+		var start := _ctrl.enrage_start_turn()
+		_ctrl.turn_count = start + 2
+		_ctrl.enemy_intent = {"type": "attack", "value": int(_ctrl.enemy_atk)}
+		_ctrl.intent_director.note_executed("attack")
+		_ctrl.intent_director.note_executed("attack")
+		var res: Dictionary = _ctrl.intent_director.finalize(_ctrl.enemy_intent)
+		var sd_h: IntentData = _ctrl.status_system.intent_def("heavy")
+		var want_v := int(round(float(_ctrl.enemy_atk) * (float(sd_h.value_mult) if sd_h != null else 2.0)))
+		if String(res.get("type", "")) == "heavy" and int(res.get("value", 0)) == want_v:
+			promoted_count += 1
+		else:
+			all_ok = false
+		# 刚执行过一次 heavy 后：下一拍 attack 不连升（节拍 since_heavy=0 <2）
+		_ctrl.intent_director.note_executed("heavy")
+		_ctrl.enemy_intent = {"type": "attack", "value": int(_ctrl.enemy_atk)}
+		var next_res: Dictionary = _ctrl.intent_director.finalize(_ctrl.enemy_intent)
+		if String(next_res.get("type", "")) != "attack":
+			all_ok = false
+	_check(promoted_count == 20, "P0-1 ③ 附录全部 20 个非最终无 heavy 房间均按节拍升格为 heavy（%d/20）" % promoted_count)
+	_check(all_ok, "P0-1 ③ 无 heavy 资源核验、节拍防连升与数值全部符合规格")
+
+	# none / 干扰拍绝不升格为 heavy
+	_p01_room("normal")
+	_ctrl.turn_count = 20
+	_ctrl.intent_director.note_executed("attack")
+	_ctrl.intent_director.note_executed("attack")
+	var r_none: Dictionary = _ctrl.intent_director.finalize({"type": "none", "value": 0})
+	var r_jam: Dictionary = _ctrl.intent_director.finalize({"type": "jam", "value": 0})
+	_check(String(r_none.get("type", "")) == "none" and String(r_jam.get("type", "")) == "jam",
+		"P0-1 ③ none / 非攻击拍不被升格")
+
+
+# ④ 常规 Boss 递增 + hero_shadow P1/P2 递增、P3 三条件豁免与不升格
+func _test_p01_boss_and_p3_exempt() -> void:
+	var b := _p01_real_room("res://resources/rooms/abyss_watcher.tres")
+	_ctrl.turn_count = 10
+	var l10 := _ctrl.enrage_level()
+	_ctrl.turn_count = 11
+	var l11 := _ctrl.enrage_level()
+	var m11 := _ctrl.enrage_mult()
+	_ctrl.turn_count = 13
+	_check(l10 == 0 and l11 == 1 and absf(m11 - 1.20) < 0.0001 and _ctrl.enrage_level() == 2 and absf(_ctrl.enrage_mult() - 1.40) < 0.0001,
+		"P0-1 ④ 常规 Boss（%s）第 11 回合起 +20%%/级递增" % String(b.name))
+
+	# hero_shadow 真实房间进入 P1/P2（gimmick 实例化），再真实跨 20% 阈值进 P3
+	var hr: RoomData = load("res://resources/rooms/hero_shadow.tres")
+	_ctrl.ROOMS.clear()
+	_ctrl.ROOMS.append(hr)
+	_ctrl.room_index = 0
+	_ctrl.start_room_data(hr, 0, 8, true)
+	_ctrl.game_state = DuelController.FlowState.PLAYING
+	_ctrl._busy = false
+	_ctrl.turn_count = 21
+	var p12_lv: int = _ctrl.enrage_level()
+	_ctrl.enemy_hp = maxi(1, int(floor(float(_ctrl.enemy_hp_max) * 0.19)))
+	if _ctrl.current_gimmick != null and _ctrl.current_gimmick.has_method("sync_phase_before_clamp"):
+		_ctrl.current_gimmick.sync_phase_before_clamp(_ctrl)
+	# 直接校验 gimmick _phase3 已置位（sync_phase_before_clamp 内部同步 P3）
+	var is_p3: bool = (_ctrl.current_gimmick.get("_phase3") == true) if _ctrl.current_gimmick != null else false
+	_check(p12_lv >= 5 and is_p3, "P0-1 ④ hero_shadow P1/P2 按 Boss 档递增（turn21 lv=%d）且 HP<20%% 进入 P3（%s）" % [p12_lv, str(is_p3)])
+	_ctrl.turn_count = 80
+	_check(_ctrl.enrage_level() == 0 and is_equal_approx(_ctrl.enrage_mult(), 1.0) and is_equal_approx(_ctrl.enrage_pierce_pct(), 0.0),
+		"P0-1 ④ P3（_phase3）恒 Lv.0 / mult 1.0 / 穿盾 0")
+	# P3 即使构造 attack 基线也不升格
+	_ctrl.intent_director.note_executed("attack")
+	_ctrl.intent_director.note_executed("attack")
+	_ctrl.intent_director.note_executed("attack")
+	_ctrl.enemy_intent = {"type": "attack", "value": int(_ctrl.enemy_atk)}
+	var p3_fin: Dictionary = _ctrl.intent_director.finalize(_ctrl.enemy_intent)
+	_check(String(p3_fin.get("type", "")) == "attack", "P0-1 ④ P3 下不触发 heavy 升格")
+	# 另外两条豁免判据：enemy_intent.peace 与 peaceful_win 各自独立成立
+	_ctrl.current_gimmick = null
+	_ctrl.enemy_intent = {"type": "none", "peace": true}
+	var peace_lv: int = _ctrl.enrage_level()
+	_ctrl.enemy_intent = {}
+	_ctrl.peaceful_win = true
+	var won_lv: int = _ctrl.enrage_level()
+	_check(peace_lv == 0 and won_lv == 0, "P0-1 ④ peace 拍 / peaceful_win 单独触发 P3 豁免均恒 Lv.0")
+	_ctrl.peaceful_win = false
+	_p01_room("normal")
+
+
+# ⑤ 预告值 == 结算总伤（含穿盾拆分，三档护盾余量全覆盖）
+func _test_p01_preview_eq_settlement() -> void:
+	for case_s in [["normal", 11, 0.25], ["normal", 13, 0.40], ["normal", 15, 0.60], ["boss", 17, 0.25], ["boss", 21, 0.60]]:
+		var kind := String(case_s[0])
+		var t := int(case_s[1])
+		var pct_w := float(case_s[2])
+		_p01_room(kind)
+		_ctrl.turn_count = t
+		_ctrl.enemy_status = {"frost": 4, "poison": 2}
+		var raw := 80
+		_check(absf(_ctrl.enrage_pierce_pct() - pct_w) < 0.0001, "P0-1 ⑤ 夹具穿盾率校验 %.2f" % pct_w)
+		_ctrl.enemy_intent = {"type": "heavy", "data": _ctrl.status_system.intent_def("heavy"), "value": raw}
+		_ctrl.enemy_hp = 5000
+		_ctrl.enemy_hp_max = 5000
+		_ctrl.enemy_armor = 0
+		_ctrl.invalidate_state()
+		for sh_mult in [0.0, 0.5, 3.0]:
+			_ctrl.player_hp_max = 100000
+			_ctrl.player_hp = 100000
+			var preview: int = _ctrl.combat.enemy_attack_effective(raw, true)
+			_ctrl.player_shield = int(round(float(preview) * float(sh_mult)))
+			_ctrl.hud._refresh_meta()
+			var hud_num_ok: bool = String(_ctrl.hud.enemy_intent_label.text).contains(str(preview))
+			var stage_txt := String(_ctrl.hud.enemy_stage_intent_label.text)
+			_ctrl.damage_preview.reset(_ctrl.turn_count)
+			var hp0 := int(_ctrl.player_hp)
+			var sh0 := int(_ctrl.player_shield)
+			_ctrl.combat.enemy_deal_damage(raw, "attack", "", "none")
+			var sh_lost := sh0 - int(_ctrl.player_shield)
+			var hp_lost := hp0 - int(_ctrl.player_hp)
+			var want_pierce := int(round(float(preview) * pct_w))
+			var pv = _ctrl.damage_preview
+			_check(hud_num_ok and stage_txt == str(preview), "P0-1 ⑤ 头顶极简无框数字与行预告同源等于 %d（stage「%s」）" % [preview, stage_txt])
+			_check(sh_lost + hp_lost == preview, "P0-1 ⑤ 预告 %d == 结算总伤 %d（盾损 %d + HP 损 %d，护盾系数 %.1f）" % [preview, sh_lost + hp_lost, sh_lost, hp_lost, float(sh_mult)])
+			_check(int(pv.player_enrage_pierce) == want_pierce and int(pv.player_shield_blocked) + int(pv.player_hp_loss) == preview,
+				"P0-1 ⑤ damage_preview 记录穿盾分量 %d 且总账平衡（实 %d）" % [want_pierce, int(pv.player_enrage_pierce)])
+
+
+# ⑥ 零全局 RNG 污染：递增/穿盾查询、升格 finalize、HUD 预览刷新均不消耗全局 RNG
+func _test_p01_zero_rng() -> void:
+	seed(20261228)
+	var expect_next: float = randf()
+	seed(20261228)
+	var r := _p01_room("normal")
+	for t in range(1, 40):
+		_ctrl.turn_count = t
+		_ctrl.enrage_level()
+		_ctrl.enrage_mult()
+		_ctrl.enrage_pierce_pct()
+		_ctrl.combat.enemy_attack_effective(int(_ctrl.enemy_atk), true)
+		_ctrl.enemy_intent = {"type": "attack", "value": int(_ctrl.enemy_atk)}
+		if t % 3 == 0:
+			_ctrl.intent_director.note_executed("attack")
+			_ctrl.intent_director.note_executed("attack")
+			_ctrl.intent_director.finalize(_ctrl.enemy_intent)
+		_ctrl.invalidate_state()
+		_ctrl.hud._refresh_meta()
+	var got_next: float = randf()
+	_check(is_equal_approx(got_next, expect_next), "P0-1 ⑥ 递增/升格/HUD 展示全程零全局 RNG 消耗")
+	_p01_room("normal")
