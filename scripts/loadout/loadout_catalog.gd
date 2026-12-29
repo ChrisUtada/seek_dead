@@ -323,7 +323,8 @@ static func detail_lines(cat: String, path: String, ctrl, lock: Dictionary) -> A
 		var prog: String = String(lock.get("progress", ""))
 		if prog != "":
 			lines.append({"kind": "muted", "text": "进度：" + prog})
-		lines.append({"kind": "muted", "text": "定向解封：下一单接入生涯余额"})
+		if bool(lock.get("can_direct", false)):
+			lines.append({"kind": "muted", "text": "定向解封：下一单接入生涯余额"})
 		return lines
 	if not bool(lock.get("loadout_allowed", true)):
 		lines.append({"kind": "bad", "text": "已解锁 · 局内获取"})

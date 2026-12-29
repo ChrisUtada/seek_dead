@@ -48,6 +48,7 @@ func _run() -> void:
 	var meta_backup: Dictionary = _duel.meta.duplicate(true)
 
 	_reset_real_to_fresh()
+	_test_first_frame_lock_provider()
 	_test_inventory_closure()
 	_test_fresh_starter_and_soft_default()
 	_test_progressive_rules_and_persistence()
@@ -144,6 +145,32 @@ func _test_inventory_closure() -> void:
 		if not dir_c.has(p):
 			diff_c.append(p)
 	_check(diff_c.is_empty() and cbad.is_empty(), "32 个常规护符与目录非信物全集 100% 对齐且信物零混入（差异 %d）" % diff_c.size())
+
+
+func _test_first_frame_lock_provider() -> void:
+	_reset_real_to_fresh()
+	var lo = _duel.hud.loadout_screen
+	# duel.tscn 实例化后测试侧不手动赋值：provider 必须指向本局 _unlock_system，未解锁卡首帧即返回锁态
+	_check(lo.lock_info_provider.is_valid() and lo.lock_info_provider.get_object() == _duel._unlock_system
+		and bool(lo._lock_info("weapon", AXE_EX).get("unlocked", true)) == false
+		and bool(lo._lock_info("weapon", IRON).get("unlocked", false)) == true,
+		"首帧未手动赋值时 lock_info_provider 已有效且未解锁项 _lock_info 返回 unlocked=false")
+
+	# 独立新实例验证 configure 当场绑定（排除 duel_controller.gd:580 事后补设干扰）+ 老档 Rare 在 show_screen 前剔除
+	var saved_sel: Array = _duel.selected_loadout.duplicate()
+	var fresh_lo = (load("res://scenes/ui/loadout_scene.tscn") as PackedScene).instantiate()
+	_duel.add_child(fresh_lo)
+	fresh_lo.configure(_duel, _duel.hud)
+	var bound_at_configure: bool = fresh_lo.lock_info_provider.is_valid()
+	_duel.selected_loadout.assign([FIRE, AXE_EX])
+	fresh_lo.apply_soft_default()
+	fresh_lo._ensure_legal_selection()
+	_check(bound_at_configure and not _duel.selected_loadout.has(FIRE) and not _duel.selected_loadout.has(AXE_EX)
+		and _duel.selected_loadout.size() == _duel.LOADOUT_MIN,
+		"configure 当场（show_screen 前）绑定 lock_info_provider，老档带入未解锁/Rare 武器首屏即被剔除并补足合法 Common")
+	_duel.remove_child(fresh_lo)
+	fresh_lo.queue_free()
+	_duel.selected_loadout.assign(saved_sel)
 
 
 func _test_fresh_starter_and_soft_default() -> void:
@@ -481,6 +508,87 @@ func _test_loot_filter_and_no_empty_slots() -> void:
 		if cp != "" and not us.is_unlocked("passive", cp):
 			eok = false
 	_check(eok and epool.size() > 0, "事件 _weapon_pool 与 _pick_charm 均走同一解锁过滤且无死池")
+
+	# Boss 主题池豁免：新档（仅 4 初始武器 + 2 初始护符，装备 IRON+CINDER）抽所有 ACT1 主题 Boss 均出主题武器且无 boss_empty
+	_reset_real_to_fresh()
+	_duel.selected_loadout.assign([IRON, CINDER])
+	var unlocks_before: Dictionary = _duel.meta["unlocks"].duplicate(true)
+	var boss_ok := true
+	var saw_locked_theme := false
+	var checked_bosses := 0
+	for r in _duel.ALL_ROOMS:
+		if String(r.kind) != "boss" or int(r.act) != 1 or bool(r.final_boss) or (r.boss_reward_weapons as Array).is_empty():
+			continue
+		checked_bosses += 1
+		for _try in range(8):
+			var bc: Array = rs.roll_boss_rewards(r)
+			var got_theme_w := false
+			var got_empty := false
+			for c in bc:
+				var ckind := String(c.get("kind", ""))
+				if ckind == "boss_empty":
+					got_empty = true
+				elif ckind == "boss_weapon":
+					got_theme_w = true
+					var tp := String(c.get("path", ""))
+					if not (r.boss_reward_weapons as Array).has(tp):
+						boss_ok = false
+					if not us.is_unlocked("weapon", tp):
+						saw_locked_theme = true
+			if not got_theme_w or got_empty:
+				boss_ok = false
+	# 普通商店与战后槽位仍严格过滤未解锁；局内抽取本身不推进局外解锁进度
+	var shop_after: Array = lp.candidates("shop", 1, {"category": "weapon"}).get("items", [])
+	var shop_still_filtered := not shop_after.is_empty()
+	for p in shop_after:
+		if not us.is_unlocked("weapon", String(p)):
+			shop_still_filtered = false
+	_duel.room_index = 0
+	var post_boss_slot_ok := true
+	for _k in range(12):
+		rs.roll_slot_rewards("normal")
+		for si in range(2):
+			var pl: Dictionary = rs.payload_at(si)
+			if String(pl.get("kind", "")) == "weapon" and String(pl.get("path", "")) != "" \
+					and not us.is_unlocked("weapon", String(pl["path"])):
+				post_boss_slot_ok = false
+	_duel.room_index = orig_room_idx
+	_check(checked_bosses > 0 and boss_ok and saw_locked_theme,
+		"新档装备 iron+cinder 抽 %d 个 ACT1 Boss 共 %d 次：均产出主题武器、零 boss_empty 且实际命中未解锁主题武器" % [checked_bosses, checked_bosses * 8])
+	_check(shop_still_filtered and post_boss_slot_ok and _duel.meta["unlocks"] == unlocks_before,
+		"Boss 豁免后普通商店/战后奖励仍严格过滤未解锁项，且局内主题抽取不改写 UnlockSystem 局外进度")
+
+	# 文案与 Demo 白名单边界
+	var dl_nd: Array = LoadoutCatalogScript.detail_lines("weapon", AXE_EX, _duel,
+		{"unlocked": false, "loadout_allowed": false, "clue": "测试线索", "progress": "0/1", "can_direct": false})
+	var dl_cd: Array = LoadoutCatalogScript.detail_lines("weapon", AXE_EX, _duel,
+		{"unlocked": false, "loadout_allowed": false, "clue": "测试线索", "progress": "0/1", "can_direct": true})
+	var txt_nd := ""
+	for l in dl_nd:
+		txt_nd += String(l.get("text", "")) + "\n"
+	var txt_cd := ""
+	for l in dl_cd:
+		txt_cd += String(l.get("text", "")) + "\n"
+	_check(not txt_nd.contains("下一单") and not txt_nd.contains("定向解封") and txt_cd.contains("下一单"),
+		"未解锁详情仅在 can_direct=true 时显示定向解封，can_direct=false 不含「下一单」占位文案")
+
+	var demo_cfg = _duel.demo_config
+	var prev_enabled: bool = bool(demo_cfg.enabled)
+	demo_cfg.enabled = true
+	var lo = _duel.hud.loadout_screen
+	var dw: Array = lo._display_catalog("weapon")
+	var dp: Array = lo._display_catalog("passive")
+	demo_cfg.enabled = prev_enabled
+	var dw_ok := not dw.is_empty() and dw.has(IRON) and not dw.has(CINDER)
+	for p in dw:
+		if not demo_cfg.weapon_pool.has(String(p)):
+			dw_ok = false
+	var dp_ok := not dp.is_empty()
+	for p in dp:
+		if not demo_cfg.charm_pool.has(String(p)) and not demo_cfg.consumable_pool.has(String(p)):
+			dp_ok = false
+	_check(dw_ok and dp_ok,
+		"demo_active 开启时 _display_catalog(weapon/passive) 严格过滤白名单外项（weapon=%d passive=%d）" % [dw.size(), dp.size()])
 
 
 func _test_zero_global_rng() -> void:

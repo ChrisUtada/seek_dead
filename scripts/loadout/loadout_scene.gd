@@ -173,6 +173,8 @@ func _input(event: InputEvent) -> void:
 func configure(ctrl, h: BattleHud) -> void:
 	controller = ctrl
 	hud = h
+	if ctrl != null and ctrl.get("_unlock_system") != null:
+		lock_info_provider = Callable(ctrl._unlock_system, "lock_info")
 	confirm_btn.pressed.connect(_on_confirm_pressed)
 	_new_run_btn.pressed.connect(_on_new_run_pressed)
 	_reset_btn.pressed.connect(_on_reset_pressed)
@@ -1252,19 +1254,28 @@ func _on_forge_choose(path: String, id: String) -> void:
 # ---------------------------------------------------------------------------
 
 func _display_catalog(cat: String) -> Array:
-	if controller == null or controller.get("_unlock_system") == null:
-		return controller._loadout_system.owned_arr(cat)
-	if cat == "weapon":
-		return _UNLOCK_SCRIPT.catalog_paths("weapon")
-	if cat == "passive":
-		var out: Array = _UNLOCK_SCRIPT.catalog_paths("passive")
+	var result: Array = []
+	if controller == null:
+		return result
+	if controller.get("_unlock_system") == null:
+		result = controller._loadout_system.owned_arr(cat)
+	elif cat == "weapon":
+		result = _UNLOCK_SCRIPT.catalog_paths("weapon")
+	elif cat == "passive":
+		result = _UNLOCK_SCRIPT.catalog_paths("passive")
 		for p in controller._loadout_system.owned_arr("passive"):
 			var sp := String(p)
 			var d = load(sp)
-			if d != null and String(d.get("rarity")) == "relic" and not out.has(sp):
-				out.append(sp)
-		return out
-	return controller._loadout_system.owned_arr(cat)
+			if d != null and String(d.get("rarity")) == "relic" and not result.has(sp):
+				result.append(sp)
+	else:
+		result = controller._loadout_system.owned_arr(cat)
+	if controller != null and controller.demo_active() and controller.get("demo_config") != null:
+		if cat == "weapon":
+			return controller.demo_config.filter_weapons(result)
+		if cat == "passive":
+			return controller.demo_config.filter_items(result)
+	return result
 
 
 func _legal_pool(cat: String) -> Array:

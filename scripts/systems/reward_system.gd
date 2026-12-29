@@ -1614,6 +1614,8 @@ func roll_boss_rewards(room) -> Array:
 		opts["theme"] = []
 	elif room.boss_reward_weapons.size() > 0:
 		opts["theme"] = room.boss_reward_weapons
+		# P0-2-fix1：Boss 专属定向主题掉落豁免全局解锁过滤（仅限非空 theme 的 boss 来源；普通奖励/商店/宝箱仍严格过滤）
+		opts["ignore_unlocks"] = true
 	# M4-01 demo 白名单由 LootPool 统一过滤，不在这里二次裁剪
 	var act: int = maxi(1, mini(3, int(room.act)))
 	var picked: Dictionary = _loot.roll_n("boss", act, 3, opts)
