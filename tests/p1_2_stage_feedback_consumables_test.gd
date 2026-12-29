@@ -164,12 +164,11 @@ func _test_heavy_ramp_and_intent_motion() -> void:
 	# HUD 链路：enrage_level 传入 SpriteLife + IntentRampMark + 干扰图标脉冲 + 极简契约不破
 	_duel.current_gimmick = null
 	_duel.peaceful_win = false
-	_duel.current_room = load("res://resources/rooms/iron_soldier.tres") as RoomData
-	if _duel.current_room == null:
-		for r in _duel.ALL_ROOMS:
-			if r != null and String(r.kind) == "normal" and int(r.act) == 1:
-				_duel.current_room = r
-				break
+	_duel.current_room = null
+	for r in _duel.ALL_ROOMS:
+		if r != null and String(r.kind) == "normal" and int(r.act) == 1:
+			_duel.current_room = r
+			break
 	_duel.enemy_hp = 100
 	_duel.enemy_hp_max = 100
 	_duel.enemy_status = {}
