@@ -48,6 +48,7 @@ func _run() -> void:
 	await _test_r3_awakenings_live()
 	await _test_r4_godforge()
 	_test_act_floor_and_banners()
+	await _test_fix1_regressions()
 	await _test_visuals_and_zero_rng()
 
 	_duel.selected_charms.clear()
@@ -208,6 +209,12 @@ func _snapshot_result() -> Dictionary:
 	var pops: Array = []
 	for p in (acc.get("pending_enemy_pops", []) as Array):
 		pops.append(String((p as Dictionary).get("text", "")))
+	var deb_n := 0
+	var has_corr := false
+	if _duel.debuffs != null:
+		for dk in _duel.debuffs.active.keys():
+			deb_n += int((_duel.debuffs.active[dk] as Dictionary).get("stacks", 1))
+		has_corr = _duel.debuffs.active.has("corrode")
 	return {
 		"hp_loss": 1000000 - int(_duel.enemy_hp),
 		"armor_now": int(_duel.enemy_armor),
@@ -220,6 +227,8 @@ func _snapshot_result() -> Dictionary:
 		"pops": pops,
 		"acc_pierce": float(acc.get("pierce", 0.0)),
 		"triggers": _duel._weapon_awakening.last_turn_triggers.duplicate(),
+		"debuff_n": deb_n,
+		"has_corrode": has_corr,
 	}
 
 
@@ -516,9 +525,12 @@ func _test_r3_awakenings_live() -> void:
 	var h_hs: Dictionary = _base_hand(W_DIR + "holy_sword.tres")
 	var r_hs: Dictionary = await _run_ab(W_DIR + "holy_sword.tres", "sig_holy_sword", h_hs["syms"], h_hs["els"], h_hs["srcs"], {"debuff": "corrode"})
 	var deb_base := int(r_hs["base"].get("debuff_n", -1))
-	var r_hs_deb_ok: bool = int(r_hs["exp"]["total_damage"]) > int(r_hs["base"]["total_damage"]) and int(r_hs["exp"]["enemy_status"].get("_x", 0)) == 0
+	var deb_exp := int(r_hs["exp"].get("debuff_n", -1))
+	var r_hs_deb_ok: bool = int(r_hs["exp"]["total_damage"]) > int(r_hs["base"]["total_damage"]) \
+		and deb_exp < deb_base and not bool(r_hs["exp"].get("has_corrode", true))
 	_check_aw_fire(W_DIR + "holy_sword.tres", "sig_holy_sword", r_hs, r_hs_deb_ok,
-		"专属 holy_sword 圣辉裁决穿透齐射")
+		"专属 holy_sword 圣辉裁决穿透齐射并真实净化 corrode（减益层 %d → %d，残留 corrode=%s）" % [
+			deb_base, deb_exp, str(r_hs["exp"].get("has_corrode"))])
 
 	# plague_reaper 毒爆不消层（无毒时保底 8；有毒时按 40% 且不扣当前毒层）
 	var h_pr: Dictionary = _base_hand(W_DIR + "plague_reaper.tres")
@@ -745,6 +757,104 @@ func _test_act_floor_and_banners() -> void:
 		and joined.contains("R3") and joined.contains("神铸达成") and joined.contains("R4"),
 		"跨 R2/R3/R4 均推送升级横幅文案入队（实测 %d 条）" % be.size())
 	_duel.mastery.reset_run()
+
+
+func _test_fix1_regressions() -> void:
+	var wa = _duel._weapon_awakening
+	var m = _duel.mastery
+	# ① elem_frost_chime / sig_ice_staff 在 0 命中（3 格全废铁）时不挂霜、不触发 fired
+	var ice_common := ""
+	for p in _weapons30:
+		var wd = load(p)
+		if String(wd.element) == "ice" and (String(wd.rarity) == "common" or String(wd.rarity) == "uncommon"):
+			ice_common = String(p)
+			break
+	var wt := _trash_symbol_path()
+	for pair in [[ice_common, "elem_frost_chime"], [W_DIR + "ice_staff.tres", "sig_ice_staff"]]:
+		var wp := String(pair[0])
+		var aid := String(pair[1])
+		var wid := _wid(wp)
+		var r0: Dictionary = await _run_ab(wp, aid,
+			[load(wt), load(wt), load(wt)], ["ice", "ice", "ice"], [wid, wid, wid], {"frost": 4})
+		var f_b := int(r0["base"]["enemy_status"].get("frost", 0))
+		var f_e := int(r0["exp"]["enemy_status"].get("frost", 0))
+		_check(not ice_common.is_empty() and bool(r0["ok_pick"])
+			and not r0["exp"]["triggers"].has(aid) and not r0["base"]["triggers"].has(aid) and f_e == f_b,
+			"fix1 ① %s 0 命中（全废铁）不挂霜不触发（frost %d→%d，triggers=%s）" % [
+				aid, f_b, f_e, str(r0["exp"]["triggers"])])
+
+	# ② 纯 R4（无 R3 觉醒）打无甲敌人：直接伤害精确 +20%（而非 +25%）
+	var we := _find_weapon("dark")
+	var h := _base_hand(we)
+	wa.reset_run()
+	m.reset_run()
+	_duel.weapon_slots.reset_run()
+	m.mastery[we] = 0
+	_set_loadout_two(we)
+	_apply_grid(h["syms"], h["els"], h["srcs"])
+	_apply_pre({"enemy_armor": 0})
+	seed(20261230)
+	await _duel.combat.evaluate()
+	var base_d := float(_duel.last_settlement_acc.get("dmg", 0.0))
+	var base_total := int(_duel.last_settlement_acc.get("total_damage", 0))
+
+	wa.reset_run()
+	m.reset_run()
+	_duel.weapon_slots.reset_run()
+	m.mastery[we] = 12
+	_set_loadout_two(we)
+	_apply_grid(h["syms"], h["els"], h["srcs"])
+	_apply_pre({"enemy_armor": 0})
+	seed(20261230)
+	await _duel.combat.evaluate()
+	var r4_d := float(_duel.last_settlement_acc.get("dmg", 0.0))
+	var r4_total := int(_duel.last_settlement_acc.get("total_damage", 0))
+	var src_map: Dictionary = ((_duel.last_settlement_acc.get("_aw_src_elem", {}) as Dictionary).get(_wid(we), {}) as Dictionary)
+	var src_sum := 0.0
+	for sk in src_map.keys():
+		src_sum += float(src_map[sk])
+	var delta := r4_d - base_d
+	_check(base_d > 0.0 and src_sum > 0.0 and absf(delta - 0.20 * src_sum) < 0.01
+		and absf(delta - 0.20 * src_sum) < absf(delta - 0.25 * src_sum)
+		and r4_total > base_total and wa.chosen_id(we) == "",
+		"fix1 ② 纯 R4 无甲精确 +20%% 本武器基础份额增伤（acc.dmg %.2f→%.2f，Δ=%.2f，src_sum=%.2f，期望 0.2*src_sum=%.2f，total %d→%d）" % [
+			base_d, r4_d, delta, src_sum, 0.20 * src_sum, base_total, r4_total])
+
+	# ③ ensure_act_floor：入仓未入槽不入 owed；入空槽入一次；选完 tune 绝不重发
+	m.reset_run()
+	_duel.weapon_slots.reset_run()
+	var wf: String = String(_weapons30[5])
+	var others: Array[String] = [String(_weapons30[0]), String(_weapons30[1])]
+	_duel.selected_loadout = others
+	_duel._build_pool(_duel.selected_loadout)
+	m.ensure_act_floor(wf, 2)
+	_check(int(m.mastery.get(wf, 0)) == 3 and not m.owed.has(wf) and m.owed.is_empty(),
+		"fix1 ③ 入仓未入槽 ACT2 ensure_act_floor 只抬熟练 3 不入 owed（owed=%d）" % m.owed.size())
+	_duel.selected_loadout[0] = wf
+	_duel._build_pool(_duel.selected_loadout)
+	m.ensure_act_floor(wf, 2)
+	_check(int(m.mastery.get(wf, 0)) == 3 and m.owed.count(wf) == 1,
+		"fix1 ③ 装入空槽后按目标槽状态补入 owed 恰 1 次（实测 %d）" % m.owed.count(wf))
+	var tgt: Dictionary = m.tune_target(wf)
+	var sym_p := String(tgt.get("sym", ""))
+	if sym_p == "":
+		for sw in load(wf).symbols:
+			if sw != null and sw.symbol != null:
+				sym_p = String(sw.symbol.resource_path)
+				break
+	var chose_t: bool = m.choose(wf, "tune", sym_p)
+	m.owed.clear()
+	m.ensure_act_floor(wf, 2)
+	m.ensure_act_floor(wf, 3)
+	# 再抹掉 _floor_r2_checked 标记单独压测 _tune_count 判据本身
+	m._floor_r2_checked.erase(wf)
+	m.ensure_act_floor(wf, 2)
+	m.ensure_act_floor(wf, 3)
+	_check(chose_t and m._tune_count(wf) > 0 and not m.owed.has(wf) and int(m.mastery.get(wf, 0)) == 5,
+		"fix1 ③ 选完 tune 后重调 ensure_act_floor(2/3) 绝不重发 owed（tune=%d，owed=%d，熟练=%d）" % [
+			m._tune_count(wf), m.owed.count(wf), int(m.mastery.get(wf, 0))])
+	m.reset_run()
+	_duel.weapon_slots.reset_run()
 
 
 func _test_visuals_and_zero_rng() -> void:

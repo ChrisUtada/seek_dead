@@ -328,10 +328,10 @@ func _process_weapon(path: String, acc: Dictionary) -> void:
 					extra_pierce += minf(float(r_flat(24, r4)), float(burn0) * r_ratio(3.0, r4))
 					fired = true
 			"elem_frost_chime":
-				if hit or _inflicts_family(wd, "frost"):
+				if hit:
 					_add_map_int(status_ops, "frost", r_flat(1, r4))
 					fired = true
-				if frost0 + int(status_ops.get("frost", 0)) >= 4:
+				if hit and frost0 + int(status_ops.get("frost", 0)) >= 4:
 					bonus_ratio += r_ratio(0.20, r4)
 					fired = true
 			"elem_rot_spread":
@@ -376,7 +376,7 @@ func _process_weapon(path: String, acc: Dictionary) -> void:
 				if hit:
 					fired = true
 			"sig_ice_staff":
-				if hit or _inflicts_family(wd, "frost"):
+				if hit:
 					_add_map_int(status_ops, "frost", r_flat(1, r4))
 					fired = true
 				if hit and frost0 + int(status_ops.get("frost", 0)) >= 4:
@@ -439,7 +439,7 @@ func _process_weapon(path: String, acc: Dictionary) -> void:
 			if src_sum > 0.0 or hit:
 				r4_fired = true
 		else:
-			_add_map_sum_bonus(src_elem, flat_normal, r_ratio(0.20, r4))
+			_add_map_sum_bonus(src_elem, flat_normal, 0.20)
 			if src_sum > 0.0 or hit:
 				r4_fired = true
 

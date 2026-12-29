@@ -37,6 +37,7 @@ var mastery: Dictionary = {}          # 武器路径 -> 熟练累计
 var imprints: Dictionary = {}         # 武器路径 -> {"forge": n, "tune": {符号路径: n}}
 var owed: Array[String] = []          # 欠 R2 精锻选择的武器路径（每项 = 一次选择）
 var owed_awaken: Array[String] = []   # Sprint 2B：欠 R3 觉醒二选一的武器路径
+var _floor_r2_checked: Dictionary = {} # 已通过 ensure_act_floor 评估过入槽 R2 欠选的武器（随 reset_run 清零）
 var banner_events: Array[String] = [] # 本局跨级/神铸横幅文案队列（测试与回放只读）
 var enabled: bool = true              # 探针开关（M2-04 对照组）：false 时不累计熟练、不欠铭印
 var _room_gain: Dictionary = {}       # 本房各武器已获熟练（每房上限用）
@@ -54,6 +55,7 @@ func reset_run() -> void:
 	imprints.clear()
 	owed.clear()
 	owed_awaken.clear()
+	_floor_r2_checked.clear()
 	banner_events.clear()
 	_start_paths.clear()
 	for p in _ctrl.selected_loadout:
@@ -483,11 +485,11 @@ func ensure_act_floor(path: String, act: int) -> void:
 			_ctrl.hud._log("⚒ 换装起步熟练：%s → R%d（熟练 %d）" % [display_name(path), r_level(path), target])
 	if target >= 3:
 		var slot: int = _slot_of(path)
-		var slot_used_r2: bool = false
-		if slot >= 0 and _ctrl != null and _ctrl.weapon_slots != null:
-			slot_used_r2 = int(_ctrl.weapon_slots.total(slot)) > 0
-		if not slot_used_r2 and not owed.has(path):
-			owed.append(path)
+		if slot >= 0 and not _floor_r2_checked.has(path):
+			_floor_r2_checked[path] = true
+			var slot_used_r2: bool = (int(_ctrl.weapon_slots.total(slot)) > 0 if (_ctrl != null and _ctrl.weapon_slots != null) else false) or _tune_count(path) > 0
+			if not slot_used_r2 and not owed.has(path):
+				owed.append(path)
 
 
 func awakening_choices(path: String) -> Array:
