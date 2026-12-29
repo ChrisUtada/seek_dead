@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_regen_charm.png" id="ico"]
 [resource]
 script = ExtResource("1")
+mult_value = 1.0
+trigger_id = ""
+trigger_params = {}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 rarity = "common"
 category = "passive"
 item_id = "regen_charm"
 icon_tex = ExtResource("ico")
 item_name = "回春护符"
-description = "本局每回合回复 6 HP，提供稳定常驻续航（与瞬回药剂互补）。"
+description = "回春护符：被动常驻，每回合结算时回复 5 点生命。"
 icon = ""
 effect = "heal"
-value = 6
+value = 5
 family_tags = Array[String](["light"])
 role = "recovery"
-mechanism_summary = "被动常驻：本局每回合回复 6 HP，提供稳定常驻续航（与瞬回药剂互补）。"
+mechanism_summary = "被动常驻：每回合回复 5 HP（稳健续航入门）。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "start", "chest"])

@@ -5,20 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_cinder_heart.png" id="ico"]
 [resource]
 script = ExtResource("1")
+value = 0
+trigger_id = "cinder_heart"
+trigger_params = {"burst_ratio": 1.0, "keep_ratio": 0.5}
+downside_value = 0
 rarity = "rare"
 category = "passive"
 item_id = "cinder_heart"
 item_name = "烬心"
-description = "灼烧/霜冻/毒伤害 ×2.0；代价：所有伤害 ×0.85——把整条命押在状态层数上。"
+description = "烬心：每回合首次触发有效三连或牌谱时，立即引爆敌人全部灼烧与中毒的 100% 当前层数伤害（穿透护甲），随后灼烧与中毒层数各自保留一半（向上取整）。"
 icon = ""
 icon_tex = ExtResource("ico")
-effect = "status_boost"
-mult_value = 2.0
-downside_effect = "damage_mult"
-downside_mult = 0.85
+effect = "charm_trigger"
+mult_value = 1.0
+downside_effect = ""
+downside_mult = 1.0
 family_tags = Array[String](["fire", "ice", "poison", "dark"])
 role = "damage"
-mechanism_summary = "被动常驻：灼烧/霜冻/毒伤害 ×2.0；代价：所有伤害 ×0.85——把整条命押在状态层数上。"
+mechanism_summary = "触发：每回合首次三连或牌谱引爆全部灼烧/毒 100% 穿透伤并保留半数层数（向上取整）。"
 act_min = 2
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

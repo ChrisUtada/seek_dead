@@ -43,7 +43,7 @@ const RUN_D_EXPECT_ROOMS_NODE := 31
 # 2026-12-12 Stage 2 奖励方向：节点 2/3/6 的战后 Draft 按 reward_tag ×2.5，
 # 固定种子 bot 的构筑轨迹改变；重测（seed=404，rooms=28）total_turns=219。
 # 2026-12-13 难度中档爬坡：ria 按幕×节点抬高，同种子整局多 1 回合到 215。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 293   # 2026-12-29 Sprint 1A 护符/Boss 遗物机制重做重钉（252→293，两次独立 node 进程均为 293、checks=5913、skipped=13 且仅此两常量红；旧 252）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 266   # 2026-12-29 Sprint 1B 常规护符分层收口重钉（293→266，两次独立 node 进程均为 266、checks=5710、skipped=13 且仅此两常量红、Run D WON_GAME 31 房；legacy 233 不变）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -297,7 +297,7 @@ const EXPECTED_CHECKS := 4368   # 2026-12-29 Sprint 1A 护符/Boss 遗物机制�
 # 2026-12-23 阶段 9B B 目标平衡调值重定（node）：重定前先红，实测 checks=5927 /
 #   total_checks=5929 / fails=2（本条 stale 常量 + Run D 回合实测 280），Run D rooms=28；
 #   重钉为 checks=5927 / Run D 280 后两次独立进程读数一致且 fails=0（Run D rooms=28 / total_turns=280）。
-const EXPECTED_CHECKS_NODE := 5913   # 2026-12-29 Sprint 1A 护符/Boss 遗物机制重做重钉（5745→5913，两次独立 node 进程均为 5913 且 skipped=13 不变；房数 31 不变）
+const EXPECTED_CHECKS_NODE := 5710   # 2026-12-29 Sprint 1B 常规护符分层收口重钉（5913→5710，两次独立 node 进程均为 5710 且 skipped=13 不变；房数 31 不变；legacy 4368 不变）
 
 var _fails := 0
 var _checks := 0

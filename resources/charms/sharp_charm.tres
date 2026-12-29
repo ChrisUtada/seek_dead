@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_sharp_charm.png" id="ico"]
 [resource]
 script = ExtResource("1")
-rarity = "uncommon"
+value = 0
+trigger_id = ""
+trigger_params = {}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
+rarity = "common"
 category = "passive"
 item_id = "sharp_charm"
 icon_tex = ExtResource("ico")
 item_name = "锋锐护符"
-description = "本局所有伤害 ×1.10（常驻乘区，无附带条件）。"
+description = "锋锐护符：被动常驻，全局攻击伤害 ×1.10，无额外触发条件。"
 icon = ""
 effect = "damage_mult"
-mult_value = 1.10
+mult_value = 1.1
 family_tags = Array[String](["combo"])
 role = "damage"
-mechanism_summary = "被动常驻：本局所有伤害 ×1.10（常驻乘区，无附带条件）。"
+mechanism_summary = "被动常驻：所有伤害 ×1.10（入门攻击乘区）。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

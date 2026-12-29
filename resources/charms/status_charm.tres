@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_status_charm.png" id="ico"]
 [resource]
 script = ExtResource("1")
+value = 0
+trigger_id = "status_plague"
+trigger_params = {"stack_bonus": 1}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 rarity = "rare"
 category = "passive"
 item_id = "status_charm"
 icon_tex = ExtResource("ico")
 item_name = "疫病祭符"
-description = "灼烧/霜冻/毒伤害 ×1.5，状态叠加轴投资（T2）。"
+description = "疫病祭符：持续伤害（DoT）×1.4；每当敌人执行干扰或非攻击意图时触发传染瘟疫，其身上已有的全部异常状态各 +1 层。"
 icon = ""
 effect = "status_boost"
-mult_value = 1.5
+mult_value = 1.4
 family_tags = Array[String](["fire", "ice", "poison"])
 role = "damage"
-mechanism_summary = "被动常驻：灼烧/霜冻/毒伤害 ×1.5，状态叠加轴投资（T2）。"
+mechanism_summary = "DoT ×1.4 并触发：敌人干扰/非攻击意图时其全部异常各 +1 层。"
 act_min = 2
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

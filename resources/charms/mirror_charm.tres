@@ -5,21 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_mirror_charm.png" id="ico"]
 [resource]
 script = ExtResource("1")
+mult_value = 1.0
+trigger_id = "mirror_calm"
+trigger_params = {"shield": 10}
 rarity = "rare"
 category = "passive"
 item_id = "mirror_charm"
 icon_tex = ExtResource("ico")
 item_name = "明镜护符"
-description = "本局抗扰 +3（干扰类意图权重 -36%，保留 25% 下限）：迷宫低语者 P1/P2 干扰战的核心投资；代价：每回合护盾 -2。"
+description = "明镜护符：常驻抗扰 +2；每次转轮出现三列互不相同的有效符号（无废铁/MISS 且资源路径两两不同）时触发明镜止水，获得 +10 护盾并净化自身 1 层可净化负面（优先清霜、毒与减益）。"
 icon = ""
 effect = "interference_resist"
-value = 3
-downside_effect = "shield"
-downside_value = 2
-downside_mult = 1
+value = 2
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 family_tags = Array[String](["shield", "reel", "dark"])
 role = "defense"
-mechanism_summary = "被动常驻：本局抗扰 +3（干扰类意图权重 -36%，保留 25% 下限）：迷宫低语者 P1/P2 干扰战的核心投资；代价：每回合护盾 -2。"
+mechanism_summary = "抗扰 +2 并触发：三异有效符给 10 盾并净化 1 层负面（先霜后毒再减益）。"
 act_min = 2
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

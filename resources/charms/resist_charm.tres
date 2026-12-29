@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_resist_charm.png" id="ico"]
 [resource]
 script = ExtResource("1")
+mult_value = 1.0
+trigger_id = ""
+trigger_params = {}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 rarity = "common"
 category = "passive"
 item_id = "resist_charm"
 icon_tex = ExtResource("ico")
 item_name = "抗扰护符"
-description = "本局敌人干扰概率降低（约相当于 1 级铁砧抗扰）。"
+description = "抗扰护符：被动常驻抗扰 +1，降低敌人干扰类意图权重（每级 -12%，最低保留 25%）。"
 icon = ""
 effect = "interference_resist"
 value = 1
 family_tags = Array[String](["shield", "reel"])
 role = "defense"
-mechanism_summary = "被动常驻：本局敌人干扰概率降低（约相当于 1 级铁砧抗扰）。"
+mechanism_summary = "被动常驻：抗扰 +1，抑制敌人干扰频率。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "start", "chest"])

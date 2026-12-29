@@ -228,9 +228,13 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 	var dmg_m_use: float = float(cctx.get("dmg_mult", 1.0))
 	var c_pierce_r: float = clampf(float(cctx.get("pierce_ratio", 0.0)), 0.0, 1.0)
 	var c_status_m: float = float(cctx.get("status_mult", 1.0))
+	var c_flat_b: float = float(cctx.get("flat_bonus", 0.0))       # Sprint 1B：血契 +7 基础攻击（默认 0 时与旧公式逐位一致）
+	var c_sh_m: float = float(cctx.get("shield_mult", 1.0))         # Sprint 1B：铁壁续行护盾符号 +30%（默认 1.0）
 	match sym.kind:
 		"damage":
-			var dv = flat * mult * em_use * dmg_m_use
+			var flat_d: float = flat + c_flat_b
+			var bonus_d: float = flat_d - sym.base
+			var dv = flat_d * mult * em_use * dmg_m_use
 			if crit_use > 1.0:
 				dv *= crit_use
 			if source_triple and archetype == WeaponData.Archetype.LIGHT:
@@ -270,10 +274,10 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 				acc["dmg_bucket_by_elem"][e_key] = float(acc["dmg_bucket_by_elem"].get(e_key, 0.0)) + dv
 				if weapon_src:
 					acc["weapon_dmg_by_elem"][e_key] = float(acc["weapon_dmg_by_elem"].get(e_key, 0.0)) + dv
-			push_dmg_line(acc, sym, elem, flat, bonus, mult, em_use, dv, crit_use)
+			push_dmg_line(acc, sym, elem, flat_d, bonus_d, mult, em_use, dv, crit_use)
 		# 2026-08-07 重构：shield/heal 不吃武器攻击力/克制/元进度——只 = 符号 base × 连线 × 暴击（治疗/护盾符号保持小值，来自技能/房奖励）
 		"shield":
-			var sh: float = sym.base * mult * crit_mult_val * _intent_defense_mult
+			var sh: float = sym.base * mult * crit_mult_val * _intent_defense_mult * c_sh_m
 			acc["shield"] += sh
 			# 按来源记账（表现层按格分配用；同一来源的格子公式相同，均分是精确的）
 			var sh_key: String = source_id if source_id != "" else sym.resource_path
@@ -292,7 +296,9 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 			var st_base_v: float = float(mult * crit_mult_val) * c_status_m if c_status_m != 1.0 else mult * crit_mult_val
 			acc["status_stacks"][sym.status_type] = acc["status_stacks"].get(sym.status_type, 0) + st_base_v + (int(_ctrl.charm_dot_amp) if _ctrl.deprived_level < 1 else 0) + int(_ctrl._item_status_bonus.get(sk, 0) if source_id != "" else _ctrl._item_status_bonus.get(sym.resource_path, 0)) + (1 if magic_triple else 0)
 		"special":
-			var sv = flat * mult * em_use * dmg_m_use
+			var flat_s: float = flat + c_flat_b
+			var bonus_s: float = flat_s - sym.base
+			var sv = flat_s * mult * em_use * dmg_m_use
 			if crit_use > 1.0:
 				sv *= crit_use
 			if source_triple and archetype == WeaponData.Archetype.LIGHT:
@@ -331,7 +337,7 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 				acc["dmg_bucket_by_elem"][e_key2] = float(acc["dmg_bucket_by_elem"].get(e_key2, 0.0)) + sv
 				if weapon_src:
 					acc["weapon_dmg_by_elem"][e_key2] = float(acc["weapon_dmg_by_elem"].get(e_key2, 0.0)) + sv
-			push_dmg_line(acc, sym, elem, flat, bonus, mult, em_use, sv, crit_use)
+			push_dmg_line(acc, sym, elem, flat_s, bonus_s, mult, em_use, sv, crit_use)
 		_: pass
 
 
@@ -862,6 +868,14 @@ func _apply_patterns(acc: Dictionary) -> void:
 			_ctrl.enemy_status[key] = left
 		else:
 			_ctrl.enemy_status.erase(key)
+	# Sprint 1B：本回合有真实牌谱/术式触发时通知护符（cinder_heart 与三连共享每回合首次去重）
+	if _ctrl.charm_effects != null:
+		var has_pat: bool = not (m.get("patterns", []) as Array).is_empty() \
+			or String(acc.get("pattern_weapon", "")) != "" \
+			or String(acc.get("pattern_skill", "")) != "" \
+			or String(acc.get("pattern_anomaly", "")) != ""
+		if has_pat:
+			_ctrl.charm_effects.on_pattern_triggered()
 
 
 # 停轮后横幅的「哪三格」尾缀：本行实际分配到的符号名，按条件顺序拼接。
@@ -1073,6 +1087,10 @@ func _phase_defense(acc: Dictionary) -> void:
 		if not defense_charms.is_empty():
 			_charm_pulsed_this_turn = true
 			_pending_defense_charms = defense_charms
+	# Sprint 1B 狂战钉行为代价：护符与转轮符号护盾入账归零（消耗品应急护盾不经过此通道）
+	if acc["shield"] > 0 and _ctrl.charm_effects != null and _ctrl.charm_effects.blocks_passive_shield():
+		_ctrl.hud._log("✦ 狂战钉：本回合护符/符号护盾被封印（%d → 0）" % int(acc["shield"]))
+		acc["shield"] = 0
 	if acc["shield"] > 0:
 		_ctrl.player_shield += acc["shield"]
 		acc["shield_gain"] = int(acc["shield"])

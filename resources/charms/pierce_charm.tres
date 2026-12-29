@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_pierce_charm.png" id="ico"]
 [resource]
 script = ExtResource("1")
+value = 0
+trigger_id = "pierce_combo"
+trigger_params = {"pierce_ratio": 0.45, "armor_break_dmg": 12}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 rarity = "uncommon"
 category = "passive"
 item_id = "pierce_charm"
 icon_tex = ExtResource("ico")
 item_name = "破甲符"
-description = "每符号伤害 25% 概率直击 HP（穿透护甲），破甲轴投资（T2）。"
+description = "破甲符：本次转轮出现对子或三连时触发连击穿甲，该次伤害获得 45% 确定性穿透；每次击破敌人护甲额外追加 12 点穿透伤害。"
 icon = ""
-effect = "armor_pierce"
-mult_value = 0.25
+effect = "charm_trigger"
+mult_value = 1.0
 family_tags = Array[String](["combo"])
 role = "damage"
-mechanism_summary = "被动常驻：每符号伤害 25% 概率直击 HP（穿透护甲），破甲轴投资（T2）。"
+mechanism_summary = "触发：对子或三连使当次伤害 45% 穿透；破甲追加 12 穿透伤。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

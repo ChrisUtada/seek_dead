@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_soul_soothe.png" id="ico"]
 [resource]
 script = ExtResource("1")
+mult_value = 1.0
+trigger_id = "soul_soothe"
+trigger_params = {"heal": 7, "low_hp_ratio": 0.5}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 rarity = "uncommon"
 category = "passive"
 item_id = "soul_soothe"
 item_name = "灵魂安抚"
-description = "本局每回合回复 10 HP（覆盖回春 6 的高档常驻回血）——碎裂魔王 P1 高攻 / P3 毒层期生存底线。"
+description = "灵魂安抚：本次转轮出现任意护盾/治疗符号或有效对子时触发净愈，回复 7 点生命；若回复前你的生命不高于 50%，回复翻倍为 14 点。"
 icon = ""
 icon_tex = ExtResource("ico")
-effect = "heal"
-value = 10
+effect = "charm_trigger"
+value = 0
 family_tags = Array[String](["light"])
 role = "recovery"
-mechanism_summary = "被动常驻：本局每回合回复 10 HP（覆盖回春 6 的高档常驻回血）——碎裂魔王 P1 高攻 / P3 毒层期生存底线。"
+mechanism_summary = "触发：转轮含护盾/治疗符号或对子回 7 HP，半血及以下翻倍至 14。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

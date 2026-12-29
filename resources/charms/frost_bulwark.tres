@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_frost_bulwark.png" id="ico"]
 [resource]
 script = ExtResource("1")
+mult_value = 1.0
+trigger_id = "frost_bulwark"
+trigger_params = {"shield_per_stack": 3, "shield_cap": 12}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 rarity = "uncommon"
 category = "passive"
 item_id = "frost_bulwark"
 item_name = "霜晶壁垒"
-description = "本局每回合护盾 +10：覆盖铁誓 8 的高档常驻盾——躁怒元素使 P1 ×2 重击窗口核心生存，与治疗/守备叠加。"
+description = "霜晶壁垒：回合开始时，敌人身上每有 1 层任意异常状态（霜/燃/毒等），你获得 +3 护盾（每回合最多 +12）。"
 icon = ""
 icon_tex = ExtResource("ico")
-effect = "shield"
-value = 10
+effect = "charm_trigger"
+value = 0
 family_tags = Array[String](["shield"])
 role = "defense"
-mechanism_summary = "被动常驻：本局每回合护盾 +10：覆盖铁誓 8 的高档常驻盾——躁怒元素使 P1 ×2 重击窗口核心生存，与治疗/守备叠加。"
+mechanism_summary = "触发：回合开始按敌人异常总层数 ×3 给盾（单回合上限 12）。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

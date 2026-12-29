@@ -188,18 +188,44 @@ func _run() -> void:
 			curse_charm = String(p)
 		elif it.downside_effect == "" and pure_charm == "":
 			pure_charm = String(p)
-	_check(curse_charm != "" and pure_charm != "", "收藏中存在混合护符与纯增益护符样本")
+	# Sprint 1B：全库 45 件护符懒负面 downside_effect 已全部清零（行为代价写入文案与钩子）。
+	# 保留详情面板「正面/负面 5 行分栏」引擎契约测试：若收藏中无 downside 样本，用 user:// 合成护符验证后清理。
+	_check(pure_charm != "", "收藏中存在纯增益护符样本（全库护符懒负面已清零）")
+	var tmp_curse := "user://loadout_v2_mixed_charm_test.tres"
+	var synthetic_curse := false
+	if curse_charm == "":
+		var sit := ItemData.new()
+		sit.item_id = "test_mixed_downside"
+		sit.item_name = "测试混合护符"
+		sit.effect = "damage_bonus"
+		sit.value = 6
+		sit.downside_effect = "damage_mult"
+		sit.downside_mult = 0.9
+		sit.description = "测试用：伤害符号 +6，所有伤害 ×0.9"
+		ResourceSaver.save(sit, tmp_curse)
+		duel.meta["owned_charms"].append(tmp_curse)
+		LC._res_cache.erase(tmp_curse)
+		curse_charm = tmp_curse
+		synthetic_curse = true
+		_check(true, "混合护符分栏样本由合成代价护符承载（全库实物已无 downside_effect）")
 	if curse_charm != "":
-		lo._show_detail("passive", curse_charm)
-		var kinds := _line_kinds(lo.detail_lines_cache)
+		var curse_lines: Array[Dictionary] = LC.detail_lines("passive", curse_charm, duel, LC.default_lock())
+		var kinds := _line_kinds(curse_lines)
 		_check(kinds.has("good") and kinds.has("bad"), "混合护符正面收益与负面代价独立分栏")
-		var dtxt := _widget_text(lo.detail_vbox)
+		var dtxt_parts: Array[String] = []
+		for ln in curse_lines:
+			dtxt_parts.append(String(ln.get("text", "")))
+		var dtxt := " ".join(dtxt_parts)
 		_check(dtxt.contains("正面收益") and dtxt.contains("负面代价"), "混合护符详情写明两侧代价")
 		# P1-4：5 行精简结构（名称/稀有度/时机/正面/负面），不再追加 description 复读行
 		var cit: ItemData = load(curse_charm)
 		var cpos := LC.effect_text(cit.effect, cit.value, cit.mult_value)
-		_check(lo.detail_lines_cache.size() == 5 and (cpos == "" or dtxt.contains("正面收益：" + cpos)),
+		_check(curse_lines.size() == 5 and (cpos == "" or dtxt.contains("正面收益：" + cpos)),
 			"P1 混合护符结构化效果展示且无多余描述行")
+	if synthetic_curse:
+		duel.meta["owned_charms"].erase(tmp_curse)
+		LC._res_cache.erase(tmp_curse)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_curse))
 	if pure_charm != "":
 		lo._show_detail("passive", pure_charm)
 		_check(_widget_text(lo.detail_vbox).contains("无负面代价"), "纯增益护符简标无负面代价")

@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_pilgrim_ward.png" id="ico"]
 [resource]
 script = ExtResource("1")
+mult_value = 1.0
+trigger_id = ""
+trigger_params = {}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 rarity = "common"
 category = "passive"
 item_id = "pilgrim_ward"
 item_name = "旅人护壁"
-description = "每间房间开局获得 6 点护盾——低档开局缓冲，与守望护符（12）构成同轴选择。"
+description = "旅人护壁：每间房间开局获得 8 点护盾，提供稳定的开场缓冲。"
 icon = ""
 icon_tex = ExtResource("ico")
 effect = "room_shield"
-value = 6
+value = 8
 family_tags = Array[String](["shield"])
 role = "defense"
-mechanism_summary = "被动常驻：每间房间开局获得 6 点护盾——低档开局缓冲，与守望护符（12）构成同轴选择。"
+mechanism_summary = "被动常驻：每房开局护盾 +8（无负面代价）。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "start", "chest"])

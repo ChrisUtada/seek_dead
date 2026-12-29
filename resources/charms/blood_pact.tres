@@ -5,20 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_blood_pact.png" id="ico"]
 [resource]
 script = ExtResource("1")
-rarity = "common"
+mult_value = 1.0
+trigger_id = "blood_pact"
+trigger_params = {"self_hp_cost": 4, "flat_bonus": 7}
+downside_value = 0
+rarity = "uncommon"
 category = "passive"
 item_id = "blood_pact"
 item_name = "血契"
-description = "本局伤害符号 +6；代价：所有伤害 ×0.9——以量换质，越早拿到越划算。"
+description = "血契：每回合首次转轮结算前触发血祭，自损 4 点生命（最低保留 1 点，不会因此致死），本回合所有伤害符号基础攻击 +7。"
 icon = ""
 icon_tex = ExtResource("ico")
-effect = "damage_bonus"
-value = 6
-downside_effect = "damage_mult"
-downside_mult = 0.9
+effect = "charm_trigger"
+value = 0
+downside_effect = ""
+downside_mult = 1.0
 family_tags = Array[String](["combo", "dark"])
 role = "damage"
-mechanism_summary = "被动常驻：本局伤害符号 +6；代价：所有伤害 ×0.9——以量换质，越早拿到越划算。"
+mechanism_summary = "触发：每回合首次结算自损 4 HP（不致死）换伤害符号基础攻击 +7。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

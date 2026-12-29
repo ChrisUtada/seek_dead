@@ -5,20 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_spore_heart.png" id="ico"]
 [resource]
 script = ExtResource("1")
-rarity = "uncommon"
+value = 0
+trigger_id = "spore_heart"
+trigger_params = {"status_threshold": 5, "burst_mult": 1.2}
+downside_value = 0
+rarity = "rare"
 category = "passive"
 item_id = "spore_heart"
 item_name = "孢心"
-description = "灼烧/霜冻/毒伤害 ×1.8；代价：所有伤害 ×0.9——DoT 流专属交易。"
+description = "孢心：敌方行动结束时若其异常总层数达到 5 层及以上，触发穿透状态爆裂（当前预期 DoT ×1.2，不消耗层数）；代价：直击攻击符号无法暴击（暴击倍率锁定 1.0）。"
 icon = ""
 icon_tex = ExtResource("ico")
-effect = "status_boost"
-mult_value = 1.8
-downside_effect = "damage_mult"
-downside_mult = 0.9
+effect = "charm_trigger"
+mult_value = 1.0
+downside_effect = ""
+downside_mult = 1.0
 family_tags = Array[String](["fire", "ice", "poison", "dark"])
 role = "damage"
-mechanism_summary = "被动常驻：灼烧/霜冻/毒伤害 ×1.8；代价：所有伤害 ×0.9——DoT 流专属交易。"
+mechanism_summary = "触发：回合末敌异常 ≥5 层引爆 1.2 倍 DoT 穿透伤且不消层；代价：攻击禁暴击。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

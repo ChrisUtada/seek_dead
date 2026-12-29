@@ -5,20 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_berserker_nail.png" id="ico"]
 [resource]
 script = ExtResource("1")
-rarity = "uncommon"
+mult_value = 1.0
+trigger_id = "berserker_nail"
+trigger_params = {"dmg_per_step": 0.1, "max_steps": 7}
+downside_value = 0
+rarity = "rare"
 category = "passive"
 item_id = "berserker_nail"
 item_name = "狂战钉"
-description = "本局伤害符号 +10；代价：所有伤害 ×0.85——重攻轻守的狂战路线。"
+description = "狂战钉：生命每低于上限 10%，全局攻击伤害 +10%（最高 +70%）；代价：无法通过护符与转轮符号获得护盾（开局被动盾与符号盾入账归零，消耗品应急护盾保留）。"
 icon = ""
 icon_tex = ExtResource("ico")
-effect = "damage_bonus"
-value = 10
-downside_effect = "damage_mult"
-downside_mult = 0.85
+effect = "charm_trigger"
+value = 0
+downside_effect = ""
+downside_mult = 1.0
 family_tags = Array[String](["combo", "dark"])
 role = "damage"
-mechanism_summary = "被动常驻：本局伤害符号 +10；代价：所有伤害 ×0.85——重攻轻守的狂战路线。"
+mechanism_summary = "被动常驻：损血分档增伤最高 +70%；代价：护符与转轮符号护盾归零。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

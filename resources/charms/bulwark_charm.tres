@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_bulwark_charm.png" id="ico"]
 [resource]
 script = ExtResource("1")
+mult_value = 1.0
+trigger_id = "bulwark"
+trigger_params = {"turn_start_shield": 6, "shield_sym_bonus": 0.3}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 rarity = "uncommon"
 category = "passive"
 item_id = "bulwark_charm"
 icon_tex = ExtResource("ico")
 item_name = "铁壁护符"
-description = "本局每回合获得 8 点护盾（挨打才消耗，不挨打则累积），提供稳定常驻减伤（与守望护符的开局爆发互补）。"
+description = "铁壁护符：敌方行动结束时若你仍有剩余护盾，触发满盾续行——下一回合开始额外获得 +6 护盾，且该回合护盾符号效果 +30%。"
 icon = ""
-effect = "shield"
-value = 8
+effect = "charm_trigger"
+value = 0
 family_tags = Array[String](["shield"])
 role = "defense"
-mechanism_summary = "被动常驻：本局每回合获得 8 点护盾（挨打才消耗，不挨打则累积），提供稳定常驻减伤（与守望护符的开局爆发互补）。"
+mechanism_summary = "触发：回合结束保留护盾 → 下回合 +6 盾且护盾符号效果 +30%。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

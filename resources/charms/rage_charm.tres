@@ -5,22 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_rage_charm.png" id="ico"]
 [resource]
 script = ExtResource("1")
+trigger_id = "rage_ramp"
+trigger_params = {"dmg_per_turn": 0.1, "max_steps": 6}
 rarity = "rare"
 category = "passive"
 item_id = "rage_charm"
 icon_tex = ExtResource("ico")
 item_name = "狂怒护符"
-description = "本局所有伤害 ×1.5（全局乘区）；代价：每回合回血 -3。"
+description = "狂怒护符：从第 2 回合起，每经过 1 回合全局攻击伤害 +10%（上限 +60%，第 7 回合满层）；代价：战斗中禁止使用治疗类消耗品（尝试使用不扣次数）。"
 icon = ""
-effect = "damage_mult"
+effect = "charm_trigger"
 value = 0
-mult_value = 1.5
-downside_effect = "heal"
-downside_value = 3
-downside_mult = 1
+mult_value = 1.0
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 family_tags = Array[String](["combo", "dark"])
 role = "damage"
-mechanism_summary = "被动常驻：本局所有伤害 ×1.5（全局乘区）；代价：每回合回血 -3。"
+mechanism_summary = "触发：第 2 回合起每回合全局攻击 +10%（上限 +60%）；代价：战斗内禁用治疗药。"
 act_min = 2
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

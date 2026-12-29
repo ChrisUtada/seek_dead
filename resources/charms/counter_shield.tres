@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_counter_shield.png" id="ico"]
 [resource]
 script = ExtResource("1")
+mult_value = 1.0
+trigger_id = "counter_shield"
+trigger_params = {"reflect_ratio": 0.4, "reflect_cap": 18}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 rarity = "uncommon"
 category = "passive"
 item_id = "counter_shield"
 item_name = "反击之盾"
-description = "本局每回合护盾 +6：双挡石像鬼重击与石屑反弹，碎裂石像鬼护盾流核心（覆盖守备 4 / 低于铁誓 8）。"
+description = "反击之盾：你的护盾挡下敌人直接攻击时触发格挡反击，对敌人造成等于损失护盾 40% 的穿透伤害（单次上限 18）。"
 icon = ""
 icon_tex = ExtResource("ico")
-effect = "shield"
-value = 6
+effect = "charm_trigger"
+value = 0
 family_tags = Array[String](["shield"])
 role = "defense"
-mechanism_summary = "被动常驻：本局每回合护盾 +6：双挡石像鬼重击与石屑反弹，碎裂石像鬼护盾流核心（覆盖守备 4 / 低于铁誓 8）。"
+mechanism_summary = "触发：护盾成功格挡敌攻 → 反弹盾损 40% 穿透伤（上限 18）。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

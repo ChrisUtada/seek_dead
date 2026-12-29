@@ -81,6 +81,12 @@ func use(uid: String) -> void:
 	if str(data.effect) == "heal" and bool(_ctrl.heal_consumable_used_this_room):
 		_ctrl.hud._log("「%s」本房间已使用过治疗消耗品（每房限一次）" % String(data.item_name))
 		return
+	# Sprint 1B 狂怒护符行为代价：战斗中禁止使用 effect == "heal" 的治疗消耗品（不扣次数、不置已用标记）
+	if str(data.effect) == "heal" and _ctrl.charm_effects != null and _ctrl.charm_effects.blocks_heal_consumable():
+		_ctrl.hud._log("狂怒护符压制：战斗中禁止使用治疗消耗品「%s」（未消耗次数）" % String(data.item_name))
+		if _ctrl.hud.has_method("_popup"):
+			_ctrl.hud._popup("狂怒禁疗", Palette.POP_DAMAGE, _ctrl.hud._player_sprite_anchor())
+		return
 	# T3-J3：本局免费重转预算为 0 时拒绝，不扣道具次数、不进入空转。
 	if str(data.effect) == "reroll" and int(_ctrl.free_spin_budget) <= 0:
 		_ctrl.hud._log("「%s」本局免费重转预算已用尽（共享 2 次）" % String(data.item_name))

@@ -192,6 +192,9 @@ func shop_price(kind: String, owned: int = -1, item_path: String = "") -> int:
 		var res: Resource = load(item_path)
 		if res != null and "rarity" in res:
 			rarity = String(res.get("rarity"))
+		# Sprint 1B 骸骨护符行为代价：商店/营地治疗类消耗品价格 ×1.5
+		if kind == "active" and res != null and String(res.get("effect")) == "heal" and _ctrl != null and _ctrl.charm_effects != null:
+			base = int(round(float(base) * _ctrl.charm_effects.shop_heal_price_mult()))
 	base = int(round(float(base) * float(SHOP_CONFIG.rarity_price_mult.get(rarity, 1.0))))
 	# 固定目录价（T1.2）：价格 = base × 稀有度阶梯，跨物品/跨局同稀有度同价，玩家可预测。
 	# 移除原 jitter（按 run 种子+路径 hash）与 step 递增（原「买即开槽」加价）——

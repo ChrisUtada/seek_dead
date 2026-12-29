@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_bone_splinter.png" id="ico"]
 [resource]
 script = ExtResource("1")
+value = 0
+trigger_id = ""
+trigger_params = {}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
 rarity = "common"
 category = "passive"
 item_id = "bone_splinter"
 item_name = "骨刺护符"
-description = "每符号伤害 15% 概率直击 HP——破甲系列入门档（破甲符 25% / 碎甲之印 40%）。"
+description = "骨刺护符：攻击符号造成伤害时有 18% 概率无视护甲、直接对敌人生命造成伤害。"
 icon = ""
 icon_tex = ExtResource("ico")
 effect = "armor_pierce"
-mult_value = 0.15
+mult_value = 0.18
 family_tags = Array[String](["combo"])
 role = "damage"
-mechanism_summary = "被动常驻：每符号伤害 15% 概率直击 HP——破甲系列入门档（破甲符 25% / 碎甲之印 40%）。"
+mechanism_summary = "被动常驻：每个攻击符号有 18% 概率穿透护甲直击生命。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

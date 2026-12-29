@@ -5,20 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_ossuary_charm.png" id="ico"]
 [resource]
 script = ExtResource("1")
+mult_value = 1.0
+trigger_id = "ossuary"
+trigger_params = {"hp_gain": 6, "shield": 10, "shop_heal_mult": 1.5}
+downside_value = 0
 rarity = "rare"
 category = "passive"
 item_id = "ossuary_charm"
 item_name = "骸骨护符"
-description = "本局每回合护盾 +14；代价：所有伤害 ×0.85——以输出换最高档常驻盾。"
+description = "骸骨护符：每房首次击破护甲与每次击杀敌人（击杀每房计 1 次）触发骨墙噬魂——本局最大生命永久 +6 并回复 6 HP、当场获得 +10 护盾；代价：商店与营地治疗类消耗品价格 +50%。"
 icon = ""
 icon_tex = ExtResource("ico")
-effect = "shield"
-value = 14
-downside_effect = "damage_mult"
-downside_mult = 0.85
+effect = "charm_trigger"
+value = 0
+downside_effect = ""
+downside_mult = 1.0
 family_tags = Array[String](["shield", "dark"])
 role = "defense"
-mechanism_summary = "被动常驻：本局每回合护盾 +14；代价：所有伤害 ×0.85——以输出换最高档常驻盾。"
+mechanism_summary = "触发：每房破甲与击杀各 1 次使本局生命上限 +6、盾 +10；代价：治疗类补给贵 50%。"
 act_min = 2
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

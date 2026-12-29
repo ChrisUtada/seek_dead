@@ -349,26 +349,45 @@ func _test_starter_seed(duel: DuelController) -> void:
 # ⑩b M6-C4：混合护符（首次启用 downside_effect）与纯增益护符的结算
 func _test_m6_c4_mixed_charms(duel: DuelController) -> void:
 	var backup: Array[String] = duel.selected_charms.duplicate()
-	var mixed: Array[String] = [
-		"res://resources/charms/blood_pact.tres",      # damage_bonus +6 / damage_mult ×0.9
-		"res://resources/charms/ossuary_charm.tres",   # shield +14 / damage_mult ×0.85
+	# Sprint 1B：常规护符懒负面字段已全部清零，血契/骸骨改由钩子与行为代价承载
+	var hook_pair: Array[String] = [
+		"res://resources/charms/blood_pact.tres",
+		"res://resources/charms/ossuary_charm.tres",
 	]
-	duel.selected_charms.assign(mixed)
+	duel.selected_charms.assign(hook_pair)
 	duel._apply_charms()
-	_check(duel.charm_power_bonus == 6, "混合护符正面：伤害符号 +6")
-	_check(duel.charm_shield_trickle == 14, "混合护符正面：每回合护盾 +14")
-	_check(absf(duel.charm_damage_mult - 0.9 * 0.85) < 0.001, "混合护符负面乘区连乘 ×0.9×0.85")
+	_check(duel.charm_power_bonus == 0 and duel.charm_shield_trickle == 0 and absf(duel.charm_damage_mult - 1.0) < 0.001,
+		"Sprint 1B 血契/骸骨懒负面清零且静态涓流为 0（由钩子承载）")
+	_check(duel.charm_effects.has_trigger("blood_pact") and duel.charm_effects.has_trigger("ossuary"),
+		"Sprint 1B 血契/骸骨 trigger_id 钩子已识别")
+	# LoadoutSystem 对 downside_mult 的乘区连乘引擎能力保留验证：用 user:// 临时合成样本承载（测完删除）
+	var tmp_a := "user://m1_test_downside_a.tres"
+	var tmp_b := "user://m1_test_downside_b.tres"
+	for spec in [[tmp_a, 6, "damage_bonus", 0.9], [tmp_b, 14, "shield", 0.85]]:
+		var it := ItemData.new()
+		it.effect = String(spec[2])
+		it.value = int(spec[1])
+		it.downside_effect = "damage_mult"
+		it.downside_mult = float(spec[3])
+		ResourceSaver.save(it, String(spec[0]))
+	duel.selected_charms.assign([tmp_a, tmp_b])
+	duel._apply_charms()
+	_check(duel.charm_power_bonus == 6, "合成混合护符正面：伤害符号 +6")
+	_check(duel.charm_shield_trickle == 14, "合成混合护符正面：每回合护盾 +14")
+	_check(absf(duel.charm_damage_mult - 0.9 * 0.85) < 0.001, "downside_mult 负面乘区引擎连乘能力 ×0.9×0.85")
 	var pure: Array[String] = [
-		"res://resources/charms/pilgrim_ward.tres",    # room_shield +6
-		"res://resources/charms/bone_splinter.tres",   # armor_pierce 15%
+		"res://resources/charms/pilgrim_ward.tres",    # Sprint 1B: room_shield 8
+		"res://resources/charms/bone_splinter.tres",   # Sprint 1B: armor_pierce 18%
 	]
 	duel.selected_charms.assign(pure)
 	duel._apply_charms()
-	_check(duel.charm_room_shield == 6, "纯增益护符：每房开局护盾 +6")
-	_check(absf(duel.charm_pierce_chance - 0.15) < 0.001, "纯增益护符：破甲穿透 15%")
+	_check(duel.charm_room_shield == 8, "纯增益护符：每房开局护盾 +8")
+	_check(absf(duel.charm_pierce_chance - 0.18) < 0.001, "纯增益护符：破甲穿透 18%")
 	_check(absf(duel.charm_damage_mult - 1.0) < 0.001, "纯增益护符无负面乘区")
 	duel.selected_charms.assign(backup)
 	duel._apply_charms()
+	for p in [tmp_a, tmp_b]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
 # ⑪ M1-05 局末元进度：S5-3 起不再产生点数卡，文案不再承诺线性成长

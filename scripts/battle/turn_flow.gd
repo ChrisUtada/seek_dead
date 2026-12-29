@@ -22,6 +22,8 @@ func _settle_kill_async(log_msg: String) -> void:
 	_ctrl.hud._log(log_msg)
 	_ctrl.reel_system.play_result_sfx(true)   # 结算胜：confirmation_001
 	_ctrl.game_state = _ctrl.FlowState.WON
+	if _ctrl.charm_effects != null:
+		_ctrl.charm_effects.on_enemy_killed()   # Sprint 1B：击杀钩子（骸骨护符本局永久最大生命 +6 与护盾）
 	_ctrl.invalidate_state()
 	# W5：击杀回合（本房 turn_count；按房读数用）
 	if _ctrl._telemetry != null:

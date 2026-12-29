@@ -259,19 +259,25 @@ func _test_static_and_framework() -> void:
 				rng_call_found = true
 	_check(not rng_call_found, "红线：CharmEffectSystem 源码无任何全局 RNG 调用")
 
-	# 红线：其它 27 件常规护符 trigger_id 仍为空
-	var non_target_trigger_count := 0
+	# Sprint 1B 范围边界：其余 27 件常规护符中 19 件带 trigger_id 钩子、8 件 Common 保持纯静态 trigger_id 为空；
+	# 且 1A 的 18 件（上方 expect_triggers / rarity=relic / rarity=epic 断言）保持不变。
+	var non_target_hook_count := 0
+	var non_target_common_static := 0
 	for f in files:
 		var fn := String(f)
 		if not fn.ends_with(".tres"):
 			continue
-		var stem := fn.get_basename()
 		if expect_triggers.values().has(CHARM_DIR + "/" + fn):
 			continue
 		var r: Resource = load(CHARM_DIR + "/" + fn)
-		if r != null and String(r.trigger_id) != "":
-			non_target_trigger_count += 1
-	_check(non_target_trigger_count == 0, "范围边界：其余 27 件常规护符 trigger_id 全部为空（未改）")
+		if r == null or String(r.rarity) in ["relic", "epic"]:
+			continue
+		if String(r.trigger_id) != "":
+			non_target_hook_count += 1
+		elif String(r.rarity) == "common":
+			non_target_common_static += 1
+	_check(non_target_hook_count == 19 and non_target_common_static == 8,
+		"范围边界：Sprint 1B 接管其余 27 件常规护符（19 件钩子 + 8 件纯静态 Common），1A 18 件不变")
 
 
 # ---------------------------------------------------------------------------

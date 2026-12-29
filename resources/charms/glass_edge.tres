@@ -5,20 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_glass_edge.png" id="ico"]
 [resource]
 script = ExtResource("1")
-rarity = "common"
+value = 0
+trigger_id = "glass_edge"
+trigger_params = {"pierce_ratio": 1.0, "dmg_bonus": 0.2}
+downside_value = 0
+rarity = "uncommon"
 category = "passive"
 item_id = "glass_edge"
 item_name = "玻璃锋"
-description = "每符号伤害 30% 概率直击 HP；代价：所有伤害 ×0.9——专克高护甲，打无甲敌人略亏。"
+description = "玻璃锋：本回合未处于破防/易伤惩戒态且未被掉血停效时，所有攻击 100% 穿透且伤害 +20%；一旦敌人直接攻击造成本体掉血，下一回合暂停生效。"
 icon = ""
 icon_tex = ExtResource("ico")
-effect = "armor_pierce"
-mult_value = 0.30
-downside_effect = "damage_mult"
-downside_mult = 0.9
+effect = "charm_trigger"
+mult_value = 1.0
+downside_effect = ""
+downside_mult = 1.0
 family_tags = Array[String](["combo", "dark"])
 role = "damage"
-mechanism_summary = "被动常驻：每符号伤害 30% 概率直击 HP；代价：所有伤害 ×0.9——专克高护甲，打无甲敌人略亏。"
+mechanism_summary = "触发：未受创惩戒时全攻 100% 穿透且 +20% 伤害；本体掉血后下一回合停效。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

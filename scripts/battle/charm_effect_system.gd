@@ -1,13 +1,13 @@
 extends RefCounted
 
-# CharmEffectSystem — 护符 / Boss 遗物事件钩子框架（Sprint 1A，2026-12-29）
+# CharmEffectSystem — 护符 / Boss 遗物事件钩子框架（Sprint 1A + 1B，2026-12-29）
 # 运行时经 DuelController preload 实例化（不注册全局 class_name——headless 测试不刷新类缓存）。
 #
 # 铁律：
-# 1) 本系统严禁调用全局 randf()/randi()/randf_range()/randi_range()（18 件全部为确定性机制）。
+# 1) 本系统严禁调用全局 randf()/randi()/randf_range()/randi_range()（Sprint 1A 18 件 + 1B 19 件全部确定性）。
 # 2) 来源同时读取 _ctrl.selected_charms 与 _ctrl.run_relics 中所有 trigger_id != "" 的条目。
-# 3) 无名虚空封锁门控：deprived_level >= 1 默认跳过所有钩子；唯一显式豁免为 void_echo_relic 的
-#    「敌人发动干扰/封锁时反补护盾」（含 deprived_level 封锁本身）在 deprived_level >= 1 下仍触发。
+# 3) 无名虚空封锁门控：deprived_level >= 1 默认跳过所有钩子（含 Sprint 1B 全部 19 件新钩子）；
+#    唯一显式豁免为 void_echo_relic 的「敌人发动干扰/封锁时反补护盾」（含 deprived_level 封锁本身）。
 # 4) 每次钩子真实触发都写 last_events 并经 HUD 弹简短飘字 + 日志，严禁静默触发。
 
 var _ctrl
@@ -47,6 +47,33 @@ var _mirror_ref_heal: float = 0.0             # 碎镜废铁折射累计治疗
 var _max_cell_base_dmg: float = 0.0           # 本回合最高单格基础攻击值
 var _armor_broken_fired_this_spin: bool = false
 var _frost_triple_done_this_spin: bool = false
+
+# —— Sprint 1B：19 件常规护符新增钩子状态（全部房间级清零、无 RNG）——
+# bulwark（铁壁护符·满盾续行）
+var _bulwark_next_turn: bool = false        # 敌方行动完仍有护盾 → 下回合蓄能
+var _bulwark_active_turn: bool = false      # 本回合铁壁生效（回合初 +6 盾、护盾符号 +30%）
+# thorn_plate（荆棘胸甲·倒刺易伤）
+var thorn_vuln_turns: int = 0               # 倒刺易伤剩余回合（承伤 ×1.20）
+var _thorn_vuln_set_turn: int = -1
+# venom_lattice（蚀纹符·每回合至多 1 次防递归）
+var _venom_lattice_turn: int = -1
+# blood_pact（血契·每回合首次 SPIN 自损 + 本回合 +7 基础攻击）
+var _blood_pact_self_turn: int = -1
+var blood_pact_bonus_turn: int = -1
+# gambler_mark（赌徒烙记·废铁赔率）
+var _gambler_next_first: bool = false       # 下回合首伤 +25% 待生效
+var _gambler_first_active: bool = false     # 本回合首伤 +25% 生效中
+# glass_edge（玻璃锋·本体掉血后下回合暂停）
+var _glass_pause_turn: int = -1             # 暂停生效的回合号
+# cinder_heart（烬心·每回合首次三连或牌谱共享去重）
+var _cinder_fired_turn: int = -1
+# ossuary（骸骨护符·每房破甲至多 1 次、击杀 1 次）
+var _ossuary_armor_used: bool = false
+var _ossuary_kill_used: bool = false
+
+# —— Sprint 1B：单次 SPIN 暂存 ——
+var _spin_pair_or_triple: bool = false      # 本次 SPIN 非失效列出现对子/三连
+var _soul_soothe_cond: bool = false         # 本次 SPIN 有护盾/治疗符号或有效对子
 
 
 func _init(ctrl) -> void:
@@ -167,6 +194,19 @@ func reset_room() -> void:
 	frost_boost_turn = false
 	_void_echo_last_deprived_lv = 0
 	_void_echo_deprived_turn = -1
+	_bulwark_next_turn = false
+	_bulwark_active_turn = false
+	thorn_vuln_turns = 0
+	_thorn_vuln_set_turn = -1
+	_venom_lattice_turn = -1
+	_blood_pact_self_turn = -1
+	blood_pact_bonus_turn = -1
+	_gambler_next_first = false
+	_gambler_first_active = false
+	_glass_pause_turn = -1
+	_cinder_fired_turn = -1
+	_ossuary_armor_used = false
+	_ossuary_kill_used = false
 	_reset_spin_scratch()
 
 
@@ -178,6 +218,8 @@ func _reset_spin_scratch() -> void:
 	_max_cell_base_dmg = 0.0
 	_armor_broken_fired_this_spin = false
 	_frost_triple_done_this_spin = false
+	_spin_pair_or_triple = false
+	_soul_soothe_cond = false
 
 
 # ---------------------------------------------------------------------------
@@ -186,6 +228,16 @@ func _reset_spin_scratch() -> void:
 
 func on_room_start() -> void:
 	reset_room()
+	if _ctrl == null or _deprived():
+		return
+	# 荆棘胸甲行为代价：每房开局护盾归 0（此时 start_room_data 已叠加开局被动护盾）
+	if has_trigger("thorn_plate") and int(_ctrl.player_shield) > 0:
+		_ctrl.player_shield = 0
+		_notify("✦ 荆棘胸甲 开局盾清零", Color(0.85, 0.72, 0.92), false)
+	# 狂战钉行为代价：护符/开局被动护盾无法入账（消耗品应急护盾不经过此口）
+	if has_trigger("berserker_nail") and int(_ctrl.player_shield) > 0:
+		_ctrl.player_shield = 0
+		_notify("✦ 狂战钉 禁被动盾", Color(1.0, 0.55, 0.42), false)
 
 
 func on_turn_start(p_turn_no: int) -> void:
@@ -195,12 +247,20 @@ func on_turn_start(p_turn_no: int) -> void:
 	# 非克制易伤/本回合剩余增伤在跨回合时按规则递减或到期
 	if crush_vuln_turns > 0 and p_turn_no > _crush_vuln_set_turn:
 		crush_vuln_turns -= 1
+	# 非克制易伤/本回合剩余增伤在跨回合时按规则递减或到期
+	# 荆棘倒刺易伤在敌方行动后施加，覆盖接下来 1 个完整玩家回合（在施加后第 2 次回合开始才到期）
+	if thorn_vuln_turns > 0 and p_turn_no > _thorn_vuln_set_turn + 1:
+		thorn_vuln_turns -= 1
 	# 跨回合前先结算上一敌方阶段可能产生的叠甲抵消（非豁免机制，封锁期不触发）
 	if not _deprived():
 		check_crush_armor_gain()
 	# 回合级状态轮转：每回合开始复位本回合标记并提升下回合待生效 buff
 	crown_fired_this_turn = false
 	frost_boost_turn = false
+	_bulwark_active_turn = _bulwark_next_turn
+	_bulwark_next_turn = false
+	_gambler_first_active = _gambler_next_first
+	_gambler_next_first = false
 	# 静默之印减攻：复合干扰拍当拍已消耗或已顺延过一拍则复位；纯干扰拍（如 lock→heavy）未消耗则顺延保活至下一回合
 	if silence_atk_mult_turn < 1.0 and not _silence_atk_consumed and not _silence_atk_carried:
 		_silence_atk_carried = true
@@ -229,6 +289,23 @@ func on_turn_start(p_turn_no: int) -> void:
 		var sh: int = int(trigger_param("rhythm_shell", "odd_shield", 8))
 		_ctrl.player_shield += sh
 		_notify("✦ 节律之壳 +%d盾" % sh, Color(0.62, 0.86, 1.0), false)
+	# —— Sprint 1B 回合开始触发（均在 deprived_level < 1 分支内）——
+	if has_trigger("bulwark") and _bulwark_active_turn:
+		var b_sh := _give_passive_shield(int(trigger_param("bulwark", "turn_start_shield", 6)))
+		_notify("✦ 铁壁续行 +%d盾 盾符+30%" % b_sh, Color(0.62, 0.88, 1.0), false)
+	if has_trigger("ward_vanguard"):
+		if String(_ctrl.enemy_intent.get("type", "")) == "heavy":
+			var w_sh := _give_passive_shield(int(trigger_param("ward_vanguard", "heavy_shield", 6)))
+			_notify("✦ 先手壁垒 重击+%d盾" % w_sh, Color(0.72, 0.90, 1.0), false)
+		if p_turn_no == 1:
+			_notify("✦ 先手壁垒 首回合攻+%d%%" % int(round(float(trigger_param("ward_vanguard", "turn1_dmg_bonus", 0.20)) * 100.0)), Color(0.95, 0.90, 0.62), false)
+	if has_trigger("frost_bulwark"):
+		var est := _total_enemy_status_stacks()
+		if est > 0:
+			var cap := int(trigger_param("frost_bulwark", "shield_cap", 12))
+			var f_sh := mini(cap, est * int(trigger_param("frost_bulwark", "shield_per_stack", 3)))
+			f_sh = _give_passive_shield(f_sh)
+			_notify("✦ 霜甲 %d层 → +%d盾" % [est, f_sh], Color(0.64, 0.88, 1.0), false)
 	if hero_crit_turn:
 		_notify("✦ 勇者之证 必暴回合", Color(1.0, 0.84, 0.3), false)
 	if silence_first_hit_ready:
@@ -257,6 +334,16 @@ func on_pre_resolve_spin(cells: Array) -> void:
 	if _deprived():
 		return
 
+	# Sprint 1B 血契：每回合首次 SPIN 结算前自损 4 HP（最低保留 1 HP 不致死），本回合基础攻击 +7
+	if has_trigger("blood_pact") and _blood_pact_self_turn != _cur_turn():
+		_blood_pact_self_turn = _cur_turn()
+		blood_pact_bonus_turn = _cur_turn()
+		var b_cost := int(trigger_param("blood_pact", "self_hp_cost", 4))
+		var paid: int = clampi(mini(b_cost, int(_ctrl.player_hp) - 1), 0, maxi(0, b_cost))
+		if paid > 0:
+			_ctrl.player_hp -= paid
+			_notify("✦ 血契自损 -%d 攻+%d" % [paid, int(trigger_param("blood_pact", "flat_bonus", 7))], Color(1.0, 0.52, 0.58), false)
+
 	# 迷宫回声：每房 1 次，首次落入废铁/MISS 自动改判为当前武器最高权有效符号
 	if has_trigger("maze_echo") and not maze_echo_used:
 		_apply_maze_echo(grid)
@@ -265,8 +352,30 @@ func on_pre_resolve_spin(cells: Array) -> void:
 	if has_trigger("shattered_mirror"):
 		_prepare_mirror_refraction(grid)
 
+	# Sprint 1B：计算对子/三连标记（供 pierce_combo / soul_soothe）与 soul_soothe 条件（在改判后计算）
+	_compute_spin_pair_flags(grid)
+
 	# 记录最高单格基础攻击（供 scales_of_judgment / law_brand / crown_fragment）
 	_max_cell_base_dmg = _compute_max_cell_base()
+
+
+func _compute_spin_pair_flags(grid: Array) -> void:
+	var sym_counts: Dictionary = {}
+	_soul_soothe_cond = false
+	for c in _spin_active_cols():
+		if c < 0 or c >= grid.size() or (grid[c] as Array).is_empty():
+			continue
+		var s: SymbolData = grid[c][0]
+		if s == null or String(s.kind) == "trash":
+			continue
+		if String(s.kind) in ["shield", "heal"]:
+			_soul_soothe_cond = true
+		var k := String(s.resource_path)
+		sym_counts[k] = int(sym_counts.get(k, 0)) + 1
+		if int(sym_counts[k]) >= 2:
+			_spin_pair_or_triple = true
+	if _spin_pair_or_triple:
+		_soul_soothe_cond = true
 
 
 func _spin_active_cols() -> Array[int]:
@@ -461,8 +570,16 @@ func modify_symbol_attack(ctx: Dictionary) -> Dictionary:
 		ctx["crit_mult"] = 1.0
 	if not ctx.has("em"):
 		ctx["em"] = 1.0
+	if not ctx.has("flat_bonus"):
+		ctx["flat_bonus"] = 0.0
+	if not ctx.has("shield_mult"):
+		ctx["shield_mult"] = 1.0
 	if _ctrl == null or _deprived():
 		return ctx
+
+	# Sprint 1B 铁壁：满盾续行生效回合内，护盾符号效果 +30%
+	if kind == "shield" and has_trigger("bulwark") and _bulwark_active_turn:
+		ctx["shield_mult"] = float(ctx["shield_mult"]) * (1.0 + float(trigger_param("bulwark", "shield_sym_bonus", 0.30)))
 
 	var cols: Array = []
 	if ctx.has("cols"):
@@ -549,6 +666,33 @@ func modify_symbol_attack(ctx: Dictionary) -> Dictionary:
 			var cm := maxf(float(ctx["crit_mult"]), 1.5)
 			ctx["crit_mult"] = cm
 			ctx["hero_crit"] = true
+
+		# —— Sprint 1B 攻击符号增伤/穿透修正（全部确定性、无额外 RNG）——
+		if has_trigger("ward_vanguard") and _cur_turn() == 1:
+			ctx["dmg_mult"] = float(ctx["dmg_mult"]) * (1.0 + float(trigger_param("ward_vanguard", "turn1_dmg_bonus", 0.20)))
+		if has_trigger("pierce_combo") and _spin_pair_or_triple:
+			ctx["pierce_ratio"] = float(ctx["pierce_ratio"]) + float(trigger_param("pierce_combo", "pierce_ratio", 0.45))
+		if has_trigger("glass_edge") and _glass_edge_active():
+			ctx["pierce_ratio"] = maxf(float(ctx["pierce_ratio"]), float(trigger_param("glass_edge", "pierce_ratio", 1.0)))
+			ctx["dmg_mult"] = float(ctx["dmg_mult"]) * (1.0 + float(trigger_param("glass_edge", "dmg_bonus", 0.20)))
+		if has_trigger("blood_pact") and blood_pact_bonus_turn == _cur_turn():
+			ctx["flat_bonus"] = float(ctx["flat_bonus"]) + float(trigger_param("blood_pact", "flat_bonus", 7.0))
+		if has_trigger("berserker_nail"):
+			var missing_ratio: float = maxf(0.0, 1.0 - float(_ctrl.player_hp) / maxf(1.0, float(_ctrl.player_hp_max)))
+			var steps := clampi(int(floor(missing_ratio * 10.0 + 0.0001)), 0, int(trigger_param("berserker_nail", "max_steps", 7)))
+			if steps > 0:
+				ctx["dmg_mult"] = float(ctx["dmg_mult"]) * (1.0 + float(steps) * float(trigger_param("berserker_nail", "dmg_per_step", 0.10)))
+		if has_trigger("rage_ramp"):
+			var r_steps := clampi(_cur_turn() - 1, 0, int(trigger_param("rage_ramp", "max_steps", 6)))
+			if r_steps > 0:
+				ctx["dmg_mult"] = float(ctx["dmg_mult"]) * (1.0 + float(r_steps) * float(trigger_param("rage_ramp", "dmg_per_turn", 0.10)))
+		if has_trigger("gambler_mark") and _gambler_first_active:
+			_gambler_first_active = false
+			ctx["dmg_mult"] = float(ctx["dmg_mult"]) * float(trigger_param("gambler_mark", "next_first_mult", 1.25))
+			_notify("✦ 赌徒赔率 首击+%d%%" % int(round((float(trigger_param("gambler_mark", "next_first_mult", 1.25)) - 1.0) * 100.0)), Color(1.0, 0.86, 0.35), true)
+		# 孢心行为代价：直击攻击符号 crit_mult 锁 1.0（放在勇者必暴之后确保锁暴代价优先，且不改变原 randf 抽样次数）
+		if has_trigger("spore_heart"):
+			ctx["crit_mult"] = 1.0
 
 	ctx["pierce_ratio"] = clampf(float(ctx["pierce_ratio"]), 0.0, 1.0)
 
@@ -648,6 +792,44 @@ func on_after_spin_damage(summary: Dictionary) -> void:
 		if heal_total > 0:
 			_heal_player_with_overflow(heal_total)
 
+	# —— Sprint 1B 转轮结算后触发 ——
+	# 灵魂安抚：出现护盾/治疗符号或有效对子 → 回 7 HP（回复前 HP ≤ 50% 翻倍为 14）
+	if has_trigger("soul_soothe") and (_soul_soothe_cond or bool(summary.get("soul_soothe", false))):
+		var base_heal := int(trigger_param("soul_soothe", "heal", 7))
+		var low_hp: bool = float(_ctrl.player_hp) <= float(_ctrl.player_hp_max) * float(trigger_param("soul_soothe", "low_hp_ratio", 0.5))
+		var total_heal := base_heal * 2 if low_hp else base_heal
+		var missing_s: int = maxi(0, int(_ctrl.player_hp_max) - int(_ctrl.player_hp))
+		var hp_gain_s: int = mini(total_heal, missing_s)
+		_ctrl.player_hp += hp_gain_s
+		_notify("✦ 灵魂安抚 +%dHP%s" % [hp_gain_s, "(半血翻倍)" if low_hp else ""], Color(0.55, 1.0, 0.68), false)
+		if total_heal - hp_gain_s > 0:
+			on_heal_overflow(total_heal - hp_gain_s)
+
+	# 赌徒烙记：每落入 1 格废铁/MISS 立即 +4 金币与 +5 护盾，并使下回合首个伤害符号 +25%
+	if has_trigger("gambler_mark") and tcount > 0:
+		var gold_add := int(trigger_param("gambler_mark", "gold_per_trash", 4)) * tcount
+		var sh_each := int(trigger_param("gambler_mark", "shield_per_trash", 5)) * tcount
+		_ctrl.gold += gold_add
+		var sh_real := _give_passive_shield(sh_each)
+		_gambler_next_first = true
+		_notify("✦ 废铁赔率 +%d金 +%d盾" % [gold_add, sh_real], Color(1.0, 0.86, 0.35), false)
+
+	# 明镜止水：三列互不相同的有效符号（无废铁/MISS 且 resource_path 两两不同）→ +10 盾并净化 1 负面
+	if has_trigger("mirror_calm") and _three_distinct_valid_symbols():
+		var m_sh := _give_passive_shield(int(trigger_param("mirror_calm", "shield", 10)))
+		var cleansed := _purify_one_player_negative()
+		_notify("✦ 明镜止水 +%d盾%s" % [m_sh, (" " + cleansed) if cleansed != "" else ""], Color(0.78, 0.95, 1.0), false)
+
+	# 深渊壁垒：转轮结算结束时若护盾 ≥15 → 消耗 30% 护盾转化为 2.0× 穿透冲击
+	if has_trigger("abyss_bulwark") and int(_ctrl.enemy_hp) > 0 and int(_ctrl.player_shield) >= int(trigger_param("abyss_bulwark", "min_shield", 15)):
+		var a_sh := int(_ctrl.player_shield)
+		var consume := mini(a_sh, maxi(1, int(round(float(a_sh) * float(trigger_param("abyss_bulwark", "consume_ratio", 0.30))))))
+		_ctrl.player_shield = a_sh - consume
+		var impact := int(round(float(consume) * float(trigger_param("abyss_bulwark", "impact_mult", 2.0))))
+		if impact > 0 and int(_ctrl.enemy_hp) > 0:
+			_ctrl.combat.apply_enemy_damage(float(impact), true)
+		_notify("✦ 盾击转伤 -%d盾 → %d穿透" % [consume, impact], Color(0.68, 0.84, 1.0), true)
+
 	_ctrl.apply_enemy_hp_floor()
 	_reset_spin_flags_after_call()
 
@@ -708,11 +890,13 @@ func _heal_player_with_overflow(amount: int) -> void:
 
 # 供 CombatSystem 在 _phase_counter 判出三连时提前通知（保证同 SPIN 攻击段吃到霜核 +30%）
 func notify_triple() -> void:
-	if _ctrl == null or _deprived() or _frost_triple_done_this_spin:
+	if _ctrl == null or _deprived():
 		return
-	if has_trigger("frost_core"):
+	if has_trigger("frost_core") and not _frost_triple_done_this_spin:
 		_frost_triple_done_this_spin = true
 		_apply_frost_core_trigger("三连")
+	# Sprint 1B 烬心：与牌谱共享每回合首次去重（不再被霜核标记阻塞）
+	_trigger_cinder_heart("三连")
 
 
 func _apply_frost_core_trigger(from_what: String) -> void:
@@ -732,6 +916,8 @@ func damage_taken_mult() -> float:
 		m *= float(trigger_param("crush_seal", "vuln_mult", 1.35))
 	if frost_boost_turn and has_trigger("frost_core"):
 		m *= 1.0 + float(trigger_param("frost_core", "dmg_bonus_ratio", 0.30))
+	if thorn_vuln_turns > 0 and has_trigger("thorn_plate"):
+		m *= float(trigger_param("thorn_plate", "vuln_mult", 1.20))
 	return m
 
 
@@ -756,6 +942,14 @@ func on_armor_broken() -> void:
 		_ctrl.hud._log("✦ 碎甲之印：破甲易伤 2 回合（承伤 +35%）并抵消下一次叠甲")
 	if has_trigger("frost_core"):
 		_apply_frost_core_trigger("破甲")
+	# Sprint 1B 破甲符：每次击破护甲追加 12 点穿透伤害
+	if has_trigger("pierce_combo"):
+		var p_dmg := int(trigger_param("pierce_combo", "armor_break_dmg", 12))
+		_deal_pierce(p_dmg, "✦ 破甲追击 -%d" % p_dmg, "破甲符")
+	# Sprint 1B 骸骨护符：每房首次破甲本局最大生命 +6 并当场护盾 +10
+	if has_trigger("ossuary") and not _ossuary_armor_used:
+		_ossuary_armor_used = true
+		_apply_ossuary_reward("破甲")
 
 
 # 敌人叠甲抵消：公开给测试与结算点（返回实际入账的叠甲量）
@@ -810,16 +1004,29 @@ func on_heal_overflow(overflow: int) -> void:
 func on_status_applied(status_type: String, stacks: int) -> void:
 	if _ctrl == null or stacks <= 0 or _deprived():
 		return
-	if not has_trigger("venom_gland"):
-		return
-	# 挂毒/灼烧额外 +1 层（与静态 dot_amp 叠加规则独立走钩子，data trigger_params 可调）
-	if status_type in ["poison", "burn"]:
-		var bonus := int(trigger_param("venom_gland", "status_bonus_stacks", 1))
-		_ctrl.enemy_status[status_type] = int(_ctrl.enemy_status.get(status_type, 0)) + bonus
-		if bool(_ctrl.turn_resolved) and _ctrl.enemy_status_pending.has(status_type):
-			_ctrl.enemy_status_pending[status_type] = int(_ctrl.enemy_status_pending[status_type]) + bonus
-		_notify("✦ 毒腺囊 +%d层" % bonus, Color(0.55, 1.0, 0.45), true)
-	_check_venom_burst()
+	if has_trigger("venom_gland"):
+		# 挂毒/灼烧额外 +1 层（与静态 dot_amp 叠加规则独立走钩子，data trigger_params 可调）
+		if status_type in ["poison", "burn"]:
+			var bonus := int(trigger_param("venom_gland", "status_bonus_stacks", 1))
+			_ctrl.enemy_status[status_type] = int(_ctrl.enemy_status.get(status_type, 0)) + bonus
+			if bool(_ctrl.turn_resolved) and _ctrl.enemy_status_pending.has(status_type):
+				_ctrl.enemy_status_pending[status_type] = int(_ctrl.enemy_status_pending[status_type]) + bonus
+			_notify("✦ 毒腺囊 +%d层" % bonus, Color(0.55, 1.0, 0.45), true)
+		_check_venom_burst()
+	# Sprint 1B 蚀纹符：身上已有 ≥2 种不同异常时，本次施加异常额外 +1 层并结算 30% 当前总 DoT 穿透伤
+	# 每回合最多触发 1 次；+1 层直接写 enemy_status（不同步调用 add_enemy_status，严禁递归触发本钩子）
+	if has_trigger("venom_lattice") and _venom_lattice_turn != _cur_turn():
+		var need_types := int(trigger_param("venom_lattice", "min_distinct_status", 2))
+		if _distinct_enemy_status_count() >= need_types:
+			_venom_lattice_turn = _cur_turn()
+			var v_bonus := int(trigger_param("venom_lattice", "extra_stacks", 1))
+			_ctrl.enemy_status[status_type] = int(_ctrl.enemy_status.get(status_type, 0)) + v_bonus
+			if bool(_ctrl.turn_resolved) and _ctrl.enemy_status_pending.has(status_type):
+				_ctrl.enemy_status_pending[status_type] = int(_ctrl.enemy_status_pending[status_type]) + v_bonus
+			var ldmg := int(round(_expected_dot_damage() * float(trigger_param("venom_lattice", "dot_burst_ratio", 0.30))))
+			if ldmg > 0 and int(_ctrl.enemy_hp) > 0:
+				_ctrl.combat.apply_enemy_damage(float(ldmg), true)
+			_notify("✦ 蚀毒连锁 +%d层 -%d" % [v_bonus, ldmg], Color(0.58, 0.98, 0.52), true)
 
 
 func on_dot_ticked(dot_damage: int) -> void:
@@ -891,6 +1098,29 @@ func on_player_incoming_damage(_raw_dmg: int, _shield_before: int, shield_lost: 
 			refl += int(round(float(hp_lost) * float(trigger_param("stone_shard", "no_shield_reflect", 0.25))))
 		if refl > 0 and _ctrl.enemy_hp > 0:
 			_deal_pierce(refl, "✦ 石屑反震 -%d" % refl, "石屑之心")
+	# —— Sprint 1B 受直接攻击后置触发 ——
+	# 反击之盾：护盾挡下直接攻击（shield_lost > 0）→ 穿透反击 shield_lost × 40%（单次上限 18）
+	if has_trigger("counter_shield") and shield_lost > 0:
+		var c_ratio := float(trigger_param("counter_shield", "reflect_ratio", 0.40))
+		var c_cap := int(trigger_param("counter_shield", "reflect_cap", 18))
+		var cdmg := mini(c_cap, int(round(float(shield_lost) * c_ratio)))
+		if cdmg > 0 and int(_ctrl.enemy_hp) > 0:
+			_ctrl.combat.apply_enemy_damage(float(cdmg), true)
+		_notify("✦ 格挡反击 -%d" % cdmg, Color(0.72, 0.92, 1.0), true)
+	# 荆棘胸甲：无论护盾是否吸收均按承受伤（至少 shield_lost+hp_lost）反弹 25% 穿透并挂 1 回合 +20% 易伤
+	if has_trigger("thorn_plate") and (shield_lost + hp_lost) > 0:
+		var t_ratio := float(trigger_param("thorn_plate", "reflect_ratio", 0.25))
+		var base_take := maxi(shield_lost + hp_lost, _raw_dmg)
+		var t_dmg := maxi(1, int(round(float(base_take) * t_ratio)))
+		if int(_ctrl.enemy_hp) > 0:
+			_ctrl.combat.apply_enemy_damage(float(t_dmg), true)
+		thorn_vuln_turns = int(trigger_param("thorn_plate", "vuln_turns", 1))
+		_thorn_vuln_set_turn = _cur_turn()
+		_notify("✦ 倒刺反震 -%d 易伤+%d%%" % [t_dmg, int(round((float(trigger_param("thorn_plate", "vuln_mult", 1.20)) - 1.0) * 100.0))], Color(0.95, 0.72, 0.85), true)
+	# 玻璃锋：敌人直接攻击导致本体掉血（hp_lost > 0）→ 下一回合暂停生效
+	if has_trigger("glass_edge") and hp_lost > 0:
+		_glass_pause_turn = _cur_turn() + 1
+		_notify("✦ 玻璃锋 本体受损 下回合停效", Color(1.0, 0.68, 0.72), false)
 	check_emergency_lockblood()
 
 
@@ -955,3 +1185,230 @@ func enemy_atk_debuff_mult() -> float:
 	if silence_atk_mult_turn < 1.0 and has_trigger("silence_seal"):
 		return silence_atk_mult_turn
 	return 1.0
+
+
+# ---------------------------------------------------------------------------
+# Sprint 1B：新增轻量钩子点与行为代价查询接口（全部零 RNG、deprived_level>=1 封锁）
+# ---------------------------------------------------------------------------
+
+# 敌方行动结束（由 EnemySystem.take_turn 在敌方正常行动完毕或眩晕跳过后调用）
+func on_turn_end_after_enemy() -> void:
+	if _ctrl == null or _deprived():
+		return
+	# 铁壁护符：敌方行动完若 player_shield > 0 → 下一回合蓄能
+	if has_trigger("bulwark") and int(_ctrl.player_shield) > 0:
+		_bulwark_next_turn = true
+		_notify("✦ 铁壁蓄能（余盾 %d）" % int(_ctrl.player_shield), Color(0.62, 0.88, 1.0), false)
+	# 孢心：敌方异常总层数 ≥5 → 触发一次穿透状态爆裂（当前 DoT 预期 ×1.2，不消层）
+	if has_trigger("spore_heart"):
+		var total_st := _total_enemy_status_stacks()
+		var need := int(trigger_param("spore_heart", "status_threshold", 5))
+		if total_st >= need:
+			var expected := _expected_dot_damage()
+			var sdmg := int(round(expected * float(trigger_param("spore_heart", "burst_mult", 1.2))))
+			if sdmg > 0 and int(_ctrl.enemy_hp) > 0:
+				_ctrl.combat.apply_enemy_damage(float(sdmg), true)
+			_notify("✦ 孢子爆裂 %d层 → %d穿透" % [total_st, sdmg], Color(0.68, 0.95, 0.42), true)
+
+
+# 敌人死亡（由 TurnFlow._settle_kill_async 统一死亡收口调用）
+func on_enemy_killed() -> void:
+	if _ctrl == null or _deprived() or not has_trigger("ossuary") or _ossuary_kill_used:
+		return
+	_ossuary_kill_used = true
+	_apply_ossuary_reward("击杀")
+
+
+# 敌人执行干扰/非攻击意图（EnemySystem 对 attack/heavy/double 以外的非空意图调用）
+func on_enemy_non_attack_intent(intent_type: String) -> void:
+	if _ctrl == null or intent_type == "" or intent_type in ["attack", "heavy", "double"] or _deprived():
+		return
+	if not has_trigger("status_plague"):
+		return
+	# 敌人身上已有全部异常状态各 +1 层（直接写 enemy_status 同步 pending，不走 add_enemy_status 防递归）
+	var keys: Array = []
+	for st in _ctrl.enemy_status.keys():
+		if int(_ctrl.enemy_status.get(st, 0)) > 0:
+			keys.append(st)
+	if keys.is_empty():
+		return
+	var bonus := int(trigger_param("status_plague", "stack_bonus", 1))
+	for k in keys:
+		var kk := String(k)
+		_ctrl.enemy_status[kk] = int(_ctrl.enemy_status[kk]) + bonus
+		if bool(_ctrl.turn_resolved) and _ctrl.enemy_status_pending.has(kk):
+			_ctrl.enemy_status_pending[kk] = int(_ctrl.enemy_status_pending[kk]) + bonus
+	_notify("✦ 传染瘟疫 全异常+%d" % bonus, Color(0.62, 1.0, 0.55), true)
+
+
+# 供牌谱系统（CombatSystem._apply_patterns）感知真实牌谱触发（与三连共享 cinder_heart 每回合首次去重）
+func on_pattern_triggered() -> void:
+	if _ctrl == null or _deprived():
+		return
+	_trigger_cinder_heart("牌谱")
+
+
+# 狂怒护符行为代价：战斗中禁止使用 effect == "heal" 的治疗消耗品
+func blocks_heal_consumable() -> bool:
+	return _ctrl != null and not _deprived() and has_trigger("rage_ramp")
+
+
+# 狂战钉行为代价：拦截护符与转轮符号护盾入账（消耗品应急护盾保留）
+func blocks_passive_shield() -> bool:
+	return _ctrl != null and not _deprived() and has_trigger("berserker_nail")
+
+
+# 骸骨护符行为代价：商店/营地治疗类消耗品价格倍率（×1.5）
+func shop_heal_price_mult() -> float:
+	if _ctrl == null or _deprived() or not has_trigger("ossuary"):
+		return 1.0
+	return float(trigger_param("ossuary", "shop_heal_mult", 1.5))
+
+
+# ---------------------------------------------------------------------------
+# Sprint 1B 内部辅助函数（全部纯计算、零全局 RNG）
+# ---------------------------------------------------------------------------
+
+func _give_passive_shield(amount: int) -> int:
+	if amount <= 0 or blocks_passive_shield():
+		return 0
+	_ctrl.player_shield += amount
+	return amount
+
+
+func _total_enemy_status_stacks() -> int:
+	var total := 0
+	if _ctrl == null:
+		return 0
+	for st in _ctrl.enemy_status.keys():
+		total += maxi(0, int(_ctrl.enemy_status[st]))
+	return total
+
+
+func _distinct_enemy_status_count() -> int:
+	var n := 0
+	if _ctrl == null:
+		return 0
+	for st in _ctrl.enemy_status.keys():
+		if int(_ctrl.enemy_status[st]) > 0:
+			n += 1
+	return n
+
+
+# 当前敌人身上全部伤害型 DoT 的预期单次结算伤害（含元素克制与 DoT 乘区，不含霜/控制层）
+func _expected_dot_damage() -> float:
+	var total := 0.0
+	if _ctrl == null or _ctrl.status_system == null:
+		return 0.0
+	var sb := float(_ctrl.charm_status_boost) if int(_ctrl.deprived_level) < 1 else 1.0
+	for st in _ctrl.enemy_status.keys():
+		var key := String(st)
+		var stacks := maxi(0, int(_ctrl.enemy_status[key]))
+		var base := float(_ctrl.status_system.status_base(key))
+		if stacks <= 0 or base <= 0.0:
+			continue
+		var em := ElementCounter.multiplier(_ctrl.status_system.status_element(key), String(_ctrl.enemy_element))
+		total += float(stacks) * base * em * sb
+	return total
+
+
+func _glass_edge_active() -> bool:
+	if _ctrl == null:
+		return false
+	if _glass_pause_turn == _cur_turn():
+		return false
+	# 破防/易伤惩戒态下不生效（debuffs.vulnerable = 玩家易伤；corrode = 腐蚀破甲）
+	if _ctrl.debuffs != null and (_ctrl.debuffs.has("vulnerable") or _ctrl.debuffs.has("corrode")):
+		return false
+	return true
+
+
+func _three_distinct_valid_symbols() -> bool:
+	if _ctrl == null or _ctrl.REELS < 3:
+		return false
+	var paths: Array[String] = []
+	for c in range(int(_ctrl.REELS)):
+		if _ctrl.frozen_cols.has(c) or c >= _ctrl.grid.size() or _ctrl.grid[c].is_empty():
+			return false
+		var s: SymbolData = _ctrl.grid[c][0]
+		if s == null or String(s.kind) == "trash":
+			return false
+		var rp := String(s.resource_path)
+		if paths.has(rp):
+			return false
+		paths.append(rp)
+	return true
+
+
+func _purify_one_player_negative() -> String:
+	if _ctrl == null:
+		return ""
+	# 优先清霜（玩家侧霜冻层数 player_frost）
+	if int(_ctrl.player_frost) > 0:
+		_ctrl.player_frost = maxi(0, int(_ctrl.player_frost) - 1)
+		if int(_ctrl.player_frost) <= 0 and _ctrl.frozen_cols != null:
+			_ctrl.frozen_cols.clear()
+		return "清霜-1"
+	# 其次清玩家毒层
+	if int(_ctrl.player_status.get("poison", 0)) > 0:
+		var left := int(_ctrl.player_status["poison"]) - 1
+		if left > 0:
+			_ctrl.player_status["poison"] = left
+		else:
+			_ctrl.player_status.erase("poison")
+		return "清毒-1"
+	# 再净化 debuff 系统中的可净化负面（1 个）
+	if _ctrl.debuffs != null:
+		var rid: String = _ctrl.debuffs.purify_one(_ctrl)
+		if rid != "":
+			return "净化:" + _ctrl.debuffs.name_of(rid)
+	return ""
+
+
+func _apply_ossuary_reward(from_what: String) -> void:
+	var hp_gain := int(trigger_param("ossuary", "hp_gain", 6))
+	var sh_gain := int(trigger_param("ossuary", "shield", 10))
+	_ctrl.player_hp_max += hp_gain
+	_ctrl.player_hp = mini(int(_ctrl.player_hp_max), int(_ctrl.player_hp) + hp_gain)
+	var real_sh := _give_passive_shield(sh_gain)
+	_notify("✦ 骨墙噬魂 生命上限+%d +%d盾" % [hp_gain, real_sh], Color(0.92, 0.90, 0.82), false)
+	_ctrl.hud._log("✦ 骸骨护符（%s触发，每房各限 1 次）：本局最大生命 +%d 并回复 %d，护盾 +%d" % [from_what, hp_gain, hp_gain, real_sh])
+
+
+func _trigger_cinder_heart(source_label: String) -> void:
+	if _ctrl == null or _deprived() or not has_trigger("cinder_heart"):
+		return
+	if _cinder_fired_turn == _cur_turn():
+		return
+	var burn := maxi(0, int(_ctrl.enemy_status.get("burn", 0)))
+	var poison := maxi(0, int(_ctrl.enemy_status.get("poison", 0)))
+	if burn <= 0 and poison <= 0:
+		return
+	_cinder_fired_turn = _cur_turn()
+	var ratio := float(trigger_param("cinder_heart", "burst_ratio", 1.0))
+	var sb := float(_ctrl.charm_status_boost) if int(_ctrl.deprived_level) < 1 else 1.0
+	var raw_dmg := 0.0
+	for pair in [["burn", burn], ["poison", poison]]:
+		var st := String(pair[0])
+		var base := float(_ctrl.status_system.status_base(st)) if _ctrl.status_system != null else (12.0 if st == "burn" else 9.0)
+		var em := ElementCounter.multiplier(_ctrl.status_system.status_element(st) if _ctrl.status_system != null else st, String(_ctrl.enemy_element))
+		raw_dmg += float(pair[1]) * base * em * sb * ratio
+	var dmg := int(round(raw_dmg))
+	# 先引爆再减半（本次引爆不吃后续层数变化影响）
+	for st2 in ["burn", "poison"]:
+		var cur := maxi(0, int(_ctrl.enemy_status.get(st2, 0)))
+		if cur <= 0:
+			continue
+		var remain := int(ceil(float(cur) * float(trigger_param("cinder_heart", "keep_ratio", 0.5))))
+		remain = mini(cur, maxi(0, remain))
+		if remain > 0:
+			_ctrl.enemy_status[st2] = remain
+		else:
+			_ctrl.enemy_status.erase(st2)
+		if _ctrl.enemy_status_pending.has(st2):
+			_ctrl.enemy_status_pending[st2] = mini(int(_ctrl.enemy_status_pending[st2]), maxi(0, remain))
+	if dmg > 0 and int(_ctrl.enemy_hp) > 0:
+		_ctrl.combat.apply_enemy_damage(float(dmg), true)
+	_notify("✦ 灰烬引爆 -%d" % dmg, Color(1.0, 0.64, 0.28), true)
+	_ctrl.hud._log("✦ 烬心（%s触发）：引爆灼烧/中毒 100% 当前层数伤害 %d 穿透，层数减半向上取整（灼烧剩 %d / 毒剩 %d）" % [
+		source_label, dmg, int(_ctrl.enemy_status.get("burn", 0)), int(_ctrl.enemy_status.get("poison", 0))])

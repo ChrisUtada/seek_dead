@@ -49,6 +49,8 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		_ctrl.enemy_self_damage_after = 0
 		_ctrl.ward_element = "none"   # W14-E1：眩晕也算该回合敌方行动结束
 		_ctrl.invalidate_state()
+		if _ctrl.charm_effects != null:
+			_ctrl.charm_effects.on_turn_end_after_enemy()   # Sprint 1B：眩晕跳过的回合同样算敌方行动结束
 		return
 	var it: Dictionary = _ctrl.enemy_intent
 	# W14-E2：本次直接攻击的攻击元素（rule/attune/干扰拍恒 none）；追加攻击沿用同一元素。
@@ -62,6 +64,9 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 	# Sprint 1A：敌人发动干扰意图前通知钩子（静默之印即时削弱本拍后续攻击；虚空回响返盾不受封锁限制）
 	if _ctrl.charm_effects != null and String(it.get("type", "")) in ["jam", "lock", "steal", "auto_stop", "confuse", "scramble", "chaos", "attune", "rule"]:
 		_ctrl.charm_effects.on_enemy_interfere(String(it.get("type", "")))
+	# Sprint 1B：干扰/非攻击意图钩子（status_plague 全异常 +1；与 on_enemy_interfere 分开避免重复触发 void_echo/静默之印）
+	if _ctrl.charm_effects != null and String(it.get("type", "")) != "" and not (String(it.get("type", "")) in ["attack", "heavy", "double"]):
+		_ctrl.charm_effects.on_enemy_non_attack_intent(String(it.get("type", "")))
 	match it.get("type", "attack"):
 		"attack", "heavy": _do_attack(it)
 		"double":          _do_double(it)
@@ -85,6 +90,7 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 	_resolve_self_damage_after()
 	if _ctrl.charm_effects != null:
 		_ctrl.charm_effects.check_crush_armor_gain()   # Sprint 1A：碎甲之印抵消下一次叠甲（拦截直接 enemy_armor +=）
+		_ctrl.charm_effects.on_turn_end_after_enemy()  # Sprint 1B：敌方行动结束后钩子（铁壁蓄能 / 孢心爆裂）
 	_ctrl.enemy_intent = {}
 	_ctrl.ward_element = "none"   # W14-E1：本次敌方行动结束，守护不跨回合常驻
 	_ctrl.invalidate_state()   # 敌人攻击扣血/意图清空（DoT 已在回合开始结算）

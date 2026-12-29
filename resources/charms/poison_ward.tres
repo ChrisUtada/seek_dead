@@ -5,18 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_poison_ward.png" id="ico"]
 [resource]
 script = ExtResource("1")
-rarity = "uncommon"
+mult_value = 1.0
+trigger_id = ""
+trigger_params = {}
+downside_effect = ""
+downside_value = 0
+downside_mult = 1.0
+rarity = "common"
 category = "passive"
 item_id = "poison_ward"
 icon_tex = ExtResource("ico")
 item_name = "蚀毒壁垒"
-description = "本局玩家受挂毒量每回合 -1（如酸蚀恶鬼 2 层/回合 → 1 层/回合）：爆炸窗口 5→10 回合拉宽，压力保留但可规划。"
+description = "蚀毒壁垒：被动常驻抗毒，敌人每回合对你施加的中毒层数减少 1 层（最低为 0）。"
 icon = ""
 effect = "dot_reduce"
 value = 1
 family_tags = Array[String](["shield", "poison"])
 role = "defense"
-mechanism_summary = "被动常驻：本局玩家受挂毒量每回合 -1（如酸蚀恶鬼 2 层/回合 → 1 层/回合）：爆炸窗口 5→10 回合拉宽，压力保留但可规划。"
+mechanism_summary = "被动常驻：每回合受到敌方周期挂毒量 -1（降阶入门抗毒）。"
 act_min = 1
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])
