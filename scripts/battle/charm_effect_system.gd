@@ -292,7 +292,7 @@ func on_turn_start(p_turn_no: int) -> void:
 	# —— Sprint 1B 回合开始触发（均在 deprived_level < 1 分支内）——
 	if has_trigger("bulwark") and _bulwark_active_turn:
 		var b_sh := _give_passive_shield(int(trigger_param("bulwark", "turn_start_shield", 6)))
-		_notify("✦ 铁壁续行 +%d盾 盾符+30%" % b_sh, Color(0.62, 0.88, 1.0), false)
+		_notify("✦ 铁壁续行 +%d盾 盾符+30%%" % b_sh, Color(0.62, 0.88, 1.0), false)
 	if has_trigger("ward_vanguard"):
 		if String(_ctrl.enemy_intent.get("type", "")) == "heavy":
 			var w_sh := _give_passive_shield(int(trigger_param("ward_vanguard", "heavy_shield", 6)))
@@ -1410,5 +1410,5 @@ func _trigger_cinder_heart(source_label: String) -> void:
 	if dmg > 0 and int(_ctrl.enemy_hp) > 0:
 		_ctrl.combat.apply_enemy_damage(float(dmg), true)
 	_notify("✦ 灰烬引爆 -%d" % dmg, Color(1.0, 0.64, 0.28), true)
-	_ctrl.hud._log("✦ 烬心（%s触发）：引爆灼烧/中毒 100% 当前层数伤害 %d 穿透，层数减半向上取整（灼烧剩 %d / 毒剩 %d）" % [
+	_ctrl.hud._log("✦ 烬心（%s触发）：引爆灼烧/中毒 100%% 当前层数伤害 %d 穿透，层数减半向上取整（灼烧剩 %d / 毒剩 %d）" % [
 		source_label, dmg, int(_ctrl.enemy_status.get("burn", 0)), int(_ctrl.enemy_status.get("poison", 0))])

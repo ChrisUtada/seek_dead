@@ -437,7 +437,7 @@ func _test_uncommon_part1() -> void:
 	_duel.turn_count = 1
 	_check(int(_duel.player_shield) == 0, "守望护符：非 heavy 意图回合初不额外给盾")
 	var m1: Dictionary = _mod("damage")
-	_check(absf(float(m1["dmg_mult"]) - 1.20) < 0.001, "守望护符：第 1 回合攻击伤害 +20%（实测 %.2f）" % float(m1["dmg_mult"]))
+	_check(absf(float(m1["dmg_mult"]) - 1.20) < 0.001, "守望护符：第 1 回合攻击伤害 +20%%（实测 %.2f）" % float(m1["dmg_mult"]))
 	_duel.enemy_intent = {"type": "heavy", "value": 20}
 	ce.on_turn_start(2)
 	_duel.turn_count = 2
@@ -478,7 +478,7 @@ func _test_uncommon_part1() -> void:
 	ce.on_pre_resolve_spin(_duel.grid)
 	_duel.player_hp = 80
 	ce.on_after_spin_damage({})
-	_check(int(_duel.player_hp) == 87, "灵魂安抚：含护盾符号回复前 HP>50% → 回 7 HP（实测 %d）" % int(_duel.player_hp))
+	_check(int(_duel.player_hp) == 87, "灵魂安抚：含护盾符号回复前 HP>50%% → 回 7 HP（实测 %d）" % int(_duel.player_hp))
 	_set_grid([SYM_AXE, SYM_FLAME, SYM_HEAL], ["none", "fire", "none"])
 	ce.on_pre_resolve_spin(_duel.grid)
 	_duel.player_hp = 50
