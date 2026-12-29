@@ -117,7 +117,7 @@ func _check_items() -> void:
 		"first_hit", "heal"]
 	# 2026-11-20 更新：trim_belt 由 commit 3998678「精简带子改为道具化」正式引入，
 	# 旧枚举漏登记导致合法道具被误判；补入合法 effect 列表。
-	const ACTIVE_EFFECTS := ["purify", "cleanse", "heal", "assault", "reroll", "element", "attack", "armor_shred", "trim_belt"]
+	const ACTIVE_EFFECTS := ["purify", "cleanse", "heal", "shield", "assault", "reroll", "element", "attack", "armor_shred", "trim_belt"]
 	const DOWNSIDE_MULT_EFFECTS := ["damage_mult", "element_boost", "status_boost", "thorns", "first_hit"]
 	var seen_ids := {}
 	for fp in _all_tres("res://resources/charms") + _all_tres("res://resources/consumables"):
@@ -141,7 +141,7 @@ func _check_items() -> void:
 		elif it.category == "active":
 			_check(ACTIVE_EFFECTS.has(it.effect), "消耗品 effect 合法 %s (%s)" % [fp, it.effect])
 			_check(it.charges >= 1, "消耗品 charges ≥1 %s" % fp)
-			if it.effect in ["heal", "attack", "assault", "armor_shred", "reroll"]:
+			if it.effect in ["heal", "shield", "attack", "assault", "armor_shred", "reroll"]:
 				_check(it.value > 0, "消耗品数值 >0 %s (%s=%d)" % [fp, it.effect, it.value])
 			if it.effect == "attack":
 				_check(ElementCounter.is_valid_element(it.element) and it.element != "none", "攻击消耗品元素合法 %s" % fp)

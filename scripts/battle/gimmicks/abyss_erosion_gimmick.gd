@@ -187,3 +187,13 @@ func recovery_title(_ctrl) -> String:
 
 func recovery_detail(_ctrl) -> String:
 	return "本回合不追加注废；可净化、解除干扰或趁空档集中输出。"
+
+
+# P1-2：供 HUD 无字舞台提示读取的纯只读快照（不写任何字段、不改 RNG）。
+func hud_visual_state() -> Dictionary:
+	return {
+		"kind": "abyss_erosion",
+		"warn": _flashback_armed,
+		"pending": _flashback_pending,
+		"flashback_imminent": _flashback_armed or _flashback_pending,
+	}

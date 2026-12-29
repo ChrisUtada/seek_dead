@@ -108,7 +108,10 @@ func item_card(data: Resource, path: String, kind: String) -> Dictionary:
 	else:
 		title = data.item_name if (data != null) else path.get_file().get_basename()
 		if data != null:
-			line1 = "%s %s" % [data.icon, _short_desc(String(data.description))]
+			var cdesc := ConsumableSystem.effective_description(data, int(_ctrl.current_act)) \
+				if String(data.effect) in ["attack", "shield"] and _ctrl != null and _ctrl.get("current_act") != null \
+				else String(data.description)
+			line1 = "%s %s" % [data.icon, _short_desc(cdesc)]
 			line2 = "持有 %d" % data.charges if (kind == "active" and data.get("charges") != null) else "被动"
 
 	title = source_tag(kind) + title

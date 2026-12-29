@@ -44,6 +44,15 @@ var _scale_tw: Dictionary = {}            # "player"/"enemy" -> Tween
 var _offset_tw: Dictionary = {}           # "player"/"enemy" -> Tween（vertex_offset 前冲与击退共用同一通道）
 var _flash_tw: Dictionary = {}            # "player"/"enemy" -> Tween（hit_flash）
 var _rot_tw: Tween = null
+# P1-2 弱抗命中直觉反馈诊断字段（只读，供契约测试与排查读取；不反向写结算）。
+var last_hit_mult: float = 1.0
+var last_knockback_vec: Vector2 = Vector2(7.0, 0.0)
+var last_shake_intensity: float = 0.0
+var _next_hit_mult_override: float = -1.0   # <0 表示未覆写，走 HUD 实时克制/抵抗推断
+
+# 纯表现层预置下一次玩家直击倍率（测试 / 道具直击等无 _eval_adv 场景的显式入口）。
+func set_next_hit_mult(m: float) -> void:
+	_next_hit_mult_override = m
 
 func setup(p_hud) -> void:
 	hud = p_hud
@@ -176,10 +185,32 @@ func play_attack(attacker: String, target: String, with_slash: bool = false) -> 
 				mat_t.set_shader_parameter("hit_flash", 0.0))
 		_flash_tw[target] = tw2
 
+		# P1-2 弱抗体感：克制击退增强 + 轻幅命中屏震（局部 RNG、总窗口不变）；抵抗缩短为轻闷偏斜。
+		# 中立与敌人攻击保持原 ±7px 水平击退且不额外屏震，不改动既有基线。
+		var kb := Vector2(dir * 7.0, 0.0)
+		var shake_i := 0.0
+		var mult := 1.0
+		if attacker == "player" and target == "enemy":
+			if _next_hit_mult_override >= 0.0:
+				mult = _next_hit_mult_override
+				_next_hit_mult_override = -1.0
+			elif hud != null and hud.has_method("_attack_mult_hint"):
+				mult = float(hud._attack_mult_hint())
+			if mult > 1.0 + 0.001:
+				kb = Vector2(dir * 11.0, -1.0)
+				shake_i = 2.4
+			elif mult < 1.0 - 0.001:
+				kb = Vector2(dir * 3.0, 2.0)
+		last_hit_mult = mult
+		last_knockback_vec = kb
+		last_shake_intensity = shake_i
+
 		var tw_k = create_tween()
 		tw_k.tween_interval(ACT_WINDUP)
-		# 击退方向顺着打击前进方向：玩家打敌人 → 敌人向右 +7px；敌人打玩家 → 玩家向左 -7px。
-		tw_k.tween_property(mat_t, "shader_parameter/vertex_offset", Vector2(dir * 7.0, 0.0), 0.045)
+		if shake_i > 0.0:
+			tw_k.tween_callback(func() -> void: _shake(shake_i, true))
+		# 击退方向顺着打击前进方向：玩家打敌人 → 敌人向右；敌人打玩家 → 玩家向左。
+		tw_k.tween_property(mat_t, "shader_parameter/vertex_offset", kb, 0.045)
 		tw_k.tween_property(mat_t, "shader_parameter/vertex_offset", Vector2.ZERO, 0.125) \
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw_k.tween_callback(func() -> void:
@@ -236,6 +267,8 @@ func play_kill(skip: bool = false) -> Tween:
 		mat_e.set_shader_parameter("jitter_x", 0.0)
 	if hud != null and hud.get("sprite_life") != null:
 		hud.sprite_life.stop_enemy_particles()
+	if hud != null and hud.has_method("clear_boss_stage_feedback"):
+		hud.clear_boss_stage_feedback()
 	var dur: float = 0.001 if skip else 0.5
 	var tw := create_tween()
 	tw.tween_property(enemy_sprite, "modulate:a", 0.0, dur)

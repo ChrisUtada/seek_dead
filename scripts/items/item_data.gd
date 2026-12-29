@@ -23,7 +23,7 @@ extends Resource
 @export var act_max: int = 3
 @export var source_tags: Array[String] = []
 @export var unique_group: String = ""
-@export var effect: String = ""          # 主动: purify/cleanse/heal/assault/reroll/element/attack/armor_shred；被动: damage_bonus/room_shield/shield/interference_resist/damage_mult/armor_pierce/element_boost/status_boost/dot_reduce/thorns/dot_amp/free_reroll/first_hit（M6-C4 起混合护符实际启用 downside_effect）
+@export var effect: String = ""          # 主动: purify/cleanse/heal/shield/assault/reroll/element/attack/armor_shred/trim_belt；被动: damage_bonus/room_shield/shield/interference_resist/damage_mult/armor_pierce/element_boost/status_boost/dot_reduce/thorns/dot_amp/free_reroll/first_hit（M6-C4 起混合护符实际启用 downside_effect）
 @export var element: String = ""         # 元素类效果指定元素（如 effect="element" 的精华消耗品 / effect="attack" 的攻击元素）
 @export var value: int = 0               # 效果数值（加成型；attack = 立即伤害，armor_shred = 清除护甲量）
 @export var mult_value: float = 1.0      # 乘区类效果数值（被动 damage_mult：如 1.5 = 全局 ×1.5）

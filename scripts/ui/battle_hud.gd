@@ -147,6 +147,8 @@ func set_interroom_enabled(on: bool) -> void:
 		enemy_stage_intent.visible = false
 		enemy_stage_name.visible = false
 		_refresh_sprite_tooltips()
+		_reset_intent_stage_motion()
+		clear_boss_stage_feedback()
 	else:
 		_refresh_meta()
 
@@ -163,6 +165,8 @@ func apply_interroom_entry(mode: String, text: String = "", views: Array = [], f
 		enemy_stage_intent.visible = false
 		enemy_stage_name.visible = false
 		_refresh_sprite_tooltips()
+		_reset_intent_stage_motion()
+		clear_boss_stage_feedback()
 		return
 	hide_node_fork()
 	var show_btn := mode == "button"
@@ -176,6 +180,10 @@ func apply_interroom_entry(mode: String, text: String = "", views: Array = [], f
 	if show_btn:
 		enemy_stage_intent.visible = false
 		enemy_stage_name.visible = false
+		_reset_intent_stage_motion()
+		clear_boss_stage_feedback()
+	else:
+		_refresh_boss_stage_feedback()
 
 
 # ④：当前是否有盖住歇页的弹层（有则不显示任何歇页入口）。
@@ -539,6 +547,17 @@ var p1_stop_labels: Array = []          # [reel] -> Label（每列停轮结果�
 var animator = null   # P4 战斗动画器（tween 驱动立绘演出），_build_ui 末尾创建
 var fx = null         # 战斗特效层（属性攻击的像素特效），_build_ui 末尾创建
 
+# P1-2：Boss 无字舞台提示与意图动作化节点（纯表现、mouse_filter 全 IGNORE）
+var boss_stage_feedback_root: Control = null
+var boss_seals: Dictionary = {}          # "charm_top"/"charm_bottom"/"skill"/"status" -> SealOverlay
+var abyss_reel_frame: Control = null
+var law_badge: Control = null
+var intent_ramp_mark: Label = null
+var _intent_pulse_key: String = ""
+var _intent_pulse_t: float = 0.0
+var _boss_feedback_room_idx: int = -999
+var last_boss_feedback_state: Dictionary = {}   # 诊断只读快照（最近一次生效的 Boss 提示状态）
+
 # 2026-11-16 P0：敌人攻击的「掉血表现延后到命中帧」。
 # 数值在闸口同步结算（判定/测试不变），但血条与 HP 数字暂时显示扣血前的影子值，
 # 等前摇命中帧（普通 0.231s / 冰系 0.95s）才释放：血条掉 + 飘字 + 屏震同拍发生。
@@ -816,6 +835,7 @@ func _build_ui() -> void:
 	_build_relic_row()   # L2-F：遗物行（护符行下方，风格一致）
 	_hide_panel_vitals()
 	_setup_stage_minimal_hud()
+	_build_boss_stage_feedback()
 
 	# 房间歇态按钮（▶ 下一房）：静态节点已在 battle_hud.tscn，这里只接信号
 	interroom_next_btn.connect("pressed", next_room_requested.emit)
@@ -2088,6 +2108,164 @@ const WARD_SHIELD_COLORS := {
 }
 
 
+# P1-2 无名虚空封锁遮罩：暗色半透明底 + 像素锁头；warned 态做轻暗闪烁预警（提前 1 拍）。
+# 纯表现节点，mouse_filter=IGNORE，绝不拦截操作、不改结算。
+class SealOverlay:
+	extends Control
+
+	var locked: bool = true
+	var warned: bool = false
+	var _phase: float = 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_phase += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 4.0 or h < 4.0:
+			return
+		if locked:
+			draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), Color(0.04, 0.03, 0.08, 0.68), true)
+			draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), Color(0.62, 0.54, 0.78, 0.92), false, 1.0)
+			_draw_lock(Vector2(floorf(w * 0.5) - 4.0, floorf(h * 0.5) - 5.0), Color(0.88, 0.84, 0.96, 1.0), 1.0)
+		elif warned:
+			var pulse := 0.5 + 0.5 * sin(_phase * 8.0)
+			draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), Color(0.08, 0.06, 0.12, 0.22 + 0.26 * pulse), true)
+			draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), Color(0.95, 0.70, 0.30, 0.35 + 0.55 * pulse), false, 1.0)
+			_draw_lock(Vector2(floorf(w * 0.5) - 4.0, floorf(h * 0.5) - 5.0), Color(1.0, 0.82, 0.42, 0.55 + 0.45 * pulse), 0.85)
+
+	func _draw_lock(origin: Vector2, col: Color, alpha_mul: float) -> void:
+		var c := col
+		c.a *= alpha_mul
+		# 锁梁（5×4 空心）+ 锁体（9×7 实心 + 1px 钥匙孔暗点）
+		draw_rect(Rect2(origin.x + 2, origin.y, 5, 1), c, true)
+		draw_rect(Rect2(origin.x + 2, origin.y + 1, 1, 3), c, true)
+		draw_rect(Rect2(origin.x + 6, origin.y + 1, 1, 3), c, true)
+		draw_rect(Rect2(origin.x, origin.y + 4, 9, 6), c, true)
+		draw_rect(Rect2(origin.x + 4, origin.y + 6, 1, 2), Color(0.10, 0.08, 0.14, c.a), true)
+
+
+# P1-2 深渊监视者强制重转预警：转轮外缘暗紫脉冲边框（不填内部、不遮符号、不影响点击停轮）。
+class StagePulseFrame:
+	extends Control
+
+	var tint: Color = Color(0.64, 0.30, 0.98)
+	var speed: float = 7.0
+	var _phase: float = 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_phase += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 4.0 or h < 4.0:
+			return
+		var pulse := 0.5 + 0.5 * sin(_phase * speed)
+		var outer := tint
+		outer.a = 0.55 + 0.40 * pulse
+		var inner := tint.lightened(0.38)
+		inner.a = 0.40 + 0.45 * pulse
+		draw_rect(Rect2(0, 0, w, h), outer, false, 2.0)
+		draw_rect(Rect2(2, 2, w - 4, h - 4), inner, false, 1.0)
+
+
+# P1-2 天平审判官律法徽章条：1 行极简像素图标（非文字）+ 3 列达标色块；达标绿、未达标金/红。
+class LawBadge:
+	extends Control
+
+	const TRIPLE_RULE = preload("res://scripts/battle/triple_rule.gd")
+	var rule_id: String = ""
+	var rule_name: String = ""
+	var met: bool = false
+	var col_ok: Array[bool] = [false, false, false]
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE   # 不挡三列停轮点击
+		custom_minimum_size = Vector2(46, 14)
+		size = Vector2(46, 14)
+		visible = false
+
+	func refresh_rule(ctrl, rid: String, rname: String) -> void:
+		rule_id = rid
+		rule_name = rname
+		col_ok = [false, false, false]
+		met = false
+		var tip := ""
+		if ctrl == null or rid == "":
+			visible = false
+			queue_redraw()
+			return
+		var g: Array = ctrl.grid if ctrl.get("grid") is Array else []
+		var ge: Array = ctrl.grid_elem if ctrl.get("grid_elem") is Array else []
+		if rid == "same_element":
+			met = TRIPLE_RULE.same_element(ge)
+			var e0 := ""
+			if ge.size() >= 3 and ge[0] is Array and not (ge[0] as Array).is_empty():
+				e0 = String(ge[0][0])
+			for i in range(3):
+				col_ok[i] = ge.size() > i and ge[i] is Array and not (ge[i] as Array).is_empty() and e0 != "" and String(ge[i][0]) == e0
+			tip = "纯律：三列元素相同"
+		elif rid == "all_distinct":
+			met = TRIPLE_RULE.all_distinct(g)
+			for i in range(3):
+				var dup := false
+				if g.size() > i and g[i] is Array and not (g[i] as Array).is_empty() and g[i][0] != null:
+					var pi := String((g[i][0] as Object).get("resource_path"))
+					for j in range(3):
+						if j != i and g.size() > j and g[j] is Array and not (g[j] as Array).is_empty() and g[j][0] != null:
+							if String((g[j][0] as Object).get("resource_path")) == pi:
+								dup = true
+				col_ok[i] = not dup and g.size() > i and g[i] is Array and not (g[i] as Array).is_empty() and g[i][0] != null
+			tip = "清规：三列符号全不相同"
+		elif rid == "all_damage":
+			met = TRIPLE_RULE.all_damage(g)
+			for i in range(3):
+				col_ok[i] = g.size() > i and g[i] is Array and not (g[i] as Array).is_empty() and g[i][0] != null and String((g[i][0] as Object).get("kind")) == "damage"
+			tip = "杀律：三列均为攻击符号"
+		tooltip_text = "%s\n%s" % [rname, tip]
+		visible = rid != ""
+		queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), Color(0.07, 0.06, 0.12, 0.84), true)
+		var border := Color(0.42, 0.88, 0.48, 1.0) if met else Color(0.96, 0.62, 0.26, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, Vector2(w, h)), border, false, 1.0)
+		# 左侧非文字图形记号：纯律=三横等长；清规=三横错阶；杀律=竖剑形
+		var fg := Color(0.94, 0.90, 0.78, 1.0)
+		if rule_id == "same_element":
+			for i in range(3):
+				draw_rect(Rect2(4, 3 + i * 3, 8, 1), fg, true)
+		elif rule_id == "all_distinct":
+			for i in range(3):
+				draw_rect(Rect2(4 + (i % 2) * 3, 3 + i * 3, 7, 1), fg, true)
+		elif rule_id == "all_damage":
+			draw_rect(Rect2(7, 2, 2, 8), fg, true)
+			draw_rect(Rect2(4, 8, 8, 1), fg, true)
+			draw_rect(Rect2(7, 11, 2, 2), fg, true)
+		# 3 个列达标色块（与三列一一对应）
+		for i in range(3):
+			var c := Color(0.36, 0.86, 0.42, 1.0) if bool(col_ok[i]) else Color(0.92, 0.34, 0.28, 1.0)
+			draw_rect(Rect2(18 + i * 9, 3, 7, 8), c, true)
+
+
 class VitalBar:
 	extends Control
 
@@ -2103,6 +2281,8 @@ class VitalBar:
 	var base := Color("#ff2b2b")
 	var shield_color := Color("#62a1c2")
 	var shield_len := 0.0        # 盾段长度（像素），0 = 无盾
+	var shield_warn := false     # P1-2 耻辱审判官剥盾预告：盾段红/橙闪烁预警（不改 shield_color 字段）
+	var _shield_warn_t := 0.0
 	var ratio := 1.0
 	var prev_ratio := 1.0
 	var ghost_alpha := 0.0
@@ -2150,6 +2330,15 @@ class VitalBar:
 		spark_t = v
 		queue_redraw()
 
+	func _process(delta: float) -> void:
+		if shield_warn and visible:
+			_shield_warn_t += delta
+			queue_redraw()
+
+	func shield_warn_color() -> Color:
+		var pulse := 0.5 + 0.5 * sin(_shield_warn_t * 11.0)
+		return Color(1.0, 0.28, 0.20).lerp(Color(1.0, 0.70, 0.18), pulse)
+
 	# r = 血量比例；sl = 盾段长度（像素）
 	# 盾紧贴当前血量末端；只有「血量末端 + 盾长」超出满血内宽时才把外框撑长
 	func refresh(r: float, pr: float, sl: float = 0.0) -> void:
@@ -2196,22 +2385,27 @@ class VitalBar:
 				draw_rect(Rect2(ix, iy + row, filled_w, 1), _ramp(row, ih, base), true)
 
 		# 盾段：紧贴当前血量末端（不在满血位置后），同一高度、同一明暗处理
+		var draw_shield_col: Color = shield_warn_color() if shield_warn else shield_color
 		if shield_len > 0.0 and filled_w > 0.0:
 			var sx: float = ix + filled_w
 			for row in int(ih):
-				draw_rect(Rect2(sx, iy + row, shield_len, 1), _ramp(row, ih, shield_color), true)
+				draw_rect(Rect2(sx, iy + row, shield_len, 1), _ramp(row, ih, draw_shield_col), true)
 			# 2026-12-24：盾段按守护元素着色后，交界处加 1px 墨线把盾段读成独立缓冲层
 			# （盾段 >=4px 才画，避免最短 2px 盾被墨线+高光吃光）
 			if shield_len >= 4.0:
 				draw_rect(Rect2(sx, iy, 1, ih), INK, true)
 			# 盾段右端高光（整条血条的收口）
-			draw_rect(Rect2(sx + shield_len - 1.0, iy, 1, ih), shield_color.lightened(0.6), true)
+			draw_rect(Rect2(sx + shield_len - 1.0, iy, 1, ih), draw_shield_col.lightened(0.6), true)
+			if shield_warn:
+				draw_rect(Rect2(sx - 0.5, iy - 0.5, shield_len + 1.0, ih + 1.0), draw_shield_col, false, 1.0)
 		elif shield_len > 0.0:
 			# 空血（0%）也有盾：盾从内区左端起画
 			var sx0: float = ix
 			for row in int(ih):
-				draw_rect(Rect2(sx0, iy + row, shield_len, 1), _ramp(row, ih, shield_color), true)
-			draw_rect(Rect2(sx0 + shield_len - 1.0, iy, 1, ih), shield_color.lightened(0.6), true)
+				draw_rect(Rect2(sx0, iy + row, shield_len, 1), _ramp(row, ih, draw_shield_col), true)
+			draw_rect(Rect2(sx0 + shield_len - 1.0, iy, 1, ih), draw_shield_col.lightened(0.6), true)
+			if shield_warn:
+				draw_rect(Rect2(sx0 - 0.5, iy - 0.5, shield_len + 1.0, ih + 1.0), draw_shield_col, false, 1.0)
 
 		# 丢失区间白闪（只作用于血段）
 		if ghost_alpha > 0.01 and ghost_to > ghost_from:
@@ -2306,6 +2500,240 @@ func _setup_stage_minimal_hud() -> void:
 		enemy_stage_intent_label.add_theme_constant_override("outline_size", 2)
 		enemy_stage_intent_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		enemy_stage_intent_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+# ---------------------------------------------------------------------------
+# P1-2 模块 3：四大复杂 Boss 无字舞台提示（只读 hud_visual_state，不改结算 / RNG）
+# 清零路径：_refresh_meta()、set_interroom_enabled()、apply_interroom_entry()、
+#           BattleAnimator.play_kill()、切房（room_index 变化）、敌人 HP<=0、歇页（_interroom_on）。
+# ---------------------------------------------------------------------------
+
+func _build_boss_stage_feedback() -> void:
+	if boss_stage_feedback_root != null and is_instance_valid(boss_stage_feedback_root):
+		return
+	boss_stage_feedback_root = Control.new()
+	boss_stage_feedback_root.name = "BossStageFeedbackRoot"
+	boss_stage_feedback_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_stage_feedback_root.z_index = 6
+	add_child(boss_stage_feedback_root)
+	boss_stage_feedback_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	boss_stage_feedback_root.visible = false
+	for spec in [["CharmOverheadSeal", "charm_top"], ["BottomCharmSeal", "charm_bottom"],
+			["SkillSeal", "skill"], ["StatusSeal", "status"]]:
+		var s := SealOverlay.new()
+		s.name = String(spec[0])
+		boss_stage_feedback_root.add_child(s)
+		boss_seals[String(spec[1])] = s
+	abyss_reel_frame = StagePulseFrame.new()
+	abyss_reel_frame.name = "AbyssReelFrame"
+	boss_stage_feedback_root.add_child(abyss_reel_frame)
+	law_badge = LawBadge.new()
+	law_badge.name = "LawBadgeBar"
+	boss_stage_feedback_root.add_child(law_badge)
+	if enemy_sprite != null and is_instance_valid(enemy_sprite) and (intent_ramp_mark == null or not is_instance_valid(intent_ramp_mark)):
+		intent_ramp_mark = Label.new()
+		intent_ramp_mark.name = "IntentRampMark"
+		intent_ramp_mark.text = "▲"
+		intent_ramp_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		intent_ramp_mark.add_theme_font_size_override("font_size", 9)
+		intent_ramp_mark.add_theme_color_override("font_color", Color(1.0, 0.58, 0.24, 1.0))
+		intent_ramp_mark.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.06, 1.0))
+		intent_ramp_mark.add_theme_constant_override("outline_size", 2)
+		intent_ramp_mark.anchor_left = 0.5
+		intent_ramp_mark.anchor_right = 0.5
+		intent_ramp_mark.anchor_top = 0.0
+		intent_ramp_mark.anchor_bottom = 0.0
+		intent_ramp_mark.visible = false
+		enemy_sprite.add_child(intent_ramp_mark)
+
+
+func _to_hud_rect(c: Control) -> Rect2:
+	if c == null or not is_instance_valid(c):
+		return Rect2()
+	var inv := get_global_transform_with_canvas().affine_inverse()
+	var r := c.get_global_rect()
+	var p0: Vector2 = inv * r.position
+	var p1: Vector2 = inv * r.end
+	return Rect2(p0, (p1 - p0).abs())
+
+
+# 转轮三列真实屏幕包围盒（_place_row 直接摆可见子格，grid_container 自身 position 归零不可用）。
+func _reel_outer_rect() -> Rect2:
+	var union := Rect2()
+	var has_c := false
+	if grid_container != null and is_instance_valid(grid_container):
+		for ch in grid_container.get_children():
+			if ch is Control and (ch as Control).visible:
+				var cr := _to_hud_rect(ch)
+				union = cr if not has_c else union.merge(cr)
+				has_c = true
+	if has_c and union.size.x >= 20.0 and union.size.y >= 20.0:
+		return union
+	return Rect2(179.0, 197.0, 122.0, 42.0)
+
+
+func _place_seal(key: String, vis: bool, is_locked: bool, is_warn: bool, r: Rect2) -> void:
+	if not boss_seals.has(key):
+		return
+	var s: Control = boss_seals[key]
+	s.visible = vis
+	if vis:
+		s.set("locked", is_locked)
+		s.set("warned", is_warn)
+		s.position = r.position
+		s.size = r.size
+		s.queue_redraw()
+
+
+func _boss_gimmick_state(want_kind: String = "") -> Dictionary:
+	if controller == null or controller.state == null:
+		return {}
+	if _interroom_on or int(controller.state.enemy_hp) <= 0:
+		return {}
+	var g = controller.current_gimmick
+	if g == null or not is_instance_valid(g) or not g.has_method("hud_visual_state"):
+		return {}
+	var st = g.hud_visual_state()
+	if not (st is Dictionary) or st.is_empty():
+		return {}
+	if want_kind != "" and String(st.get("kind", "")) != want_kind:
+		return {}
+	return st
+
+
+func _shame_sin_count() -> int:
+	var st := _boss_gimmick_state("shame_counter")
+	return maxi(0, int(st.get("sins", 0))) if not st.is_empty() else 0
+
+
+# 彻底清零所有 Boss 舞台提示（切房 / 死亡 / 歇页 / 击杀溶解调用；幂等，可重复调用）。
+func clear_boss_stage_feedback() -> void:
+	last_boss_feedback_state = {}
+	_boss_feedback_suppress_sig()
+	if boss_stage_feedback_root != null and is_instance_valid(boss_stage_feedback_root):
+		for k in boss_seals.keys():
+			var s: Control = boss_seals[k]
+			s.visible = false
+		if abyss_reel_frame != null and is_instance_valid(abyss_reel_frame):
+			abyss_reel_frame.visible = false
+		if law_badge != null and is_instance_valid(law_badge):
+			law_badge.visible = false
+		boss_stage_feedback_root.visible = false
+	if player_hp_bar != null and is_instance_valid(player_hp_bar):
+		player_hp_bar.shield_warn = false
+		player_hp_bar.queue_redraw()
+	if enemy_status_icons != null and is_instance_valid(enemy_status_icons):
+		for ch in enemy_status_icons.get_children():
+			if ch.get_meta("status_key", "") == "boss_sin":
+				enemy_status_icons.remove_child(ch)
+				ch.queue_free()
+		if enemy_status_icons.get_child_count() == 0:
+			enemy_status_icons.visible = false
+		_sync_overhead_stack(false)
+
+
+func _boss_feedback_suppress_sig() -> void:
+	if enemy_status_icons != null and is_instance_valid(enemy_status_icons):
+		enemy_status_icons.set_meta("sig", "__boss_feedback_cleared__")
+
+
+func _refresh_boss_stage_feedback() -> void:
+	_build_boss_stage_feedback()
+	if controller == null or controller.state == null:
+		clear_boss_stage_feedback()
+		return
+	var ridx := int(controller.state.room_index)
+	if ridx != _boss_feedback_room_idx:
+		_boss_feedback_room_idx = ridx
+		clear_boss_stage_feedback()
+		return
+	if _interroom_on or int(controller.state.enemy_hp) <= 0:
+		clear_boss_stage_feedback()
+		return
+	var st := _boss_gimmick_state("")
+	if st.is_empty():
+		clear_boss_stage_feedback()
+		return
+	var kind := String(st.get("kind", ""))
+	last_boss_feedback_state = st.duplicate(true)
+	for k in boss_seals.keys():
+		boss_seals[k].visible = false
+	abyss_reel_frame.visible = false
+	law_badge.visible = false
+	player_hp_bar.shield_warn = false
+
+	if kind == "emotional_vacuum":
+		var dep := int(controller.deprived_level)
+		var warn_next := bool(st.get("warn_next", false))
+		var warn_kind := String(st.get("warn_kind", ""))
+		var c_lock := dep >= 1
+		var c_warn := not c_lock and warn_next and warn_kind == "charms"
+		# 主角头顶护符行（charm_row 挂于 player_sprite，无护符时给立绘上方确定性回退矩形）
+		var top_rect := Rect2()
+		if charm_row != null and is_instance_valid(charm_row) and charm_row.get_child_count() > 0:
+			top_rect = _to_hud_rect(charm_row)
+		if top_rect.size.x < 8.0 or top_rect.size.y < 8.0:
+			var pv := _to_hud_rect(player_hp_bar)
+			var cx: float = pv.get_center().x if pv.size.x > 0.0 else _to_hud_rect(player_sprite).get_center().x
+			top_rect = Rect2(cx - 22.0, (pv.position.y - 30.0) if pv.position.y > 0.0 else 110.0, 44.0, 14.0)
+		_place_seal("charm_top", c_lock or c_warn, c_lock, c_warn, top_rect)
+		# 底部护符槽位提示带（置于技能槽上方空白带，避开转轮 x>=179 与点击区）
+		_place_seal("charm_bottom", c_lock or c_warn, c_lock, c_warn, Rect2(92.0, 197.0, 84.0, 14.0))
+		# 技能区与状态区（deprived_level >= 2 封锁，或提前 1 拍预告封技能）
+		var sk_lock := dep >= 2
+		var sk_warn := not sk_lock and warn_next and warn_kind == "skills"
+		var sk_rect := Rect2(91.0, 213.0, 90.0, 30.0)
+		if skills_row != null and is_instance_valid(skills_row):
+			var union := Rect2()
+			var has_c := false
+			for ch in skills_row.get_children():
+				if ch is Control and (ch as Control).visible:
+					var cr := _to_hud_rect(ch)
+					union = cr if not has_c else union.merge(cr)
+					has_c = true
+			if has_c and union.size.x >= 20.0:
+				sk_rect = union.grow(1.0)
+		_place_seal("skill", sk_lock or sk_warn, sk_lock, sk_warn, sk_rect)
+		# 状态区锁标：优先贴在玩家状态徽标行，无徽标时贴血条上方 13px 带
+		if sk_lock:
+			var st_rect := Rect2()
+			if player_status_icons != null and is_instance_valid(player_status_icons) and player_status_icons.visible:
+				st_rect = _to_hud_rect(player_status_icons)
+			if st_rect.size.x < 8.0:
+				var pv2 := _to_hud_rect(player_hp_bar)
+				var px2: float = pv2.position.x if pv2.size.x > 0.0 else top_rect.position.x
+				var py2: float = (pv2.position.y - 15.0) if pv2.position.y > 20.0 else (top_rect.position.y - 15.0)
+				st_rect = Rect2(px2, py2, maxf(40.0, pv2.size.x), 13.0)
+			_place_seal("status", true, true, false, st_rect)
+	elif kind == "shame_counter":
+		player_hp_bar.shield_warn = bool(st.get("peel_pending", false)) and int(controller.player_shield) > 0
+		player_hp_bar.queue_redraw()
+		# 罪业徽标走 StatusIcons 行（非耻 Boss / 罪业=0 时 _shame_sin_count 返回 0，自动零占位）
+		if enemy_status_icons != null:
+			_refresh_status_icons(false)
+	elif kind == "compulsion_rule":
+		var rid := String(st.get("rule", ""))
+		if rid != "":
+			law_badge.refresh_rule(controller, rid, String(st.get("rule_name", "")))
+			if law_badge.visible:
+				# 转轮上方外缘一行（不挡三列符号与 EnemyStageIntent）
+				var gr := _reel_outer_rect()
+				law_badge.position = Vector2(gr.get_center().x - 23.0, gr.position.y - 18.0)
+	elif kind == "abyss_erosion":
+		if bool(st.get("flashback_imminent", false)):
+			abyss_reel_frame.visible = true
+			var gr2 := _reel_outer_rect().grow(4.0)
+			abyss_reel_frame.position = gr2.position
+			abyss_reel_frame.size = gr2.size
+
+	# 根节点仅在有任一子提示可见时打开（有可见性不变量，测试可直接断言零残留）
+	var any_root_vis := false
+	for k in boss_seals.keys():
+		if boss_seals[k].visible:
+			any_root_vis = true
+	if abyss_reel_frame.visible or law_badge.visible:
+		any_root_vis = true
+	boss_stage_feedback_root.visible = any_root_vis
 
 
 func _build_vitals() -> void:
@@ -2440,16 +2868,14 @@ func play_damage_events(events: Array, hp_max: int, skip: bool) -> void:
 			var color: Color = ElementCounter.color(elem) if elem != "none" else Palette.POP_DAMAGE
 			var text: String = ("%s -%d" % [tag, amount]) if tag != "" else ("-%d" % amount)
 			var font_size := 0
-			# 感受型弱抗反馈（纯展示）：克制亮金红+「！」并略放大；抵抗冷灰暗，不写任何公式文案。
+			# 感受型弱抗反馈（纯展示）：克制亮金红+「！」并略放大；抵抗冷灰暗缩小字号，不写任何公式文案。
 			if kind != "dot" and kind != "dot_burst":
 				var mult := float(e.get("em", _attack_mult_hint()))
-				if mult > 1.0 + 0.001:
-					color = Color(1.0, 0.78, 0.28)
-					font_size = TypeScale.OVERLAY + 3
-					if not text.ends_with("！"):
-						text += "！"
-				elif mult < 1.0 - 0.001:
-					color = Color(0.66, 0.68, 0.74)
+				var st := weak_resist_style(mult, color)
+				color = st["color"]
+				font_size = int(st["font_size"])
+				if String(st["suffix"]) != "" and not text.ends_with("！"):
+					text += String(st["suffix"])
 			_popup(text, color, _enemy_sprite_anchor(), kind == "dot" or kind == "dot_burst", font_size)
 			await get_tree().create_timer(0.12).timeout
 		prev_ratio = ratio
@@ -2474,6 +2900,22 @@ func _attack_mult_hint() -> float:
 	if dis:
 		return 0.85
 	return 1.0
+
+
+# P1-2 模块 2：武器与攻击瓶共用的弱抗飘字样式单一真源（亮金红放大「！」/ 冷灰暗缩小）。
+static func weak_resist_style(mult: float, base_color: Color = Color(1.0, 0.36, 0.30)) -> Dictionary:
+	if mult > 1.0 + 0.001:
+		return {"color": Color(1.0, 0.78, 0.28), "font_size": TypeScale.OVERLAY + 3, "suffix": "！"}
+	if mult < 1.0 - 0.001:
+		return {"color": Color(0.66, 0.68, 0.74), "font_size": maxi(TypeScale.OVERLAY - 1, 8), "suffix": ""}
+	return {"color": base_color, "font_size": 0, "suffix": ""}
+
+
+func popup_weak_resist_damage(amount: int, mult: float, base_color: Color = Palette.POP_DAMAGE) -> void:
+	if amount <= 0:
+		return
+	var st := weak_resist_style(mult, base_color)
+	_popup("-%d%s" % [amount, String(st["suffix"])], st["color"], _enemy_sprite_anchor(), false, int(st["font_size"]))
 
 
 # 盾段长度：盾量 / 生命上限 × 血段满宽（与红段同尺）；有一点盾就至少 2px 可见
@@ -2632,6 +3074,17 @@ func _refresh_status_icons(is_player: bool) -> void:
 		eextra.sort()
 		for st in eextra:
 			items.append(_status_badge_item(String(st), int(estat[st])))
+		# P1-2 耻辱审判官：罪业 >0 时在血条上方 StatusIcons 行内追加紧凑罪业徽标 + 层数。
+		var sh_sins := _shame_sin_count()
+		if sh_sins > 0:
+			items.append({
+				"key": "boss_sin",
+				"name": "罪",
+				"count": sh_sins,
+				"color": Color(0.96, 0.44, 0.28),
+				"tex": null,
+				"tip": "罪业层数：%d\n每层提高敌方攻击" % sh_sins,
+			})
 
 	box.visible = not items.is_empty()
 	if items.is_empty():
@@ -2705,6 +3158,12 @@ func _sync_overhead_stack(is_player: bool) -> void:
 			var w: float = maxf(enemy_stage_intent.get_combined_minimum_size().x, 12.0)
 			enemy_stage_intent.offset_left = -w * 0.5
 			enemy_stage_intent.offset_right = w * 0.5
+	if not is_player and intent_ramp_mark != null and is_instance_valid(intent_ramp_mark) and enemy_stage_intent != null:
+		intent_ramp_mark.offset_left = enemy_stage_intent.offset_right + 2.0
+		intent_ramp_mark.offset_right = intent_ramp_mark.offset_left + 12.0
+		intent_ramp_mark.offset_top = enemy_stage_intent.offset_top + 4.0
+		intent_ramp_mark.offset_bottom = intent_ramp_mark.offset_top + 12.0
+		intent_ramp_mark.pivot_offset = Vector2(6.0, 6.0)
 
 
 func _status_badge_item(st: String, count: int) -> Dictionary:
@@ -2821,6 +3280,7 @@ func _sync_sprite_life() -> void:
 	var php_max := maxf(float(controller.state.player_hp_max), 1.0)
 	sprite_life.sync_combat_state({
 		"intent_type": itype,
+		"heavy_ramp_lv": controller.enrage_level() if controller.has_method("enrage_level") else 0,
 		"peace": bool(intent_d.get("peace", false)),
 		"enemy_statuses": statuses,
 		"enemy_hp_ratio": clampf(ehp_now / maxf(ehp_max, 1.0), 0.0, 1.0),
@@ -3410,6 +3870,7 @@ func _refresh_meta() -> void:
 	_refresh_sprite_tooltips()
 	_refresh_attune_banner()
 	_sync_sprite_life()
+	_refresh_boss_stage_feedback()
 
 
 # 极简无框意图（全敌人通用）：攻击类仅图标+伤害数字，干扰/状态类仅对应像素图标
@@ -3427,6 +3888,7 @@ func _refresh_stage_intent() -> void:
 	var show: bool = not it.is_empty() and t != "none" and not peace and not _interroom_on and alive
 	enemy_stage_intent.visible = show
 	if not show:
+		_reset_intent_stage_motion()
 		_sync_overhead_stack(false)
 		return
 
@@ -3463,7 +3925,38 @@ func _refresh_stage_intent() -> void:
 	enemy_stage_intent_label.visible = txt != ""
 	enemy_stage_intent_label.add_theme_font_size_override("font_size", fsize)
 	enemy_stage_intent_label.add_theme_color_override("font_color", col)
+	# P1-2 模块 1：意图动作化——干扰图标呼吸脉冲、double 双拍脉冲、heavy 递增角标（均不改 label 文本/字号/色值契约）。
+	_build_boss_stage_feedback()
+	var next_pulse := ""
+	if t == "double":
+		next_pulse = "double"
+	elif t in ["jam", "lock", "steal", "confuse", "auto_stop", "scramble", "attune", "rule", "chaos"]:
+		next_pulse = "interf"
+	if next_pulse != _intent_pulse_key:
+		_intent_pulse_key = next_pulse
+		_intent_pulse_t = 0.0
+	if next_pulse == "" and enemy_stage_intent_icon != null and is_instance_valid(enemy_stage_intent_icon):
+		enemy_stage_intent_icon.scale = Vector2.ONE
+	var lv: int = controller.enrage_level() if controller.has_method("enrage_level") else 0
+	var show_ramp: bool = t == "heavy" and lv >= 1 and alive and not _interroom_on
+	if intent_ramp_mark != null and is_instance_valid(intent_ramp_mark):
+		intent_ramp_mark.visible = show_ramp
+		intent_ramp_mark.set_meta("ramp_lv", lv)
+		if show_ramp:
+			_sync_overhead_stack(false)
+		else:
+			intent_ramp_mark.scale = Vector2.ONE
 	_sync_overhead_stack(false)
+
+
+func _reset_intent_stage_motion() -> void:
+	_intent_pulse_key = ""
+	_intent_pulse_t = 0.0
+	if enemy_stage_intent_icon != null and is_instance_valid(enemy_stage_intent_icon):
+		enemy_stage_intent_icon.scale = Vector2.ONE
+	if intent_ramp_mark != null and is_instance_valid(intent_ramp_mark):
+		intent_ramp_mark.visible = false
+		intent_ramp_mark.scale = Vector2.ONE
 
 
 # W4（2026-12-06）：同调短横幅。两态（W4 §2.4）：生效中 / 已失谐。
@@ -5226,6 +5719,34 @@ func _process(_delta: float) -> void:
 		_sync_cell_occlusion()
 	_layout_slot_rows()
 	_place_foot_shadows()
+	_tick_intent_motion(_delta)
+
+
+# P1-2：意图像素图标呼吸 / 双拍脉冲与 heavy 递增 ▲ 角标缩放（纯缩放动画，不改图标贴图色或 label 文本）。
+func _tick_intent_motion(delta: float) -> void:
+	_intent_pulse_t += delta
+	if enemy_stage_intent_icon != null and is_instance_valid(enemy_stage_intent_icon):
+		var active_icon: bool = enemy_stage_intent != null and is_instance_valid(enemy_stage_intent) and enemy_stage_intent.visible
+		if active_icon and _intent_pulse_key != "":
+			enemy_stage_intent_icon.pivot_offset = enemy_stage_intent_icon.size * 0.5
+			var s := 1.0
+			if _intent_pulse_key == "interf":
+				s = 1.0 + 0.11 * (0.5 + 0.5 * sin(_intent_pulse_t * 5.2))
+			elif _intent_pulse_key == "double":
+				var ph := fposmod(_intent_pulse_t / 0.80, 1.0)
+				var b1 := maxf(0.0, 1.0 - absf(ph - 0.18) / 0.12)
+				var b2 := maxf(0.0, 1.0 - absf(ph - 0.40) / 0.12)
+				s = 1.0 + 0.20 * maxf(b1, b2)
+			enemy_stage_intent_icon.scale = Vector2(s, s)
+		elif enemy_stage_intent_icon.scale != Vector2.ONE:
+			enemy_stage_intent_icon.scale = Vector2.ONE
+	if intent_ramp_mark != null and is_instance_valid(intent_ramp_mark) and intent_ramp_mark.visible:
+		if enemy_stage_intent == null or not enemy_stage_intent.visible or _interroom_on:
+			intent_ramp_mark.visible = false
+		else:
+			intent_ramp_mark.pivot_offset = Vector2(5.0, 5.0)
+			var rs := 1.0 + 0.16 * (0.5 + 0.5 * sin(_intent_pulse_t * 7.0))
+			intent_ramp_mark.scale = Vector2(rs, rs)
 
 
 # 2026-11-17：远景层微动已去掉（用户要求）。BattleBgFar 节点与遮罩图保留但静止，画面不变。

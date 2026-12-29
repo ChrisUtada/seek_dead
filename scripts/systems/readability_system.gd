@@ -494,7 +494,7 @@ func _burst_counters() -> Array:
 	_push_counter(out, _pierce_counter())
 	_push_counter(out, _consumable_counter("armor_shred", "破甲酸液", "立即清除护甲"))
 	if _ctrl.player_frost > 0:
-		_push_counter(out, _consumable_counter("cleanse", "清净药剂", "当回合解除冻结"))
+		_push_counter(out, _consumable_counter("cleanse", "驱厄药剂", "当回合解除冻结"))
 	_push_counter(out, _symbol_counter("damage", "承压输出", "冻结/护甲下仍可正常停轮"))
 	_push_counter(out, _consumable_counter("assault", "强化药剂", "下一次转轮伤害提升"))
 	out.append({"label": "直接承伤", "short": "承伤", "kind": "fallback", "path": "",
@@ -533,9 +533,9 @@ func _interference_counters(data: IntentData, itype: String) -> Array:
 	var out: Array = []
 	var purifiable: bool = (data != null and data.purifiable) or itype in ["jam", "lock", "chaos"]
 	if purifiable:
-		_push_counter(out, _consumable_counter("purify", "净化药剂", "抵消敌人干扰意图"))
+		_push_counter(out, _consumable_counter("purify", "破咒药剂", "抵消敌人干扰意图"))
 	if _ctrl.player_frost > 0 or int(_ctrl.player_status.get("poison", 0)) > 0:
-		_push_counter(out, _consumable_counter("cleanse", "清净药剂", "解除冻结/毒层"))
+		_push_counter(out, _consumable_counter("cleanse", "驱厄药剂", "解除冻结/毒层"))
 	_push_counter(out, _symbol_counter("damage", "照常输出", "干扰下仍可正常停轮输出"))
 	out.append({"label": "照常停轮", "short": "照常", "kind": "fallback", "path": "",
 		"note": "不使用消耗品，按正常节奏停轮；干扰不会导致必败。"})
@@ -590,7 +590,7 @@ func _symbol_short(kind: String) -> String:
 
 
 func _consumable_short(effect: String) -> String:
-	return {"heal": "治疗药", "armor_shred": "酸液", "cleanse": "清净", "purify": "净化",
+	return {"heal": "治疗药", "armor_shred": "酸液", "cleanse": "驱厄", "purify": "破咒",
 		"assault": "强化", "attack": "攻击药", "reroll": "重转", "element": "精华"}.get(effect, effect)
 
 

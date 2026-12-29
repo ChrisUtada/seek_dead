@@ -122,7 +122,7 @@ func _test_inventory_closure() -> void:
 	for p in wset.keys():
 		if not dir_w.has(p):
 			diff_w.append(p)
-	_check(diff_w.is_empty(), "30 把正式武器与目录非归档全集 100% 对齐（差异 %d）" % diff_w.size())
+	_check(diff_w.is_empty(), "30 把正式武器与目录非归档全集 100%% 对齐（差异 %d）" % diff_w.size())
 
 	var relic_count := 0
 	var dir_c := {}
@@ -144,7 +144,7 @@ func _test_inventory_closure() -> void:
 	for p in cset.keys():
 		if not dir_c.has(p):
 			diff_c.append(p)
-	_check(diff_c.is_empty() and cbad.is_empty(), "32 个常规护符与目录非信物全集 100% 对齐且信物零混入（差异 %d）" % diff_c.size())
+	_check(diff_c.is_empty() and cbad.is_empty(), "32 个常规护符与目录非信物全集 100%% 对齐且信物零混入（差异 %d）" % diff_c.size())
 
 
 func _test_first_frame_lock_provider() -> void:

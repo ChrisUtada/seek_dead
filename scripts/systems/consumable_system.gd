@@ -13,6 +13,46 @@ extends RefCounted
 
 var _ctrl  # DuelController
 
+# P1-2 道具快赢：攻击瓶按幕缩放倍率（ACT1 ×1.0 与原 value 100% 一致）与护盾药剂三幕数值。
+const ATTACK_ACT_MULT: Array[float] = [1.0, 1.6, 2.4]
+const SHIELD_ACT_VALUES: Array[int] = [18, 30, 45]
+const SHIELD_BASE_REF := 18
+
+
+static func _act_idx(act: int) -> int:
+	return clampi(int(act), 1, 3) - 1
+
+
+# 攻击瓶（effect == "attack"）基础伤害单一真源：三幕缩放、四舍五入；结算与 tooltip 共用。
+static func effective_attack_value(data: Resource, act: int) -> int:
+	if data == null:
+		return 0
+	return int(round(float(int(data.get("value"))) * float(ATTACK_ACT_MULT[_act_idx(act)])))
+
+
+# 护盾药剂（effect == "shield"）数值单一真源：ACT1/2/3 = 18 / 30 / 45。
+static func effective_shield_value(data: Resource, act: int) -> int:
+	if data == null:
+		return 0
+	return int(round(float(int(data.get("value"))) * float(SHIELD_ACT_VALUES[_act_idx(act)]) / float(SHIELD_BASE_REF)))
+
+
+# 动态描述单一真源：只替换首句基础数值段（ACT1 与原 description 逐字一致），tooltip / 卡面 / 商店共用。
+static func effective_description(data: Resource, act: int) -> String:
+	if data == null:
+		return ""
+	var d := String(data.get("description"))
+	var eff := String(data.get("effect"))
+	if eff == "attack":
+		return d.replace("造成 %d " % int(data.get("value")), "造成 %d " % effective_attack_value(data, act))
+	if eff == "shield":
+		return d.replace("获得 %d 点护盾" % int(data.get("value")), "获得 %d 点护盾" % effective_shield_value(data, act))
+	return d
+
+
+func _act_now() -> int:
+	return int(_ctrl.current_act) if _ctrl != null and _ctrl.get("current_act") != null else 1
+
 
 func _init(ctrl) -> void:
 	_ctrl = ctrl
@@ -63,6 +103,7 @@ func use(uid: String) -> void:
 		"element": use_element(data)
 		"attack":  use_attack(data)
 		"armor_shred": use_armor_shred(data)
+		"shield":  use_shield(data)
 		"trim_belt": use_trim_belt(data)
 	# 阶段 6：勇者的阴影 P3 和解检测——仅在扣次并生效后回调，并传真实 item_id；
 	# 只有 heal_potion / purify_potion 会被 P3 和解识别，打开商店/查看不经过此路径。
@@ -77,8 +118,8 @@ func use(uid: String) -> void:
 	_ctrl.invalidate_state()   # 玩家状态/意图/腰带（gimmick on_consumable_used 写入一并覆盖）
 
 
-# 净化药剂（2026-08-09 职责收敛）：只抵消敌人干扰意图（T20：IntentData.purifiable）。
-# 玩家侧状态（frost 冻结 / DoT 毒层）改由清净药剂（cleanse）解——净化不再跨「BOSS 侧 / 玩家侧」双职责。
+	# 破咒药剂（2026-08-09 职责收敛，原净化药剂）：只抵消敌人干扰意图（T20：IntentData.purifiable）。
+	# 玩家侧状态（frost 冻结 / DoT 毒层）改由驱厄药剂（cleanse，原清净药剂）解——职责分离互不越界。
 # 精简剪：授予 1 次精简（符号 -1 格 / 卸除技能）。
 # 具体减哪一格在线性营地「整理」入口选择；次数记在本局账上，取消对话框不损失次数。
 func use_trim_belt(data: Resource) -> void:
@@ -198,6 +239,7 @@ func _purify_boss_trash() -> String:
 # 清净药剂（2026-08-09 新增）：解除玩家自身负面状态——frost 冻结解冻 + DoT 毒层清零。
 # 职责单一：只作用于玩家侧，与净化药剂（敌人意图）分工。
 func use_cleanse(data: Resource) -> void:
+	var nm := String(data.item_name)
 	var cleaned_any := false
 	if _ctrl.player_frost > 0:
 		_ctrl.player_frost = 0
@@ -205,25 +247,25 @@ func use_cleanse(data: Resource) -> void:
 		# 解冻立即刷新转轮格子（撤掉冻结蓝框），本回合即可正常转动（2026-08-13 落地：冻结不衰减后解冻须即时生效）
 		for r in _ctrl.REELS:
 			_ctrl.hud._refresh_cell(r, 0)
-		_ctrl.hud._log("清净药剂：驱散寒霜，冻结转轮恢复！")
+		_ctrl.hud._log("%s：驱散寒霜，冻结转轮恢复！" % nm)
 		cleaned_any = true
 	if int(_ctrl.player_status.get("poison", 0)) > 0:
 		_ctrl.player_status["poison"] = 0
-		_ctrl.hud._log("清净药剂：驱散酸蚀，毒层清零！")
+		_ctrl.hud._log("%s：驱散酸蚀，毒层清零！" % nm)
 		cleaned_any = true
-	# 2026-11-12 Step 3：灼烧同属玩家侧 DoT，由清净一并解除
+	# 2026-11-12 Step 3：灼烧同属玩家侧 DoT，由驱厄药剂一并解除
 	if int(_ctrl.player_status.get("burn", 0)) > 0:
 		_ctrl.player_status["burn"] = 0
-		_ctrl.hud._log("清净药剂：扑灭灼烧，火层清零！")
+		_ctrl.hud._log("%s：扑灭灼烧，火层清零！" % nm)
 		cleaned_any = true
-	# 2026-11-12 Step 1：状态类减益（虚弱/易伤/腐蚀/禁疗/反噬）统一由清净解除。
+	# 2026-11-12 Step 1：状态类减益（虚弱/易伤/腐蚀/禁疗/反噬）统一由驱厄药剂解除。
 	if _ctrl.debuffs != null:
 		var cleared: Array[String] = _ctrl.debuffs.clear_status(_ctrl)
 		if not cleared.is_empty():
-			_ctrl.hud._log("清净药剂：解除 %s" % "、".join(cleared))
+			_ctrl.hud._log("%s：解除 %s" % [nm, "、".join(cleared)])
 			cleaned_any = true
 	if not cleaned_any:
-		_ctrl.hud._log("清净药剂：当前无寒霜/酸蚀/负面状态可清除")
+		_ctrl.hud._log("%s：当前无寒霜/酸蚀/负面状态可清除" % nm)
 
 
 func use_heal(data: Resource) -> void:
@@ -277,27 +319,51 @@ func use_element(data: Resource) -> void:
 func use_attack(data: Resource) -> void:
 	var elem: String = data.element
 	var em: float = ElementCounter.multiplier(elem, _ctrl.enemy_element) if elem != "none" else 1.0
-	var dmg: int = int(round(float(data.value) * em))
+	var base_v: int = effective_attack_value(data, _act_now())
+	var dmg: int = int(round(float(base_v) * em))
 	if dmg > 0:
 		_ctrl.combat.apply_enemy_damage(float(dmg), false)
 	var st: String = data.status_type
 	var stacks: int = data.status_value
 	if st != "" and stacks > 0:
 		_ctrl.add_enemy_status(st, stacks)
-	_ctrl.hud._log("%s：%d 伤害%s%s" % [data.item_name, dmg, " [克制]" if em > 1.0 else "", ("，敌人获得状态: " + _ctrl.status_system.status_summary({st: stacks})) if stacks > 0 else ""])
+	var em_tag := "（克制）" if em > 1.0 else ("（抵抗）" if em < 1.0 else "")
+	_ctrl.hud._log("%s：%d 伤害%s%s" % [data.item_name, dmg, em_tag, ("，敌人获得状态: " + _ctrl.status_system.status_summary({st: stacks})) if stacks > 0 else ""])
 	if dmg > 0:
-		_ctrl.hud._popup("-%d%s" % [dmg, " [克制]" if em > 1.0 else ""], Palette.POP_DAMAGE, _ctrl.hud._enemy_sprite_anchor())
+		# P1-2 与武器同一套弱抗飘字（克制亮金红+「！」放大，抵抗冷灰暗缩小；无旧硬编码括号文字）
+		if _ctrl.hud.has_method("popup_weak_resist_damage"):
+			_ctrl.hud.popup_weak_resist_damage(dmg, em)
+		else:
+			_ctrl.hud._popup("-%d" % dmg, Palette.POP_DAMAGE, _ctrl.hud._enemy_sprite_anchor())
 	if stacks > 0:
 		_ctrl.hud._popup(_ctrl.status_system.status_summary({st: stacks}), Palette.POP_STATUS, _ctrl.hud._enemy_sprite_anchor())
 
 
-# 破甲酸液（2026-08-14）：立即清除敌人 N 点护甲（破甲节奏的消耗品版——茧居闭合期/铁瓮叠甲窗口即时解）。
+# 破甲酸液（P1-2 调整）：清当前护甲 50%（向上取整）、保底 value(12)、与当前护甲取 min。
+# value 保留 12 兼容字段与静态分类，实际清甲随护甲规模增长。
 func use_armor_shred(data: Resource) -> void:
-	var shred: int = mini(int(data.value), _ctrl.enemy_armor)
-	_ctrl.enemy_armor -= shred
+	var cur_armor: int = maxi(0, int(_ctrl.enemy_armor))
+	var shred: int = mini(maxi(int(data.value), int(ceil(float(cur_armor) * 0.5))), cur_armor)
+	_ctrl.enemy_armor = maxi(0, cur_armor - shred)
 	_ctrl.hud._log("%s：清除护甲 %d（剩 %d）" % [data.item_name, shred, _ctrl.enemy_armor])
 	if shred > 0:
 		_ctrl.hud._popup("💥破甲-%d" % shred, Palette.POP_DAMAGE, _ctrl.hud._enemy_sprite_anchor())
+	_ctrl.invalidate_state()
+	if _ctrl.hud.has_method("_refresh_vitals"):
+		_ctrl.hud._refresh_vitals()
+
+
+# 铁壁药剂（P1-2 新增，effect == "shield"）：立即获得护盾 18 / 30 / 45（按当前幕）。
+func use_shield(data: Resource) -> void:
+	var amount: int = effective_shield_value(data, _act_now())
+	if amount <= 0:
+		return
+	_ctrl.player_shield = int(_ctrl.player_shield) + amount
+	_ctrl.hud._log("%s：获得 %d 护盾（现 %d）" % [String(data.item_name), amount, int(_ctrl.player_shield)])
+	_ctrl.hud._popup("+%d 护盾" % amount, Color(0.56, 0.84, 1.0), _ctrl.hud._player_sprite_anchor())
+	_ctrl.invalidate_state()
+	if _ctrl.hud.has_method("_refresh_vitals"):
+		_ctrl.hud._refresh_vitals()
 
 
 func refresh_panel() -> void:

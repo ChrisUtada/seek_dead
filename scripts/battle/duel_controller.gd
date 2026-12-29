@@ -548,6 +548,7 @@ func _ready() -> void:
 	# G0-02：物品 tooltip 读取运行时武器状态（锋铸后的真实攻击 / R 等级 / 铭印），
 	# 静态生成器不持有 controller，由这里注入；共享 .tres 不被修改。
 	ItemTooltip.weapon_state_provider = _weapon_tooltip_state
+	ItemTooltip.act_provider = _tooltip_current_act
 	# P1：可读性预设须先于 ReelSystem（速度由它提供）
 	readability = preload("res://scripts/systems/readability_system.gd").new(self)
 	# 2026-08-09 拆分：转轮系统独立（ReelSystem）
@@ -1169,6 +1170,10 @@ func _weapon_off_info(p: String, slot: int = -1) -> String:
 
 
 # ItemTooltip 的运行时状态回调（只读；不改共享资源）。
+func _tooltip_current_act() -> int:
+	return int(current_act)
+
+
 func _weapon_tooltip_state(path: String) -> Dictionary:
 	if mastery == null or path == "":
 		return {}

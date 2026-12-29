@@ -171,3 +171,15 @@ func recovery_title(_ctrl) -> String:
 
 func recovery_detail(_ctrl) -> String:
 	return "封锁拍攻击降至 %d%% 且不追加干扰；但本拍护符/技能被封锁，可用基本符号与消耗品过渡。" % int(round(_seal_no_attack_mult * 100.0))
+
+
+# P1-2：供 HUD 无字舞台提示读取的纯只读快照（不写任何字段、不改 RNG）。
+func hud_visual_state() -> Dictionary:
+	return {
+		"kind": "emotional_vacuum",
+		"active": _active,
+		"seal_this_turn": _seal_this_turn,
+		"seal_kind": _seal_kind,
+		"warn_next": _warned_next,
+		"warn_kind": _next_seal_kind() if _warned_next else "",
+	}

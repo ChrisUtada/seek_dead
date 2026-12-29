@@ -15,6 +15,13 @@ const VON_FONT := preload("res://assets/fonts/VonwaonBitmap-12px.tres")
 # 运行时武器状态（锋铸加成 / R 等级 / 铭印次数），由 DuelController 注入。
 # 静态工具类不持有 controller：未注入（测试 / 整备外）时回落到共享 .tres 原值。
 static var weapon_state_provider: Callable = Callable()
+# P1-2：当前幕查询（由 DuelController 注入），使攻击瓶/铁壁药剂 tooltip 数值与幕内结算同源。
+static var act_provider: Callable = Callable()
+
+static func _current_act() -> int:
+	if not act_provider.is_valid():
+		return 1
+	return int(act_provider.call())
 
 static func _weapon_state(path: String) -> Dictionary:
 	if path == "" or not weapon_state_provider.is_valid():
@@ -129,7 +136,9 @@ static func _item(it: ItemData) -> String:
 	var icon := it.icon if it.icon != "" else "◆"
 	var lines: Array[String] = ["%s [color=%s]%s[/color]" % [icon, _c(Palette.TITLE), it.item_name]]
 	if it.description != "":
-		lines.append(_cap(it.description))
+		var desc := ConsumableSystem.effective_description(it, _current_act()) \
+			if it.effect in ["attack", "shield"] else String(it.description)
+		lines.append(_cap(desc))
 	if it.category == "active" and it.charges > 1:
 		lines.append("可用 %d 次" % it.charges)
 	if it.downside_effect != "":

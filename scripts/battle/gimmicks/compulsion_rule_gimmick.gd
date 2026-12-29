@@ -254,3 +254,12 @@ func recovery_title(_ctrl) -> String:
 
 func recovery_detail(_ctrl) -> String:
 	return "本拍不宣告新律法；可整理消耗品、净化或集中输出。"
+
+
+# P1-2：供 HUD 无字舞台提示读取的纯只读快照（不写任何字段、不改 RNG）。
+func hud_visual_state() -> Dictionary:
+	return {
+		"kind": "compulsion_rule",
+		"rule": _pending_rule,
+		"rule_name": String(RULE_NAMES.get(_pending_rule, _pending_rule)) if _pending_rule != "" else "",
+	}

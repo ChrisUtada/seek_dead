@@ -174,3 +174,14 @@ func recovery_title(_ctrl) -> String:
 
 func recovery_detail(_ctrl) -> String:
 	return "本回合不剥盾、不追加罪业压力；可治疗、补盾或集中输出。"
+
+
+# P1-2：供 HUD 无字舞台提示读取的纯只读快照（不写任何字段、不改 RNG）。
+func hud_visual_state() -> Dictionary:
+	return {
+		"kind": "shame_counter",
+		"sins": _sins,
+		"peel_pending": _peel_pending,
+		"phase2": _phase2,
+		"phase3": _phase3,
+	}

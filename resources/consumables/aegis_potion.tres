@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
+
+[ext_resource type="Texture2D" path="res://assets/icons/items/icon_aegis.png" id="ico"]
+[resource]
+script = ExtResource("1")
+rarity = "uncommon"
+category = "active"
+item_id = "aegis_potion"
+item_name = "铁壁药剂"
+description = "立即获得 18 点护盾（跨回合承伤缓冲，无名虚空封锁期亦可用）。"
+icon = ""
+icon_tex = ExtResource("ico")
+effect = "shield"
+value = 18
+charges = 1
+family_tags = Array[String](["resource", "shield"])
+role = "defense"
+mechanism_summary = "主动使用（1 次）：立即获得 18 点护盾（第 1/2/3 幕分别为 18/30/45 点），无需转轮即可直接承伤缓冲。"
+act_min = 1
+act_max = 3
+source_tags = Array[String](["normal", "elite", "shop", "start", "chest"])
+unique_group = "consumable_shield"

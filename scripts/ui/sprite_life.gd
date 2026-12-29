@@ -20,6 +20,14 @@ const GEL_PERIOD := 2.0
 const GEL_SCALE_Y_AMP := 0.025
 const GEL_SCALE_X_AMP := 0.020
 const HEAVY_SPEED_MULT := 1.5
+# P1-2 意图动作化：重击递增层数（P0-1 enrage_level，只读）驱动蓄力微颤增强与腰线轻伏。
+# 只调既有位移参数 jitter_x / idle_float_y / breath_sink，绝不触碰立绘颜色或常态扫光。
+const HEAVY_RAMP_JIT_STEP := 0.30
+const HEAVY_RAMP_FREQ_STEP := 5.0
+const HEAVY_RAMP_CROUCH_STEP := 0.55
+const HEAVY_RAMP_VIS_CAP := 8
+const DOUBLE_BEAT_PERIOD := 1.15
+const DOUBLE_BEAT_HOP_PX := 1.6
 const FROST_SPEED_MULT := 0.3
 const FROST_FREEZE_STACKS := 3
 const LOW_HP_THRESHOLD := 0.30
@@ -169,6 +177,10 @@ var peace_mode: bool = false
 
 # 暴露给测试/阴影读取的运行时量
 var enemy_time_rate: float = 1.0
+var heavy_ramp_lv: int = 0          # 当前房间重击递增层数（只读同步自 P0-1 enrage_level）
+var heavy_jitter_amp: float = 0.0   # 当前重击微颤包络幅度（测试可读，不受瞬时 sin 过零点影响）
+var heavy_crouch_px: float = 0.0    # 当前低位压迫下沉量（像素，>0 向下）
+var double_beat_amp: float = 0.0    # double 紧凑双拍节奏包络 0..1（非 double 恒 0）
 var e_float_norm: float = 0.0       # 0（贴地）..1（最高）
 var gel_scale_x: float = 1.0
 var _dying: bool = false
@@ -273,6 +285,10 @@ func set_enemy_profile(room) -> void:
 	enemy_element = elem if elem != "" else "none"
 	peace_mode = false
 	intent_type = "none"
+	heavy_ramp_lv = 0
+	heavy_jitter_amp = 0.0
+	heavy_crouch_px = 0.0
+	double_beat_amp = 0.0
 	enemy_statuses = {}
 	enemy_hp_ratio = 1.0
 	if enemy_material != null:
@@ -285,6 +301,10 @@ func set_enemy_profile(room) -> void:
 
 func reset_enemy_runtime() -> void:
 	_dying = false
+	heavy_ramp_lv = 0
+	heavy_jitter_amp = 0.0
+	heavy_crouch_px = 0.0
+	double_beat_amp = 0.0
 	_clear_pool(_e_pool)
 	if enemy_material != null:
 		enemy_material.set_shader_parameter("vertex_offset", Vector2.ZERO)
@@ -305,6 +325,15 @@ func stop_enemy_particles() -> void:
 func sync_combat_state(data: Dictionary) -> void:
 	if data.has("intent_type"):
 		intent_type = String(data["intent_type"])
+	if data.has("heavy_ramp_lv"):
+		heavy_ramp_lv = maxi(0, int(data["heavy_ramp_lv"]))
+	elif data.has("enrage_level"):
+		heavy_ramp_lv = maxi(0, int(data["enrage_level"]))
+	if intent_type != "heavy":
+		heavy_jitter_amp = 0.0
+		heavy_crouch_px = 0.0
+	if intent_type != "double":
+		double_beat_amp = 0.0
 	if data.has("enemy_statuses"):
 		enemy_statuses = data["enemy_statuses"]
 	elif data.has("statuses"):
@@ -399,19 +428,46 @@ func _process(delta: float) -> void:
 				gel_scale_x = 1.0 - squash * GEL_SCALE_X_AMP
 			STYLE_MONOLITH:
 				pass
+		# P1-2：重击递增层数（lv≥1）逐级增强蓄力微颤 + 低位轻伏压迫；lv0 严格保持原参数不变。
+		var ramp_lv := heavy_ramp_lv if (intent_type == "heavy" and not peace_mode) else 0
+		var lv_c: int = mini(ramp_lv, HEAVY_RAMP_VIS_CAP)
+		heavy_crouch_px = float(lv_c) * HEAVY_RAMP_CROUCH_STEP if ramp_lv >= 1 else 0.0
+		if ramp_lv >= 1:
+			if lv_c >= 2:
+				sink = maxf(sink, 1.0)
+			float_y += heavy_crouch_px
+		# double：紧凑轻双拍律动（每周期两次短促起跳+微颤），区别于普通 attack 的平稳呼吸。
+		var double_beat := 0.0
+		if intent_type == "double" and not peace_mode and int(enemy_statuses.get("frost", 0)) < FROST_FREEZE_STACKS:
+			var dph := fposmod(_e_clock / DOUBLE_BEAT_PERIOD, 1.0)
+			var b1 := maxf(0.0, 1.0 - absf(dph - 0.14) / 0.11)
+			var b2 := maxf(0.0, 1.0 - absf(dph - 0.30) / 0.11)
+			double_beat = maxf(b1, b2)
+			float_y -= double_beat * DOUBLE_BEAT_HOP_PX
+		double_beat_amp = double_beat
 		enemy_material.set_shader_parameter("breath_sink", sink)
 		enemy_material.set_shader_parameter("idle_float_y", float_y)
 		enemy_material.set_shader_parameter("gel_squash", squash)
 		enemy_material.set_shader_parameter("sprite_size", enemy_sprite.size if enemy_sprite != null else Vector2(48, 48))
-		# 微颤：重击蓄力（monolith ±0.8 / 其余 ±0.6）；monolith 受击瞬间也微颤；常态 monolith 0 位移
+		# 微颤：重击蓄力（monolith ±0.8 / 其余 ±0.6，随递增层数放大）；monolith 受击瞬间也微颤
 		var jit := 0.0
 		if not peace_mode:
 			if intent_type == "heavy":
-				var amp := 0.8 if enemy_style == STYLE_MONOLITH else 0.6
-				jit = sin(_clock * 61.0) * sin(_clock * 37.0) * amp
+				var base_amp := 0.8 if enemy_style == STYLE_MONOLITH else 0.6
+				heavy_jitter_amp = base_amp + float(lv_c) * HEAVY_RAMP_JIT_STEP
+				var freq := 61.0 + float(lv_c) * HEAVY_RAMP_FREQ_STEP
+				jit = sin(_clock * freq) * sin(_clock * (37.0 + float(lv_c) * 3.0)) * heavy_jitter_amp
+			elif double_beat > 0.0:
+				heavy_jitter_amp = 0.0
+				jit = sin(_clock * 52.0) * double_beat * 0.45
 			elif enemy_style == STYLE_MONOLITH and enemy_material.get_shader_parameter("hit_flash") != null \
 					and float(enemy_material.get_shader_parameter("hit_flash")) > 0.05:
+				heavy_jitter_amp = 0.0
 				jit = sin(_clock * 73.0) * 0.8
+			else:
+				heavy_jitter_amp = 0.0
+		else:
+			heavy_jitter_amp = 0.0
 		enemy_material.set_shader_parameter("jitter_x", jit)
 
 	_update_particles(_e_pool, enemy_sprite, false, delta)

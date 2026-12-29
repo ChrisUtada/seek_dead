@@ -21,31 +21,31 @@ extends RefCounted
 const DEFS := {
 	"weak": {
 		"name": "虚弱", "icon": "💢", "kind": "status", "turns": 1,
-		"desc": "攻击收益 -20%", "counter": "换功能符号 / 清净药剂",
+		"desc": "攻击收益 -20%", "counter": "换功能符号 / 驱厄药剂",
 	},
 	"vulnerable": {
 		"name": "易伤", "icon": "🩸", "kind": "status", "turns": 2,
-		"desc": "承伤 +25%", "counter": "防御 / 抢斩杀 / 清净药剂",
+		"desc": "承伤 +25%", "counter": "防御 / 抢斩杀 / 驱厄药剂",
 	},
 	"corrode": {
 		"name": "腐蚀", "icon": "🧪", "kind": "status", "turns": 99,
-		"desc": "护盾收益 -25%（破甲或清净解除）", "counter": "破甲 / 恢复 / 清净药剂",
+		"desc": "护盾收益 -25%（破甲或驱厄解除）", "counter": "破甲 / 恢复 / 驱厄药剂",
 	},
 	"heal_block": {
 		"name": "禁疗", "icon": "🚫", "kind": "status", "turns": 1,
-		"desc": "治疗收益 -50%（不完全禁止）", "counter": "护盾 / 抢攻 / 清净药剂",
+		"desc": "治疗收益 -50%（不完全禁止）", "counter": "护盾 / 抢攻 / 驱厄药剂",
 	},
 	"blind": {
 		"name": "目盲", "icon": "🌫", "kind": "interference", "turns": 2,
-		"desc": "隐藏后续预览，当前中心符号仍可见", "counter": "看当前格 / 净化药剂",
+		"desc": "隐藏后续预览，当前中心符号仍可见", "counter": "看当前格 / 破咒药剂",
 	},
 	"entangle": {
 		"name": "缠绕", "icon": "🪢", "kind": "interference", "turns": 1,
-		"desc": "本回合需按指定方向逐列停止", "counter": "按顺序操作 / 净化药剂",
+		"desc": "本回合需按指定方向逐列停止", "counter": "按顺序操作 / 破咒药剂",
 	},
 	"backlash": {
 		"name": "反噬", "icon": "⚡", "kind": "status", "turns": 1,
-		"desc": "连续使用同一符号时受小额代价", "counter": "换符号 / 清净药剂",
+		"desc": "连续使用同一符号时受小额代价", "counter": "换符号 / 驱厄药剂",
 	},
 	"strip": {
 		"name": "剥增益", "icon": "🪓", "kind": "instant",
