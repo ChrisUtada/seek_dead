@@ -272,7 +272,7 @@ func post_offer() -> Array:
 # 成长位是否为真实成长触发（技艺 / 铭印）；fallback 对策不算。
 func post_battle_growth_candidate() -> Dictionary:
 	for c in _post_offer:
-		if String(c.get("slot", "")) == "growth" and String(c.get("kind", "")) in ["perk", "imprint"]:
+		if String(c.get("slot", "")) == "growth" and String(c.get("kind", "")) in ["perk", "imprint", "awakening"]:
 			return c
 	return {}
 

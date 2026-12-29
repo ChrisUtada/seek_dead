@@ -45,13 +45,7 @@ func _run() -> void:
 	duel.meta["forge_styles"] = {}
 	duel._forge_styles = preload("res://scripts/systems/forge_style_system.gd").new(duel)
 
-	_test_defaults(duel)
-	_test_unlock_and_select(duel)
-	_test_persist_and_sanitize(duel)
-	_test_modifiers(duel)
-	_test_build_pool(duel)
-	_test_strip_diffs(duel)
-	_test_ui(duel)
+	_test_sprint2b_offline(duel)
 
 	duel.meta.clear()
 	for k in meta_backup:
@@ -60,7 +54,62 @@ func _run() -> void:
 
 	print("---")
 	print("PASSED %d / FAILED %d" % [_checks - _fails, _fails])
+	print("G6FORGE|RESULT %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+func _test_sprint2b_offline(duel: DuelController) -> void:
+	var fs = _fs(duel)
+	var paths := [FIRE, DAGGER, AXE, ICE, CINDER]
+	var shell_ok := true
+	for p in paths:
+		if fs.is_supported(String(p)) or fs.unlocked(String(p)) or String(fs.selected_id(String(p))) != "" \
+				or fs.power_bonus(String(p)) != 0 or not is_zero_approx(float(fs.hit_delta(String(p)))) \
+				or not is_zero_approx(float(fs.weight_delta(String(p), AXE_SLASH))) or fs.pierce_at(String(p)) != 3 \
+				or fs.status_bonus(String(p)) != 0 or String(fs.describe(String(p))) != "" \
+				or fs.set_style(String(p), "lie_ren") or fs.set_style(String(p), ""):
+			shell_ok = false
+	_check(shell_ok, "Sprint 2B ForgeStyleSystem 全查询/写入方法退役为空壳默认值")
+	_check(fs.preview_map().is_empty() and fs.strip_diff(FIRE).is_empty() and String(fs.stat_line(FIRE)) == "" \
+			and fs.supported_paths().is_empty(),
+		"铸式 preview_map / strip_diff / stat_line / supported_paths 全部为空")
+
+	# 老档 forge_styles 原样保留，不清洗、不丢其它键；set_style 也不改写它
+	var before_meta: Dictionary = duel.meta.duplicate(true)
+	duel.meta["forge_styles"] = {FIRE: "lie_ren", "custom_key": "keep"}
+	var fs2 = preload("res://scripts/systems/forge_style_system.gd").new(duel)
+	_check(duel.meta["forge_styles"].get(FIRE) == "lie_ren" and duel.meta["forge_styles"].get("custom_key") == "keep" \
+			and fs2.selected_id(FIRE) == "" and fs2.power_bonus(FIRE) == 0,
+		"老档 forge_styles 跨实例加载字段不丢失且运行时完全不生效")
+	duel.meta["forge_styles"] = before_meta.get("forge_styles", {})
+
+	# 原破城（2连破甲）与霜鸣（挂霜+1）创意已收编进 R3 觉醒
+	var wa = duel._weapon_awakening
+	_check(wa != null and String(AW_HEAVY_ID) == "arch_siege_break" and String(AW_ICE_ID) == "elem_frost_chime",
+		"破城/霜鸣觉醒定义 id 在 R3 表内")
+	var heavy_w := ""
+	for wp in ResourceScan.scan_paths("res://resources/weapon_templates/"):
+		var w = load(String(wp))
+		if w != null and w.get("archived") != true and int(w.archetype) == 2:
+			heavy_w = String(wp)
+			break
+	_check(heavy_w != "" and String(wa.left_card(heavy_w)["id"]) == "arch_siege_break",
+		"HEAVY 原型左卡即破城觉醒（%s）" % heavy_w.get_file())
+
+	# UI：整备详情不再挂 ForgeStdBtn / ForgeVarBtn
+	var scene = duel.hud.loadout_screen
+	scene._enter_workbench("weapon")
+	scene._show_detail("weapon", FIRE)
+	scene._refresh_workbench()
+	_check(scene.forge_std_btn == null and scene.forge_var_btn == null \
+			and scene.find_children("ForgeStdBtn", "Button", true, false).is_empty() \
+			and scene.find_children("ForgeVarBtn", "Button", true, false).is_empty(),
+		"整备详情树无 ForgeStdBtn / ForgeVarBtn 节点且引用字段为 null")
+	scene.hide_screen()
+
+
+const AW_HEAVY_ID := "arch_siege_break"
+const AW_ICE_ID := "elem_frost_chime"
 
 
 func _boot() -> DuelController:

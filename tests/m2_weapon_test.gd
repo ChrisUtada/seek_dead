@@ -209,16 +209,21 @@ func _test_r_levels_and_owed(duel: DuelController) -> void:
 	m.reset_room()
 	_settle_fire(duel)
 	m.settle_room("normal")
-	_check(m.r_level(FIRE) == 3 and m.owed.count(FIRE) == 2, "累计 7 → R3，再欠 1 次铭印")
+	_check(m.r_level(FIRE) == 3 and m.owed.count(FIRE) == 1 and m.owed_awaken.count(FIRE) == 1,
+		"Sprint 2B 累计 7 → R3 入 owed_awaken，不占 R2 铭印欠选（owed=%d awaken=%d）" % [
+			m.owed.count(FIRE), m.owed_awaken.count(FIRE)])
 	m.mastery[FIRE] = 10
 	m.reset_room()
 	_settle_fire(duel)
 	m.settle_room("normal")
-	_check(m.r_level(FIRE) == 3 and m.owed.count(FIRE) == 2, "累计 11 仍为 R3")
+	_check(m.r_level(FIRE) == 3 and m.owed.count(FIRE) == 1 and m.owed_awaken.count(FIRE) == 1,
+		"Sprint 2B 累计 11 仍为 R3（R3 欠觉醒不重复叠加，%d）" % m.owed_awaken.count(FIRE))
 	m.reset_room()
 	_settle_fire(duel)
 	m.settle_room("normal")
-	_check(m.r_level(FIRE) == 4 and m.owed.count(FIRE) == 2, "累计 12 → R4，R4 不再欠铭印")
+	_check(m.r_level(FIRE) == 4 and m.owed.count(FIRE) == 1 and m.owed_awaken.count(FIRE) == 1,
+		"Sprint 2B 累计 12 → R4 自动神铸，不再新增欠选（R2/R3 欠选 %d/%d）" % [
+			m.owed.count(FIRE), m.owed_awaken.count(FIRE)])
 	m.reset_run()
 
 
@@ -231,7 +236,7 @@ func _test_imprint_candidates(duel: DuelController) -> void:
 	_check(ids.has("forge"), "锋铸恒在候选中（未达上限）")
 	for c in m.imprint_choices(FIRE):
 		if c["id"] == "forge":
-			_check(c["desc"].begins_with("基础攻击 18 → 20") and c["desc"].find("%") >= 0,
+			_check(c["desc"].begins_with("基础攻击 18 → 23") and c["desc"].find("25%") >= 0,
 				"锋铸描述给出当前 → 升级后基础攻击与提升幅度")
 	# 2026-11-20 更新：G3 真实格数模型下 burn 5→6 也会改格，tune_target 动态选目标，不再硬编码 fire_slash
 	var tgt: Dictionary = m.tune_target(FIRE)
@@ -317,11 +322,11 @@ func _test_archetype_candidates(duel: DuelController) -> void:
 	# 校准：每次 +5%，最多 2 次，上限 100%；轻型原型校准前为 86%
 	_check(is_equal_approx(duel.weapon_hit(DAGGER), 0.86), "校准前命中 86%")
 	_check(m.choose(DAGGER, "calibrate"), "选择校准成功")
-	_check(is_equal_approx(duel.weapon_hit(DAGGER), 0.91), "校准：命中 86% → 91%")
+	_check(is_equal_approx(duel.weapon_hit(DAGGER), 0.94), "校准：命中 86% → 94%（+8%）")
 	_check(m.choose(DAGGER, "calibrate"), "第二次校准成功")
-	_check(is_equal_approx(duel.weapon_hit(DAGGER), 0.96), "第二次校准：命中 → 96%")
+	_check(is_equal_approx(duel.weapon_hit(DAGGER), 1.0), "第二次校准：命中 0.94+0.08 钳至 100%")
 	_check(not m.choose(DAGGER, "calibrate"), "校准达 2 次上限后拒绝")
-	_check(is_equal_approx(duel.weapon_hit(DAGGER), 0.96), "超过上限后命中不再增长")
+	_check(is_equal_approx(duel.weapon_hit(DAGGER), 1.0), "超过上限后命中不再增长（保持 100%）")
 	# 接近上限时不提供（临时改内存里的 hit_rate，立即还原；不写 .tres）
 	m.imprints.erase(DAGGER)
 	var dagger_res: WeaponData = load(DAGGER)
@@ -338,9 +343,9 @@ func _test_archetype_candidates(duel: DuelController) -> void:
 	duel.weapon_slots.reset_run()
 	_check(is_equal_approx(m.crit_bonus(HEAVY_AXE), 0.0), "暴虐加成初始 0")
 	_check(m.choose(HEAVY_AXE, "tyrant"), "选择暴虐成功")
-	_check(is_equal_approx(m.crit_bonus(HEAVY_AXE), 0.25), "暴虐：暴击倍率 +0.25")
+	_check(is_equal_approx(m.crit_bonus(HEAVY_AXE), 0.50), "暴虐：暴击倍率 +0.50")
 	duel.reel_system.build_pool(duel.selected_loadout)
-	_check(is_equal_approx(float(duel._item_crit_map.get(AXE_SLASH, 0.0)), 2.25), "暴虐写入暴击映射：2.00 → 2.25")
+	_check(is_equal_approx(float(duel._item_crit_map.get(AXE_SLASH, 0.0)), 2.50), "暴虐写入暴击映射：2.00 → 2.50")
 	_check(is_equal_approx(float((load(HEAVY_AXE) as WeaponData).crit_mult), 2.0), "共享 .tres 的 crit_mult 未被修改")
 	duel.selected_loadout.clear()
 	duel.selected_loadout.append(DAGGER)
@@ -365,10 +370,10 @@ func _test_forge_applies(duel: DuelController) -> void:
 	var m = duel.mastery
 	m.owed.append(FIRE)
 	_check(m.choose(FIRE, "forge"), "选择锋铸成功")
-	_check(m.forge_bonus(FIRE) == 2, "锋铸：基础攻击加成 +2")
+	_check(m.forge_bonus(FIRE) == 5, "锋铸：火焰剑 base 18 的 25%% 向上取整 = +5（实测 %d）" % m.forge_bonus(FIRE))
 	_check(m.owed.count(FIRE) == 0, "选定后消耗一次欠选")
 	duel.reel_system.build_pool(duel.selected_loadout)
-	_check(int(duel._weapon_power_map.get(FIRE_SLASH, 0)) == 20, "锋铸写入攻击力映射：18 → 20")
+	_check(int(duel._weapon_power_map.get(FIRE_SLASH, 0)) == 23, "锋铸写入攻击力映射：18 → 23")
 	var fire_res: WeaponData = load(FIRE)
 	_check(fire_res.base_power == 18, "共享 .tres 的 base_power 未被修改")
 	m.imprints.clear()
@@ -404,13 +409,13 @@ func _test_display_state(duel: DuelController) -> void:
 	m.owed.append(FIRE)
 	_check(m.choose(FIRE, "forge"), "显示测试：选择锋铸成功")
 	var info: String = duel._weapon_info(FIRE)
-	_check(info.find("攻20") >= 0, "替换摘要显示锋铸后的真实攻击（18→20）")
+	_check(info.find("攻23") >= 0, "替换摘要显示锋铸后的真实攻击（18→23）")
 	_check(info.find("槽位锻造") >= 0 and info.find("锋铸×1") >= 0, "替换摘要把槽位锻造单列（锋铸×1）")
 	_check(info.find("R1") >= 0 and info.find("熟练") >= 0, "替换摘要包含 R 等级与熟练进度")
 	var off: String = duel._weapon_off_info(FIRE)
-	_check(off.find("卸下") >= 0 and off.find("攻20") >= 0 and off.find("保留") >= 0, "替换预览显示旧武器卸下与熟练保留说明")
+	_check(off.find("卸下") >= 0 and off.find("攻23") >= 0 and off.find("保留") >= 0, "替换预览显示旧武器卸下与熟练保留说明")
 	var tip: String = ItemTooltip.for_resource(load(FIRE))
-	_check(tip.find("攻20") >= 0 and tip.find("锋铸+2") >= 0, "物品 tooltip 显示真实攻击与锋铸")
+	_check(tip.find("攻23") >= 0 and tip.find("锋铸+5") >= 0, "物品 tooltip 显示真实攻击与锋铸（攻23 / 锋铸+5）")
 	var fire_res: WeaponData = load(FIRE)
 	_check(fire_res.base_power == 18, "显示层不写回共享 .tres 的 base_power")
 	# 调律目标展示的格数变化 = 真实 build_strips 口径
@@ -419,7 +424,7 @@ func _test_display_state(duel: DuelController) -> void:
 		var before: Dictionary = m.tune_map()
 		var after: Dictionary = before.duplicate(true)
 		after[FIRE] = after.get(FIRE, {}).duplicate()
-		after[FIRE][String(tgt["sym"])] = int(after[FIRE].get(String(tgt["sym"]), 0)) + 1
+		after[FIRE][String(tgt["sym"])] = int(after[FIRE].get(String(tgt["sym"]), 0)) + m.TUNE_STEP
 		var lines: Array = ReelPreview.diff_lines(duel.selected_loadout, duel.selected_loadout,
 			duel.selected_skills, duel.selected_charms, duel.room_element_mult,
 			duel._reward_system.run_symbol_bonus, duel.deprived_level, duel.pending_chaos,
@@ -444,14 +449,14 @@ func _test_tune_applies(duel: DuelController) -> void:
 		if sw.symbol != null and String(sw.symbol.resource_path) == tgt_sym:
 			w_before = sw.weight
 	var tune_add: float = float(m.tune_map().get(FIRE, {}).get(tgt_sym, 0))
-	_check(tune_add == 1.0, "调律：目标符号 %s +1" % tgt_sym.get_file())
+	_check(tune_add == 2.0, "调律：目标符号 %s +2" % tgt_sym.get_file())
 	duel.reel_system.build_pool(duel.selected_loadout)
 	for it in duel.pool_items:
 		if it["name"] == "火焰剑":
 			for s in it["syms"]:
 				if s[0].resource_path == tgt_sym:
 					w_after = float(s[1])
-	_check(is_equal_approx(w_after, w_before + 1.0),
+	_check(is_equal_approx(w_after, w_before + 2.0),
 		"池内火焰剑 %s 权重 %.0f → %.0f" % [tgt_sym.get_file(), w_before, w_after])
 	m.imprints.clear()
 	duel.reel_system.build_pool(duel.selected_loadout)

@@ -109,8 +109,9 @@ func _test_two_slots() -> void:
 	# 槽 0 锋铸：只影响槽 0
 	_duel.mastery.choose(SLOT_A, "forge")
 	_check(int(_duel.slot_forge(0)) == 1, "槽 0 锋铸次数 1（%d）" % int(_duel.slot_forge(0)))
-	_check(_duel.weapon_power(SLOT_A) == before_a + 2,
-		"槽 0 武器攻击 +2（%d → %d）" % [before_a, _duel.weapon_power(SLOT_A)])
+	var step_a: int = maxi(4, int(ceil(float(_base_power(SLOT_A)) * 0.25)))
+	_check(_duel.weapon_power(SLOT_A) == before_a + step_a,
+		"槽 0 锋铸攻击 +25%% 折算（%d → %d，step=%d）" % [before_a, _duel.weapon_power(SLOT_A), step_a])
 	_check(_duel.weapon_power(SLOT_B) == before_b,
 		"槽 1 武器攻击不受影响（%d）" % _duel.weapon_power(SLOT_B))
 
@@ -120,7 +121,8 @@ func _test_inherit_on_swap() -> void:
 	_duel.mastery.choose(SLOT_A, "forge")
 	_duel.mastery.choose(SLOT_A, "forge")
 	var old_power: int = _duel.weapon_power(SLOT_A)
-	_check(old_power == _base_power(SLOT_A) + 4, "槽 0 两次锋铸 = +4（%d）" % old_power)
+	var step_old: int = maxi(4, int(ceil(float(_base_power(SLOT_A)) * 0.25))) * 2
+	_check(old_power == _base_power(SLOT_A) + step_old, "槽 0 两次锋铸 = +%d（%d）" % [step_old, old_power])
 
 	var ok := _swap(0, SWAP_C)
 	_check(ok, "替换入口接受合法新武器")
@@ -129,8 +131,9 @@ func _test_inherit_on_swap() -> void:
 		"槽 1 未被移动（%s）" % String(_duel.selected_loadout[1]))
 
 	var new_power: int = _duel.weapon_power(SWAP_C)
-	_check(new_power == _base_power(SWAP_C) + 4,
-		"新武器继承槽 0 锋铸（%d = %d + 4）" % [new_power, _base_power(SWAP_C)])
+	var step_c: int = maxi(4, int(ceil(float(_base_power(SWAP_C)) * 0.25))) * 2
+	_check(new_power == _base_power(SWAP_C) + step_c,
+		"新武器继承槽 0 锋铸并按新 base_power 折算（%d = %d + %d）" % [new_power, _base_power(SWAP_C), step_c])
 
 	# 卸下的旧武器不再贡献：它的数值不再进入任何槽
 	_check(_duel.weapon_power(SLOT_B) == _base_power(SLOT_B), "槽 1 仍无锋铸")
@@ -219,17 +222,19 @@ func _test_element_vs_growth() -> void:
 	_new_run([SLOT_A, SLOT_B])
 	_duel.weapon_slots.choose(0, "forge")
 	var atk_before: int = _duel.weapon_power(SLOT_A)
-	# 同槽换成火系武器：通用 +2 必须跟着槽走
+	# 同槽换成火系武器：通用锋铸（按新武器 base_power 折算 +25%）必须跟着槽走
 	_swap(0, SWAP_C)
-	_check(_duel.weapon_power(SWAP_C) == _base_power(SWAP_C) + 2,
-		"克制武器继承通用锋铸（%d）" % _duel.weapon_power(SWAP_C))
+	var step_swap: int = maxi(4, int(ceil(float(_base_power(SWAP_C)) * 0.25)))
+	_check(_duel.weapon_power(SWAP_C) == _base_power(SWAP_C) + step_swap,
+		"克制武器继承通用锋铸（%d = 基础 +%d）" % [_duel.weapon_power(SWAP_C), step_swap])
 	# 元素倍率独立计算，不受槽位成长影响
 	# 本轮不改倍率，只断言「倍率可计算且与槽位成长互不影响」。
 	var fire_vs_ice: float = ElementCounter.multiplier("fire", "ice")
 	var poison_vs_ice: float = ElementCounter.multiplier("poison", "ice")
 	_check(fire_vs_ice > 0.0 and poison_vs_ice > 0.0,
 		"元素倍率可计算（火 ×%.2f / 毒 ×%.2f）" % [fire_vs_ice, poison_vs_ice])
-	_check(atk_before == _base_power(SLOT_A) + 2, "换装前攻击只含槽位成长（%d）" % atk_before)
+	var step_a: int = maxi(4, int(ceil(float(_base_power(SLOT_A)) * 0.25)))
+	_check(atk_before == _base_power(SLOT_A) + step_a, "换装前攻击只含槽位成长（%d = 基础 +%d）" % [atk_before, step_a])
 
 
 # 场景 3：新武器连续清房——追赶与跨级欠选都不能丢。
@@ -251,7 +256,9 @@ func _test_catchup_across_levels() -> void:
 	_duel.mastery.grant_points(SLOT_A, 9, "跨级")
 	_check(_duel.mastery.r_level(SLOT_A) == 4, "跨级到 R4（R%d）" % _duel.mastery.r_level(SLOT_A))
 	# 3→12 只跨过 R3（R2 已经在 3 熟练时跨过），所以只欠一次
-	_check(_duel.mastery.owed.size() == 1, "跨 R3 欠一次（%d）" % _duel.mastery.owed.size())
+	_check(_duel.mastery.owed.is_empty() and _duel.mastery.owed_awaken.count(SLOT_A) == 1,
+		"Sprint 2B 跨 R3 入 owed_awaken（1）而不占 R2 owed（%d/%d）" % [
+			_duel.mastery.owed.size(), _duel.mastery.owed_awaken.size()])
 
 
 # 场景 7：满预算 Build 不再出现通用候选（不产生「选了也不变」的死卡）。

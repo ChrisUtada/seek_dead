@@ -203,7 +203,8 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 		elif em < 1.0:
 			_ctrl._eval_dis = true
 	# 同源三连使用武器自己的专精倍率；同族混合三连固定为1.5倍；同元素共鸣不再自动必暴。
-	var crit_rate: float = DuelController.BALANCE.crit_chance + _ctrl._item_crit_chance_map.get(sk, _ctrl._item_crit_chance_map.get(sym.resource_path, 0.0))
+	var calib_crit: float = _ctrl.mastery.single_crit_bonus_for_source(source_id) if _ctrl.mastery != null else 0.0
+	var crit_rate: float = DuelController.BALANCE.crit_chance + _ctrl._item_crit_chance_map.get(sk, _ctrl._item_crit_chance_map.get(sym.resource_path, 0.0)) + calib_crit
 	var crit_mult_val := 1.0
 	if raw >= 3:
 		crit_mult_val = _ctrl._item_crit_map.get(sk, _ctrl._item_crit_map.get(sym.resource_path, 1.0)) + _ctrl._synergy_system.crit_bonus(sym)
@@ -230,6 +231,8 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 	var c_status_m: float = float(cctx.get("status_mult", 1.0))
 	var c_flat_b: float = float(cctx.get("flat_bonus", 0.0))       # Sprint 1B：血契 +7 基础攻击（默认 0 时与旧公式逐位一致）
 	var c_sh_m: float = float(cctx.get("shield_mult", 1.0))         # Sprint 1B：铁壁续行护盾符号 +30%（默认 1.0）
+	var aw_track: bool = _ctrl.get("_weapon_awakening") != null and _ctrl._weapon_awakening.tracking_active()
+	var aw_n0: float = float(acc["dmg"]) + float(acc["special"])
 	match sym.kind:
 		"damage":
 			var flat_d: float = flat + c_flat_b
@@ -339,6 +342,15 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 					acc["weapon_dmg_by_elem"][e_key2] = float(acc["weapon_dmg_by_elem"].get(e_key2, 0.0)) + sv
 			push_dmg_line(acc, sym, elem, flat_s, bonus_s, mult, em_use, sv, crit_use)
 		_: pass
+	if aw_track and source_id != "":
+		var aw_nd: float = (float(acc["dmg"]) + float(acc["special"])) - aw_n0
+		if aw_nd > 0.0:
+			if not acc.has("_aw_src_elem"):
+				acc["_aw_src_elem"] = {}
+			if not (acc["_aw_src_elem"] as Dictionary).has(source_id):
+				acc["_aw_src_elem"][source_id] = {}
+			var aw_emap: Dictionary = (acc["_aw_src_elem"] as Dictionary)[source_id]
+			aw_emap[elem] = float(aw_emap.get(elem, 0.0)) + aw_nd
 
 
 # 2026-11-12 Step 2：记录本回合造成伤害的元素（去重），供「每回合首次受到某元素伤害」类普通特性读取。
@@ -448,6 +460,8 @@ func evaluate() -> void:
 		_update_ward_element()
 		_phase_counter(counts, acc)
 		_apply_patterns(acc)
+		if _ctrl.get("_weapon_awakening") != null:
+			_ctrl._weapon_awakening.apply_turn(acc)
 		_apply_circuits(acc, counts)   # G4-3/G4-6：本局回路（牌谱后、攻击前，读本回合已收集事件）
 		_phase_attack(counts, acc)
 		_phase_migrated_status(acc)   # T3-1：已迁移武器在此（已造成伤害后）按概率挂状态；未迁移武器无操作

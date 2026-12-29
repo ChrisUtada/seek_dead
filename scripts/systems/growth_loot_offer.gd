@@ -34,6 +34,24 @@ func _rebuild(avoid: Array) -> void:
 func _inject_queued_growth() -> void:
 	if _ctrl == null:
 		return
+	# Sprint 2B：R3 觉醒（或 R2 精锻）二选一成对注入三选一前两格；其余保持原单卡逻辑。
+	if _ctrl.get("_post_battle") != null and _ctrl._post_battle.has_method("build_growth_pair"):
+		var pair: Array = _ctrl._post_battle.build_growth_pair(source)
+		if pair.size() >= 2:
+			for k in range(2):
+				if k >= options.size():
+					break
+				var pc: Dictionary = pair[k]
+				var uid := "queued_" + String(pc.get("id", "g")) + "_" + str(k)
+				options[k] = _option("queued_growth", uid, "special", {
+					"growth_entry": pc,
+					"growth_id": String(pc.get("growth_id", pc.get("id", ""))),
+					"title": String(pc.get("title", "武器觉醒")),
+					"desc": String(pc.get("desc", "")),
+					"result": "选择此项成长；其余未选成长随本次战利品放弃",
+					"mechanism": String(pc.get("tooltip", pc.get("desc", ""))),
+				})
+			return
 	var cand: Dictionary = _ctrl._post_battle.build_growth(source)
 	if cand.is_empty():
 		return

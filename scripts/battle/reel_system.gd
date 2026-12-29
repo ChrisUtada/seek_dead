@@ -1199,6 +1199,8 @@ func _apply_weapon_strength(loadout: Array) -> void:
 		_ctrl._source_weapon_type_map[wid] = int(wd.weapon_type)
 		var style_power: int = _ctrl._forge_styles.power_bonus(path) if _ctrl._forge_styles != null else 0
 		var style_pierce: int = _ctrl._forge_styles.pierce_at(path) if _ctrl._forge_styles != null else 3
+		var aw_pierce: int = _ctrl._weapon_awakening.pierce_at_for(path) if _ctrl.get("_weapon_awakening") != null else 3
+		style_pierce = mini(style_pierce, aw_pierce)
 		var style_status: int = _ctrl._forge_styles.status_bonus(path) if _ctrl._forge_styles != null else 0
 		var eff: float = wd.base_power + _ctrl.mastery.forge_bonus(path) + style_power
 		var crit_add: float = _ctrl.mastery.crit_bonus(path) if _ctrl.mastery != null else 0.0
@@ -1213,7 +1215,7 @@ func _apply_weapon_strength(loadout: Array) -> void:
 			_ctrl._weapon_power_map[sp] = max(_ctrl._weapon_power_map.get(sp, 0.0), eff)
 			_ctrl._item_crit_map[sp] = max(_ctrl._item_crit_map.get(sp, 1.0), wd.crit_mult + crit_add)
 			_ctrl._item_crit_chance_map[sp] = max(_ctrl._item_crit_chance_map.get(sp, 0.0), wd.crit_chance)
-			if wd.triple_pierce:
+			if wd.triple_pierce or aw_pierce < 3:
 				_ctrl._item_pierce_map[sk] = true
 				_ctrl._item_pierce_at[sk] = style_pierce
 				_ctrl._item_pierce_map[sp] = true

@@ -152,11 +152,44 @@ func _weapon_detail_text(path: String, mastery) -> String:
 		var imp: String = mastery.imprint_text(path)
 		if imp != "":
 			lines.append(imp)
-	if controller()._forge_styles != null:
-		var style_txt: String = controller()._forge_styles.describe(path)
-		if style_txt != "":
-			lines.append(style_txt)
+	var wa = controller().get("_weapon_awakening")
+	if wa != null:
+		lines.append_array(wa.summary_lines(path))
 	return "\n".join(lines)
+
+
+# R1 暗边 / R2 银蓝 / R3 紫金 / R4 亮金；ReferenceRect 只画边框不占布局尺寸。
+func _apply_r_level_visual(card: PanelContainer, lv: int) -> void:
+	card.set_meta("r_level", lv)
+	var cols := {
+		1: Color(0.38, 0.36, 0.34, 1.0),
+		2: Color(0.58, 0.78, 1.0, 1.0),
+		3: Color(0.76, 0.46, 0.96, 1.0),
+		4: Color(1.0, 0.84, 0.24, 1.0),
+	}
+	var c: Color = cols.get(lv, cols[1])
+	var ov := Control.new()
+	ov.name = "ROverlay"
+	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.custom_minimum_size = Vector2.ZERO
+	card.add_child(ov)
+	var rr := ReferenceRect.new()
+	rr.name = "RBorder"
+	rr.editor_only = false
+	rr.border_color = c
+	rr.border_width = 1
+	rr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ov.add_child(rr)
+	var rb := Label.new()
+	rb.name = "RLevelBadge"
+	rb.text = "R%d" % lv
+	rb.position = Vector2(11, -4)
+	rb.size = Vector2(16, 10)
+	rb.add_theme_font_size_override("font_size", 8)
+	rb.add_theme_color_override("font_color", c)
+	rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(rb)
 
 
 func refresh_gear_icons() -> void:
@@ -212,6 +245,7 @@ func refresh_gear_icons() -> void:
 		else:
 			card = _make_gear_card(null, Vector2(24, 24), "🗡️" + element_icon(elem), name_txt, tip, true)
 		card.name = "WCard_%d_%s" % [idx, path.get_file().get_basename()]
+		_apply_r_level_visual(card, mastery.r_level(String(path)))
 		weapons_row.add_child(card)
 		idx += 1
 

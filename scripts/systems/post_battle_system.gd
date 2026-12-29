@@ -63,6 +63,7 @@ func clear_pending_choices() -> void:
 	pending_imprint_pick.clear()
 	_imprint_reroll_exclude.clear()
 	_ctrl.mastery.owed.clear()
+	_ctrl.mastery.owed_awaken.clear()
 	if _ctrl.growth != null:
 		_ctrl.growth.clear_pending_perk_choices()
 
@@ -107,6 +108,16 @@ func apply_choice(cand: Dictionary) -> bool:
 				var im_label := String(_ctrl.mastery.IMPRINT_NAMES.get(im_id, im_id))
 				_ctrl._journal.note_growth("imprint", "铭印：%s ×%s" % [
 					im_label, _ctrl.mastery.display_name(String(e.get("path", "")))])
+		"awakening":
+			var ea: Dictionary = cand.get("entry", cand)
+			var ap := String(ea.get("path", cand.get("path", "")))
+			var aid := String(cand.get("aw_id", ea.get("id", "")))
+			if _ctrl.get("_weapon_awakening") != null:
+				ok = _ctrl._weapon_awakening.choose(ap, aid)
+				if ok and _ctrl.get("_journal") != null:
+					_ctrl._journal.note_growth("awakening", "觉醒：%s ×%s" % [
+						String(_ctrl._weapon_awakening.chosen_def(ap).get("name", aid)),
+						_ctrl.mastery.display_name(ap)])
 		"fallback_shield":
 			var n := int(cand.get("shield", 0))
 			_ctrl._reward_system.run_shield_next += n
@@ -291,6 +302,63 @@ func _head() -> Dictionary:
 # 槽位视图
 # ---------------------------------------------------------------------------
 
+# Sprint 2B：供 GrowthLootOffer 注入的 1–2 张可直接点选成长卡（R3 优先左右二选一；R2 取原型有效候选）。
+func build_growth_pair(kind: String = "") -> Array:
+	var m = _ctrl.mastery
+	if m == null or _ctrl.get("_weapon_awakening") == null:
+		return []
+	for ap in (m.owed_awaken as Array).duplicate():
+		var p := String(ap)
+		if not _ctrl.selected_loadout.has(p):
+			continue
+		var opts: Array = _ctrl._weapon_awakening.choices_for(p)
+		if opts.size() < 2:
+			continue
+		var out: Array = []
+		for side_i in range(2):
+			var o: Dictionary = opts[side_i]
+			var aid := String(o["id"])
+			var label := "左卡·觉醒" if side_i == 0 else "右卡·觉醒"
+			out.append({
+				"kind": "awakening", "aw_id": aid, "path": p, "id": aid,
+				"entry": {"kind": "awakening", "path": p, "id": aid, "aw_id": aid},
+				"entry_index": -1, "slot": "growth", "slot_label": label,
+				"title": "%s ×%s" % [String(o["name"]), m.display_name(p)],
+				"desc": String(o["desc"]),
+				"tooltip": "%s
+%s" % [String(o["name"]), String(o["desc"])],
+				"icon": "✦", "growth_id": aid,
+			})
+		return out
+	for bp in (m.owed as Array).duplicate():
+		var rp := String(bp)
+		if not _ctrl.selected_loadout.has(rp):
+			continue
+		var choices: Array = m.imprint_choices(rp)
+		if choices.is_empty():
+			continue
+		var out2: Array = []
+		for ch in choices:
+			var cd: Dictionary = ch
+			var cid := String(cd["id"])
+			var sym_target := ""
+			if cid == "tune":
+				sym_target = String(m.tune_target(rp).get("sym", ""))
+			var entry := {"path": rp, "id": cid}
+			if sym_target != "":
+				entry["sym"] = sym_target
+			out2.append({
+				"kind": "imprint", "path": rp, "id": cid, "sym": sym_target,
+				"entry": entry, "entry_index": -1, "slot": "growth", "slot_label": "精锻",
+				"title": "%s ×%s" % [String(cd["name"]), m.display_name(rp)],
+				"desc": String(cd["desc"]), "tooltip": String(cd["desc"]), "icon": "⚒",
+				"growth_id": cid,
+			})
+		return out2
+	var g: Dictionary = build_growth(kind)
+	return [] if g.is_empty() else [g]
+
+
 func _reward_view(rewards: Array, index: int, slot: String, label: String, hint: String) -> Dictionary:
 	var rw: RewardData = rewards[index] if index < rewards.size() else null
 	var pl: Dictionary = _ctrl._reward_system.payload_at(index)
@@ -304,6 +372,22 @@ func _reward_view(rewards: Array, index: int, slot: String, label: String, hint:
 
 
 func _growth_view(rewards: Array = [], allow_fallback: bool = true) -> Dictionary:
+	# Sprint 2B：R3 觉醒欠选优先于旧 R2 队列出现在 growth 候选视图中。
+	if _ctrl.mastery != null and _ctrl._weapon_awakening != null:
+		for ap in (_ctrl.mastery.owed_awaken as Array):
+			var apth := String(ap)
+			if _ctrl.selected_loadout.has(apth) and _ctrl._weapon_awakening.choices_for(apth).size() >= 2:
+				var lc: Dictionary = _ctrl._weapon_awakening.left_card(apth)
+				var rc: Dictionary = _ctrl._weapon_awakening.right_card(apth)
+				var ae := {"kind": "awakening", "path": apth, "id": String(lc["id"])}
+				return {
+					"slot": "growth", "slot_label": "成长", "slot_hint": "R3 武器觉醒",
+					"kind": "awakening", "entry": ae, "entry_index": -1,
+					"growth_id": "aw_" + apth.get_file().get_basename(),
+					"title": "觉醒 · %s" % _ctrl.mastery.display_name(apth),
+					"desc": "左卡「%s」 / 右卡「%s」（二选一）" % [String(lc["name"]), String(rc["name"])],
+					"tooltip": "R3 武器觉醒二选一", "icon": "✦",
+				}
 	var head: Dictionary = _head()
 	if not head.is_empty():
 		var e: Dictionary = head["entry"]

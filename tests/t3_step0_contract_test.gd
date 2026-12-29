@@ -413,12 +413,14 @@ func _test_0c_weapon_power() -> void:
 	_check(p1 == p0, "0C-1 熟练 0→100 不改变 weapon_power（%d / %d）" % [p0, p1])
 	_duel.mastery.mastery.erase(IRON_SWORD)
 
+	var iron_bp: float = float((load(IRON_SWORD) as WeaponData).base_power)
+	var iron_step: int = maxi(4, int(ceil(iron_bp * 0.25)))
 	_check(bool(_duel.weapon_slots.choose(slot, "forge")), "0C-2 槽位锻造第 1 次可选")
 	var p2: int = _duel.weapon_power(IRON_SWORD)
-	_check(p2 == p0 + 2, "0C-2 槽位锻造 +1 次 → 基础攻击 +2（%d → %d）" % [p0, p2])
+	_check(p2 == p0 + iron_step, "0C-2 槽位锋铸 +1 次 → 基础攻击 +25%% 折算 +%d（%d → %d）" % [iron_step, p0, p2])
 	_check(bool(_duel.weapon_slots.choose(slot, "forge")), "0C-2 槽位锻造第 2 次可选")
 	var p3: int = _duel.weapon_power(IRON_SWORD)
-	_check(p3 == p0 + 4, "0C-2 槽位锻造 +2 次 → 基础攻击 +4（%d → %d）" % [p0, p3])
+	_check(p3 == p0 + iron_step * 2, "0C-2 槽位锋铸 +2 次 → 基础攻击 +%d（%d → %d）" % [iron_step * 2, p0, p3])
 	_check(p3 == _formula(IRON_SWORD),
 		"0C-2 weapon_power == base_power + 槽位锻造 + 铸式（实测 %d / 公式 %d）" % [
 			p3, _formula(IRON_SWORD)])
@@ -429,11 +431,11 @@ func _test_0c_weapon_power() -> void:
 	var before: int = _duel.weapon_power(FIRE_SWORD)
 	_check(before == base, "0C-3 铸式前 weapon_power == base_power（%d / %d）" % [before, base])
 	_unlock_codex(FIRE_SWORD)
-	_check(bool(_duel._forge_styles.set_style(FIRE_SWORD, "lie_ren")), "0C-3 铸式「烈刃」可选")
+	_check(not bool(_duel._forge_styles.set_style(FIRE_SWORD, "lie_ren")), "0C-3 Sprint 2B 铸式「烈刃」已退役不可选")
 	var style_power: int = int(_duel._forge_styles.style_def(FIRE_SWORD).get("power", 0))
 	var after: int = _duel.weapon_power(FIRE_SWORD)
-	_check(style_power == 2 and after == before + style_power,
-		"0C-3 铸式攻击加成进入 weapon_power（%d → %d，铸式 +%d）" % [before, after, style_power])
+	_check(style_power == 0 and after == before,
+		"0C-3 退役铸式攻击加成恒 0 不进入 weapon_power（%d → %d，铸式 +%d）" % [before, after, style_power])
 	_check(after == _formula(FIRE_SWORD),
 		"0C-3 weapon_power == base_power + 槽位锻造 + 铸式（实测 %d / 公式 %d）" % [
 			after, _formula(FIRE_SWORD)])
@@ -457,7 +459,7 @@ func _formula(path: String) -> int:
 	if wd == null:
 		return 0
 	var slot := int(_duel.slot_of(path))
-	var forge: int = _duel.weapon_slots.forge_bonus(slot) if slot >= 0 else 0
+	var forge: int = _duel.weapon_slots.forge_bonus(slot, float(wd.base_power)) if slot >= 0 else 0
 	var style: int = _duel._forge_styles.power_bonus(path)
 	return int(wd.base_power) + forge + style
 

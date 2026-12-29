@@ -296,8 +296,9 @@ func _test_a1_numeric_only() -> void:
 			keys_ok = false
 	_check(keys_ok, "A1 铭印账本只写数值键（%s）" % str(keys))
 	if pick == "forge":
-		_check(int(_duel.weapon_power(BATTLE_AXE)) == atk_before + 2,
-			"A1 锋铸只加基础攻击 +2")
+		var stp_a: int = maxi(4, int(ceil(float(load(BATTLE_AXE).base_power) * 0.25)))
+		_check(int(_duel.weapon_power(BATTLE_AXE)) == atk_before + stp_a,
+			"Sprint 2B A1 锋铸只按基础攻 +25%% 折算（+%d）" % stp_a)
 	else:
 		_check(not (m.imprints[BATTLE_AXE] as Dictionary).is_empty(),
 			"A1 非锋铸铭印只写数值账本")
@@ -368,13 +369,15 @@ func _test_a4_slot_separation() -> void:
 	_check(int(m._imprint_count(BATTLE_AXE, "forge")) == 1,
 		"A4 通用铭印计数只从槽位读")
 	var axe_pow := int(_duel.weapon_power(BATTLE_AXE))
-	_check(axe_pow == int((load(BATTLE_AXE) as WeaponData).base_power) + 2,
-		"A4 锋铸 +2 生效于当前槽武器")
+	var stp_b: int = maxi(4, int(ceil(float(load(BATTLE_AXE).base_power) * 0.25)))
+	_check(axe_pow == int((load(BATTLE_AXE) as WeaponData).base_power) + stp_b,
+		"Sprint 2B A4 锋铸折算加成生效于当前槽武器（+%d）" % stp_b)
 	# 换武器：槽位成长留在槽位并继承；武器熟练不跟过去
 	_check(_duel.replace_weapon_at_slot(0, FIRE_SWORD), "A4 可换武器")
 	_check(int(_duel.weapon_slots.count(0, "forge")) == 1, "A4 换武器后槽位锋铸不变")
-	_check(int(_duel.weapon_power(FIRE_SWORD)) == int((load(FIRE_SWORD) as WeaponData).base_power) + 2,
-		"A4 新武器继承槽位成长")
+	var stp_f: int = maxi(4, int(ceil(float(load(FIRE_SWORD).base_power) * 0.25)))
+	_check(int(_duel.weapon_power(FIRE_SWORD)) == int((load(FIRE_SWORD) as WeaponData).base_power) + stp_f,
+		"A4 新武器继承槽位成长并按其 base_power 折算（+%d）" % stp_f)
 	_check(int(m.mastery.get(FIRE_SWORD, 0)) == 0 and int(m.r_level(FIRE_SWORD)) == 1,
 		"A4 新武器不继承旧武器熟练")
 

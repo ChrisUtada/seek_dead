@@ -163,7 +163,7 @@ func _test_mastery_keeps_rarity(duel: DuelController) -> void:
 	_check(frost_before == 2, "调律前「寒霜壁垒」= 2 格")
 	_check(duel.mastery.choose(FROST_DAGGER, "tune", FROST), "调律选择成功")
 	duel._build_pool(duel.selected_loadout)
-	_check(int(_compose_rows(duel, {}, duel.mastery.tune_map()).get(FROST, -1)) == 3, "调律 +1 权重后「寒霜壁垒」= 3 格（同一格数规则）")
+	_check(int(_compose_rows(duel, {}, duel.mastery.tune_map()).get(FROST, -1)) == 4, "Sprint 2B 调律 +2 权重后「寒霜壁垒」2+2=4 权重 = 4 格（同一格数规则）")
 	_check(duel.mastery.choose(FROST_DAGGER, "forge"), "锋铸选择成功")
 	duel._build_pool(duel.selected_loadout)
 	_check(String((load(FROST_DAGGER) as WeaponData).rarity) == rarity_before,

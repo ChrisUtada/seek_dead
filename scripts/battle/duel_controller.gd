@@ -439,6 +439,7 @@ var _post_battle                       # M1 战后成长三槽 PostBattleSystem�
 var _loadout_system                    # 整备子系统 LoadoutSystem（步骤5抽出；_ready 实例化并注入 self）
 var _synergy_system                    # 装备共鸣系统 SynergySystem（方案 B 配套；_ready 实例化并注入 self）
 var growth                             # M2-01 角色历练与技艺（经验/等级/三选一技艺；每局清零）
+var _weapon_awakening                     # Sprint 2B：R3 武器觉醒与 R4 神铸子系统（WeaponAwakening）
 var mastery                            # M2-02 武器熟练 R1–R4 与铭印（锋铸/调律；每局清零）
 # 2026-11-15：双武器槽的通用数值成长（锋铸/校准/暴虐）。换装立即继承，整局不重置。
 var weapon_slots
@@ -535,6 +536,7 @@ func _ready() -> void:
 	growth = preload("res://scripts/systems/growth_system.gd").new(self)
 	mastery = preload("res://scripts/systems/weapon_mastery.gd").new(self)
 	weapon_slots = preload("res://scripts/systems/weapon_slot_growth.gd").new()
+	_weapon_awakening = preload("res://scripts/systems/weapon_awakening.gd").new(self)
 	_pattern_system = _load_pattern_system()
 	# G4-2：本局回路系统（装备牌谱之外的第二层，最多2槽，按事件触发）
 	circuit_system = CircuitSystem.new(self)
@@ -771,6 +773,8 @@ func replace_weapon_at_slot(slot: int, new_path: String) -> bool:
 	if old_path == new_path:
 		return true    # 幂等
 	selected_loadout[slot] = new_path
+	if mastery != null:
+		mastery.ensure_act_floor(new_path, current_act)
 	_build_pool(selected_loadout)
 	invalidate_state()
 	return true
@@ -783,7 +787,7 @@ func weapon_power_in_slot(path: String, slot: int) -> int:
 	var res: WeaponData = load(path)
 	if res == null:
 		return 0
-	var forge: int = weapon_slots.forge_bonus(slot) if (weapon_slots != null and slot >= 0) else 0
+	var forge: int = weapon_slots.forge_bonus(slot, float(res.base_power)) if (weapon_slots != null and slot >= 0) else 0
 	var style: int = _forge_styles.power_bonus(path) if _forge_styles != null else 0
 	return int(res.base_power) + forge + style
 
@@ -834,10 +838,9 @@ func _weapon_info(p: String, assume_slot: int = -1) -> String:
 		var tune_n: int = mastery._tune_count(p)
 		if tune_n > 0:
 			spec.append("调律×%d" % tune_n)
-	if _forge_styles != null:
-		var st: String = String(_forge_styles.describe(p)).replace("\n", " · ")
-		if st != "":
-			spec.append(st)
+	if _weapon_awakening != null:
+		for line in _weapon_awakening.summary_lines(p):
+			spec.append(line)
 	var spec_txt: String = " · ".join(spec) if not spec.is_empty() else "无"
 	var out := head + "\n槽位锻造：" + slot_txt + "\n武器专精：" + spec_txt
 	if mastery != null:
@@ -1653,7 +1656,9 @@ func _reset_run_state() -> void:
 	if _reward_system != null and _reward_system._draft_composer != null:
 		_reward_system._draft_composer.reseed_from_run(shop_run_seed)
 	if weapon_slots != null:
-		weapon_slots.reset_run()   # 只清本局槽位成长，不动图鉴 / 历史最高熟练 / 横向铸式
+		weapon_slots.reset_run()   # 只清本局槽位成长，不动图鉴 / 历史最高熟练
+	if _weapon_awakening != null:
+		_weapon_awakening.reset_run()
 	if room_flow != null:
 		room_flow.reset_flow()   # Step 7：清掉上一局未完成的战后结算状态
 	if _career != null:

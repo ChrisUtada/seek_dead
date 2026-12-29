@@ -217,6 +217,8 @@ func post_growth_card(cand: Dictionary) -> Button:
 	# 卡面只留效果句，完整说明在 tooltip（与整备物品卡同一显示层截断策略）。
 	card.configure("%s[%s] %s" % [prefix, cand.get("slot_label", "成长"), cand.get("title", "")],
 		_short_desc(String(cand.get("desc", ""))))
+	if String(cand.get("kind", "")) == "awakening" and card.has_method("set_title_color"):
+		card.set_title_color(Palette.ACCENT_GOLD)
 	(card.get_node("Center/VBox/TitleLabel") as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	# G8-05：成长槽描述常带提示语、换行 5–6 行；固定 96 高会把文字画到卡片外
 	card.fit_min_height(96.0)

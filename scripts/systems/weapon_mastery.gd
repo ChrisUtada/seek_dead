@@ -12,11 +12,13 @@ var _ctrl  # DuelController
 
 const ROOM_GAIN_CAP := 3                                  # 每把每房熟练上限
 const R_THRESHOLDS := {2: 3, 3: 7, 4: 12}                 # R 等级累计熟练门槛
-const IMPRINT_LEVELS := [2, 3]                            # 升到这些 R 等级时欠一次铭印选择
-const IMPRINT_MAX := 2                                    # 同一铭印每把最多次数
-const FORGE_STEP := 2                                     # 锋铸：每次 +基础攻击
-const HIT_STEP := 0.05                                    # 校准：每次 +命中率
-const CRIT_STEP := 0.25                                   # 暴虐：每次 +三连暴击倍率
+const IMPRINT_LEVELS := [2]                               # Sprint 2B：只有 R2 欠普通精锻；R3 改欠觉醒二选一
+const IMPRINT_MAX := 2
+const FORGE_PCT := 0.25
+const FORGE_MIN_BONUS := 4
+const TUNE_STEP := 2                                      # 调律：目标主符号权重 +2
+const HIT_STEP := 0.08                                    # 校准：每次 +8% 命中
+const CRIT_STEP := 0.50                                   # 暴虐：每次 +0.50 三连暴倍
 const HIT_NEAR_CAP := 0.95                                # 命中率高于此值时不再提供校准（+5% 会被 100% 上限吞掉）
 const CATCHUP_STEP := 1                                   # G2-01：换装后每房追赶 +1 基础熟练
 
@@ -33,7 +35,9 @@ const IMPRINT_NAMES := {"forge": "锋铸", "tune": "调律", "calibrate": "校�
 
 var mastery: Dictionary = {}          # 武器路径 -> 熟练累计
 var imprints: Dictionary = {}         # 武器路径 -> {"forge": n, "tune": {符号路径: n}}
-var owed: Array[String] = []          # 欠铭印选择的武器路径（每项 = 一次选择）
+var owed: Array[String] = []          # 欠 R2 精锻选择的武器路径（每项 = 一次选择）
+var owed_awaken: Array[String] = []   # Sprint 2B：欠 R3 觉醒二选一的武器路径
+var banner_events: Array[String] = [] # 本局跨级/神铸横幅文案队列（测试与回放只读）
 var enabled: bool = true              # 探针开关（M2-04 对照组）：false 时不累计熟练、不欠铭印
 var _room_gain: Dictionary = {}       # 本房各武器已获熟练（每房上限用）
 var _settled: Dictionary = {}         # 本房产生过有效结算的符号路径
@@ -49,6 +53,8 @@ func reset_run() -> void:
 	mastery.clear()
 	imprints.clear()
 	owed.clear()
+	owed_awaken.clear()
+	banner_events.clear()
 	_start_paths.clear()
 	for p in _ctrl.selected_loadout:
 		_start_paths[String(p)] = true
@@ -104,10 +110,7 @@ func settle_room(kind: String) -> void:
 		_ctrl.hud._log("⚒ 熟练 %s +%d（R%d · %d/%d）" % [display_name(path), gain + catchup, after, int(mastery[path]), _next_threshold(after)])
 		if catchup > 0:
 			_ctrl.hud._log("⚒ 追赶 %s +%d：对齐本局最高熟练 %d" % [display_name(path), catchup, peak])
-		for lv in IMPRINT_LEVELS:
-			if lv > before and lv <= after:
-				owed.append(path)
-				_ctrl.hud._log("✦ %s 达 R%d：可选择一项铭印" % [display_name(path), lv])
+		_track_rank_changes(path, before, after)
 
 
 # Step 6：重复武器转化为该武器熟练（战利品结算专用入口）。
@@ -130,11 +133,7 @@ func grant_points(path: String, amount: int, label: String = "重复转化") -> 
 	if _ctrl.hud != null:
 		_ctrl.hud._log("⚒ %s：%s 熟练 +%d（R%d · %d/%d）" % [
 			label, display_name(path), amount, after, int(mastery[path]), _next_threshold(after)])
-	for lv in IMPRINT_LEVELS:
-		if lv > before and lv <= after:
-			owed.append(path)
-			if _ctrl.hud != null:
-				_ctrl.hud._log("✦ %s 达 R%d：可选择一项铭印" % [display_name(path), lv])
+	_track_rank_changes(path, before, after)
 	return amount
 
 
@@ -176,10 +175,10 @@ func _choice_for(path: String, wd: WeaponData, id: String) -> Dictionary:
 		"forge":
 			if not _can_general(path, "forge"):
 				return {}
-			var base: int = _ctrl.weapon_power(path) if _ctrl._forge_styles != null else int(wd.base_power) + forge_bonus(path)
-			var pct: int = int(round(100.0 * float(FORGE_STEP) / maxf(1.0, float(base))))
+			var cur_p: int = int(_ctrl.weapon_power(path)) if _slot_of(path) >= 0 else int(wd.base_power)
+			var step_f: int = SLOT_GROWTH.forge_step_for(float(wd.base_power))
 			return {"id": "forge", "family": wd.weapon_name, "name": "锋铸", "hint": "更高攻",
-				"desc": "基础攻击 %d → %d（+%d%%）" % [base, base + FORGE_STEP, pct]}
+				"desc": "基础攻击 %d → %d（+25%% 折算 +%d，保底 +4）" % [cur_p, cur_p + step_f, step_f]}
 		"tune":
 			if _tune_count(path) >= IMPRINT_MAX:
 				return {}
@@ -187,15 +186,16 @@ func _choice_for(path: String, wd: WeaponData, id: String) -> Dictionary:
 			if tgt.is_empty():
 				return {}
 			return {"id": "tune", "family": wd.weapon_name, "name": "调律", "hint": "更多格",
-				"desc": "「%s」权重 +1：%s" % [_sym_name(tgt["sym"]), "；".join(tgt["lines"])]}
+				"desc": "「%s」权重 +%d：%s" % [_sym_name(tgt["sym"]), TUNE_STEP, "；".join(tgt["lines"])]}
 		"calibrate":
 			if not _can_general(path, "calibrate"):
 				return {}
 			var hit: float = _ctrl.weapon_hit(path)
 			if hit > HIT_NEAR_CAP:
 				return {}
-			return {"id": "calibrate", "family": wd.weapon_name, "name": "校准", "hint": "更准",
-				"desc": "命中率 %d%% → %d%%" % [int(round(hit * 100.0)), int(round(minf(1.0, hit + HIT_STEP) * 100.0))]}
+			return {"id": "calibrate", "family": wd.weapon_name, "name": "校准", "hint": "更准更暴",
+				"desc": "命中率 %d%% → %d%%（+8%%）＋非三连单格暴击率 +10%%" % [
+					int(round(hit * 100.0)), int(round(minf(1.0, hit + HIT_STEP) * 100.0))]}
 		"tyrant":
 			if not _can_general(path, "tyrant"):
 				return {}
@@ -222,7 +222,7 @@ func tune_target(path: String) -> Dictionary:
 	for s in syms:
 		var after_tune: Dictionary = before_tune.duplicate(true)
 		var row: Dictionary = after_tune.get(path, {}).duplicate()
-		row[s[1]] = int(row.get(s[1], 0)) + 1
+		row[s[1]] = int(row.get(s[1], 0)) + TUNE_STEP
 		after_tune[path] = row
 		var lines: Array = ReelPreview.diff_lines(_ctrl.selected_loadout, _ctrl.selected_loadout,
 			_ctrl.selected_skills, _ctrl.selected_charms, _ctrl.room_element_mult,
@@ -259,7 +259,7 @@ func choose(path: String, id: String, sym_path: String = "") -> bool:
 		if target == "":
 			return false
 		var tune: Dictionary = im["tune"]
-		tune[target] = int(tune.get(target, 0)) + 1
+		tune[target] = int(tune.get(target, 0)) + TUNE_STEP
 		imprints[path] = im
 	else:
 		return false
@@ -271,9 +271,14 @@ func choose(path: String, id: String, sym_path: String = "") -> bool:
 
 
 # 锋铸累计基础攻击加成。2026-11-15：归属改为武器槽（换装立即继承）。
+const SLOT_GROWTH = preload("res://scripts/systems/weapon_slot_growth.gd")
+
 func forge_bonus(path: String) -> int:
 	var slot: int = _slot_of(path)
-	return 0 if slot < 0 else int(_ctrl.weapon_slots.forge_bonus(slot))
+	var wd: WeaponData = load(path)
+	if slot < 0 or wd == null:
+		return 0
+	return int(_ctrl.weapon_slots.forge_bonus(slot, float(wd.base_power)))
 
 
 # G7-A S2 校准：累计命中率加成（duel_controller.weapon_hit 读取，走既有的 delta 通道）。
@@ -434,6 +439,73 @@ func _imprint_of(path: String) -> Dictionary:
 func _sym_name(sym_path: String) -> String:
 	var s: SymbolData = load(sym_path)
 	return s.label if s != null and s.label != "" else sym_path
+
+
+# R2 精锻（槽位）与 R3 觉醒欠选解耦；跨 R4 自动激活并推入横幅。
+func _track_rank_changes(path: String, before: int, after: int) -> void:
+	if 2 > before and 2 <= after:
+		if not owed.has(path):
+			owed.append(path)
+		_emit_rank_banner("⚒ 精锻就绪：%s R2" % display_name(path))
+	if 3 > before and 3 <= after:
+		var wa = _ctrl.get("_weapon_awakening") if _ctrl != null else null
+		var already: bool = wa != null and wa.has_awakening(path)
+		if not already and not owed_awaken.has(path):
+			owed_awaken.append(path)
+		_emit_rank_banner("✦ 觉醒就绪：%s R3" % display_name(path))
+	if 4 > before and 4 <= after:
+		_emit_rank_banner("✦ 神铸达成：%s R4" % display_name(path))
+
+
+func _emit_rank_banner(text: String) -> void:
+	banner_events.append(text)
+	if _ctrl != null and _ctrl.hud != null:
+		_ctrl.hud._log(text)
+		if _ctrl.hud.has_method("show_pattern_banner") and _ctrl.hud.is_inside_tree():
+			_ctrl.hud.show_pattern_banner(text, Color(1.0, 0.84, 0.25))
+		if _ctrl.get("reel_system") != null and _ctrl.reel_system.get("_sfx_win") != null:
+			_ctrl.reel_system._sfx_win.play()
+
+
+# 中后期换装起步熟练：ACT1=0 / ACT2=3 / ACT3=5，仅抬不降、幂等。
+func ensure_act_floor(path: String, act: int) -> void:
+	var wd = load(path)
+	if wd == null or wd.get("archived") == true:
+		return
+	var target := 0
+	if int(act) >= 3:
+		target = 5
+	elif int(act) == 2:
+		target = 3
+	if int(mastery.get(path, 0)) < target:
+		mastery[path] = target
+		if _ctrl != null and _ctrl.hud != null:
+			_ctrl.hud._log("⚒ 换装起步熟练：%s → R%d（熟练 %d）" % [display_name(path), r_level(path), target])
+	if target >= 3:
+		var slot: int = _slot_of(path)
+		var slot_used_r2: bool = false
+		if slot >= 0 and _ctrl != null and _ctrl.weapon_slots != null:
+			slot_used_r2 = int(_ctrl.weapon_slots.total(slot)) > 0
+		if not slot_used_r2 and not owed.has(path):
+			owed.append(path)
+
+
+func awakening_choices(path: String) -> Array:
+	if _ctrl != null and _ctrl.get("_weapon_awakening") != null:
+		return _ctrl._weapon_awakening.choices_for(path)
+	return []
+
+
+# 校准铭印额外非三连单格暴击率（供 combat_system 非三连暴击分支读取）。
+func single_crit_bonus_for_source(source_id: String) -> float:
+	if _ctrl == null or _ctrl.weapon_slots == null or source_id == "":
+		return 0.0
+	for p in _ctrl.selected_loadout:
+		if String(p).get_file().get_basename() == source_id:
+			var slot: int = _slot_of(String(p))
+			if slot >= 0:
+				return float(_ctrl.weapon_slots.single_crit_bonus(slot))
+	return 0.0
 
 
 func _next_threshold(lv: int) -> int:

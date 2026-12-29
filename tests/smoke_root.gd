@@ -31,7 +31,7 @@ const RUN_D_SEED := 404
 const RUN_D_MIN_MAX_ROOM := 24
 const RUN_D_EXPECT_ROOMS_TOTAL := 25
 # Run D 覆盖最终 BOSS P3；P3 段回合数已由 bot 策略收敛，改动怪物血量后需整段重测。
-const RUN_D_EXPECT_TOTAL_TURNS := 208   # Sprint 2A 牌谱瘦身与 6 对跨元素反应后重钉（两次独立 legacy 进程均为 208；旧 233）   # 2026-12-29 Sprint 1A 护符/Boss 遗物机制重做重钉（252→233，两次独立 legacy 进程均为 233、checks=4368、skipped=13 且仅此两常量红；旧 252）
+const RUN_D_EXPECT_TOTAL_TURNS := 219   # Sprint 2B R2 锋铸+25%/校准8%/R3觉醒后重钉（两次独立 legacy 进程均为 219；旧 208）
 # 节点模式（2026-12-27 十节点单带转轮）：三幕 × 10 节点 + 真·最终 = 31 房（每次 10 节点中 4 普通+2 精英+1 Boss+2 特殊+1 营地）。
 # 固定 7 战/幕（4 普通 + 2 精英 + 1 Boss）；回合数按节点路线实跑两次独立读数钉死。
 const RUN_D_EXPECT_ROOMS_NODE := 31
@@ -43,7 +43,7 @@ const RUN_D_EXPECT_ROOMS_NODE := 31
 # 2026-12-12 Stage 2 奖励方向：节点 2/3/6 的战后 Draft 按 reward_tag ×2.5，
 # 固定种子 bot 的构筑轨迹改变；重测（seed=404，rooms=28）total_turns=219。
 # 2026-12-13 难度中档爬坡：ria 按幕×节点抬高，同种子整局多 1 回合到 215。
-const RUN_D_EXPECT_TOTAL_TURNS_NODE := 256   # Sprint 2A 牌谱瘦身与跨元素反应后重钉（两次独立 node 进程均为 256；旧 266）   # 2026-12-29 Sprint 1B 常规护符分层收口重钉（293→266，两次独立 node 进程均为 266、checks=5710、skipped=13 且仅此两常量红、Run D WON_GAME 31 房；legacy 233 不变）
+const RUN_D_EXPECT_TOTAL_TURNS_NODE := 233   # Sprint 2B R2/R3/R4 成长重做后重钉（两次独立 node 进程均为 233；旧 256）
 # 节点模式终局预算：路线变化后终局「有效三连」的随机尾更长（实测 400 回合未命中）。
 # 这是防挂死上限，不是通关判据；三连本身仍由 shadow_projection 的 TripleRule 判定。
 const TURN_BUDGET_NODE_FINAL := 1200
@@ -226,7 +226,7 @@ const P3_TRIPLE_BOT := true
 #   Run D 回合实测 208）；node 实测 checks=5927 / total_checks=5929 / fails=2（本条 + Run D 回合
 #   实测 280）；skipped=13 不变。重钉为 legacy 3869 / Run D 208、node 5927 / Run D 280 后，
 #   各两次独立进程（隔离 APPDATA）读数一致且 fails=0（Run D rooms=25 / 208、rooms=28 / 280）。
-const EXPECTED_CHECKS := 4002   # Sprint 2A 重钉（两次独立 legacy 进程均为 4002；旧 4368）   # 2026-12-29 Sprint 1A 护符/Boss 遗物机制重做重钉（4515→4368，两次独立 legacy 进程均为 4368 且 skipped=13 不变；房数 25 不变）
+const EXPECTED_CHECKS := 4079   # Sprint 2B R2/R3/R4 成长重做后重钉（两次独立 legacy 进程均为 4079，skipped=13；旧 4002）
 # 重定证据（2026-12-11 收口）：同一工作树两次独立进程（各自隔离 APPDATA）均为
 # checks=11406 / total_checks=11408 / fails=0 / skipped=13；Run D 固定
 # rooms=31 / max_room=31 / total_turns=612。
@@ -297,7 +297,7 @@ const EXPECTED_CHECKS := 4002   # Sprint 2A 重钉（两次独立 legacy 进程�
 # 2026-12-23 阶段 9B B 目标平衡调值重定（node）：重定前先红，实测 checks=5927 /
 #   total_checks=5929 / fails=2（本条 stale 常量 + Run D 回合实测 280），Run D rooms=28；
 #   重钉为 checks=5927 / Run D 280 后两次独立进程读数一致且 fails=0（Run D rooms=28 / total_turns=280）。
-const EXPECTED_CHECKS_NODE := 5500   # Sprint 2A 重钉（两次独立 node 进程均为 5500；旧 5710）   # 2026-12-29 Sprint 1B 常规护符分层收口重钉（5913→5710，两次独立 node 进程均为 5710 且 skipped=13 不变；房数 31 不变；legacy 4368 不变）
+const EXPECTED_CHECKS_NODE := 4989   # Sprint 2B R2/R3/R4 成长重做后重钉（两次独立 node 进程均为 4989，skipped=13；旧 5500）
 
 var _fails := 0
 var _checks := 0

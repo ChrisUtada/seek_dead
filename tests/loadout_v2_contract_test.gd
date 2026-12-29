@@ -165,15 +165,15 @@ func _run() -> void:
 	lo.focused_path = FIRE
 	lo._refresh_workbench()
 	var wtxt := _widget_text(lo.detail_vbox)
-	for key in ["基础攻击", "命中", "暴击", "三连", "转轮符号", "横向铸式", "标准形态", "优势", "代价"]:
+	for key in ["基础攻击", "命中", "暴击", "三连", "转轮符号"]:
 		_check(wtxt.contains(key), "武器详情含真实字段「%s」" % key)
-	_check(lo.forge_std_btn != null and lo.forge_var_btn != null, "内嵌铸式标准/变体按钮已挂进详情树")
+	_check(lo.forge_std_btn == null and lo.forge_var_btn == null and not wtxt.contains("横向铸式"),
+		"Sprint 2B 横向铸式已下线：不渲染铸式按钮与区块")
 	# P1-3：武器头部 2 行（名称 + 稀有度·元素·原型·近/远程合并行），铸式移至符号/签名后且不含 stat_line
 	_check(lo.detail_lines_cache.size() >= 2 and String(lo.detail_lines_cache[1]["kind"]) == "rarity"
 		and String(lo.detail_lines_cache[1]["text"]).split(" · ").size() == 4,
 		"P1 武器头部第 2 行合并稀有度·元素·原型·近远程")
-	_check(wtxt.find("横向铸式") > wtxt.find("转轮符号") and wtxt.find("横向铸式") > wtxt.find("基础攻击"),
-		"P1 铸式条位于转轮符号与基础攻击之后")
+	_check(wtxt.find("横向铸式") < 0, "Sprint 2B 详情不再出现横向铸式文案（位置断言退役）")
 	if duel._forge_styles != null:
 		var sl: String = duel._forge_styles.stat_line(FIRE)
 		_check(sl == "" or not wtxt.contains(sl), "P1 内嵌铸式不再重复输出 stat_line")
@@ -331,16 +331,8 @@ func _run() -> void:
 	lo.focused_path = FIRE
 	lo._refresh_workbench()
 	var lie_ren_btn := _find_btn(lo.detail_vbox, "烈刃")
-	_check(lie_ren_btn != null, "火焰剑详情内嵌铸式变体按钮")
-	_check(lo.forge_var_btn == lie_ren_btn, "变体按钮与内嵌铸式引用一致")
-	if lie_ren_btn != null:
-		lie_ren_btn.pressed.emit()
-		_check(String(duel.meta["forge_styles"].get(FIRE, "")) == "lie_ren", "内嵌铸式写入 meta")
-		var std_btn := _find_btn(lo.detail_vbox, "标准形态")
-		if std_btn != null:
-			std_btn.pressed.emit()
-		_check(not duel.meta["forge_styles"].has(FIRE), "内嵌铸式可切回标准形态")
-
+	_check(lie_ren_btn == null and lo.forge_std_btn == null and lo.forge_var_btn == null,
+		"Sprint 2B 铸式变体按钮已全部下线（无烈刃/标准形态按钮）")
 	# ---- Phase 2 布局门禁：480×270 无越界 / 按钮无裁字 ----
 	for cat in ["weapon", "passive", "skill", "active"]:
 		lo._enter_workbench(cat)
@@ -623,29 +615,16 @@ func _run() -> void:
 			psym_on_list = true
 	_check(psym_on_list, "装备技能后左栏带子符号明细出现对应技能符号")
 
-	# ---- 内嵌铸式切换后预览同步 ----
-	duel.meta["codex"] = duel.meta.get("codex", {})
+	# ---- Sprint 2B：铸式下线后所有已装备武器均不再支持铸式，预览正常构建 ----
 	var forge_w := ""
 	for wp4 in duel.selected_loadout:
 		if duel._forge_styles != null and duel._forge_styles.is_supported(String(wp4)):
 			forge_w = String(wp4)
 			break
-	_check(forge_w != "", "当前携带武器中有支持铸式的武器")
-	if forge_w != "":
-		duel.meta["codex"][forge_w] = {"uses": 1, "best_rank": 2, "best_mastery": 3, "forge": 0, "tune": {}}
-		duel._codex = preload("res://scripts/systems/codex_system.gd").new(duel)
-		var fs = duel._forge_styles
-		var variant_id := String(fs.style_def(forge_w)["id"])
-		lo._enter_workbench("preview")
-		var std_comp_str := str(lo.preview_comp["comp"]["rows"]) + str(lo.preview_comp["miss_cells"])
-		lo._on_forge_choose(forge_w, variant_id)
-		await _frames(2)
-		var var_comp_str := str(lo.preview_comp["comp"]["rows"]) + str(lo.preview_comp["miss_cells"])
-		_check(lo.selected_tab == "preview" and fs.selected_id(forge_w) == variant_id,
-			"预览页切换铸式成功且页签保持")
-		_check(std_comp_str != var_comp_str, "铸式切换后构筑预览带子构成实时变化")
-		lo._on_forge_choose(forge_w, "")
-		await _frames(1)
+	_check(forge_w == "" and duel._forge_styles.preview_map().is_empty(),
+		"Sprint 2B 当前携带武器中无任何支持铸式的武器（铸式池为空）")
+	lo._enter_workbench("preview")
+	_check(lo.preview_comp != null and lo.preview_comp.has("comp"), "无铸式时构筑预览正常生成")
 
 	# 未形成提示在缺乏技能符号时仍准确反映缺口
 	duel.selected_skills.clear()

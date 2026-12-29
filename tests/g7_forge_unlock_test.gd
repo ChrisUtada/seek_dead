@@ -25,35 +25,31 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var fs = duel._forge_styles
 
-	# ① 新行为条件：累计出场 3 局解锁
+	# Sprint 2B：铸式解锁与设置整体退役——出场/历史 R2 都不再解锁铸式；老档字段原样保留。
 	duel.meta["codex"] = {}
 	duel._codex = preload("res://scripts/systems/codex_system.gd").new(duel)
-	_ok(not fs.unlocked(FIRE), "初始未解锁")
+	_ok(not fs.unlocked(FIRE) and not fs.is_supported(FIRE), "下线后初始不支持/未解锁")
 	for i in range(3):
 		duel._codex.note_style_use(FIRE)
-	_ok(duel._codex.style_uses_of(FIRE) == 3, "出场次数累计正确（3）")
-	_ok(fs.unlocked(FIRE), "累计出场 3 局后解锁")
+	_ok(duel._codex.style_uses_of(FIRE) == 3, "codex 出场统计本身仍兼容（3）")
+	_ok(not fs.unlocked(FIRE), "累计出场 3 局后铸式仍不解锁（已下线）")
+	_ok(not fs.unlock_text(FIRE).contains("出场"), "铸式解锁文案不再误导玩家刷出场（%s）" % fs.unlock_text(FIRE))
 
-	# ② 图鉴文案不再显示 R 等级门槛
-	var txt: String = fs.unlock_text(FIRE)
-	_ok(fs.unlocked(FIRE) and txt == "已解锁", "解锁后文案（%s）" % txt)
-	duel.meta["codex"] = {}
-	duel._codex = preload("res://scripts/systems/codex_system.gd").new(duel)
-	txt = fs.unlock_text(FIRE)
-	_ok(not txt.contains("R"), "锁定时文案无 R 等级（%s）" % txt)
-	_ok(txt.contains("出场"), "锁定时文案含行为条件（%s）" % txt)
-
-	# ③ 老存档兼容：历史 R2 保留解锁（不回锁）
 	duel.meta["codex"] = {FIRE: {"best_rank": 2, "best_mastery": 7, "style_uses": 0}}
 	duel._codex = preload("res://scripts/systems/codex_system.gd").new(duel)
-	_ok(fs.unlocked(FIRE), "老存档 R2 保留解锁（不回锁）")
+	_ok(not fs.unlocked(FIRE), "老存档历史 R2 不再解锁铸式")
 
-	# ④ 已解锁的铸式选择保留
-	_ok(fs.set_style(FIRE, "lie_ren"), "老存档解锁后可设置铸式")
-	_ok(String(fs.selected_id(FIRE)) == "lie_ren", "铸式选择保留")
+	_ok(not fs.set_style(FIRE, "lie_ren") and not fs.set_style(FIRE, ""),
+		"set_style 对变体与标准形态均返回 false")
 
-	# ⑤ 不支持的武器仍拒绝
-	_ok(not fs.unlocked("res://resources/weapon_templates/nope.tres"), "不支持武器不解锁")
+	duel.meta["forge_styles"] = {FIRE: "lie_ren", "other_legacy": "keep_me"}
+	var before_other: Dictionary = duel.meta.get("forge_styles", {}).duplicate(true)
+	_ok(not fs.set_style(FIRE, "lie_ren"), "再次 set_style 拒绝")
+	_ok(duel.meta["forge_styles"] == before_other and String(fs.selected_id(FIRE)) == "" \
+			and fs.power_bonus(FIRE) == 0 and fs.pierce_at(FIRE) == 3,
+		"老档 forge_styles 不被篡改且运行时修正恒 0（保留 %s）" % str(duel.meta["forge_styles"]))
+	_ok(not fs.unlocked("res://resources/weapon_templates/nope.tres"), "不存在的武器同样不生效")
 
 	print("G7-1 FORGE UNLOCK RESULT: %d checks, %d fails" % [_checks, _fails])
+	print("G7FORGE|RESULT %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)

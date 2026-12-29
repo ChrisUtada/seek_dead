@@ -1661,6 +1661,9 @@ func remember_weapon(path: String, loot_source: String = "") -> void:
 	# 这是本局结果，与下面的局外图鉴/解锁记录是两个独立结果。
 	if not _ctrl.run_weapon_inventory.has(path):
 		_ctrl.run_weapon_inventory.append(path)
+	# Sprint 2B：中后期换装起步熟练（ACT1=0 / ACT2=3 / ACT3=5，幂等）。
+	if _ctrl.mastery != null and path.ends_with(".tres") and path.begins_with("res://resources/weapon_templates/"):
+		_ctrl.mastery.ensure_act_floor(path, int(_ctrl.current_act))
 	# 局外解锁资格（永久收藏）+ 首次发现图鉴里程碑——跨局持久，与本局获得分离
 	var first_unlock: bool = not _ctrl.meta["owned_weapons"].has(path)
 	if first_unlock:

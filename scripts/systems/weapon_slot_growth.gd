@@ -16,9 +16,11 @@ const SLOT_COUNT := 2
 # 每槽最多 2 次通用数值铭印（锋铸 / 校准 / 暴虐共享），同一种最多 2 次。
 const BUDGET_TOTAL := 2
 const BUDGET_PER_KIND := 2
-const FORGE_STEP := 2          # 每级基础攻击
-const HIT_STEP := 0.05         # 每级命中率
-const CRIT_STEP := 0.25        # 每级三连暴击倍率
+const FORGE_PCT := 0.25        # Sprint 2B：锋铸每级按当前槽武器 base_power +25%（向上取整，保底 +4）
+const FORGE_MIN_BONUS := 4
+const HIT_STEP := 0.08         # 校准每级命中率 +8%
+const CRIT_STEP := 0.50        # 暴虐每级三连暴击倍率 +0.50
+const CALIBRATE_CRIT_STEP := 0.10   # 校准额外非三连单格暴击率 +10%
 const KINDS := ["forge", "calibrate", "tyrant"]
 
 var _slots: Array = []
@@ -88,8 +90,13 @@ func choose(index: int, kind: String) -> bool:
 	return true
 
 
-func forge_bonus(index: int) -> int:
-	return FORGE_STEP * count(index, "forge")
+static func forge_step_for(base_power: float) -> int:
+	return maxi(FORGE_MIN_BONUS, int(ceil(base_power * FORGE_PCT)))
+
+
+# 传当前武器 base_power 时按新折算；缺省 base_power=0 退化为保底 +4/级。
+func forge_bonus(index: int, base_power: float = 0.0) -> int:
+	return forge_step_for(base_power) * count(index, "forge")
 
 
 func hit_bonus(index: int) -> float:
@@ -98,6 +105,10 @@ func hit_bonus(index: int) -> float:
 
 func crit_bonus(index: int) -> float:
 	return CRIT_STEP * float(count(index, "tyrant"))
+
+
+func single_crit_bonus(index: int) -> float:
+	return CALIBRATE_CRIT_STEP * float(count(index, "calibrate"))
 
 
 # 只读导出（预览 / UI / 测试用），返回副本，避免外部改内部字典。
@@ -117,9 +128,9 @@ func describe(index: int) -> String:
 	var c := count(index, "calibrate")
 	var t := count(index, "tyrant")
 	if f > 0:
-		parts.append("锋铸×%d（攻 +%d）" % [f, FORGE_STEP * f])
+		parts.append("锋铸×%d（攻 +25%% 折算·保底+4）" % f)
 	if c > 0:
-		parts.append("校准×%d（命中 +%d%%）" % [c, int(round(HIT_STEP * 100.0)) * c])
+		parts.append("校准×%d（命中 +%d%%·单暴 +%d%%）" % [c, int(round(HIT_STEP * 100.0)) * c, int(round(CALIBRATE_CRIT_STEP * 100.0)) * c])
 	if t > 0:
 		parts.append("暴虐×%d（暴击 +%.2f）" % [t, CRIT_STEP * float(t)])
 	return " · ".join(parts)

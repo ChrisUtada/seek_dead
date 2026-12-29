@@ -815,9 +815,7 @@ func _show_detail(cat: String, path: String) -> void:
 					Color(0.10, 0.13, 0.09, 0.92) if kind == "good" else Color(0.17, 0.07, 0.07, 0.94)))
 			_:
 				detail_vbox.add_child(_line_label(text, TypeScale.TINY, Palette.TITLE))
-	# P1-3：铸式移到攻击/命中/符号/状态/签名之后，优先保证核心属性首屏免滚可见
-	if cat == "weapon" and forge_std_btn == null:
-		_append_forge_strip_if_supported(path)
+	# Sprint 2B：横向铸式已下线，不再渲染 ForgeStdBtn / ForgeVarBtn 与「横向铸式」区块。
 	_build_action_row(cat, path, lock)
 
 
