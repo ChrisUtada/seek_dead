@@ -27,7 +27,7 @@ const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const FLAME_STAFF := "res://resources/weapon_templates/flame_staff.tres"
 const ICE_STAFF := "res://resources/weapon_templates/ice_staff.tres"
-const HIGH_VALUE_EFFECTS := ["run_symbol_bonus", "symbol_effect_bonus", "run_power_bonus"]
+const HIGH_VALUE_EFFECTS := ["run_symbol_bonus", "symbol_effect_bonus", "run_power_bonus", "circuit_acquire", "reel_control"]
 const RECOMMEND_KEYS := ["recommended", "recommend", "best", "is_best", "rank", "score", "priority", "preferred"]
 
 var _duel: DuelController

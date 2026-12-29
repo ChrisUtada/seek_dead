@@ -40,6 +40,7 @@ static func prepare(ctrl) -> void:
 		ctrl.circuit_system.equipped.clear()
 	ctrl.current_act = 1
 	ctrl.room_index = -1          # 固定样例：无房间元素主题，精英克制武器只由固定 seed 决定
+	ctrl.shop_run_seed = ELITE_SEED   # P1-1：精英强化抽样按 shop_run_seed 派生局部 RNG，导出样例同步钉死
 	ctrl.player_hp_max = 100
 	ctrl.player_hp = 100
 	ctrl.player_shield = 0

@@ -59,10 +59,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "",
-      "hp_base": 144,
+      "hp_base": 120,
       "hp_eff_by_ria": {
-        "2": 168,
-        "3": 181
+        "2": 140,
+        "3": 151
       },
       "intent_cycle": [
         "heavy",
@@ -160,9 +160,9 @@
     {
       "act": 1,
       "armor": 0,
-      "atk_base": 20,
+      "atk_base": 17,
       "atk_eff_by_ria": {
-        "4": 23
+        "4": 20
       },
       "attack_element": "none",
       "config_id": "a1_elite_brute_ice",
@@ -176,9 +176,9 @@
       "gimmick": "w9_elite_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
       "gimmick_trait": "han_tie",
-      "hp_base": 150,
+      "hp_base": 124,
       "hp_eff_by_ria": {
-        "4": 204
+        "4": 169
       },
       "intent_cycle": [
         "lock",
@@ -337,20 +337,20 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "ward_cycle",
-      "hp_base": 120,
+      "hp_base": 146,
       "hp_eff_by_ria": {
-        "2": 140,
-        "3": 151,
-        "4": 163
+        "2": 170,
+        "3": 184,
+        "4": 199
       },
       "intent_cycle": [
-        "attack",
+        "double",
         "attack",
         "heavy"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "每3拍第2拍架16甲\n当拍未破则下拍重击×1.5",
+      "mechanic_summary": "首拍光刃双段60%×2；第2拍架16甲\n架盾当拍未破则第3拍重击×1.5",
       "name": "辉光游侠",
       "nodes": [
         {
@@ -410,12 +410,12 @@
       },
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "attack"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "首拍冻结1列\nHP≤50%后每3拍双段60%×2",
+      "mechanic_summary": "首拍冻结1列；第2拍双翼连击60%×2\nHP≤50%后第3拍改双段60%×2",
       "name": "冰锋群蝠",
       "nodes": [
         {
@@ -596,11 +596,11 @@
       "intent_cycle": [
         "attack",
         "attack",
-        "heavy"
+        "double"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "每回合首次受击+1铁胃（上限2）\n满2层下一拍改为重击并清层",
+      "mechanic_summary": "每回合首次受击+1铁胃（上限2）\n满2层下一拍改为重击并清层；第3拍铁拳双段60%×2",
       "name": "铁臂蛮兵",
       "nodes": [
         {
@@ -656,12 +656,12 @@
       },
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "heavy"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "入场24护甲\n破甲后2拍补回14护甲（可循环，补甲拍仍攻击）",
+      "mechanic_summary": "入场24护甲；第2拍圣光双段60%×2\n破甲后2拍补回14护甲（可循环，补甲拍仍重击）",
       "name": "圣壳壁垒",
       "nodes": [
         {
@@ -950,11 +950,11 @@
       "intent_cycle": [
         "attack",
         "attack",
-        "attack"
+        "double"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "入场目盲2回合（只藏预览，当前格仍可见）\n此后每4拍短目盲1回合；目盲期攻击×1.25",
+      "mechanic_summary": "第3拍暗刃双段60%×2\n入场目盲2回合（只藏预览，当前格仍可见）\n此后每4拍短目盲1回合；目盲期攻击×1.25",
       "name": "暗行游侠",
       "nodes": [
         {
@@ -1141,11 +1141,11 @@
       "intent_cycle": [
         "attack",
         "heavy",
-        "attack"
+        "double"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "每3拍第1拍自身攻击×0.75，其余拍正常重击循环。",
+      "mechanic_summary": "每3拍第1拍自身攻击×0.75，第2拍重击，第3拍双段60%×2",
       "name": "辉铁蛮兵",
       "nodes": [
         {
@@ -1251,11 +1251,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "burn_on_hit",
-      "hp_base": 170,
+      "hp_base": 152,
       "hp_eff_by_ria": {
-        "4": 708,
-        "5": 765,
-        "6": 826
+        "4": 633,
+        "5": 684,
+        "6": 739
       },
       "intent_cycle": [
         "attack",
@@ -1385,20 +1385,20 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "frost_two_cycle",
-      "hp_base": 380,
+      "hp_base": 165,
       "hp_eff_by_ria": {
-        "4": 1583,
-        "5": 1710,
-        "6": 1847
+        "4": 687,
+        "5": 742,
+        "6": 802
       },
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "attack"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "每3拍第3拍冻结2列；下一拍直接攻击×1.25。",
+      "mechanic_summary": "每3拍第3拍冻结2列；下一拍直接攻击×1.25\n第2拍霜刃双段60%×2",
       "name": "霜语术士",
       "nodes": [
         {
@@ -1434,9 +1434,9 @@
     {
       "act": 3,
       "armor": 0,
-      "atk_base": 15,
+      "atk_base": 12,
       "atk_eff_by_ria": {
-        "6": 32
+        "6": 26
       },
       "attack_element": "none",
       "config_id": "a3_elite_trickster_dark",
@@ -1450,9 +1450,9 @@
       "gimmick": "w9_elite_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
       "gimmick_trait": "zhuang_jia",
-      "hp_base": 178,
+      "hp_base": 112,
       "hp_eff_by_ria": {
-        "6": 865
+        "6": 544
       },
       "intent_cycle": [
         "jam",
@@ -1480,9 +1480,9 @@
     {
       "act": 3,
       "armor": 0,
-      "atk_base": 14,
+      "atk_base": 9,
       "atk_eff_by_ria": {
-        "6": 30
+        "6": 19
       },
       "attack_element": "none",
       "config_id": "a3_elite_warden_light",
@@ -1496,9 +1496,9 @@
       "gimmick": "w9_elite_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
       "gimmick_trait": "sheng_dun",
-      "hp_base": 190,
+      "hp_base": 105,
       "hp_eff_by_ria": {
-        "6": 923
+        "6": 510
       },
       "intent_cycle": [
         "lock",
@@ -1550,12 +1550,12 @@
       },
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "heavy"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "每3拍第3拍重击，其中35%伤害穿透护盾。",
+      "mechanic_summary": "第2拍圣辉连刺双段60%×2\n每3拍第3拍重击，其中35%伤害穿透护盾",
       "name": "圣辉游侠",
       "nodes": [
         {
@@ -1603,11 +1603,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "double_poison",
-      "hp_base": 520,
+      "hp_base": 175,
       "hp_eff_by_ria": {
-        "4": 2167,
-        "5": 2340,
-        "6": 2527
+        "4": 729,
+        "5": 787,
+        "6": 850
       },
       "intent_cycle": [
         "attack",
@@ -1835,13 +1835,13 @@
       },
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "heavy",
         "attack"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "每4拍第3拍250%重击，之后自损3%（不致死）。",
+      "mechanic_summary": "每4拍第2拍双段60%×2、第3拍250%重击，之后自损3%（不致死）",
       "name": "湮灭使徒",
       "nodes": [
         {
@@ -1887,9 +1887,9 @@
       "gimmick": "w9_elite_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
       "gimmick_trait": "yan_mie",
-      "hp_base": 360,
+      "hp_base": 280,
       "hp_eff_by_ria": {
-        "6": 1750
+        "6": 1361
       },
       "intent_cycle": [
         "heavy",
@@ -2115,19 +2115,19 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "venom_cycle",
-      "hp_base": 110,
+      "hp_base": 136,
       "hp_eff_by_ria": {
-        "2": 128,
-        "3": 139
+        "2": 159,
+        "3": 171
       },
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "attack"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "每3拍第3拍为毒液攻击\n伤害并附中毒1层",
+      "mechanic_summary": "第2拍黏液双段60%×2\n每3拍第3拍毒液攻击并附中毒1层",
       "name": "腐化史莱姆",
       "nodes": [
         {
@@ -2249,13 +2249,13 @@
         "5": 399
       },
       "intent_cycle": [
-        "attack",
+        "jam",
         "attack",
         "attack"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "每次三连后下一拍反噬1回合\n反噬期间重复同符号可付3% maxHP换符号（不致死）",
+      "mechanic_summary": "第1拍注废1列（jam），第2/3拍普通攻击\n每次三连后下一拍反噬1回合\n反噬期间重复同符号可付3% maxHP换符号（不致死）",
       "name": "亵渎书吏",
       "nodes": [
         {
@@ -2358,9 +2358,9 @@
     {
       "act": 3,
       "armor": 32,
-      "atk_base": 10,
+      "atk_base": 9,
       "atk_eff_by_ria": {
-        "6": 21
+        "6": 19
       },
       "attack_element": "none",
       "config_id": "final_watcher",
@@ -2374,9 +2374,9 @@
       "gimmick": "w9_elite_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
       "gimmick_trait": "zhong_yan",
-      "hp_base": 285,
+      "hp_base": 210,
       "hp_eff_by_ria": {
-        "6": 1385
+        "6": 1021
       },
       "intent_cycle": [
         "attack",
@@ -2422,20 +2422,20 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "frost_hit",
-      "hp_base": 105,
+      "hp_base": 132,
       "hp_eff_by_ria": {
-        "2": 122,
-        "3": 132,
-        "4": 143
+        "2": 154,
+        "3": 166,
+        "4": 180
       },
       "intent_cycle": [
-        "attack",
+        "double",
         "attack",
         "attack"
       ],
       "intent_ids": [],
       "kind": "normal",
-      "mechanic_summary": "每次受击+1霜（上限5）\n满3层本拍改重击并清霜",
+      "mechanic_summary": "首拍寒翼双段60%×2，后两拍普攻\n每次受击+1霜（上限5），满3层本拍改重击并清霜",
       "name": "寒鳞蝠",
       "nodes": [
         {
@@ -2517,11 +2517,11 @@
     {
       "act": 3,
       "armor": 0,
-      "atk_base": 20,
+      "atk_base": 14,
       "atk_eff_by_ria": {
-        "4": 40,
-        "5": 41,
-        "6": 43
+        "4": 28,
+        "5": 29,
+        "6": 30
       },
       "attack_element": "none",
       "config_id": "riftsoul_wanderer",
@@ -2535,11 +2535,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "attune_value",
-      "hp_base": 360,
+      "hp_base": 180,
       "hp_eff_by_ria": {
-        "4": 1500,
-        "5": 1620,
-        "6": 1750
+        "4": 750,
+        "5": 810,
+        "6": 875
       },
       "intent_cycle": [
         "attack",
@@ -2602,11 +2602,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "rust_jam",
-      "hp_base": 105,
+      "hp_base": 132,
       "hp_eff_by_ria": {
-        "2": 122,
-        "3": 132,
-        "4": 143
+        "2": 154,
+        "3": 166,
+        "4": 180
       },
       "intent_cycle": [
         "attack",
@@ -2730,11 +2730,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "spore",
-      "hp_base": 110,
+      "hp_base": 134,
       "hp_eff_by_ria": {
-        "2": 128,
-        "3": 139,
-        "4": 150
+        "2": 156,
+        "3": 169,
+        "4": 182
       },
       "intent_cycle": [
         "attack",

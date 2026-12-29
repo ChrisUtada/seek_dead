@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "锈盲蝠"
-hp = 105
+hp = 132
 atk = 10
 element = "ice"
 kind = "normal"

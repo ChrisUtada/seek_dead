@@ -76,7 +76,10 @@ const LOCK := "res://resources/intents/lock.tres"
 # 2026-12-20 阶段 6 最终 BOSS：勇者的阴影 HP 515→535（唯一数值改动）进入快照，旧 f1e6ca8f...3359 → 新 8522297f...447a（两次独立进程复核一致；rooms 61 / archetypes 21 / probes 75 / chars 28348）。
 # 2026-12-23 阶段 9B 目标平衡调值收口（12 只仅怪物侧 gimmick_params/摘要进入快照；基础 HP/ATK/护甲未动），8522297f...447a → e3ec50fa...c3（两次独立进程复核一致；rooms 61 / archetypes 21 / probes 75 / chars 28357）。
 # 2026-12-28 充能退役承接与 P0-1 三只 ACT3 血牛 hp 清理（520→175 / 380→165 / 360→180）重钉；其余 HP/ATK/护甲未动。
-const EXPECTED_SNAPSHOT := "3aed85f754fc84361be69d470768a7e6af17131147d28903a225cd4b807620df"
+# 2026-12-29 P1-1 怪物曲线校准：22 个房间 .tres 显式 hp/atk 调值（不含共享 archetype 改动、不含 intent_cycle 入哈希）
+# 实测快照哈希重钉：3aed85f754fc84361be69d470768a7e6af17131147d28903a225cd4b807620df → 下列新值
+# （rooms=61 | archetypes=21 | probes=75 | chars=28325；其余字段均未变化）。
+const EXPECTED_SNAPSHOT := "e303073ce536b0031e5ceef27a4897cf583b55b56f7f04d1328dcbe99269b2ac"
 
 var _checks := 0
 var _fails := 0

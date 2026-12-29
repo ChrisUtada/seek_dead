@@ -34,7 +34,7 @@ const STAGE3_MEASURED := "res://tests/data/act3_stage3_measured.json"
 
 # W8 §2.3 逐只基准（全部 12 只都挂 1 个 trait；机制拍由 intent_cycle 承载）。
 const EXPECTED := {
-	"辉铁蛮兵": {"trait": "weak_self", "cycle": ["attack", "heavy", "attack"], "duty": "base",
+	"辉铁蛮兵": {"trait": "weak_self", "cycle": ["attack", "heavy", "double"], "duty": "base",
 		"tags": ["burst", "defense"], "armor": 0},
 	"深渊蛮兵": {"trait": "heavy_pause", "cycle": ["heavy", "attack"], "duty": "base",
 		"tags": ["armor_break", "burst"], "armor": 24},
@@ -42,15 +42,15 @@ const EXPECTED := {
 		"tags": ["armor_break", "cleanse"], "armor": 24},
 	"黑曜壁垒": {"trait": "armor_periodic", "cycle": ["attack", "heavy", "attack"], "duty": "build",
 		"tags": ["armor_break", "burst"], "armor": 20},
-	"霜语术士": {"trait": "frost_two_cycle", "cycle": ["attack", "attack", "attack"], "duty": "operation",
+	"霜语术士": {"trait": "frost_two_cycle", "cycle": ["attack", "double", "attack"], "duty": "operation",
 		"tags": ["cleanse", "two_cols"], "armor": 0},
-	"圣辉游侠": {"trait": "pierce_heavy", "cycle": ["attack", "attack", "heavy"], "duty": "base",
+	"圣辉游侠": {"trait": "pierce_heavy", "cycle": ["attack", "double", "heavy"], "duty": "base",
 		"tags": ["defense", "heal"], "armor": 0},
 	"毒针群蝠": {"trait": "double_poison", "cycle": ["attack", "attack", "double"], "duty": "build",
 		"tags": ["shield", "cleanse"], "armor": 0},
 	"深渊诡匠": {"trait": "", "cycle": ["scramble", "attack", "attack"], "duty": "operation",
 		"tags": ["burst", "defense"], "armor": 0},
-	"湮灭使徒": {"trait": "big_heavy_self", "cycle": ["attack", "attack", "heavy", "attack"], "duty": "base",
+	"湮灭使徒": {"trait": "big_heavy_self", "cycle": ["attack", "double", "heavy", "attack"], "duty": "base",
 		"tags": ["shield", "burst"], "armor": 0},
 	"坍缩星核": {"trait": "vulnerable_phase", "cycle": ["attack", "heavy", "attack"], "duty": "build",
 		"tags": ["burst", "focus_fire"], "armor": 0},

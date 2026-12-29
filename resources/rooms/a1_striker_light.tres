@@ -8,18 +8,18 @@
 [resource]
 script = ExtResource("1")
 name = "辉光游侠"
-hp = 120
+hp = 146
 atk = 13
 archetype = ExtResource("2")
 element = "light"
 attack_element_by_type = {"heavy": "light"}
 kind = "normal"
 act = 1
-intent_cycle = Array[String](["attack", "attack", "heavy"])
+intent_cycle = Array[String](["double", "attack", "heavy"])
 duty = "build"
 art = ExtResource("art_room")
 art_scale = 2.5
 gimmick_script = ExtResource("3")
 gimmick_params = {"trait": "ward_cycle", "ward": 16}
-mechanic_summary = "每3拍第2拍架16甲\n当拍未破则下拍重击×1.5"
+mechanic_summary = "首拍光刃双段60%×2；第2拍架16甲\n架盾当拍未破则第3拍重击×1.5"
 counter_tags = Array[String](["armor_break", "defense"])

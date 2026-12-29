@@ -15,7 +15,8 @@ extends Node
 const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 
-const HIGH_VALUE_EFFECTS := ["run_symbol_bonus", "symbol_effect_bonus", "run_power_bonus"]
+# P1-1：精英强化位扩入合法回路（circuit_acquire）与操控（reel_control）规则改写卡，不再视为普通池填充
+const HIGH_VALUE_EFFECTS := ["run_symbol_bonus", "symbol_effect_bonus", "run_power_bonus", "circuit_acquire", "reel_control"]
 
 var _duel: DuelController
 var _checks := 0

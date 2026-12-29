@@ -1,23 +1,33 @@
 {
-  "终末庄家": {
-    "config_id": "a3_elite_trickster_dark",
+  "深渊蛮兵": {
+    "config_id": "a3_brute_none",
     "act": 3,
-    "kind": "elite",
+    "kind": "normal",
     "class": "未落带（阶段 0 实测）",
-    "reason": "中位 14.0 > 上限 11（旧口径击杀回合）；±1 覆盖 15.0% < 80.0%",
-    "turn_med": 14.0,
-    "near_pct": 15.0,
-    "hp_eff_max": 865
+    "reason": "中位 6.0 > 上限 5（旧口径击杀回合）",
+    "turn_med": 6.0,
+    "near_pct": 100.0,
+    "hp_eff_max": 652
+  },
+  "黑曜壁垒": {
+    "config_id": "a3_bulwark_none",
+    "act": 3,
+    "kind": "normal",
+    "class": "未落带（阶段 0 实测）",
+    "reason": "中位 6.0 > 上限 5（旧口径击杀回合）",
+    "turn_med": 6.0,
+    "near_pct": 100.0,
+    "hp_eff_max": 826
   },
   "圣盾守关": {
     "config_id": "a3_elite_warden_light",
     "act": 3,
     "kind": "elite",
     "class": "未落带（阶段 0 实测）",
-    "reason": "中位 16.0 > 上限 11（旧口径击杀回合）；±1 覆盖 0.0% < 80.0%",
-    "turn_med": 16.0,
-    "near_pct": 0.0,
-    "hp_eff_max": 923
+    "reason": "中位 10.0 > 上限 9（旧口径击杀回合）；±1 覆盖 65.0% < 80.0%",
+    "turn_med": 10.0,
+    "near_pct": 65.0,
+    "hp_eff_max": 510
   },
   "余烬傀儡": {
     "config_id": "ember_golem",

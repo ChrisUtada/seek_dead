@@ -8,8 +8,8 @@
 [resource]
 script = ExtResource("1")
 name = "圣盾守关"
-hp = 190
-atk = 0
+hp = 105
+atk = 9
 archetype = ExtResource("2")
 element = "light"
 attack_element_by_type = {"heavy": "light"}

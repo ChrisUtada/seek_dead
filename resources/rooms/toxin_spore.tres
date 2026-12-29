@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "毒孢菌"
-hp = 110
+hp = 134
 atk = 12
 element = "poison"
 kind = "normal"

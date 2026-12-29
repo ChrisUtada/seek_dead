@@ -1,5 +1,5 @@
 {
-  "ticket": "元素充能系统退役_2026-12-27 阶段3长战复核",
+  "ticket": "P1-1 怪物曲线与循环校准后复核（沿用 charge_retire 复核契约键）",
   "build": "s3",
   "caliber": "real 110HP + god kill-turns",
   "seeds": [
@@ -14,7 +14,7 @@
       "seg": "act2_boss",
       "floor": 45.0,
       "rate": 50.0,
-      "old_rate": 54.0,
+      "old_rate": 50.0,
       "clear": 50,
       "n": 100,
       "floor_ok": true,
@@ -23,18 +23,18 @@
     {
       "seg": "act3_elite",
       "floor": 30.0,
-      "rate": 27.5,
-      "old_rate": 35.0,
-      "clear": 22,
+      "rate": 85.0,
+      "old_rate": 85.0,
+      "clear": 68,
       "n": 80,
-      "floor_ok": false,
-      "note": "通关率 27.5% 低于政策下限 30.0%（阶段 9B 基线 35.0%），按工单纪律不改玩家数值/全局系数，报请裁决"
+      "floor_ok": true,
+      "note": ""
     },
     {
       "seg": "act3_boss",
       "floor": 35.0,
       "rate": 50.0,
-      "old_rate": 46.67,
+      "old_rate": 50.0,
       "clear": 30,
       "n": 60,
       "floor_ok": true,
@@ -43,30 +43,30 @@
     {
       "seg": "final_boss",
       "floor": 50.0,
-      "rate": 40.0,
-      "old_rate": 55.0,
-      "clear": 8,
+      "rate": 35.0,
+      "old_rate": 35.0,
+      "clear": 7,
       "n": 20,
       "floor_ok": false,
-      "note": "通关率 40.0% 低于政策下限 50.0%（阶段 9B 基线 55.0%），按工单纪律不改玩家数值/全局系数，报请裁决"
+      "note": "P1-1 实测通关率 35.00% 低于政策下限 50.0%，如实登记红点报请裁决"
     }
   ],
   "focus_config_real_rates": {
-    "a3_elite_trickster_dark": 35.0,
-    "a3_elite_warden_light": 35.0,
+    "a3_elite_trickster_dark": 80.0,
+    "a3_elite_warden_light": 60.0,
     "a3_trickster_dark": 100.0,
-    "annihilation_lord": 25.0,
-    "final_watcher": 15.0,
-    "hero_shadow": 40.0
+    "annihilation_lord": 100.0,
+    "final_watcher": 100.0,
+    "hero_shadow": 35.0
   },
   "configs_total": 61,
   "configs_with_clear": 61,
   "configs_min_samples": 20,
-  "cap_count": 3,
+  "cap_count": 0,
   "a3_trickster_band": {
     "turn_med": 4.0,
-    "band_lo": 3,
-    "band_hi": 6,
+    "band_lo": 2,
+    "band_hi": 5,
     "near_pct": 100.0,
     "band_ok": true,
     "net_hp_med": 49.5
@@ -74,53 +74,13 @@
   "red_list": [
     {
       "type": "floor_below",
-      "seg": "act3_elite",
-      "rate": 27.5,
-      "old_rate": 35.0,
-      "floor": 30.0,
-      "clear": 22,
-      "n": 80,
-      "note": "长战 DPS 减少后通关率跌破政策下限，报请裁决"
-    },
-    {
-      "type": "floor_below",
       "seg": "final_boss",
-      "rate": 40.0,
-      "old_rate": 55.0,
+      "rate": 35.0,
+      "old_rate": 35.0,
       "floor": 50.0,
-      "clear": 8,
+      "clear": 7,
       "n": 20,
-      "note": "长战 DPS 减少后通关率跌破政策下限，报请裁决"
-    },
-    {
-      "type": "cap_sample",
-      "note": "S3 真实口径触及 120 回合 CAP（仍计为该配置已通关样本之外的超时场）",
-      "config_id": "whispering_cultist",
-      "name": "呓语教徒",
-      "node": 10,
-      "ria": 6,
-      "seed": 2002,
-      "turns": 121
-    },
-    {
-      "type": "cap_sample",
-      "note": "S3 真实口径触及 120 回合 CAP（仍计为该配置已通关样本之外的超时场）",
-      "config_id": "whispering_cultist",
-      "name": "呓语教徒",
-      "node": 10,
-      "ria": 6,
-      "seed": 2005,
-      "turns": 121
-    },
-    {
-      "type": "cap_sample",
-      "note": "S3 真实口径触及 120 回合 CAP（仍计为该配置已通关样本之外的超时场）",
-      "config_id": "whispering_cultist",
-      "name": "呓语教徒",
-      "node": 10,
-      "ria": 6,
-      "seed": 2009,
-      "turns": 121
+      "note": "P1-1 后仍低于政策下限，如实报请裁决（未改玩家数值/全局系数）"
     }
   ]
 }

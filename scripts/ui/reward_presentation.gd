@@ -14,6 +14,7 @@ extends RefCounted
 const QUALITY_LABELS := {
 	"common": "普通", "uncommon": "进阶", "rare": "稀有", "epic": "传说"
 }
+const RewardResolverScript = preload("res://scripts/reward/reward_resolver.gd")
 
 
 # 把一次 Draft 转成 reward_screen.show_loot_offer(view) 可读的字典。
@@ -43,6 +44,19 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 	var params := _first_params(def)
 	var effect_id := def.first_effect_id()
 	var state := card_state_for_def(def, ctrl)
+	var act: int = clampi(int(ctrl.current_act), 1, 3) if ctrl != null else 1
+	var impact: Dictionary = reel_impact_of_def(def, act)
+	var desc_text: String = def.desc
+	var result_text: String = _result_text(def, params, act)
+	# P1-1：带 act_amounts 的缩放卡在卡面 result/desc/tooltip 与 reel_impact.amount 上全部显示本幕实际数值。
+	if params.has("act_amounts"):
+		var eff_amt: int = RewardResolverScript.effective_amount(params, act)
+		impact["amount"] = eff_amt
+		if effect_id == "gold_add":
+			desc_text = "立即获得 %d 金币，可在商店购买装备与补给" % eff_amt
+		elif effect_id == "shield_next_battle":
+			desc_text = "下一场战斗开局获得 %d 护盾" % eff_amt
+		result_text = desc_text
 
 	var out := {
 		"kind": "reward_definition",
@@ -50,10 +64,10 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 		"quality": q,
 		"quality_name": qname,
 		"title": def.name,
-		"desc": def.desc,
-		"result": _result_text(def, params),
+		"desc": desc_text,
+		"result": result_text,
 		"condition": _condition_text(def),
-		"tooltip": def.desc,
+		"tooltip": desc_text,
 		"icon": def.icon,
 		"icon_glyph": _glyph(effect_id),
 		"effect_id": effect_id,
@@ -64,7 +78,7 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 		"owned": bool(state["owned"]),
 		"equipped": bool(state["equipped"]),
 		"is_new": bool(state["is_new"]),
-		"reel_impact": reel_impact_of_def(def),
+		"reel_impact": impact,
 		"cost": cost_of_def(def),
 		"revocable": false,
 		"irrevocable": true,
@@ -149,7 +163,7 @@ static func card_state_for_def(def: RewardDefinition, ctrl = null) -> Dictionary
 
 # I4：卡面对当前转轮/构筑的结构化影响。直接透传生成侧写好的 params（含真实数值），
 # 不按 effect_id 另建平行数值表。
-static func reel_impact_of_def(def: RewardDefinition) -> Dictionary:
+static func reel_impact_of_def(def: RewardDefinition, act: int = 1) -> Dictionary:
 	var params := _first_params(def)
 	var impact := {"effect_id": def.first_effect_id()}
 	for key in ["amount", "pct", "path", "weapon_path", "symbol_path", "circuit_id",
@@ -157,6 +171,8 @@ static func reel_impact_of_def(def: RewardDefinition) -> Dictionary:
 			"element"]:
 		if params.has(key):
 			impact[key] = params[key]
+	if params.has("act_amounts"):
+		impact["amount"] = RewardResolverScript.effective_amount(params, act)
 	return impact
 
 
@@ -235,12 +251,12 @@ static func _first_params(def: RewardDefinition) -> Dictionary:
 
 
 # 结果文案：优先用卡自己的 desc；没有则用 effect_id + params 生成简短结果。
-static func _result_text(def: RewardDefinition, params: Dictionary) -> String:
+static func _result_text(def: RewardDefinition, params: Dictionary, act: int = 1) -> String:
 	if not def.desc.is_empty():
 		return def.desc
 	match def.first_effect_id():
 		"heal": return "恢复生命"
-		"shield_next_battle": return "下战护盾 +%d" % int(params.get("amount", 10))
+		"shield_next_battle": return "下战护盾 +%d" % RewardResolverScript.effective_amount(params, act)
 		"run_power_bonus": return "本局伤害 +%d" % int(params.get("amount", 2))
 		"flame_affinity": return "火焰构筑 +%d" % int(params.get("amount", 1))
 		_: return def.name

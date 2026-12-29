@@ -115,8 +115,10 @@ func _preflight_effect(eid: String, params: Dictionary) -> String:
 				return "full_hp"
 			return ""
 		"shield_next_battle":
-			if not params.has("amount"):
+			if not params.has("amount") and not params.has("act_amounts"):
 				return "missing_amount"
+			if params.has("act_amounts") and effective_amount(params, _act()) <= 0:
+				return "invalid_amount"
 			return ""
 		"run_power_bonus":
 			if not params.has("amount"):
@@ -139,7 +141,9 @@ func _preflight_effect(eid: String, params: Dictionary) -> String:
 				return "no_cell_change"
 			return ""
 		"gold_add":
-			if int(params.get("amount", 0)) <= 0:
+			if not params.has("act_amounts") and int(params.get("amount", 0)) <= 0:
+				return "invalid_amount"
+			if effective_amount(params, _act()) <= 0:
 				return "invalid_amount"
 			return ""
 		"mastery_gain":
@@ -227,7 +231,29 @@ func _preflight_effect(eid: String, params: Dictionary) -> String:
 			return "unknown_effect_id"
 
 
+# P1-1 按幕缩放单一真源：params.act_amounts（非空数组）按 act(1..3) 取档，缺省回落 params.amount。
+# 展示层（RewardPresentation）与结算层（_preflight_effect / _dispatch）必须共用本函数，严禁各自平行映射。
+static func effective_amount(params: Dictionary, act: int) -> int:
+	if params.has("act_amounts"):
+		var arr = params.get("act_amounts")
+		if arr is Array and not (arr as Array).is_empty():
+			var idx: int = clampi(act, 1, 3) - 1
+			idx = clampi(idx, 0, (arr as Array).size() - 1)
+			return int((arr as Array)[idx])
+	return int(params.get("amount", 0))
+
+
+func _act() -> int:
+	if _ctrl == null:
+		return 1
+	return clampi(int(_ctrl.current_act), 1, 3)
+
+
 func _dispatch(reward_id: String, effect_id: String, params: Dictionary) -> DraftResult.RewardApplyResult:
+	# 按幕缩放效果在进入旧结算分支前把 amount 解析为本幕真实数值，保证入账值与摘要文案同源。
+	if (effect_id == "gold_add" or effect_id == "shield_next_battle") and params.has("act_amounts"):
+		params = params.duplicate(true)
+		params["amount"] = effective_amount(params, _act())
 	match effect_id:
 		"heal":
 			return _apply_existing_heal(reward_id, params)

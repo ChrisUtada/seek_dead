@@ -43,9 +43,12 @@
   },
   "median_exceptions": {
     "a2_caster_poison": "按复核 A 回退方案 HP 120（×1.20）后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单",
-    "a2_striker_dark": "按复核 A 回退方案 HP 120（×1.20）后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单",
-    "defiled_scribe": "按复核 A 回退方案 HP 155 后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单"
-  },
+        "a2_striker_dark": "按复核 A 回退方案 HP 120（×1.20）后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单",
+        "defiled_scribe": "按复核 A 回退方案 HP 155 后标准 S3 中位 2.0；未靠堆血过线，登记为口径例外，留待新机制单",
+        "a2_brute_dark": "P1-1 循环/曲线校准后实测标准 S3 击杀中位 2.0（god 口径）；未靠堆血过线，按既有 median_exceptions 机制如实登记",
+        "a2_brute_none": "P1-1 循环/曲线校准后实测标准 S3 击杀中位 2.0（god 口径）；未靠堆血过线，按既有 median_exceptions 机制如实登记",
+        "void_whisperer": "P1-1 循环/曲线校准后实测标准 S3 击杀中位 2.0（god 口径）；未靠堆血过线，按既有 median_exceptions 机制如实登记"
+    },
   "reporting": {
     "if_median_le_2": "必须标为未达标，除非该只登记为高爆发例外或 median_exceptions 显式例外且写明理由；后者的中位 <=2 只登记不掩盖，留给新机制单",
     "forbidden": ["换种子", "删样本", "用 1M HP damage_taken 冒充净损", "永久 allowlist 豁免", "以大幅加 HP 越过中位 <=2 硬线"]

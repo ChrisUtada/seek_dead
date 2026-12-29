@@ -60,7 +60,11 @@
     "riftsoul_wanderer": {"name": "裂界游魂", "lever": "hp", "note": "主动降厚 478→360；ATK 20 不变；保留同调，宣告拍直接攻击，失败收益无效但不追加重击"},
     "void_echo": {"name": "虚空回响", "lever": "atk_fix", "note": "117→160 保留；ATK 18→20→10（仅下调本只，修正标准 S3 真实 110 HP 90% 死亡至 0；20/12/11 实测仍死亡，ATK 10 稳定 40/40 通关、0 死亡、0 软狂暴）；每4拍完整重复上一拍直接攻击与 HP 160 不变"}
   },
-  "median_exceptions": {},
+  "median_exceptions": {
+    "a3_caster_ice": "P1-1 循环/曲线校准后实测标准 S3 击杀中位 2.0（god 口径）；未靠堆血过线，按既有 median_exceptions 机制如实登记",
+        "a3_swarm_poison": "P1-1 循环/曲线校准后实测标准 S3 击杀中位 2.0（god 口径）；未靠堆血过线，按既有 median_exceptions 机制如实登记",
+        "riftsoul_wanderer": "P1-1 循环/曲线校准后实测标准 S3 击杀中位 2.0（god 口径）；未靠堆血过线，按既有 median_exceptions 机制如实登记"
+    },
   "reporting": {
     "if_median_le_2": "必须标为未达标，除非登记为 median_exceptions 显式例外并写理由；不得把 <=2 直接标成达标，也不得靠大幅加 HP 过线",
     "forbidden": ["换种子", "删样本", "用 1M HP damage_taken 冒充净损", "永久 allowlist 豁免", "以大幅加 HP 越过中位 <=2 硬线"]

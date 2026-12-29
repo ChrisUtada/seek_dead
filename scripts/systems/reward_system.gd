@@ -7,6 +7,7 @@ const GROWTH_LOOT_OFFER = preload("res://scripts/systems/growth_loot_offer.gd")
 # 战后三选一重构 P2：新 Draft 引擎（仅普通/精英战后成长路径使用，BOSS/探索保留旧 LootOffer）
 const DraftComposer = preload("res://scripts/reward/draft_composer.gd")
 const RewardResolver = preload("res://scripts/reward/reward_resolver.gd")
+const RewardRegistryScript = preload("res://scripts/reward/reward_registry.gd")
 const RewardPresentation = preload("res://scripts/ui/reward_presentation.gd")
 const RunStateAnalyzer = preload("res://scripts/reward/run_state_analyzer.gd")
 
@@ -126,51 +127,188 @@ func clear_skill_pity_room() -> void:
 # 全量注入同类别候选不改变类别分布；组内抽取仍按 base_weight 无放回 + used_ids 去重，
 # MAX_SAME_CATEGORY=2 同类上限与 _eligible 硬过滤均由 composer 统一执行。
 # 副作用：不再消耗 composer RNG 做注入选择（去同组重试仍用 composer RNG，不受影响）。
-# T1.4：精英强化的高价值候选（可选 Draft，替代自动护符入槽）。
-# 优先复用已验证的高价值引擎改造 def：符号权重 +3 / 符号效果 / 本局符号伤害 +N。
-# 保证 3 张合法候选；池不足时用固定高价值 def 兜底（明确空池处理，不造假卡）。
+# T1.4 / P1-1：精英强化的引擎改造 def（符号权重、符号效果、按幕 +3/+4/+5 的本局伤害强化）。
+# 供 t14 等直接单测本工厂的旧调用方兼容：恒 3 张、全为高价值引擎 effect、含 run_power_bonus；
+# 内部不再硬取 [0]，改用按 shop_run_seed + act + room_index 派生的局部 RNG 抽样。
 func _make_elite_power_defs() -> Array[RewardDefinition]:
-	var out: Array[RewardDefinition] = []
-	var weights := _make_symbol_weight_defs()
-	var effects := _make_symbol_effect_defs()
+	var rng := _elite_local_rng(11)
+	var weights: Array = _preflight_ok_defs(_make_symbol_weight_defs())
+	var effects: Array = _preflight_ok_defs(_make_symbol_effect_defs())
+	weights = _rng_shuffle(weights, rng)
+	effects = _rng_shuffle(effects, rng)
+	var picked: Array[RewardDefinition] = []
+	var used_ids := {}
 	if not weights.is_empty():
-		out.append(weights[0])
+		_append_unique_def(picked, weights[0], used_ids, {})
 	if not effects.is_empty():
-		out.append(effects[0])
-	# 本局符号伤害 +3（复用 run_power_bonus effect，Resolver 已支持）
+		_append_unique_def(picked, effects[0], used_ids, {})
+	_append_unique_def(picked, _make_elite_run_power_def(_elite_power_amount()), used_ids, {})
+	var used_groups := {}
+	for d in picked:
+		used_groups[_def_ug(d)] = true
+	var fb_idx := 0
+	while picked.size() < 3:
+		var fb := _make_elite_run_power_def(2, "elite_power_fallback_%d" % fb_idx, "run_power_fb_%d" % fb_idx)
+		fb_idx += 1
+		_append_unique_def(picked, fb, used_ids, used_groups)
+	var out: Array[RewardDefinition] = []
+	for d in _rng_shuffle(picked, rng).slice(0, 3):
+		out.append(d)
+	return out
+
+
+# P1-1 §2.1：正式精英 Draft 强化位生成。
+# - 保底至少 1 张当前未拥有且 preflight 通过的 circuit_acquire / reel_control（池枯竭时优雅回退）；
+# - 其余强化位从 symbol_effect / symbol_weight / elite_run_power 中按不同 unique_group 无放回抽样；
+# - 全程只用派生局部 RandomNumberGenerator（不碰全局 randf/randi，不碰掉落池 RNG）；
+# - 最终恒返回 count 张且每张通过 _draft_resolver.preflight()。
+func _make_elite_power_slots(count: int) -> Array[RewardDefinition]:
+	var out: Array[RewardDefinition] = []
+	if count <= 0:
+		return out
+	var rng := _elite_local_rng(23)
+	var used_ids := {}
+	var used_groups := {}
+
+	# ① 稀缺规则改写保底：当前未拥有的回路 / 操控卡中抽 1 张
+	var rule_pool: Array[RewardDefinition] = _elite_rule_rewrite_pool()
+	rule_pool = _rng_shuffle(rule_pool, rng)
+	for rd in rule_pool:
+		if _append_unique_def(out, rd, used_ids, used_groups):
+			break
+
+	# ② 其余强化位：按不同 unique_group（同时不重复 id）无放回抽样
+	var engine_pool: Array[RewardDefinition] = _elite_engine_pool()
+	engine_pool = _rng_shuffle(engine_pool, rng)
+	for ed in engine_pool:
+		if out.size() >= count:
+			break
+		_append_unique_def(out, ed, used_ids, used_groups)
+
+	# ③ 确定性兜底：run_power_bonus 变体补足（不同 unique_group，preflight 恒过）
+	var fb_idx := 0
+	while out.size() < count:
+		var fb := _make_elite_run_power_def(2 + (fb_idx % 3),
+			"elite_power_fallback_%d" % fb_idx, "run_power_fb_%d" % fb_idx)
+		fb_idx += 1
+		_append_unique_def(out, fb, used_ids, used_groups)
+	return out
+
+
+# 本局符号伤害强化数值按幕 +3/+4/+5（复用 run_power_bonus effect_id，Resolver 已支持）。
+func _elite_power_amount() -> int:
+	return [3, 4, 5][clampi(int(_ctrl.current_act), 1, 3) - 1]
+
+
+func _make_elite_run_power_def(amount: int, def_id: String = "elite_run_power", ug: String = "run_power") -> RewardDefinition:
 	var power := RewardDefinition.new()
-	power.id = "elite_run_power"
-	power.name = "精英锻造 · 本局符号伤害 +3"
-	power.desc = "精英强化：本局所有符号伤害 +3（立即生效，持续整局）"
-	power.rarity = "rare"
+	power.id = def_id
+	power.name = "精英锻造 · 本局符号伤害 +%d" % amount
+	power.desc = "精英强化：本局所有符号伤害 +%d（立即生效，持续整局）" % amount
+	power.rarity = "rare" if amount >= 3 else "uncommon"
 	power.base_weight = 1.0
-	power.base_value = 3.0
+	power.base_value = float(amount)
 	power.tags = ["weapon", "power", "core_growth"]
-	power.effects = [{"effect_id": "run_power_bonus", "params": {"amount": 3}}]
+	power.effects = [{"effect_id": "run_power_bonus", "params": {"amount": amount}}]
 	power.category = "symbol_mod"
 	power.effect_family = "run_power_bonus"
-	power.unique_group = "run_power"
+	power.unique_group = ug
 	power.purposes.assign(["damage"])
-	out.append(power)
-	# 兜底：不足 3 张时用 run_power_bonus 变体（无 path 依赖，绝对合法，明确空池处理）
-	var fallback_idx: int = 0
-	while out.size() < 3:
-		var fb := RewardDefinition.new()
-		fb.id = "elite_power_fallback_%d" % fallback_idx
-		fb.name = "精英锻造 · 本局符号伤害 +2"
-		fb.desc = "精英强化：本局所有符号伤害 +2（确定性兜底候选）"
-		fb.rarity = "uncommon"
-		fb.base_weight = 1.0
-		fb.base_value = 2.0
-		fb.tags = ["weapon", "power", "core_growth"]
-		fb.effects = [{"effect_id": "run_power_bonus", "params": {"amount": 2}}]
-		fb.category = "symbol_mod"
-		fb.effect_family = "run_power_bonus"
-		fb.unique_group = "run_power"
-		fb.purposes.assign(["damage"])
-		out.append(fb)
-		fallback_idx += 1
-	return out.slice(0, 3)
+	return power
+
+
+# 静态已启用（enabled=true、validate 通过）且当前未拥有、preflight 通过的回路/操控卡。
+# 先按 id 排序再做局部 RNG 洗牌，保证结果与 ResourceScan 目录遍历顺序无关。
+func _elite_rule_rewrite_pool() -> Array[RewardDefinition]:
+	var raw: Array[RewardDefinition] = []
+	for d in RewardRegistryScript.load_all():
+		if d == null or not d.enabled or not d.validate().is_empty():
+			continue
+		var eid := d.first_effect_id()
+		if eid != "circuit_acquire" and eid != "reel_control":
+			continue
+		if not _draft_resolver.preflight(d).get("ok", false):
+			continue
+		if eid == "circuit_acquire" and _ctrl.circuit_system != null:
+			var cid := String(d.effects[0].get("params", {}).get("circuit_id", ""))
+			if _ctrl.circuit_system.inventory.has(cid) or _ctrl.circuit_system.equipped.has(cid):
+				continue
+		var cp: RewardDefinition = d.duplicate(true)
+		raw.append(cp)
+	raw.sort_custom(func(a: RewardDefinition, b: RewardDefinition) -> bool: return String(a.id) < String(b.id))
+	return raw
+
+
+func _elite_engine_pool() -> Array[RewardDefinition]:
+	var pool: Array[RewardDefinition] = []
+	var seen_ids := {}
+	var candidates: Array = _preflight_ok_defs(_make_symbol_weight_defs()) \
+		+ _preflight_ok_defs(_make_symbol_effect_defs())
+	candidates.append(_make_elite_run_power_def(_elite_power_amount()))
+	for c in candidates:
+		var cd: RewardDefinition = c
+		if cd == null or seen_ids.has(String(cd.id)):
+			continue
+		if not _draft_resolver.preflight(cd).get("ok", false):
+			continue
+		seen_ids[String(cd.id)] = true
+		pool.append(cd)
+	pool.sort_custom(func(a: RewardDefinition, b: RewardDefinition) -> bool: return String(a.id) < String(b.id))
+	return pool
+
+
+func _preflight_ok_defs(arr: Array) -> Array:
+	var out: Array = []
+	for d in arr:
+		if d is RewardDefinition and _draft_resolver.preflight(d).get("ok", false):
+			out.append(d)
+	return out
+
+
+func _def_ug(d: RewardDefinition) -> String:
+	if String(d.unique_group) != "":
+		return String(d.unique_group)
+	if String(d.effect_family) != "":
+		return String(d.effect_family)
+	return String(d.id)
+
+
+# 无放回追加：同时约束 unique_group 与 id 不重复，并实时通过 preflight（不写入任何状态）。
+func _append_unique_def(out: Array[RewardDefinition], d: RewardDefinition,
+		used_ids: Dictionary, used_groups: Dictionary) -> bool:
+	if d == null or used_ids.has(String(d.id)):
+		return false
+	var ug := _def_ug(d)
+	if ug != "" and used_groups.has(ug):
+		return false
+	if not _draft_resolver.preflight(d).get("ok", false):
+		return false
+	out.append(d)
+	used_ids[String(d.id)] = true
+	if ug != "":
+		used_groups[ug] = true
+	return true
+
+
+# 基于 shop_run_seed + act + room_index 的 FNV-1a 局部派生 RNG：确定性跨进程一致、零全局 RNG 消耗。
+func _elite_local_rng(salt: int = 0) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	var key := "%d|%d|%d|%d" % [int(_ctrl.shop_run_seed), int(_ctrl.current_act), int(_ctrl.room_index), salt]
+	var h: int = 2166136261
+	for i in key.length():
+		h = int(((h ^ key.unicode_at(i)) * 16777619) & 0x7fffffff)
+	rng.seed = maxi(1, h)
+	return rng
+
+
+func _rng_shuffle(arr: Array, rng: RandomNumberGenerator) -> Array:
+	var out: Array = arr.duplicate()
+	for i in range(out.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp = out[i]
+		out[i] = out[j]
+		out[j] = tmp
+	return out
 
 
 # T1.6 新结构：当前敌人的克制武器作为 Draft 候选（weapon_acquire effect，走完整替换预览）。
@@ -227,7 +365,7 @@ func build_elite_draft_view() -> Dictionary:
 				defs.append_array(counter_defs)
 				# 本幕这一次已用掉：选中、跳过、离开都算；第二个精英不再出现克制候选。
 				elite_counter_offered_acts.append(act)
-		for d in _make_elite_power_defs():
+		for d in _make_elite_power_slots(3 - defs.size()):
 			if defs.size() >= 3:
 				break
 			defs.append(d)
@@ -1582,7 +1720,10 @@ func roll_elite_element_weapon(act: int) -> String:
 		element = String(ev) if ev != null else "none"
 	if element != "none" and element != "":
 		target_families = ElementCounter.weakness(element)
-	var opts := {"category": "weapon", "exclude": _ctrl.selected_loadout}
+	# P1-1：精英克制武器是「每幕 1 次定向元素答案」特殊槽，与 Boss 主题池同理豁免全局解锁过滤；
+	# 否则新档唯一已解锁克制武器（如 cinder_saber）已在默认装备中时，15 把火系会被筛到 0 候选（t16 回归）。
+	# 普通商店/普通战后/BOSS 之外来源仍严格走解锁过滤，不影响 P0-2 渐进解锁主体。
+	var opts := {"category": "weapon", "exclude": _ctrl.selected_loadout, "ignore_unlocks": true}
 	if not target_families.is_empty():
 		var themed: Array[String] = []
 		for p in _ctrl.WEAPON_POOL:

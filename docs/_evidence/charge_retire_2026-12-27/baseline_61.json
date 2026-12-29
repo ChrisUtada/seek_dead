@@ -29,17 +29,17 @@
       ],
       "soft_rage_turn": 7,
       "armor": 0,
-      "hp_base": 144,
+      "hp_base": 120,
       "atk_base": 16,
       "hp_eff_by_ria": {
-        "2": 168,
-        "3": 181
+        "2": 140,
+        "3": 151
       },
       "atk_eff_by_ria": {
         "2": 17,
         "3": 18
       },
-      "hp_eff_max": 181,
+      "hp_eff_max": 151,
       "atk_eff_max": 18,
       "nodes": [
         {
@@ -193,16 +193,16 @@
       ],
       "soft_rage_turn": 9,
       "armor": 0,
-      "hp_base": 150,
-      "atk_base": 20,
+      "hp_base": 124,
+      "atk_base": 17,
       "hp_eff_by_ria": {
-        "4": 204
+        "4": 169
       },
       "atk_eff_by_ria": {
-        "4": 23
+        "4": 20
       },
-      "hp_eff_max": 204,
-      "atk_eff_max": 23,
+      "hp_eff_max": 169,
+      "atk_eff_max": 20,
       "nodes": [
         {
           "label": "elite_output",
@@ -411,7 +411,7 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_trait": "ward_cycle",
       "intent_cycle": [
-        "attack",
+        "double",
         "attack",
         "heavy"
       ],
@@ -421,19 +421,19 @@
       ],
       "soft_rage_turn": 7,
       "armor": 0,
-      "hp_base": 120,
+      "hp_base": 146,
       "atk_base": 13,
       "hp_eff_by_ria": {
-        "2": 140,
-        "3": 151,
-        "4": 163
+        "2": 170,
+        "3": 184,
+        "4": 199
       },
       "atk_eff_by_ria": {
         "2": 14,
         "3": 15,
         "4": 15
       },
-      "hp_eff_max": 163,
+      "hp_eff_max": 199,
       "atk_eff_max": 15,
       "nodes": [
         {
@@ -471,11 +471,11 @@
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 14.5,
-      "net_hp_capped_med": 14.5,
-      "net_pct_med": 13.18,
+      "net_hp_med": 17.0,
+      "net_hp_capped_med": 17.0,
+      "net_pct_med": 15.45,
       "overkill_pct": 0.0,
-      "damage_taken_med": 14.5,
+      "damage_taken_med": 17.0,
       "death_pct": 0.0,
       "heal_med": 0.0,
       "blocked_med": 0.0,
@@ -483,7 +483,7 @@
       "real_win_pct": 100.0,
       "real_death_intent_top": [],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 14.5,
+      "god_damage_taken_med": 17.0,
       "god_blocked_med": 0.0,
       "two_turn_win_pct": 100.0,
       "softrage_pct": 0.0,
@@ -502,7 +502,7 @@
       "gimmick_trait": "frost_open",
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "attack"
       ],
       "counter_tags": [
@@ -757,7 +757,7 @@
       "intent_cycle": [
         "attack",
         "attack",
-        "heavy"
+        "double"
       ],
       "counter_tags": [
         "defense",
@@ -838,7 +838,7 @@
       "gimmick_trait": "armor_regen",
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "heavy"
       ],
       "counter_tags": [
@@ -897,11 +897,11 @@
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 27.0,
-      "net_hp_capped_med": 27.0,
-      "net_pct_med": 24.55,
+      "net_hp_med": 29.0,
+      "net_hp_capped_med": 29.0,
+      "net_pct_med": 26.36,
       "overkill_pct": 0.0,
-      "damage_taken_med": 27.0,
+      "damage_taken_med": 29.0,
       "death_pct": 0.0,
       "heal_med": 0.0,
       "blocked_med": 21.0,
@@ -909,7 +909,7 @@
       "real_win_pct": 100.0,
       "real_death_intent_top": [],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 27.0,
+      "god_damage_taken_med": 29.0,
       "god_blocked_med": 21.0,
       "two_turn_win_pct": 0.0,
       "softrage_pct": 0.0,
@@ -1247,7 +1247,7 @@
       "intent_cycle": [
         "attack",
         "attack",
-        "attack"
+        "double"
       ],
       "counter_tags": [
         "two_cols",
@@ -1509,7 +1509,7 @@
       "intent_cycle": [
         "attack",
         "heavy",
-        "attack"
+        "double"
       ],
       "counter_tags": [
         "burst",
@@ -1559,11 +1559,11 @@
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 39.0,
-      "net_hp_capped_med": 39.0,
-      "net_pct_med": 35.45,
+      "net_hp_med": 43.0,
+      "net_hp_capped_med": 43.0,
+      "net_pct_med": 39.09,
       "overkill_pct": 0.0,
-      "damage_taken_med": 39.0,
+      "damage_taken_med": 43.0,
       "death_pct": 0.0,
       "heal_med": 0.0,
       "blocked_med": 21.0,
@@ -1571,7 +1571,7 @@
       "real_win_pct": 100.0,
       "real_death_intent_top": [],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 39.0,
+      "god_damage_taken_med": 43.0,
       "god_blocked_med": 21.0,
       "two_turn_win_pct": 0.0,
       "softrage_pct": 0.0,
@@ -1638,8 +1638,8 @@
       "turn_max": 6,
       "near_pct": 100.0,
       "near_cap_pct": 80.0,
-      "band_ok": true,
-      "class": "达标",
+      "band_ok": false,
+      "class": "例外",
       "net_hp_med": 51.0,
       "net_hp_capped_med": 51.0,
       "net_pct_med": 46.36,
@@ -1680,19 +1680,19 @@
       ],
       "soft_rage_turn": 7,
       "armor": 24,
-      "hp_base": 170,
+      "hp_base": 152,
       "atk_base": 8,
       "hp_eff_by_ria": {
-        "4": 708,
-        "5": 765,
-        "6": 826
+        "4": 633,
+        "5": 684,
+        "6": 739
       },
       "atk_eff_by_ria": {
         "4": 16,
         "5": 16,
         "6": 17
       },
-      "hp_eff_max": 826,
+      "hp_eff_max": 739,
       "atk_eff_max": 17,
       "nodes": [
         {
@@ -1723,9 +1723,9 @@
       ],
       "turn_med": 5.0,
       "turn_p25": 5.0,
-      "turn_p75": 5.5,
+      "turn_p75": 5.0,
       "turn_min": 5,
-      "turn_max": 7,
+      "turn_max": 5,
       "near_pct": 100.0,
       "near_cap_pct": 80.0,
       "band_ok": true,
@@ -1745,7 +1745,7 @@
       "god_damage_taken_med": 49.0,
       "god_blocked_med": 25.0,
       "two_turn_win_pct": 0.0,
-      "softrage_pct": 25.0,
+      "softrage_pct": 0.0,
       "builds": {},
       "measure_source": "stage0 god+real s3 seeds 2001–2020"
     },
@@ -1818,8 +1818,8 @@
       "turn_max": 6,
       "near_pct": 100.0,
       "near_cap_pct": 80.0,
-      "band_ok": true,
-      "class": "达标",
+      "band_ok": false,
+      "class": "例外",
       "net_hp_med": 44.0,
       "net_hp_capped_med": 44.0,
       "net_pct_med": 40.0,
@@ -1851,7 +1851,7 @@
       "gimmick_trait": "frost_two_cycle",
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "attack"
       ],
       "counter_tags": [
@@ -1860,19 +1860,19 @@
       ],
       "soft_rage_turn": 7,
       "armor": 0,
-      "hp_base": 380,
+      "hp_base": 165,
       "atk_base": 11,
       "hp_eff_by_ria": {
-        "4": 1583,
-        "5": 1710,
-        "6": 1847
+        "4": 687,
+        "5": 742,
+        "6": 802
       },
       "atk_eff_by_ria": {
         "4": 22,
         "5": 23,
         "6": 24
       },
-      "hp_eff_max": 1847,
+      "hp_eff_max": 802,
       "atk_eff_max": 24,
       "nodes": [
         {
@@ -1901,30 +1901,30 @@
         5,
         6
       ],
-      "turn_med": 5.0,
-      "turn_p25": 4.0,
-      "turn_p75": 5.0,
-      "turn_min": 4,
-      "turn_max": 5,
+      "turn_med": 2.0,
+      "turn_p25": 2.0,
+      "turn_p75": 2.0,
+      "turn_min": 2,
+      "turn_max": 2,
       "near_pct": 100.0,
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 54.0,
-      "net_hp_capped_med": 54.0,
-      "net_pct_med": 49.09,
+      "net_hp_med": 18.5,
+      "net_hp_capped_med": 18.5,
+      "net_pct_med": 16.82,
       "overkill_pct": 0.0,
-      "damage_taken_med": 78.0,
+      "damage_taken_med": 18.5,
       "death_pct": 0.0,
-      "heal_med": 30.0,
-      "blocked_med": 16.0,
-      "real_turn_med": 5.0,
+      "heal_med": 0.0,
+      "blocked_med": 4.0,
+      "real_turn_med": 2.0,
       "real_win_pct": 100.0,
       "real_death_intent_top": [],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 78.0,
-      "god_blocked_med": 16.0,
-      "two_turn_win_pct": 0.0,
+      "god_damage_taken_med": 18.5,
+      "god_blocked_med": 4.0,
+      "two_turn_win_pct": 100.0,
       "softrage_pct": 0.0,
       "builds": {},
       "measure_source": "stage0 god+real s3 seeds 2001–2020"
@@ -1950,16 +1950,16 @@
       ],
       "soft_rage_turn": 9,
       "armor": 0,
-      "hp_base": 178,
-      "atk_base": 15,
+      "hp_base": 112,
+      "atk_base": 12,
       "hp_eff_by_ria": {
-        "6": 865
+        "6": 544
       },
       "atk_eff_by_ria": {
-        "6": 32
+        "6": 26
       },
-      "hp_eff_max": 865,
-      "atk_eff_max": 32,
+      "hp_eff_max": 544,
+      "atk_eff_max": 26,
       "nodes": [
         {
           "label": "elite_operation",
@@ -1970,36 +1970,36 @@
       "ria_values": [
         6
       ],
-      "turn_med": 14.0,
-      "turn_p25": 13.0,
-      "turn_p75": 14.0,
-      "turn_min": 11,
-      "turn_max": 16,
-      "near_pct": 15.0,
+      "turn_med": 8.0,
+      "turn_p25": 7.75,
+      "turn_p75": 9.25,
+      "turn_min": 5,
+      "turn_max": 11,
+      "near_pct": 95.0,
       "near_cap_pct": 80.0,
-      "band_ok": false,
-      "class": "例外",
-      "net_hp_med": 116.0,
-      "net_hp_capped_med": 110.0,
-      "net_pct_med": 100.0,
-      "overkill_pct": 65.0,
-      "damage_taken_med": 144.0,
-      "death_pct": 65.0,
+      "band_ok": true,
+      "class": "达标",
+      "net_hp_med": 64.0,
+      "net_hp_capped_med": 64.0,
+      "net_pct_med": 58.18,
+      "overkill_pct": 20.0,
+      "damage_taken_med": 94.0,
+      "death_pct": 20.0,
       "heal_med": 30.0,
-      "blocked_med": 54.0,
+      "blocked_med": 42.0,
       "real_turn_med": 8.0,
-      "real_win_pct": 35.0,
+      "real_win_pct": 80.0,
       "real_death_intent_top": [
         [
-          "attack",
-          13
+          "heavy",
+          4
         ]
       ],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 269.0,
-      "god_blocked_med": 84.0,
+      "god_damage_taken_med": 94.0,
+      "god_blocked_med": 42.0,
       "two_turn_win_pct": 0.0,
-      "softrage_pct": 100.0,
+      "softrage_pct": 35.0,
       "builds": {},
       "measure_source": "stage0 god+real s3 seeds 2001–2020"
     },
@@ -2024,16 +2024,16 @@
       ],
       "soft_rage_turn": 9,
       "armor": 0,
-      "hp_base": 190,
-      "atk_base": 14,
+      "hp_base": 105,
+      "atk_base": 9,
       "hp_eff_by_ria": {
-        "6": 923
+        "6": 510
       },
       "atk_eff_by_ria": {
-        "6": 30
+        "6": 19
       },
-      "hp_eff_max": 923,
-      "atk_eff_max": 30,
+      "hp_eff_max": 510,
+      "atk_eff_max": 19,
       "nodes": [
         {
           "label": "elite_output",
@@ -2044,40 +2044,36 @@
       "ria_values": [
         6
       ],
-      "turn_med": 16.0,
-      "turn_p25": 15.75,
-      "turn_p75": 17.5,
-      "turn_min": 13,
-      "turn_max": 20,
-      "near_pct": 0.0,
+      "turn_med": 10.0,
+      "turn_p25": 8.0,
+      "turn_p75": 11.0,
+      "turn_min": 8,
+      "turn_max": 11,
+      "near_pct": 65.0,
       "near_cap_pct": 80.0,
       "band_ok": false,
       "class": "例外",
-      "net_hp_med": 111.0,
-      "net_hp_capped_med": 110.0,
-      "net_pct_med": 100.0,
-      "overkill_pct": 60.0,
-      "damage_taken_med": 141.0,
-      "death_pct": 65.0,
+      "net_hp_med": 44.0,
+      "net_hp_capped_med": 44.0,
+      "net_pct_med": 40.0,
+      "overkill_pct": 40.0,
+      "damage_taken_med": 74.0,
+      "death_pct": 40.0,
       "heal_med": 30.0,
-      "blocked_med": 62.5,
-      "real_turn_med": 8.0,
-      "real_win_pct": 35.0,
+      "blocked_med": 93.0,
+      "real_turn_med": 9.5,
+      "real_win_pct": 60.0,
       "real_death_intent_top": [
         [
           "heavy",
-          9
-        ],
-        [
-          "attack",
-          4
+          8
         ]
       ],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 407.5,
-      "god_blocked_med": 115.5,
+      "god_damage_taken_med": 116.5,
+      "god_blocked_med": 68.0,
       "two_turn_win_pct": 0.0,
-      "softrage_pct": 100.0,
+      "softrage_pct": 70.0,
       "builds": {},
       "measure_source": "stage0 god+real s3 seeds 2001–2020"
     },
@@ -2093,7 +2089,7 @@
       "gimmick_trait": "pierce_heavy",
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "heavy"
       ],
       "counter_tags": [
@@ -2144,11 +2140,11 @@
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 48.0,
-      "net_hp_capped_med": 48.0,
-      "net_pct_med": 43.64,
+      "net_hp_med": 52.0,
+      "net_hp_capped_med": 52.0,
+      "net_pct_med": 47.27,
       "overkill_pct": 0.0,
-      "damage_taken_med": 65.0,
+      "damage_taken_med": 69.0,
       "death_pct": 0.0,
       "heal_med": 30.0,
       "blocked_med": 25.0,
@@ -2156,7 +2152,7 @@
       "real_win_pct": 100.0,
       "real_death_intent_top": [],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 65.0,
+      "god_damage_taken_med": 69.0,
       "god_blocked_med": 25.0,
       "two_turn_win_pct": 0.0,
       "softrage_pct": 0.0,
@@ -2184,19 +2180,19 @@
       ],
       "soft_rage_turn": 7,
       "armor": 0,
-      "hp_base": 520,
+      "hp_base": 175,
       "atk_base": 7,
       "hp_eff_by_ria": {
-        "4": 2167,
-        "5": 2340,
-        "6": 2527
+        "4": 729,
+        "5": 787,
+        "6": 850
       },
       "atk_eff_by_ria": {
         "4": 14,
         "5": 14,
         "6": 15
       },
-      "hp_eff_max": 2527,
+      "hp_eff_max": 850,
       "atk_eff_max": 15,
       "nodes": [
         {
@@ -2225,30 +2221,30 @@
         5,
         6
       ],
-      "turn_med": 4.0,
-      "turn_p25": 4.0,
-      "turn_p75": 4.0,
-      "turn_min": 4,
-      "turn_max": 4,
+      "turn_med": 2.0,
+      "turn_p25": 2.0,
+      "turn_p75": 2.0,
+      "turn_min": 2,
+      "turn_max": 2,
       "near_pct": 100.0,
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 36.0,
-      "net_hp_capped_med": 36.0,
-      "net_pct_med": 32.73,
+      "net_hp_med": 10.0,
+      "net_hp_capped_med": 10.0,
+      "net_pct_med": 9.09,
       "overkill_pct": 0.0,
-      "damage_taken_med": 36.0,
+      "damage_taken_med": 10.0,
       "death_pct": 0.0,
       "heal_med": 0.0,
-      "blocked_med": 12.0,
-      "real_turn_med": 4.0,
+      "blocked_med": 4.0,
+      "real_turn_med": 2.0,
       "real_win_pct": 100.0,
       "real_death_intent_top": [],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 36.0,
-      "god_blocked_med": 12.0,
-      "two_turn_win_pct": 0.0,
+      "god_damage_taken_med": 10.0,
+      "god_blocked_med": 4.0,
+      "two_turn_win_pct": 100.0,
       "softrage_pct": 0.0,
       "builds": {},
       "measure_source": "stage0 god+real s3 seeds 2001–2020"
@@ -2493,7 +2489,7 @@
       "gimmick_trait": "big_heavy_self",
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "heavy",
         "attack"
       ],
@@ -2545,19 +2541,24 @@
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 65.0,
-      "net_hp_capped_med": 65.0,
-      "net_pct_med": 59.09,
+      "net_hp_med": 69.0,
+      "net_hp_capped_med": 69.0,
+      "net_pct_med": 62.73,
       "overkill_pct": 0.0,
-      "damage_taken_med": 95.0,
-      "death_pct": 0.0,
+      "damage_taken_med": 99.0,
+      "death_pct": 25.0,
       "heal_med": 30.0,
       "blocked_med": 25.0,
       "real_turn_med": 5.0,
-      "real_win_pct": 100.0,
-      "real_death_intent_top": [],
+      "real_win_pct": 75.0,
+      "real_death_intent_top": [
+        [
+          "double",
+          15
+        ]
+      ],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 95.0,
+      "god_damage_taken_med": 99.0,
       "god_blocked_med": 25.0,
       "two_turn_win_pct": 0.0,
       "softrage_pct": 0.0,
@@ -2585,15 +2586,15 @@
       ],
       "soft_rage_turn": 9,
       "armor": 0,
-      "hp_base": 360,
+      "hp_base": 280,
       "atk_base": 10,
       "hp_eff_by_ria": {
-        "6": 1750
+        "6": 1361
       },
       "atk_eff_by_ria": {
         "6": 21
       },
-      "hp_eff_max": 1750,
+      "hp_eff_max": 1361,
       "atk_eff_max": 21,
       "nodes": [
         {
@@ -2605,34 +2606,29 @@
       "ria_values": [
         6
       ],
-      "turn_med": 8.0,
-      "turn_p25": 8.0,
-      "turn_p75": 8.0,
-      "turn_min": 8,
-      "turn_max": 8,
+      "turn_med": 6.0,
+      "turn_p25": 6.0,
+      "turn_p75": 6.0,
+      "turn_min": 6,
+      "turn_max": 6,
       "near_pct": 100.0,
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 120.0,
-      "net_hp_capped_med": 110.0,
-      "net_pct_med": 100.0,
-      "overkill_pct": 75.0,
-      "damage_taken_med": 150.0,
-      "death_pct": 75.0,
+      "net_hp_med": 59.0,
+      "net_hp_capped_med": 59.0,
+      "net_pct_med": 53.64,
+      "overkill_pct": 0.0,
+      "damage_taken_med": 89.0,
+      "death_pct": 0.0,
       "heal_med": 30.0,
-      "blocked_med": 75.0,
-      "real_turn_med": 9.0,
-      "real_win_pct": 25.0,
-      "real_death_intent_top": [
-        [
-          "attack",
-          15
-        ]
-      ],
+      "blocked_med": 38.0,
+      "real_turn_med": 6.0,
+      "real_win_pct": 100.0,
+      "real_death_intent_top": [],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 136.0,
-      "god_blocked_med": 55.0,
+      "god_damage_taken_med": 89.0,
+      "god_blocked_med": 38.0,
       "two_turn_win_pct": 0.0,
       "softrage_pct": 0.0,
       "builds": {},
@@ -2900,7 +2896,7 @@
       "gimmick_trait": "venom_cycle",
       "intent_cycle": [
         "attack",
-        "attack",
+        "double",
         "attack"
       ],
       "counter_tags": [
@@ -2909,17 +2905,17 @@
       ],
       "soft_rage_turn": 7,
       "armor": 14,
-      "hp_base": 110,
+      "hp_base": 136,
       "atk_base": 13,
       "hp_eff_by_ria": {
-        "2": 128,
-        "3": 139
+        "2": 159,
+        "3": 171
       },
       "atk_eff_by_ria": {
         "2": 14,
         "3": 15
       },
-      "hp_eff_max": 139,
+      "hp_eff_max": 171,
       "atk_eff_max": 15,
       "nodes": [
         {
@@ -3071,7 +3067,7 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_trait": "backlash_triple",
       "intent_cycle": [
-        "attack",
+        "jam",
         "attack",
         "attack"
       ],
@@ -3131,20 +3127,20 @@
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 18.5,
-      "net_hp_capped_med": 18.5,
-      "net_pct_med": 16.82,
+      "net_hp_med": 0.0,
+      "net_hp_capped_med": 0.0,
+      "net_pct_med": 0.0,
       "overkill_pct": 0.0,
-      "damage_taken_med": 15.5,
+      "damage_taken_med": 0.0,
       "death_pct": 0.0,
       "heal_med": 0.0,
-      "blocked_med": 4.0,
+      "blocked_med": 0.0,
       "real_turn_med": 2.0,
       "real_win_pct": 100.0,
       "real_death_intent_top": [],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 15.5,
-      "god_blocked_med": 4.0,
+      "god_damage_taken_med": 0.0,
+      "god_blocked_med": 0.0,
       "two_turn_win_pct": 100.0,
       "softrage_pct": 0.0,
       "builds": {},
@@ -3233,12 +3229,8 @@
       "real_win_pct": 85.0,
       "real_death_intent_top": [
         [
-          "heavy",
-          9
-        ],
-        [
           "attack",
-          3
+          12
         ]
       ],
       "god_win_pct": 100.0,
@@ -3270,16 +3262,16 @@
       ],
       "soft_rage_turn": 9,
       "armor": 32,
-      "hp_base": 285,
-      "atk_base": 10,
+      "hp_base": 210,
+      "atk_base": 9,
       "hp_eff_by_ria": {
-        "6": 1385
+        "6": 1021
       },
       "atk_eff_by_ria": {
-        "6": 21
+        "6": 19
       },
-      "hp_eff_max": 1385,
-      "atk_eff_max": 21,
+      "hp_eff_max": 1021,
+      "atk_eff_max": 19,
       "nodes": [
         {
           "label": "elite_operation",
@@ -3290,36 +3282,31 @@
       "ria_values": [
         6
       ],
-      "turn_med": 10.0,
-      "turn_p25": 10.0,
-      "turn_p75": 10.0,
-      "turn_min": 10,
-      "turn_max": 11,
+      "turn_med": 8.0,
+      "turn_p25": 7.0,
+      "turn_p75": 8.0,
+      "turn_min": 7,
+      "turn_max": 8,
       "near_pct": 100.0,
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 118.5,
-      "net_hp_capped_med": 110.0,
-      "net_pct_med": 100.0,
-      "overkill_pct": 75.0,
-      "damage_taken_med": 136.5,
-      "death_pct": 85.0,
+      "net_hp_med": 62.0,
+      "net_hp_capped_med": 62.0,
+      "net_pct_med": 56.36,
+      "overkill_pct": 0.0,
+      "damage_taken_med": 84.0,
+      "death_pct": 0.0,
       "heal_med": 30.0,
-      "blocked_med": 55.5,
-      "real_turn_med": 9.0,
-      "real_win_pct": 15.0,
-      "real_death_intent_top": [
-        [
-          "heavy",
-          17
-        ]
-      ],
+      "blocked_med": 34.0,
+      "real_turn_med": 8.0,
+      "real_win_pct": 100.0,
+      "real_death_intent_top": [],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 145.0,
-      "god_blocked_med": 48.0,
+      "god_damage_taken_med": 84.0,
+      "god_blocked_med": 34.0,
       "two_turn_win_pct": 0.0,
-      "softrage_pct": 100.0,
+      "softrage_pct": 0.0,
       "builds": {},
       "measure_source": "stage0 god+real s3 seeds 2001–2020"
     },
@@ -3334,7 +3321,7 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_trait": "frost_hit",
       "intent_cycle": [
-        "attack",
+        "double",
         "attack",
         "attack"
       ],
@@ -3344,19 +3331,19 @@
       ],
       "soft_rage_turn": 7,
       "armor": 0,
-      "hp_base": 105,
+      "hp_base": 132,
       "atk_base": 10,
       "hp_eff_by_ria": {
-        "2": 122,
-        "3": 132,
-        "4": 143
+        "2": 154,
+        "3": 166,
+        "4": 180
       },
       "atk_eff_by_ria": {
         "2": 11,
         "3": 11,
         "4": 12
       },
-      "hp_eff_max": 143,
+      "hp_eff_max": 180,
       "atk_eff_max": 12,
       "nodes": [
         {
@@ -3503,20 +3490,20 @@
       ],
       "soft_rage_turn": 7,
       "armor": 0,
-      "hp_base": 360,
-      "atk_base": 20,
+      "hp_base": 180,
+      "atk_base": 14,
       "hp_eff_by_ria": {
-        "4": 1500,
-        "5": 1620,
-        "6": 1750
+        "4": 750,
+        "5": 810,
+        "6": 875
       },
       "atk_eff_by_ria": {
-        "4": 40,
-        "5": 41,
-        "6": 43
+        "4": 28,
+        "5": 29,
+        "6": 30
       },
-      "hp_eff_max": 1750,
-      "atk_eff_max": 43,
+      "hp_eff_max": 875,
+      "atk_eff_max": 30,
       "nodes": [
         {
           "label": "normal_operation",
@@ -3544,30 +3531,30 @@
         5,
         6
       ],
-      "turn_med": 3.0,
-      "turn_p25": 3.0,
-      "turn_p75": 3.0,
-      "turn_min": 3,
-      "turn_max": 3,
+      "turn_med": 2.0,
+      "turn_p25": 2.0,
+      "turn_p75": 2.0,
+      "turn_min": 2,
+      "turn_max": 2,
       "near_pct": 100.0,
       "near_cap_pct": 80.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 43.0,
-      "net_hp_capped_med": 43.0,
-      "net_pct_med": 39.09,
+      "net_hp_med": 24.5,
+      "net_hp_capped_med": 24.5,
+      "net_pct_med": 22.27,
       "overkill_pct": 0.0,
-      "damage_taken_med": 73.0,
+      "damage_taken_med": 24.5,
       "death_pct": 0.0,
-      "heal_med": 30.0,
-      "blocked_med": 8.0,
-      "real_turn_med": 3.0,
+      "heal_med": 0.0,
+      "blocked_med": 4.0,
+      "real_turn_med": 2.0,
       "real_win_pct": 100.0,
       "real_death_intent_top": [],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 73.0,
-      "god_blocked_med": 8.0,
-      "two_turn_win_pct": 0.0,
+      "god_damage_taken_med": 24.5,
+      "god_blocked_med": 4.0,
+      "two_turn_win_pct": 100.0,
       "softrage_pct": 0.0,
       "builds": {},
       "measure_source": "stage0 god+real s3 seeds 2001–2020"
@@ -3594,19 +3581,19 @@
       ],
       "soft_rage_turn": 7,
       "armor": 0,
-      "hp_base": 105,
+      "hp_base": 132,
       "atk_base": 10,
       "hp_eff_by_ria": {
-        "2": 122,
-        "3": 132,
-        "4": 143
+        "2": 154,
+        "3": 166,
+        "4": 180
       },
       "atk_eff_by_ria": {
         "2": 11,
         "3": 11,
         "4": 12
       },
-      "hp_eff_max": 143,
+      "hp_eff_max": 180,
       "atk_eff_max": 12,
       "nodes": [
         {
@@ -3767,19 +3754,19 @@
       ],
       "soft_rage_turn": 7,
       "armor": 14,
-      "hp_base": 110,
+      "hp_base": 134,
       "atk_base": 12,
       "hp_eff_by_ria": {
-        "2": 128,
-        "3": 139,
-        "4": 150
+        "2": 156,
+        "3": 169,
+        "4": 182
       },
       "atk_eff_by_ria": {
         "2": 13,
         "3": 13,
         "4": 14
       },
-      "hp_eff_max": 150,
+      "hp_eff_max": 182,
       "atk_eff_max": 14,
       "nodes": [
         {
@@ -4072,11 +4059,11 @@
       "near_cap_pct": 50.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 111.0,
+      "net_hp_med": 114.0,
       "net_hp_capped_med": 110.0,
       "net_pct_med": 100.0,
       "overkill_pct": 70.0,
-      "damage_taken_med": 141.0,
+      "damage_taken_med": 144.0,
       "death_pct": 70.0,
       "heal_med": 30.0,
       "blocked_med": 83.0,
@@ -4481,38 +4468,38 @@
       "ria_values": [
         8
       ],
-      "turn_med": 18.0,
-      "turn_p25": 16.0,
-      "turn_p75": 19.0,
-      "turn_min": 14,
-      "turn_max": 23,
+      "turn_med": 20.5,
+      "turn_p25": 17.75,
+      "turn_p75": 22.5,
+      "turn_min": 13,
+      "turn_max": 28,
       "near_pct": null,
       "near_cap_pct": null,
       "band_ok": false,
       "class": "最终 BOSS（只记录，不设硬带）",
-      "net_hp_med": 112.5,
+      "net_hp_med": 118.0,
       "net_hp_capped_med": 110.0,
       "net_pct_med": 100.0,
       "overkill_pct": 60.0,
-      "damage_taken_med": 142.5,
-      "death_pct": 60.0,
+      "damage_taken_med": 148.0,
+      "death_pct": 65.0,
       "heal_med": 30.0,
-      "blocked_med": 111.5,
-      "real_turn_med": 14.0,
-      "real_win_pct": 40.0,
+      "blocked_med": 117.5,
+      "real_turn_med": 15.0,
+      "real_win_pct": 35.0,
       "real_death_intent_top": [
         [
           "heavy",
-          10
+          8
         ],
         [
           "attack",
-          2
+          5
         ]
       ],
       "god_win_pct": 100.0,
-      "god_damage_taken_med": 179.5,
-      "god_blocked_med": 105.5,
+      "god_damage_taken_med": 291.0,
+      "god_blocked_med": 144.0,
       "two_turn_win_pct": 0.0,
       "softrage_pct": 0.0,
       "builds": {},
@@ -4930,20 +4917,20 @@
       "near_cap_pct": 50.0,
       "band_ok": true,
       "class": "达标",
-      "net_hp_med": 153.0,
+      "net_hp_med": 155.0,
       "net_hp_capped_med": 110.0,
       "net_pct_med": 100.0,
-      "overkill_pct": 80.0,
-      "damage_taken_med": 183.0,
-      "death_pct": 80.0,
+      "overkill_pct": 95.0,
+      "damage_taken_med": 185.0,
+      "death_pct": 95.0,
       "heal_med": 30.0,
-      "blocked_med": 41.5,
+      "blocked_med": 39.0,
       "real_turn_med": 5.0,
       "real_win_pct": 5.0,
       "real_death_intent_top": [
         [
           "heavy",
-          16
+          19
         ]
       ],
       "god_win_pct": 100.0,

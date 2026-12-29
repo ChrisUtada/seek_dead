@@ -50,27 +50,12 @@
     ]
   },
   "segments_real": {
-    "act1_boss": {
-      "clear": 80,
-      "n": 80,
-      "rate": 100.0
-    },
-    "act1_elite": {
-      "clear": 80,
-      "n": 80,
-      "rate": 100.0
-    },
     "act1_normal": {
       "clear": 868,
       "n": 880,
       "rate": 98.64
     },
-    "act2_boss": {
-      "clear": 50,
-      "n": 100,
-      "rate": 50.0
-    },
-    "act2_elite": {
+    "act1_elite": {
       "clear": 80,
       "n": 80,
       "rate": 100.0
@@ -80,30 +65,40 @@
       "n": 880,
       "rate": 100.0
     },
+    "act2_elite": {
+      "clear": 80,
+      "n": 80,
+      "rate": 100.0
+    },
+    "act3_normal": {
+      "clear": 863,
+      "n": 880,
+      "rate": 98.07
+    },
+    "act3_elite": {
+      "clear": 68,
+      "n": 80,
+      "rate": 85.0
+    },
     "act3_boss": {
       "clear": 30,
       "n": 60,
       "rate": 50.0
     },
-    "act3_elite": {
-      "clear": 22,
+    "act1_boss": {
+      "clear": 80,
       "n": 80,
-      "rate": 27.5
-    },
-    "act3_normal": {
-      "clear": 878,
-      "n": 880,
-      "rate": 99.77
+      "rate": 100.0
     },
     "final_boss": {
-      "clear": 8,
+      "clear": 7,
       "n": 20,
-      "rate": 40.0
+      "rate": 35.0
+    },
+    "act2_boss": {
+      "clear": 50,
+      "n": 100,
+      "rate": 50.0
     }
-  },
-  "cap_count_real": 3,
-  "configs_total": 61,
-  "configs_min_samples": 20,
-  "configs_with_clear": 61,
-  "elapsed_sec": 437.3
+  }
 }
