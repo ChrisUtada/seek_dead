@@ -120,8 +120,8 @@ func _test_cross_channel() -> void:
 		draft_amount = int((draft_def.effects[0] as Dictionary).get("params", {}).get("amount", 0))
 	var v := _build_duplicate(FIRE_SWORD, "rare")
 	var chest_amount := int(_mastery_option(v).get("mastery", 0))
-	_check(draft_amount == 3 and chest_amount == 3 and draft_amount == chest_amount,
-		"A5 跨通道一致：Draft %d == 宝箱 %d（rare 恒 +3）" % [draft_amount, chest_amount])
+	_check(draft_def == null and draft_amount == 0 and chest_amount == 3,
+		"A5 Draft 不再产出纯熟练卡（draft=%d），重复转化报价兼容口径仍按稀有度 rare +3（%d）" % [draft_amount, chest_amount])
 
 
 # A5：R4 截断、点数不一致拒绝；均不写账、不改金币、不消耗结算机会。

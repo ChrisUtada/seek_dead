@@ -561,8 +561,6 @@ func _equip_weapon_effect(reward_id: String, params: Dictionary, effect_id: Stri
 		_ctrl._reward_system.remember_weapon(p, "normal")
 	if _ctrl.selected_loadout.size() < _ctrl._loadout_system.cat_cap("weapon"):
 		_ctrl.selected_loadout.append(p)
-		if _ctrl.mastery != null:
-			_ctrl.mastery.ensure_act_floor(p, int(_ctrl.current_act))
 		_ctrl._build_pool(_ctrl.selected_loadout)
 		if _ctrl._telemetry != null:
 			if is_acquire:

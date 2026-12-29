@@ -4496,53 +4496,70 @@ var _linear_camp_vbox: VBoxContainer = null
 var _camp_rest_cb: Callable = Callable()
 var _camp_trim_cb: Callable = Callable()
 var _camp_continue_cb: Callable = Callable()
+var _camp_forge_cb: Callable = Callable()
+var _camp_forge_pick_cb: Callable = Callable()
+var _camp_forge_back_cb: Callable = Callable()
+var linear_camp_forge_buttons: Array = []   # 当前锻造子面板中的精锻按钮（测试可读）
 
-func request_linear_camp(can_trim: bool, rest_need: int, on_rest: Callable, on_trim: Callable, on_continue: Callable) -> void:
-	_camp_rest_cb = on_rest
-	_camp_trim_cb = on_trim
-	_camp_continue_cb = on_continue
-	if _linear_camp_dialog == null:
-		_linear_camp_dialog = PanelContainer.new()
-		_linear_camp_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_linear_camp_dialog.z_index = 95
-		var sb = StyleBoxFlat.new()
-		sb.bg_color = Palette.BG_OVERLAY
-		_linear_camp_dialog.add_theme_stylebox_override("panel", sb)
-		var center = CenterContainer.new()
-		center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var dlg = PanelContainer.new()
-		var sb2 = StyleBoxFlat.new()
-		sb2.bg_color = Palette.PANEL_BG
-		sb2.border_color = Palette.ACCENT_GOLD
-		sb2.set_border_width_all(2)
-		dlg.add_theme_stylebox_override("panel", sb2)
-		_linear_camp_vbox = VBoxContainer.new()
-		_linear_camp_vbox.add_theme_constant_override("separation", 6)
-		dlg.add_child(_linear_camp_vbox)
-		center.add_child(dlg)
-		_linear_camp_dialog.add_child(center)
-		get_parent().add_child(_linear_camp_dialog)
+func _ensure_linear_camp_dialog() -> void:
+	if _linear_camp_dialog != null:
+		return
+	_linear_camp_dialog = PanelContainer.new()
+	_linear_camp_dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_linear_camp_dialog.z_index = 95
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Palette.BG_OVERLAY
+	_linear_camp_dialog.add_theme_stylebox_override("panel", sb)
+	var center = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dlg = PanelContainer.new()
+	var sb2 = StyleBoxFlat.new()
+	sb2.bg_color = Palette.PANEL_BG
+	sb2.border_color = Palette.ACCENT_GOLD
+	sb2.set_border_width_all(2)
+	dlg.add_theme_stylebox_override("panel", sb2)
+	_linear_camp_vbox = VBoxContainer.new()
+	_linear_camp_vbox.add_theme_constant_override("separation", 6)
+	dlg.add_child(_linear_camp_vbox)
+	center.add_child(dlg)
+	_linear_camp_dialog.add_child(center)
+	get_parent().add_child(_linear_camp_dialog)
+
+
+func _clear_linear_camp_vbox() -> void:
+	linear_camp_forge_buttons.clear()
 	for c in _linear_camp_vbox.get_children():
 		_linear_camp_vbox.remove_child(c)
 		c.queue_free()
-	var title_lbl = _label("营地", TypeScale.OVERLAY)
+
+
+func request_linear_camp(can_trim: bool, rest_need: int, on_rest: Callable, on_trim: Callable, on_continue: Callable,
+		on_forge: Callable = Callable(), can_forge: bool = false) -> void:
+	_camp_rest_cb = on_rest
+	_camp_trim_cb = on_trim
+	_camp_continue_cb = on_continue
+	_camp_forge_cb = on_forge
+	_ensure_linear_camp_dialog()
+	_clear_linear_camp_vbox()
+	var title_lbl = _label("营地篝火 · 三选一", TypeScale.OVERLAY)
+	title_lbl.name = "CampTitle"
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_linear_camp_vbox.add_child(title_lbl)
-	var hint = _label("Boss 前可休整或整理（二选一），也可直接继续。", TypeScale.TINY)
+	var hint = _label("Boss 前可休整、整理或锻造（三选一），也可直接继续。", TypeScale.TINY)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_linear_camp_vbox.add_child(hint)
-	# 休整：满血时显示「无需恢复」并禁用（不误导），残血可用。
 	var rest_btn = UI_BUTTON.instantiate()
+	rest_btn.name = "CampRestBtn"
 	rest_btn.text = "休整 · 恢复 25%% 最大 HP%s" % ("（已满血，无需恢复）" if rest_need <= 0 else "（+%d）" % rest_need)
-	rest_btn.custom_minimum_size = Vector2(280, 32)
+	rest_btn.custom_minimum_size = Vector2(320, 32)
 	rest_btn.disabled = rest_need <= 0
 	rest_btn.pressed.connect(_on_linear_camp_rest)
 	_linear_camp_vbox.add_child(rest_btn)
-	# 整理：无合法候选时显示明确空状态，不给假选项（新版 M-02a §6）。
 	if can_trim:
 		var trim_btn = UI_BUTTON.instantiate()
+		trim_btn.name = "CampTrimBtn"
 		trim_btn.text = "整理 · 精简 1 个符号 / 卸除 1 个技能"
-		trim_btn.custom_minimum_size = Vector2(280, 32)
+		trim_btn.custom_minimum_size = Vector2(320, 32)
 		trim_btn.pressed.connect(_on_linear_camp_trim)
 		_linear_camp_vbox.add_child(trim_btn)
 	else:
@@ -4551,13 +4568,57 @@ func request_linear_camp(can_trim: bool, rest_need: int, on_rest: Callable, on_t
 		trim_none.custom_minimum_size = Vector2(320, 0)
 		trim_none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_linear_camp_vbox.add_child(trim_none)
-	# 明确继续入口：不选也可直接进房间歇态（再进 Boss）。
+	var forge_btn = UI_BUTTON.instantiate()
+	forge_btn.name = "CampForgeBtn"
+	forge_btn.custom_minimum_size = Vector2(320, 32)
+	if can_forge and on_forge.is_valid():
+		forge_btn.text = "⚒ 锻造 · 强化主手 / 副手武器槽"
+		forge_btn.disabled = false
+		forge_btn.pressed.connect(_on_linear_camp_forge)
+	else:
+		forge_btn.text = "⚒ 锻造（当前武器槽精锻已满）"
+		forge_btn.disabled = true
+		# 满预算禁用态保留不可点的「返回/休整/继续」主出口，不给可点的假锻造按钮
+	_linear_camp_vbox.add_child(forge_btn)
 	var cont_btn = UI_BUTTON.instantiate()
+	cont_btn.name = "CampContinueBtn"
 	cont_btn.text = "休整完毕，继续"
-	cont_btn.custom_minimum_size = Vector2(280, 30)
+	cont_btn.custom_minimum_size = Vector2(320, 30)
 	cont_btn.pressed.connect(_on_linear_camp_continue)
 	_linear_camp_vbox.add_child(cont_btn)
 	_linear_camp_dialog.visible = true
+
+
+# 「⚒ 锻造」子面板：列出主/副手可用精锻项，提供「返回营地」取消（不消耗机会）。
+func request_linear_camp_forge(forge_opts: Array, on_pick: Callable, on_back: Callable) -> void:
+	_camp_forge_pick_cb = on_pick
+	_camp_forge_back_cb = on_back
+	_ensure_linear_camp_dialog()
+	_clear_linear_camp_vbox()
+	var title_lbl = _label("⚒ 营地锻造 · 选择精锻项", TypeScale.OVERLAY)
+	title_lbl.name = "CampForgeTitle"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_linear_camp_vbox.add_child(title_lbl)
+	var hint = _label("槽位精锻换装直接继承；选定后立即结算本次篝火。", TypeScale.TINY)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_linear_camp_vbox.add_child(hint)
+	for fo in forge_opts:
+		var b = UI_BUTTON.instantiate()
+		b.name = "CampForgePickBtn"
+		b.text = String((fo as Dictionary).get("label", "锻造"))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(360, 32)
+		b.pressed.connect(_on_linear_camp_forge_pick.bind(fo))
+		_linear_camp_vbox.add_child(b)
+		linear_camp_forge_buttons.append(b)
+	var back_btn = UI_BUTTON.instantiate()
+	back_btn.name = "CampForgeBackBtn"
+	back_btn.text = "返回营地"
+	back_btn.custom_minimum_size = Vector2(360, 30)
+	back_btn.pressed.connect(_on_linear_camp_forge_back)
+	_linear_camp_vbox.add_child(back_btn)
+	_linear_camp_dialog.visible = true
+
 
 func hide_linear_camp() -> void:
 	if _linear_camp_dialog != null:
@@ -5119,6 +5180,20 @@ func _on_linear_camp_continue() -> void:
 	hide_linear_camp()
 	if _camp_continue_cb.is_valid():
 		_camp_continue_cb.call()
+
+func _on_linear_camp_forge() -> void:
+	if _camp_forge_cb.is_valid():
+		_camp_forge_cb.call()
+
+
+func _on_linear_camp_forge_pick(fo: Dictionary) -> void:
+	if _camp_forge_pick_cb.is_valid():
+		_camp_forge_pick_cb.call(fo)
+
+
+func _on_linear_camp_forge_back() -> void:
+	if _camp_forge_back_cb.is_valid():
+		_camp_forge_back_cb.call()
 
 
 # ============================================================================

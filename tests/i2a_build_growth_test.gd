@@ -303,85 +303,36 @@ func _mastery_amount_of(d: RewardDefinition) -> int:
 
 
 # C2/C5：数值只按武器稀有度，不随 Draft 品质变化。
+# Sprint 2B-R：纯加熟练 mastery_gain 卡已从 Draft 池停用/不再出货。
 func _test_mastery_values() -> void:
 	var rs = _duel._reward_system
-	_equip([IRON_SWORD, BATTLE_AXE])
-	_duel.mastery.reset_run()
-	_check(_mastery_amount_of(_mastery_def_for(IRON_SWORD)) == 1, "C2 common 武器熟练 +1")
-	_check(_mastery_amount_of(_mastery_def_for(BATTLE_AXE)) == 2, "C2 uncommon 武器熟练 +2")
-	_equip([FIRE_SWORD, FLAME_STAFF])
-	_duel.mastery.reset_run()
-	_check(_mastery_amount_of(_mastery_def_for(FIRE_SWORD)) == 3, "C2 rare 武器熟练 +3")
-	_check(_mastery_amount_of(_mastery_def_for(FLAME_STAFF)) == 4, "C2 epic 武器熟练 +4")
-	# C5：把旧成长 offer 的 quality 改成 common/rare，新生成器数值不动。
-	_equip([FIRE_SWORD, IRON_SWORD])
-	_duel.mastery.reset_run()
-	var prev_loot = rs._loot_offer
-	var legacy_offer = load("res://scripts/systems/growth_loot_offer.gd").new(_duel, LootPool.new(_duel))
-	rs._loot_offer = legacy_offer
-	legacy_offer.quality = "common"
-	_check(_mastery_amount_of(_mastery_def_for(FIRE_SWORD)) == 3,
-		"C5 rare 武器在 common Draft 品质下仍 +3（不再只 +1）")
-	legacy_offer.quality = "rare"
-	_check(_mastery_amount_of(_mastery_def_for(IRON_SWORD)) == 1,
-		"C5 common 武器在 rare Draft 品质下仍 +1（不再 +3）")
-	rs._loot_offer = prev_loot
-	# 展示：跨门槛写 R→R，不跨写 +N（R）。用 common 铁剑 +1 区分两态。
-	_duel.mastery.mastery[IRON_SWORD] = 1
-	var d_flat: RewardDefinition = _mastery_def_for(IRON_SWORD)
-	_check(d_flat != null and d_flat.desc.contains("熟练 +1（R1，1/3）"),
-		"C2/A3 未跨门槛展示熟练 +N（实际：%s）" % (d_flat.desc if d_flat != null else ""))
-	_duel.mastery.mastery[IRON_SWORD] = 2
-	var d_cross: RewardDefinition = _mastery_def_for(IRON_SWORD)
-	_check(d_cross != null and d_cross.desc.contains("R1→R2"),
-		"C2/A3 跨门槛展示 R1→R2（实际：%s）" % (d_cross.desc if d_cross != null else ""))
+	for p in [IRON_SWORD, BATTLE_AXE, FIRE_SWORD, FLAME_STAFF]:
+		_equip([p])
+		_duel.mastery.reset_run()
+		_check(_mastery_def_for(p) == null, "Sprint 2B-R 不再产出 %s 的 mastery_gain 熟练卡" % p.get_file())
+	_check(rs._make_mastery_defs().is_empty(), "_make_mastery_defs 恒返回空数组")
 
 
-# C1：真实到账、正确跨 R、欠铭印；不写别的账本。
+# 战利品/胜利不涨熟练欠选；grant_points 兼容入账不产生 R2/R3/R4 欠选与横幅；Draft extra 无熟练项。
 func _test_mastery_arrival_and_levels() -> void:
 	var rs = _duel._reward_system
 	_equip([FIRE_SWORD, IRON_SWORD])
 	_duel.mastery.reset_run()
-	var symbol_before: Dictionary = rs.run_symbol_bonus.duplicate(true)
-	var loadout_before: Array = _duel.selected_loadout.duplicate()
-	var def: RewardDefinition = _mastery_def_for(FIRE_SWORD)
-	_check(_mastery_amount_of(def) == 3, "C1 rare 熟练卡数值 +3")
-	var r1 = rs._draft_resolver.resolve(def)
-	_check(bool(r1.ok) and int(_duel.mastery.mastery.get(FIRE_SWORD, 0)) == 3,
-		"C1 真实到账 +3（实测 %d）" % int(_duel.mastery.mastery.get(FIRE_SWORD, 0)))
-	_check(int(_duel.mastery.r_level(FIRE_SWORD)) == 2 and _duel.mastery.owed.count(FIRE_SWORD) == 1,
-		"C1 跨 R2 并欠一次铭印")
-	# 4→7 跨 R3；9→12 到 R4（R4 不欠铭印）。
-	_duel.mastery.mastery[FIRE_SWORD] = 4
-	var r2 = rs._draft_resolver.resolve(def)
-	_check(bool(r2.ok) and int(_duel.mastery.mastery.get(FIRE_SWORD, 0)) == 7
-		and int(_duel.mastery.r_level(FIRE_SWORD)) == 3 and _duel.mastery.owed.count(FIRE_SWORD) == 2,
-		"C1 跨 R3 并再欠一次铭印")
-	_duel.mastery.mastery[FIRE_SWORD] = 9
-	var r3 = rs._draft_resolver.resolve(def)
-	_check(bool(r3.ok) and int(_duel.mastery.mastery.get(FIRE_SWORD, 0)) == 12
-		and int(_duel.mastery.r_level(FIRE_SWORD)) == 4 and _duel.mastery.owed.count(FIRE_SWORD) == 2,
-		"C1 到 R4 且不再欠铭印")
-	_check(rs.run_symbol_bonus == symbol_before and _duel.selected_loadout == loadout_before,
-		"C1 不写符号加成/装备等其它账本")
-	_check(_duel.mastery.mastery.get(IRON_SWORD, 0) == 0, "C1 只加目标武器熟练")
-	# 正式 Draft 入口：把真实生成的熟练卡放进 DraftResult，走与三选一相同的 settle_loot_offer。
+	_duel.mastery.settle_room("elite")
+	_check(int(_duel.mastery.mastery.get(FIRE_SWORD, 0)) == 0 and _duel.mastery.owed.is_empty(),
+		"settle_room 退役后胜利不涨熟练不欠铭印（实测 %d）" % int(_duel.mastery.mastery.get(FIRE_SWORD, 0)))
+	_duel.mastery.grant_points(FIRE_SWORD, 3, "兼容核验")
+	_check(int(_duel.mastery.mastery.get(FIRE_SWORD, 0)) == 3 and _duel.mastery.owed.is_empty()
+		and _duel.mastery.owed_awaken.is_empty() and _duel.mastery.banner_events.is_empty(),
+		"grant_points 不产生 R2/R3 欠选或横幅（owed=%d awaken=%d banner=%d）" % [
+			_duel.mastery.owed.size(), _duel.mastery.owed_awaken.size(), _duel.mastery.banner_events.size()])
+	var mg_left := 0
+	for d in rs._draft_extra():
+		if d is RewardDefinition and (d as RewardDefinition).first_effect_id() == "mastery_gain":
+			mg_left += 1
+	_check(mg_left == 0 and rs._draft_extra().size() > 0,
+		"正式 Draft _draft_extra 保留其它候选（%d）且 mastery_gain 为 0（%d）" % [rs._draft_extra().size(), mg_left])
 	_duel.mastery.reset_run()
-	var formal_def: RewardDefinition = _mastery_def_for(FIRE_SWORD)
-	_check(formal_def != null, "C1 正式 Draft 可生成熟练卡")
-	var formal_ok := false
-	var formal_reason := "no_def"
-	if formal_def != null:
-		rs._draft_result = DraftResult.new([formal_def], "i2a_mastery_probe")
-		rs._draft_active = true
-		rs._draft_result.rewards[0] = formal_def
-		rs._loot_settled = false
-		var settled: Dictionary = rs.settle_loot_offer(0)
-		formal_reason = String(settled.get("reason", ""))
-		formal_ok = bool(settled.get("ok", false)) \
-			and int(_duel.mastery.mastery.get(FIRE_SWORD, 0)) == 3 \
-			and int(_duel.mastery.r_level(FIRE_SWORD)) == 2
-	_check(formal_ok, "C1 正式 Draft 选中熟练卡后真实到账并跨 R2（%s）" % formal_reason)
 
 
 # C3/C6：满 R4 与未装备均零候选；换装后新武器可出卡。
@@ -424,10 +375,10 @@ func _test_mastery_r4_and_equipment() -> void:
 	# 未装备：cinder_saber 不在配装 → 不出卡。
 	_duel.mastery.reset_run()
 	_check(_mastery_def_for(CINDER_SABER) == null, "C6 未装备武器不出熟练卡")
-	# 换装后新武器可出卡、旧武器不再出卡。
+	# Sprint 2B-R：换装前后均不再出熟练卡。
 	_equip([CINDER_SABER, IRON_SWORD])
-	_check(_mastery_def_for(CINDER_SABER) != null, "C6 换装后新武器可出熟练卡")
-	_check(_mastery_def_for(FIRE_SWORD) == null, "C6 卸下武器不再出熟练卡")
+	_check(_mastery_def_for(CINDER_SABER) == null and _mastery_def_for(FIRE_SWORD) == null,
+		"C6 换装后新武器与卸下武器均不再出 mastery_gain 熟练卡")
 
 
 # C4：所有已装备武器满 R4 时，正式 Draft 仍能产出 3 张合法选项。
@@ -468,7 +419,8 @@ func _test_mastery_category_distribution() -> void:
 	for d in all_extra:
 		if d is RewardDefinition and d.first_effect_id() != "mastery_gain":
 			base_extra.append(d)
-	_check(all_extra.size() > base_extra.size(), "C2 对照批含熟练候选、基线批不含")
+	_check(all_extra.size() == base_extra.size() and all_extra.size() > 0,
+		"Sprint 2B-R _draft_extra 已不含熟练候选，与过滤基线批完全一致（%d == %d）" % [all_extra.size(), base_extra.size()])
 	var snap = RunStateAnalyzer.capture(_duel)
 	var slot_sym_before := 0
 	var slot_sym_after := 0

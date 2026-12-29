@@ -250,15 +250,15 @@ func _test_catchup_across_levels() -> void:
 		_duel.mastery.grant_points(SLOT_A, 1, "清房")
 	_check(int(_duel.mastery.mastery.get(SLOT_A, 0)) == 3, "三房后熟练 3（%d）" % int(_duel.mastery.mastery.get(SLOT_A, 0)))
 	_check(_duel.mastery.r_level(SLOT_A) == 2, "跨过 R2（R%d）" % _duel.mastery.r_level(SLOT_A))
-	_check(_duel.mastery.owed.has(SLOT_A), "R2 产生一次欠选")
+	_check(not _duel.mastery.owed.has(SLOT_A), "Sprint 2B-R grant_points 跨 R2 不再产生欠选")
 	# 一次跨两级：3 → 12 应同时欠 R3（不能只欠一次）
 	_duel.mastery.owed.clear()
 	_duel.mastery.grant_points(SLOT_A, 9, "跨级")
 	_check(_duel.mastery.r_level(SLOT_A) == 4, "跨级到 R4（R%d）" % _duel.mastery.r_level(SLOT_A))
-	# 3→12 只跨过 R3（R2 已经在 3 熟练时跨过），所以只欠一次
-	_check(_duel.mastery.owed.is_empty() and _duel.mastery.owed_awaken.count(SLOT_A) == 1,
-		"Sprint 2B 跨 R3 入 owed_awaken（1）而不占 R2 owed（%d/%d）" % [
-			_duel.mastery.owed.size(), _duel.mastery.owed_awaken.size()])
+	# Sprint 2B-R：练级欠选退役，跨 R3/R4 不再产生 owed / owed_awaken / 横幅
+	_check(_duel.mastery.owed.is_empty() and _duel.mastery.owed_awaken.is_empty() and _duel.mastery.banner_events.is_empty(),
+		"Sprint 2B-R 跨级 grant_points 不产生 R2/R3 欠选与横幅（%d/%d/%d）" % [
+			_duel.mastery.owed.size(), _duel.mastery.owed_awaken.size(), _duel.mastery.banner_events.size()])
 
 
 # 场景 7：满预算 Build 不再出现通用候选（不产生「选了也不变」的死卡）。

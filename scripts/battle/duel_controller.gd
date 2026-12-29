@@ -773,8 +773,6 @@ func replace_weapon_at_slot(slot: int, new_path: String) -> bool:
 	if old_path == new_path:
 		return true    # 幂等
 	selected_loadout[slot] = new_path
-	if mastery != null:
-		mastery.ensure_act_floor(new_path, current_act)
 	_build_pool(selected_loadout)
 	invalidate_state()
 	return true
@@ -2618,10 +2616,80 @@ func _start_linear_camp(idx: int) -> void:
 	if not can_trim:
 		_trim.granted = maxi(0, _trim.granted - 1)   # 无候选则收回授予，避免残留次数
 		_linear_camp_op_granted = false              # 授予已撤回，无需再回收
-	hud.request_linear_camp(can_trim, mini(heal_need, int(ceil(float(player_hp_max) * 0.25))),
-		_linear_camp_rest, _linear_camp_trim, _linear_camp_continue)
+	_open_camp_main_dialog()
 	_refresh_interroom_entry()   # ④：营地弹层已开 → 歇页入口统一收起
 	invalidate_state()
+
+
+# 营地主弹层（休整 / 整理 / ⚒ 锻造 三选一）统一刷新入口：取消返回与初次进入共用。
+func _open_camp_main_dialog() -> void:
+	if _linear_camp_done or hud == null:
+		return
+	var heal_need: int = maxi(0, player_hp_max - player_hp)
+	var can_trim: bool = _trim.granted > 0 and not _trim.candidates().is_empty()
+	var fopts: Array = _camp_forge_options()
+	hud.request_linear_camp(can_trim, mini(heal_need, int(ceil(float(player_hp_max) * 0.25))),
+		_linear_camp_rest, _linear_camp_trim, _linear_camp_continue,
+		_linear_camp_forge, not fopts.is_empty())
+
+
+# 锻造子选择数据：按当前主手（槽 0）/ 副手（槽 1）遍历 mastery.imprint_choices，直接取新幅度描述。
+func _camp_forge_options() -> Array:
+	var out: Array = []
+	if mastery == null or selected_loadout.is_empty():
+		return out
+	var n_slots: int = mini(2, selected_loadout.size())
+	for slot_i in range(n_slots):
+		var p := String(selected_loadout[slot_i])
+		var tag := "主手" if slot_i == 0 else "副手"
+		var wt: Array = mastery.imprint_choices(p)
+		var sym_p := ""
+		for c in wt:
+			var cid := String((c as Dictionary).get("id", ""))
+			var use_sym := ""
+			if cid == "tune":
+				if sym_p == "":
+					sym_p = String(mastery.tune_target(p).get("sym", ""))
+				use_sym = sym_p
+			out.append({
+				"slot": slot_i, "slot_tag": tag, "path": p, "id": cid, "sym": use_sym,
+				"name": String(c.get("name", cid)),
+				"desc": String(c.get("desc", "")),
+				"label": "[%s] %s · %s：%s" % [tag, mastery.display_name(p), String(c.get("name", cid)), String(c.get("desc", ""))],
+			})
+	return out
+
+
+func _linear_camp_forge() -> void:
+	if _linear_camp_done or hud == null:
+		return
+	var fopts: Array = _camp_forge_options()
+	if fopts.is_empty():
+		return
+	hud.request_linear_camp_forge(fopts, _linear_camp_forge_pick, _linear_camp_forge_back)
+
+
+func _linear_camp_forge_back() -> void:
+	if _linear_camp_done:
+		return
+	_open_camp_main_dialog()
+
+
+func _linear_camp_forge_pick(fo: Dictionary) -> bool:
+	if _linear_camp_done or mastery == null:
+		return false
+	var p := String(fo.get("path", ""))
+	var cid := String(fo.get("id", ""))
+	var sym := String(fo.get("sym", ""))
+	if p == "" or cid == "" or not selected_loadout.has(p):
+		return false
+	if not mastery.choose(p, cid, sym):
+		return false
+	_build_pool(selected_loadout)
+	hud._log("⚒ 营地锻造：%s" % String(fo.get("label", "%s · %s" % [mastery.display_name(p), cid])))
+	hud._refresh_meta()
+	_linear_camp_settle()
+	return true
 
 
 # 休整：恢复 25% 最大 HP，满血显示无需恢复。
@@ -2638,7 +2706,7 @@ func _linear_camp_rest() -> void:
 
 
 # 整理：弹出现有精简弹层（已 grant 1 次），选一个或多个候选后回调推进。
-# 取消不推进、不结算（done_cb(false) → 重开营地二选一）。
+# 取消不推进、不结算（done_cb(false) → 重开营地三选一）。
 func _linear_camp_trim() -> void:
 	if _linear_camp_done:
 		return
@@ -2649,12 +2717,9 @@ func _linear_camp_trim_done(success: bool) -> void:
 	if _linear_camp_done:
 		return
 	if not success:
-		# 取消：不消耗次数、不回收机会，重开营地二选一（未结算、不推进）。
+		# 取消：不消耗次数、不回收机会，重开营地三选一（未结算、不推进）。
 		# 本次机会仍挂起，最终选择休整/继续时在 settle 统一回收。
-		var heal_need: int = maxi(0, player_hp_max - player_hp)
-		var can_trim: bool = not _trim.candidates().is_empty()
-		hud.request_linear_camp(can_trim, mini(heal_need, int(ceil(float(player_hp_max) * 0.25))),
-			_linear_camp_rest, _linear_camp_trim, _linear_camp_continue)
+		_open_camp_main_dialog()
 		return
 	# 整理成功：本次机会已被 apply() 消耗（used+1），清除挂起标记，结算时不再回收。
 	_linear_camp_op_granted = false

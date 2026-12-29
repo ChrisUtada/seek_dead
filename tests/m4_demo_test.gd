@@ -279,15 +279,16 @@ func _test_non_sample_mastery(duel: DuelController, label: String) -> void:
 	duel.mastery.reset_run()
 	duel.mastery.note_settle(VENOM_BITE)
 	duel.mastery.settle_room("normal")
-	_check(int(duel.mastery.mastery.get(POISON_DAGGER, 0)) == 1, label + "：毒匕首获得 +1 熟练")
-	_check(duel.mastery.progress_text(POISON_DAGGER) != "", label + "：毒匕首显示 R 进度")
-	_check(duel.mastery.imprint_choices(POISON_DAGGER).size() > 0, label + "：毒匕首可选择铭印")
+	_check(int(duel.mastery.mastery.get(POISON_DAGGER, 0)) == 0, label + "：Sprint 2B-R settle_room 退役后毒匕首熟练不再自动 +1（仍为 0）")
+	_check(duel.mastery.progress_text(POISON_DAGGER) != "", label + "：毒匕首显示 R 进度（兼容只读）")
+	_check(duel.mastery.imprint_choices(POISON_DAGGER).size() > 0, label + "：毒匕首营地/事件铭印候选接口仍可用")
 	duel.mastery.reset_room()
 	duel.mastery.mastery[POISON_DAGGER] = 2
 	duel.mastery.note_settle(VENOM_BITE)
 	duel.mastery.settle_room("normal")
-	_check(duel.mastery.r_level(POISON_DAGGER) == 2 and duel.mastery.owed.count(POISON_DAGGER) == 1,
-		label + "：累计 3 → R2 并欠一次铭印")
+	_check(int(duel.mastery.mastery.get(POISON_DAGGER, 0)) == 2 and duel.mastery.owed.count(POISON_DAGGER) == 0,
+		label + "：熟练基数 2 胜利后不再自动涨或欠 R2 铭印（实测 %d / owed=%d）" % [
+			int(duel.mastery.mastery.get(POISON_DAGGER, 0)), duel.mastery.owed.count(POISON_DAGGER)])
 	duel.mastery.reset_run()
 
 

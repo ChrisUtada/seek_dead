@@ -31,45 +31,9 @@ func _rebuild(avoid: Array) -> void:
 	skip = _make_skip()
 
 
+# Sprint 2B-R：普通房战利品三选一回归纯粹，不再注入 queued_growth 武器精锻/觉醒卡。
 func _inject_queued_growth() -> void:
-	if _ctrl == null:
-		return
-	# Sprint 2B：R3 觉醒（或 R2 精锻）二选一成对注入三选一前两格；其余保持原单卡逻辑。
-	if _ctrl.get("_post_battle") != null and _ctrl._post_battle.has_method("build_growth_pair"):
-		var pair: Array = _ctrl._post_battle.build_growth_pair(source)
-		if pair.size() >= 2:
-			for k in range(2):
-				if k >= options.size():
-					break
-				var pc: Dictionary = pair[k]
-				var uid := "queued_" + String(pc.get("id", "g")) + "_" + str(k)
-				options[k] = _option("queued_growth", uid, "special", {
-					"growth_entry": pc,
-					"growth_id": String(pc.get("growth_id", pc.get("id", ""))),
-					"title": String(pc.get("title", "武器觉醒")),
-					"desc": String(pc.get("desc", "")),
-					"result": "选择此项成长；其余未选成长随本次战利品放弃",
-					"mechanism": String(pc.get("tooltip", pc.get("desc", ""))),
-				})
-			return
-	var cand: Dictionary = _ctrl._post_battle.build_growth(source)
-	if cand.is_empty():
-		return
-	var idx := -1
-	for i in range(options.size()):
-		if String(options[i].get("kind", "")) == "perk":
-			idx = i
-			break
-	if idx < 0:
-		idx = 0
-	options[idx] = _option("queued_growth", "queued_" + String(cand.get("growth_id", "growth")), "special", {
-		"growth_entry": cand,
-		"growth_id": String(cand.get("growth_id", "")),
-		"title": String(cand.get("title", "待选成长")),
-		"desc": String(cand.get("desc", "")),
-		"result": "选择此项成长；其余未选成长随本次战利品放弃",
-		"mechanism": String(cand.get("tooltip", cand.get("desc", ""))),
-	})
+	return
 
 
 func _growth_candidates() -> Array:

@@ -84,58 +84,22 @@ func r_level(path: String) -> int:
 	return lv
 
 
-# 房间胜利：已装备且本房有有效结算的武器获得熟练；跨过 R2 / R3 则欠一次铭印。
-# G2-01 追赶：本局换上的武器落后于其它已装备过的武器时，每房额外 +1 基础熟练，
-# 直到追平「本局其他武器达到过的最高熟练」；仍受每房上限约束，不补发已错过的铭印。
-func settle_room(kind: String) -> void:
-	if not enabled:
-		return
-	var gain_base := 1 + (1 if kind == "elite" else 0) + (1 if kind == "boss" else 0)
-	for path in _ctrl.selected_loadout:
-		# T3 阶段 1：归档武器不新增熟练成长；已有熟练仅展示，不回收。
-		if _is_archived(path):
-			continue
-		if not _weapon_settled(path):
-			continue
-		var room_so_far: int = int(_room_gain.get(path, 0))
-		var gain := mini(gain_base, ROOM_GAIN_CAP - room_so_far)
-		if gain <= 0:
-			continue
-		var peak := catchup_target(path)
-		var catchup := 0
-		if int(mastery.get(path, 0)) + gain < peak:
-			catchup = mini(CATCHUP_STEP, ROOM_GAIN_CAP - room_so_far - gain)
-		_room_gain[path] = room_so_far + gain + catchup
-		var before: int = r_level(path)
-		mastery[path] = int(mastery.get(path, 0)) + gain + catchup
-		var after: int = r_level(path)
-		_ctrl.hud._log("⚒ 熟练 %s +%d（R%d · %d/%d）" % [display_name(path), gain + catchup, after, int(mastery[path]), _next_threshold(after)])
-		if catchup > 0:
-			_ctrl.hud._log("⚒ 追赶 %s +%d：对齐本局最高熟练 %d" % [display_name(path), catchup, peak])
-		_track_rank_changes(path, before, after)
+# Sprint 2B-R 方案 1：武器自动练级彻底退役——胜利不再涨熟练、不欠铭印、不弹升级横幅。
+func settle_room(_kind: String) -> void:
+	return
 
 
-# Step 6：重复武器转化为该武器熟练（战利品结算专用入口）。
-# 只由 RewardSystem.settle_loot_offer 调用一次（幂等由上层保证）；不写 meta / 不改共享资源。
-# 跨过 R2 / R3 时与房间结算走同一欠选通道，不额外发放技艺或铭印候选。
+# 保留接口兼容旧调用/转化入账：可累加数值但不产生 R2/R3/R4 欠选与横幅。
 func grant_points(path: String, amount: int, label: String = "重复转化") -> int:
 	if not enabled or amount <= 0 or path == "":
 		return 0
-	if not (load(path) is WeaponData):
+	if not (load(path) is WeaponData) or _is_archived(path):
 		return 0
-	# T3 阶段 1：归档武器不新增熟练成长。
-	if _is_archived(path):
-		return 0
-	# A5（2026-11-30）：满 R4 后重复武器转熟练截断为 0，不再累加隐藏点数。
 	if r_level(path) >= 4:
 		return 0
-	var before: int = r_level(path)
 	mastery[path] = int(mastery.get(path, 0)) + amount
-	var after: int = r_level(path)
-	if _ctrl.hud != null:
-		_ctrl.hud._log("⚒ %s：%s 熟练 +%d（R%d · %d/%d）" % [
-			label, display_name(path), amount, after, int(mastery[path]), _next_threshold(after)])
-	_track_rank_changes(path, before, after)
+	if _ctrl != null and _ctrl.hud != null:
+		_ctrl.hud._log("⚒ %s：%s 熟练记录 +%d（已退役不触发精锻/觉醒）" % [label, display_name(path), amount])
 	return amount
 
 
@@ -470,26 +434,9 @@ func _emit_rank_banner(text: String) -> void:
 
 
 # 中后期换装起步熟练：ACT1=0 / ACT2=3 / ACT3=5，仅抬不降、幂等。
-func ensure_act_floor(path: String, act: int) -> void:
-	var wd = load(path)
-	if wd == null or wd.get("archived") == true:
-		return
-	var target := 0
-	if int(act) >= 3:
-		target = 5
-	elif int(act) == 2:
-		target = 3
-	if int(mastery.get(path, 0)) < target:
-		mastery[path] = target
-		if _ctrl != null and _ctrl.hud != null:
-			_ctrl.hud._log("⚒ 换装起步熟练：%s → R%d（熟练 %d）" % [display_name(path), r_level(path), target])
-	if target >= 3:
-		var slot: int = _slot_of(path)
-		if slot >= 0 and not _floor_r2_checked.has(path):
-			_floor_r2_checked[path] = true
-			var slot_used_r2: bool = (int(_ctrl.weapon_slots.total(slot)) > 0 if (_ctrl != null and _ctrl.weapon_slots != null) else false) or _tune_count(path) > 0
-			if not slot_used_r2 and not owed.has(path):
-				owed.append(path)
+# Sprint 2B-R：ACT2=3 / ACT3=5 起步熟练补丁已退役（保留空壳兼容旧引用）。
+func ensure_act_floor(_path: String, _act: int) -> void:
+	return
 
 
 func awakening_choices(path: String) -> Array:

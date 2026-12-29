@@ -753,47 +753,9 @@ const SYMBOL_EFFECT_MAX_STACKS := 3
 
 # 方案 B：为每把「当前已装备且未满 R4」的武器生成一张熟练卡。
 # 与符号灌注同属 symbol_mod 类别；数值按武器稀有度，展示区分「跨 R」与「仅加点」。
+# Sprint 2B-R：武器熟练练级已退役，纯加熟练的 mastery_gain 奖励卡不再进入战后奖励池。
 func _make_mastery_defs() -> Array:
-	var out: Array = []
-	if _ctrl.mastery == null:
-		return out
-	var seen := {}
-	for path in _ctrl.selected_loadout:
-		var p := String(path)
-		if p.is_empty() or seen.has(p):
-			continue
-		seen[p] = true
-		var wd := load(p) as WeaponData
-		if wd == null or bool(wd.get("archived")):
-			continue
-		var r: int = int(_ctrl.mastery.r_level(p))
-		if r >= 4:
-			continue
-		var amount: int = int(BALANCE.loot_duplicate_mastery.get(String(wd.rarity), 1))
-		var points: int = int(_ctrl.mastery.mastery.get(p, 0))
-		var next_threshold: int = int(_ctrl.mastery._next_threshold(r))
-		var crosses: bool = points + amount >= next_threshold
-		var def := RewardDefinition.new()
-		def.id = "mastery_gain_" + p.get_file().get_basename()
-		def.name = "武器训练 · %s" % wd.weapon_name
-		if crosses:
-			def.desc = "%s 熟练 R%d→R%d（+%d，%d/%d）" % [
-				wd.weapon_name, r, r + 1, amount, points, next_threshold]
-		else:
-			def.desc = "%s 熟练 +%d（R%d，%d/%d）" % [
-				wd.weapon_name, amount, r, points, next_threshold]
-		def.rarity = String(wd.rarity) if RewardDefinition.VALID_RARITIES.has(String(wd.rarity)) else "common"
-		def.base_weight = 1.0
-		def.base_value = float(amount)
-		def.tags = ["weapon", "mastery", "core_growth"]
-		def.effects = [{"effect_id": "mastery_gain", "params": {
-			"path": p, "amount": amount}}]
-		def.category = "symbol_mod"
-		def.effect_family = "mastery_gain"
-		def.unique_group = "mastery_gain"
-		def.purposes.assign(["build"])
-		out.append(def)
-	return out
+	return []
 
 
 func _make_symbol_weight_defs() -> Array:
@@ -1661,9 +1623,6 @@ func remember_weapon(path: String, loot_source: String = "") -> void:
 	# 这是本局结果，与下面的局外图鉴/解锁记录是两个独立结果。
 	if not _ctrl.run_weapon_inventory.has(path):
 		_ctrl.run_weapon_inventory.append(path)
-	# Sprint 2B：中后期换装起步熟练（ACT1=0 / ACT2=3 / ACT3=5，幂等）。
-	if _ctrl.mastery != null and path.ends_with(".tres") and path.begins_with("res://resources/weapon_templates/"):
-		_ctrl.mastery.ensure_act_floor(path, int(_ctrl.current_act))
 	# 局外解锁资格（永久收藏）+ 首次发现图鉴里程碑——跨局持久，与本局获得分离
 	var first_unlock: bool = not _ctrl.meta["owned_weapons"].has(path)
 	if first_unlock:

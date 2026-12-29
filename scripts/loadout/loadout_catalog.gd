@@ -6,6 +6,7 @@ extends RefCounted
 # 运行时状态（controller.weapon_power / weapon_hit / _forge_styles / ComboCatalog 同源）。
 # 通过 preload 引入，不注册 class_name（避免全局类缓存刷新问题）。
 
+const WA_PASSIVE = preload("res://scripts/systems/weapon_awakening.gd")
 const ELEMENTS := ["fire", "ice", "poison", "light", "dark", "none"]
 const ELEMENT_LABELS := {
 	"fire": "火", "ice": "冰", "poison": "毒",
@@ -358,6 +359,9 @@ static func _lines_weapon(lines: Array[Dictionary], path: String, w: WeaponData,
 	if w.triple_pierce:
 		caps.append("三连破甲")
 	lines.append({"kind": "text", "text": " · ".join(caps)})
+	var pline: String = WA_PASSIVE.passive_line_for(path)
+	if pline != "":
+		lines.append({"kind": "gold", "text": pline})
 	# 转轮符号清单（按权重降序稳定排列）
 	if not w.symbols.is_empty():
 		var arr := w.symbols.duplicate()

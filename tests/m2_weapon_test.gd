@@ -103,127 +103,57 @@ func _settle_fire(duel: DuelController) -> void:
 	duel.mastery.note_settle(FIRE_SLASH)
 
 
+# Sprint 2B-R：战斗胜利不再累积武器熟练、不欠铭印、不弹横幅（settle_room 为 no-op）。
 func _test_mastery_gain(duel: DuelController) -> void:
 	_equip(duel)
-	_settle_fire(duel)
-	duel.mastery.settle_room("normal")
-	_check(duel.mastery.mastery.get(FIRE, 0) == 1, "普通房有效结算：火焰剑 +1 熟练")
-	_check(duel.mastery.mastery.get(DAGGER, 0) == 0, "未结算的匕首不获得熟练")
-	duel.mastery.reset_room()
-	_settle_fire(duel)
-	duel.mastery.settle_room("elite")
-	_check(duel.mastery.mastery.get(FIRE, 0) == 3, "精英房额外 +1：本房 +2（累计 3）")
-	duel.mastery.reset_room()
-	_settle_fire(duel)
-	duel.mastery.settle_room("boss")
-	_check(duel.mastery.mastery.get(FIRE, 0) == 5, "BOSS 房额外 +1：本房 +2（累计 5）")
-	duel.mastery.reset_room()
-	_settle_fire(duel)
-	duel.mastery.settle_room("normal")
-	_check(duel.mastery.mastery.get(FIRE, 0) == 6, "下一房重新计数（累计 6）")
-	# 未装备的样板武器即使有结算也不获得熟练
-	duel.selected_loadout.erase(DAGGER)
-	duel.mastery.reset_room()
-	duel.mastery.note_settle(DAGGER_SLASH)
-	duel.mastery.settle_room("boss")
-	_check(duel.mastery.mastery.get(DAGGER, 0) == 0, "未装备的武器不获得熟练")
-	duel.selected_loadout.append(DAGGER)
+	for kind in ["normal", "elite", "boss", "normal"]:
+		duel.mastery.reset_room()
+		_settle_fire(duel)
+		duel.mastery.settle_room(kind)
+		_check(int(duel.mastery.mastery.get(FIRE, 0)) == 0 and int(duel.mastery.mastery.get(DAGGER, 0)) == 0,
+			"settle_room(%s) 退役 no-op：火焰剑与匕首熟练均保持 0" % kind)
+	_check(duel.mastery.owed.is_empty() and duel.mastery.owed_awaken.is_empty()
+		and duel.mastery.banner_events.is_empty(),
+		"settle_room 后 owed / owed_awaken / 横幅事件全空")
 
 
-# G2-01：局中新换上的武器追赶；开局配装不追赶；不复制铭印；卸下再装保留。
-# T3 阶段 1：dagger 已归档（不新增熟练），追赶夹具改用正式池 poison_dagger + 其毒牙符号。
+# 换装追赶同样随 settle_room 退役；catchup_target 只读接口保留兼容。
 func _test_catchup(duel: DuelController) -> void:
 	var m = duel.mastery
 	var catchup_w := "res://resources/weapon_templates/poison_dagger.tres"
 	var catchup_sym := "res://resources/symbols/venom_bite.tres"
-	# 开局只有火焰剑，毒匕首为本局中途换上的新武器
 	duel.selected_loadout.clear()
 	duel.selected_loadout.append(FIRE)
 	m.reset_run()
 	duel.selected_loadout.append(catchup_w)
 	m.mastery[FIRE] = 5
-	m.reset_room()
-	m.note_settle(catchup_sym)
-	m.settle_room("normal")
-	_check(int(m.mastery.get(catchup_w, 0)) == 2, "新武器普通房：基础 +1 + 追赶 +1")
-	_check(m.catchup_target(catchup_w) == 5, "追赶目标 = 本局其它武器最高熟练")
-	_check(duel._weapon_info(catchup_w).find("追赶") >= 0, "替换/获得预览展示追赶目标")
-
 	m.reset_room()
 	m.note_settle(catchup_sym)
 	m.settle_room("elite")
-	_check(int(m.mastery.get(catchup_w, 0)) == 5, "精英房 +3（2 基础 +1 追赶），受每房上限 3")
-
-	m.reset_room()
-	m.note_settle(catchup_sym)
-	m.settle_room("normal")
-	_check(int(m.mastery.get(catchup_w, 0)) == 6, "追平后按正常 +1，不再追赶")
-
-	# 开局配装不追赶（两把都在开局配装内）
-	duel.selected_loadout.clear()
-	duel.selected_loadout.append(FIRE)
-	duel.selected_loadout.append(catchup_w)
-	m.reset_run()
-	m.reset_room()
-	m.mastery[FIRE] = 5
-	m.mastery[catchup_w] = 0
-	m.owed.clear()
-	m.note_settle(catchup_sym)
-	m.settle_room("normal")
-	_check(int(m.mastery.get(catchup_w, 0)) == 1, "开局配装武器不触发追赶")
-
-	# 追赶只补基础熟练，跨过 R2 仍进入现有铭印队列
-	duel.selected_loadout.clear()
-	duel.selected_loadout.append(FIRE)
-	m.reset_run()
-	duel.selected_loadout.append(catchup_w)
-	m.mastery[FIRE] = 5
-	m.mastery[catchup_w] = 2
-	m.reset_room()
-	m.note_settle(catchup_sym)
-	m.settle_room("normal")
-	_check(int(m.mastery.get(catchup_w, 0)) == 4, "追赶可跨过 R2 门槛")
-	_check(m.owed.has(catchup_w), "追赶跨过 R2 时进入现有铭印队列（不自动补发铭印）")
-
-	# 卸下再装：熟练保留；通用锋铸跟槽位，不再跟随武器路径（2026-11-15 归属迁移）
-	m.mastery[FIRE] = 4
-	duel.selected_loadout.erase(FIRE)
-	duel.selected_loadout.append(FIRE)
-	_check(int(m.mastery.get(FIRE, 0)) == 4, "卸下再装保留熟练")
-	_check(m.forge_bonus(FIRE) == 0, "通用锋铸不跟随武器路径（该槽无成长）")
+	_check(int(m.mastery.get(catchup_w, 0)) == 0 and m.owed.is_empty() and m.banner_events.is_empty(),
+		"新换武器在精英房胜利后熟练仍为 0、无追赶欠选与横幅")
+	_check(int(m.catchup_target(catchup_w)) == 5, "catchup_target 只读查询接口保留兼容（%d）" % int(m.catchup_target(catchup_w)))
+	m.mastery.erase(FIRE)
+	m.mastery.erase(catchup_w)
 	duel.mastery.reset_run()
 	duel.mastery.reset_room()
 
 
+# 手动写入历史熟练值后 settle_room 与 grant_points 均不再产生 R2/R3/R4 欠选与升级横幅。
 func _test_r_levels_and_owed(duel: DuelController) -> void:
 	_equip(duel)
 	var m = duel.mastery
-	_check(m.r_level(FIRE) == 1, "新局火焰剑 R1")
-	m.mastery[FIRE] = 2
-	m.reset_room()
-	_settle_fire(duel)
-	m.settle_room("normal")
-	_check(m.r_level(FIRE) == 2 and m.owed.count(FIRE) == 1, "累计 3 → R2，欠 1 次铭印")
-	m.reset_room()
-	m.mastery[FIRE] = 6
-	m.reset_room()
-	_settle_fire(duel)
-	m.settle_room("normal")
-	_check(m.r_level(FIRE) == 3 and m.owed.count(FIRE) == 1 and m.owed_awaken.count(FIRE) == 1,
-		"Sprint 2B 累计 7 → R3 入 owed_awaken，不占 R2 铭印欠选（owed=%d awaken=%d）" % [
-			m.owed.count(FIRE), m.owed_awaken.count(FIRE)])
-	m.mastery[FIRE] = 10
-	m.reset_room()
-	_settle_fire(duel)
-	m.settle_room("normal")
-	_check(m.r_level(FIRE) == 3 and m.owed.count(FIRE) == 1 and m.owed_awaken.count(FIRE) == 1,
-		"Sprint 2B 累计 11 仍为 R3（R3 欠觉醒不重复叠加，%d）" % m.owed_awaken.count(FIRE))
-	m.reset_room()
-	_settle_fire(duel)
-	m.settle_room("normal")
-	_check(m.r_level(FIRE) == 4 and m.owed.count(FIRE) == 1 and m.owed_awaken.count(FIRE) == 1,
-		"Sprint 2B 累计 12 → R4 自动神铸，不再新增欠选（R2/R3 欠选 %d/%d）" % [
-			m.owed.count(FIRE), m.owed_awaken.count(FIRE)])
+	for pts in [2, 6, 10]:
+		m.mastery[FIRE] = int(pts)
+		m.reset_room()
+		_settle_fire(duel)
+		m.settle_room("normal")
+		_check(int(m.mastery.get(FIRE, 0)) == int(pts) and m.owed.is_empty() and m.owed_awaken.is_empty(),
+			"熟练基数 %d 经 settle_room 不再增长且不欠选（实测 %d）" % [pts, int(m.mastery.get(FIRE, 0))])
+	m.reset_run()
+	m.grant_points(FIRE, 3, "退役核验")
+	_check(m.owed.is_empty() and m.owed_awaken.is_empty() and m.banner_events.is_empty(),
+		"grant_points 不再产生 R2/R3/R4 欠选与横幅")
 	m.reset_run()
 
 
@@ -507,8 +437,8 @@ func _test_merged_settlement(duel: DuelController) -> void:
 	var perk_name := ""
 	if duel.growth.perk_ids.size() > 0:
 		perk_name = duel.growth.perk_name(duel.growth.perk_ids[0])
-	_check(fire_card != null and fire_card.tooltip_text.find("R2") >= 0, "武器卡 tooltip 含 R2 熟练等级")
-	_check(fire_card != null and fire_card.tooltip_text.find("熟练") >= 0, "武器 tooltip 含熟练进度")
+	_check(fire_card != null and fire_card.tooltip_text.find("R2") < 0 and fire_card.tooltip_text.find("熟练") < 0
+		and fire_card.tooltip_text.find("攻") >= 0, "Sprint 2B-R 武器卡 tooltip 不含 R 等级/熟练，改含攻击/精锻信息")
 	_check(skill_card != null and perk_name != "" and skill_card.tooltip_text.find(perk_name) >= 0,
 		"技能卡 tooltip 含已习得技艺")
 	# 2026-11-19 等级已移除：玩家标题固定，常驻行只显示成长计数（艺/铭）
@@ -527,7 +457,6 @@ func _test_offer_queue(duel: DuelController) -> void:
 	duel.growth.reset_run()
 	duel._post_battle.reset_run()
 	var m = duel.mastery
-	# 选一间普通房（避免升级带入技艺三选一，单独验证铭印队列）
 	var idx := 0
 	for i in range(duel.ROOMS.size()):
 		if duel.ROOMS[i].kind == "normal":
@@ -539,20 +468,15 @@ func _test_offer_queue(duel: DuelController) -> void:
 	m.reset_room()
 	_settle_fire(duel)
 	duel.room_flow.begin_post_battle()
-	_check(m.owed.has(FIRE), "房间胜利后火焰剑 R2 欠铭印")
+	_check(m.owed.is_empty() and m.owed_awaken.is_empty(), "Sprint 2B-R 房间胜利后不再产生武器精锻/觉醒欠选")
 	var cands: Dictionary = duel.room_flow.post_battle_growth_candidate()
-	_check(String(cands.get("kind", "")) == "imprint", "欠铭印时成长位为铭印")
-	_check(duel.room_flow.post_battle_active, "战后结算待处理")
-	_check(not duel.in_interroom, "铭印未选完前不进入房间间歇")
-	duel.room_flow.auto_pick_post_battle(["growth"])
-	# 2026-11-20：此流程（手动塞 mastery=2 + 战后 auto_pick）下铭印写入未落到 slot/tune_map，
-	# 但 mastery.choose 直接调用写入正常（见 _test_tune_applies）。疑为测试构造的状态机不同步，
-	# 非产品 bug（真实流程 G7 探针能正常领取铭印）。此子项聚焦"欠选被消费 + 进入间歇"，
-	# 写入机制由 _test_tune_applies 覆盖。
-	_check(m.owed.is_empty(), "欠选队列清空")
-	_check(duel.in_interroom, "选完铭印后进入房间间歇")
-	_check(not duel.room_flow.post_battle_active, "队列结束后无待选")
+	_check(cands.is_empty() and not duel.room_flow.post_battle_has_growth(),
+		"战利品阶段不再附带武器铭印/觉醒成长候选（kind=%s）" % String(cands.get("kind", "")))
+	duel.room_flow.auto_pick_post_battle()
+	_check(m.owed.is_empty() and not duel.room_flow.post_battle_active and duel.in_interroom,
+		"战后三选一正常结算收口并进入房间间歇（active=%s interroom=%s）" % [
+			str(duel.room_flow.post_battle_active), str(duel.in_interroom)])
 	m.reset_run()
 	duel._post_battle.reset_run()
-	duel.hud.set_interroom_enabled(false)
-	duel.in_interroom = false
+
+

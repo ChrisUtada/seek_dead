@@ -1,6 +1,6 @@
 extends RefCounted
 
-# WeaponAwakening — Sprint 2B R3 武器觉醒（7 熟练二选一）与 R4 神铸（12 熟练自动激活）。
+# WeaponAwakening — Sprint 2B-R：12 把 Rare/Epic 武器固有被动（装备即生效，零练级零弹窗）。
 # 不注册 class_name，由 DuelController 经 preload 持有；全程零全局 RNG（禁止 randf/randi）。
 #
 # 左卡按 WeaponData.archetype（0 LIGHT / 1 MEDIUM / 2 HEAVY / 3 MAGIC）4 选 1；
@@ -67,6 +67,7 @@ const SIG_CARDS := {
 const W_ELEMENT_DIR := "res://resources/weapon_templates/"
 
 var _ctrl = null
+var enabled: bool = true                # 固有被动结算总开关（默认开启；A/B 契约测试可临时关闭对照）
 var chosen: Dictionary = {}             # 武器路径 -> 已选 R3 觉醒 id（本局生效）
 var fire_counts: Dictionary = {}        # 觉醒 id / "R4_GODFORGE" -> 本局累计触发次数
 var last_turn_triggers: Array = []      # 最近一次 apply_turn 实际触发的键列表（含 R3 id 与 R4 路径键）
@@ -77,6 +78,7 @@ func _init(ctrl) -> void:
 
 
 func reset_run() -> void:
+	enabled = true
 	chosen.clear()
 	fire_counts.clear()
 	last_turn_triggers.clear()
@@ -136,29 +138,9 @@ func choices_for(path: String) -> Array:
 	return [l, r]
 
 
-func choose(path: String, aw_id: String) -> bool:
-	if path == "" or aw_id == "" or has_awakening(path):
-		return false
-	var ok := false
-	for c in choices_for(path):
-		if String((c as Dictionary)["id"]) == aw_id:
-			ok = true
-			break
-	if not ok:
-		return false
-	chosen[path] = aw_id
-	if _ctrl != null and _ctrl.get("mastery") != null:
-		var owed_aw: Array = _ctrl.mastery.owed_awaken
-		while owed_aw.has(path):
-			owed_aw.erase(path)
-	if _ctrl != null and _ctrl.hud != null:
-		_ctrl.hud._log("✦ 觉醒「%s」→ %s" % [String(def_for_id(path, aw_id).get("name", aw_id)), _display_name(path)])
-		# 刷新破甲连数等池级映射，保证选完立即生效。
-		if not _ctrl.selected_loadout.is_empty():
-			_ctrl._build_pool(_ctrl.selected_loadout)
-	if _ctrl != null and _ctrl.has_method("invalidate_state"):
-		_ctrl.invalidate_state()
-	return true
+# 方案 1：R3 觉醒二选一与 R4 神铸已退役；保留只读/兼容接口但不再产生觉醒或神铸。
+func choose(_path: String, _aw_id: String) -> bool:
+	return false
 
 
 func def_for_id(path: String, aw_id: String) -> Dictionary:
@@ -168,36 +150,59 @@ func def_for_id(path: String, aw_id: String) -> Dictionary:
 	return {}
 
 
-func chosen_id(path: String) -> String:
-	return String(chosen.get(path, ""))
+func chosen_id(_path: String) -> String:
+	return ""
 
 
-func has_awakening(path: String) -> bool:
-	return chosen.has(path)
+func has_awakening(_path: String) -> bool:
+	return false
 
 
-func chosen_def(path: String) -> Dictionary:
-	var cid := chosen_id(path)
-	if cid == "":
+func chosen_def(_path: String) -> Dictionary:
+	return {}
+
+
+func is_r4(_path: String) -> bool:
+	return false
+
+
+func pierce_at_for(_path: String) -> int:
+	return 3
+
+
+# 12 把 Rare/Epic 固有被动查询（纯资源表，零 RNG，不依赖局内状态）。
+static func passive_def_for(path: String) -> Dictionary:
+	if path == "" or not SIG_CARDS.has(path.get_file().get_basename()):
 		return {}
-	return def_for_id(path, cid)
+	var wd = load(path)
+	if wd == null or bool(wd.get("archived")):
+		return {}
+	var d: Dictionary = (SIG_CARDS[path.get_file().get_basename()] as Dictionary).duplicate(true)
+	d["path"] = path
+	return d
 
 
-func is_r4(path: String) -> bool:
-	if _ctrl == null or _ctrl.get("mastery") == null:
-		return false
-	return int(_ctrl.mastery.r_level(path)) >= 4
+func passive_def(path: String) -> Dictionary:
+	return passive_def_for(path)
 
 
-func pierce_at_for(path: String) -> int:
-	return 2 if chosen_id(path) == "arch_siege_break" else 3
+static func passive_line_for(path: String) -> String:
+	var d := passive_def_for(path)
+	if d.is_empty():
+		return ""
+	return "★ 专属被动 · %s：%s" % [String(d["name"]), String(d["desc"])]
 
 
+func passive_line(path: String) -> String:
+	return passive_line_for(path)
+
+
+# 战斗账本开关：当前装备中含 12 把固有被动武器时开启 _aw_src_elem 账本（供转穿透同口径扣桶）。
 func tracking_active() -> bool:
 	if _ctrl == null:
 		return false
 	for p in _ctrl.selected_loadout:
-		if has_awakening(String(p)) or is_r4(String(p)):
+		if not passive_def(String(p)).is_empty():
 			return true
 	return false
 
@@ -208,36 +213,14 @@ func fire_count(aw_id: String) -> int:
 
 func summary_lines(path: String) -> Array[String]:
 	var out: Array[String] = []
-	var m = _ctrl.mastery if _ctrl != null else null
-	if m != null and _ctrl.get("weapon_slots") != null:
-		var slot: int = int(_ctrl.slot_of(path))
-		var stxt := ""
-		if slot >= 0:
-			stxt = String(_ctrl.weapon_slots.describe(slot))
-		out.append("R2 精锻（槽位继承）：" + (stxt if stxt != "" else "未铭印"))
-	var cdef := chosen_def(path)
-	if not cdef.is_empty():
-		out.append("R3 觉醒：%s — %s" % [String(cdef["name"]), String(cdef["desc"])])
-	else:
-		var r3_desc := "未觉醒"
-		if m != null and int(m.r_level(path)) >= 3:
-			r3_desc = "待二选一（%s / %s）" % [String(left_card(path).get("name", "")), String(right_card(path).get("name", ""))]
-		else:
-			r3_desc = "熟练 7 解锁二选一（%s / %s）" % [String(left_card(path).get("name", "")), String(right_card(path).get("name", ""))]
-		out.append("R3 觉醒：" + r3_desc)
-	if is_r4(path):
-		out.append("R4 神铸：已自动激活（普通攻击 +20% 转穿透/无甲 +20% 增伤，觉醒档位强化）")
-	else:
-		out.append("R4 神铸：未激活（熟练 12 自动神铸）")
+	var pl := passive_line(path)
+	if pl != "":
+		out.append(pl)
 	return out
 
 
 func tooltip_text(path: String) -> String:
-	var lines: Array[String] = []
-	if _ctrl != null and _ctrl.get("mastery") != null:
-		lines.append(_ctrl.mastery.progress_text(path))
-	lines.append_array(summary_lines(path))
-	return "\n".join(lines)
+	return passive_line(path)
 
 
 # ---------------------------------------------------------------------------
@@ -248,7 +231,7 @@ func tooltip_text(path: String) -> String:
 
 func apply_turn(acc: Dictionary) -> void:
 	last_turn_triggers.clear()
-	if _ctrl == null or not acc.has("dmg"):
+	if not enabled or _ctrl == null or not acc.has("dmg"):
 		return
 	if not acc.has("lines"):
 		acc["lines"] = []
@@ -261,24 +244,22 @@ func _process_weapon(path: String, acc: Dictionary) -> void:
 	var wd = load(path)
 	if wd == null or wd.get("archived") == true:
 		return
-	var aid := chosen_id(path)
-	var r4 := is_r4(path)
-	if aid == "" and not r4:
+	var pdef := passive_def(path)
+	if pdef.is_empty():
 		return
+	var aid := String(pdef["id"])
 	var wid := _wid(path)
 	var w_elem := String(wd.element)
 	var src_elem: Dictionary = _src_elem_map(acc, wid, w_elem)
 	var src_sum := _sum_map(src_elem)
 	var src_dmg := float((acc.get("source_dmg", {}) as Dictionary).get(wid, 0.0))
 	var hit := src_dmg > 0.0 or src_sum > 0.0
-	var atk_count := _weapon_attack_cells(wid)
 	var trash_count := _trash_cells()
 
 	var enemy_st: Dictionary = _ctrl.enemy_status if _ctrl.get("enemy_status") is Dictionary else {}
 	var frost0 := int(enemy_st.get("frost", 0))
 	var burn0 := int(enemy_st.get("burn", 0))
 	var poison0 := int(enemy_st.get("poison", 0))
-	var armor_before := maxi(0, int(_ctrl.enemy_armor))
 	var hp_max := maxf(1.0, float(_ctrl.enemy_hp_max))
 	var hp_ratio := float(_ctrl.enemy_hp) / hp_max
 
@@ -286,164 +267,83 @@ func _process_weapon(path: String, acc: Dictionary) -> void:
 	var bonus_ratio := 0.0
 	var pierce_ratio := 0.0
 	var armor_cut := 0
-	var shield_gain := 0
 	var heal_amount := 0.0
 	var extra_pierce := 0.0
-	var flat_normal: Dictionary = {}
 	var extra_atk_slow := 1.0
 	var fired := false
 
-	if aid != "":
-		match aid:
-			"arch_shadow_pair":
-				if atk_count == 2:
-					bonus_ratio += r_ratio(0.40, r4)
-					fired = true
-			"arch_follow_up":
-				var other_path := _offhand_path(path)
-				var other_wid := _wid(other_path) if other_path != "" else ""
-				var off_hit := other_wid != "" and float((acc.get("source_dmg", {}) as Dictionary).get(other_wid, 0.0)) > 0.0
-				var has_sup := float(acc.get("shield_gain", 0.0)) > 0.0 or float(acc.get("heal_gain", 0.0)) > 0.0 \
-					or float(acc.get("shield", 0.0)) > 0.0 or float(acc.get("heal", 0.0)) > 0.0
-				if has_sup or off_hit:
-					var base_p: float = float(_ctrl.weapon_power(other_path)) if other_path != "" else float(_ctrl.weapon_power(path))
-					_add_map_amount(flat_normal, w_elem, base_p * r_ratio(0.40, r4))
-					fired = true
-			"arch_siege_break":
-				if armor_before <= 0:
-					bonus_ratio += r_ratio(0.30, r4)
-				if atk_count >= 2 or (armor_before <= 0 and hit):
-					fired = true
-			"arch_arcane_surge":
-				if _turn_has_new_status(acc):
-					bonus_ratio += r_ratio(0.15, r4)
-					fired = true
-				if atk_count >= 3:
-					var top_st := _highest_dot_status(enemy_st)
-					var st_to_add := top_st if top_st != "" else _fallback_status(wd)
-					_add_map_int(status_ops, st_to_add, 1)
-					fired = true
-			"elem_ember_flare":
-				if hit and burn0 > 0:
-					extra_pierce += minf(float(r_flat(24, r4)), float(burn0) * r_ratio(3.0, r4))
-					fired = true
-			"elem_frost_chime":
-				if hit:
-					_add_map_int(status_ops, "frost", r_flat(1, r4))
-					fired = true
-				if hit and frost0 + int(status_ops.get("frost", 0)) >= 4:
-					bonus_ratio += r_ratio(0.20, r4)
-					fired = true
-			"elem_rot_spread":
-				if hit:
-					_add_map_int(status_ops, "poison", r_flat(1, r4))
-					fired = true
-				if poison0 + int(status_ops.get("poison", 0)) >= 5:
-					pierce_ratio += r_ratio(0.25, r4)
-					fired = true
-			"elem_holy_aegis":
-				if hit:
-					shield_gain += r_flat(3, r4)
-					fired = true
-				if atk_count >= 3:
-					heal_amount += float(r_flat(6, r4))
-					fired = true
-			"elem_shadow_cull":
-				if hit and hp_ratio < 0.40:
-					bonus_ratio += r_ratio(0.30, r4)
-					pierce_ratio += r_ratio(0.25, r4)
-					fired = true
-			"elem_tempered_edge":
-				pierce_ratio += r_ratio(0.25, r4)
-				if hit and armor_before > 0:
-					armor_cut += r_flat(6, r4)
-				if hit:
-					fired = true
-			"sig_fire_sword":
-				bonus_ratio += r_ratio(0.25, r4)
-				if hit:
-					_add_map_int(status_ops, "burn", r_flat(1, r4))
-					fired = true
-			"sig_inferno_axe":
-				if hit:
-					armor_cut += r_flat(10, r4)
-					extra_pierce += minf(float(r_flat(28, r4)), float(burn0) * r_ratio(4.0, r4))
-					fired = true
-			"sig_ice_gun":
-				pierce_ratio += r_ratio(0.35, r4)
-				if frost0 > 0:
-					bonus_ratio += r_ratio(0.20, r4)
-				if hit:
-					fired = true
-			"sig_ice_staff":
-				if hit:
-					_add_map_int(status_ops, "frost", r_flat(1, r4))
-					fired = true
-				if hit and frost0 + int(status_ops.get("frost", 0)) >= 4:
-					extra_atk_slow *= slow_mult(0.85, r4)
-					fired = true
-			"sig_holy_sword":
-				if hit:
-					extra_pierce += float(_ctrl.weapon_power(path)) * r_ratio(0.40, r4)
-					_purify_player()
-					fired = true
-			"sig_plague_reaper":
-				if hit:
-					extra_pierce += _poison_burst(poison0, r_ratio(0.40, r4), r_flat(8, r4))
-					fired = true
-			"sig_night_scythe":
-				if hit and hp_ratio < 0.50:
-					bonus_ratio += r_ratio(0.25, r4)
-					pierce_ratio += r_ratio(0.45, r4)
-					fired = true
-			"sig_flame_staff":
-				var max_cells := r_flat(2, r4)
-				var n_use := mini(max_cells, trash_count)
-				if n_use > 0:
-					extra_pierce += float(_ctrl.weapon_power(path)) * r_ratio(0.60, r4) * float(n_use)
-					_add_map_int(status_ops, "burn", n_use)
-					fired = true
-			"sig_absolute_zero":
-				if hit:
-					_add_map_int(status_ops, "frost", r_flat(2, r4))
-					fired = true
-				if frost0 + int(status_ops.get("frost", 0)) >= 5:
-					pierce_ratio += r_ratio(0.45, r4)
-					extra_atk_slow *= slow_mult(0.85, r4)
-					fired = true
-			"sig_venom_queen":
-				if hit:
-					_add_map_int(status_ops, "poison", r_flat(2, r4))
-					extra_pierce += _poison_burst(poison0, r_ratio(0.60, r4), r_flat(12, r4))
-					fired = true
-			"sig_sunforged_blade":
-				if hit:
-					extra_pierce += float(_ctrl.weapon_power(path)) * r_ratio(0.50, r4)
-					heal_amount += float(r_flat(5, r4))
-					_purify_player()
-					fired = true
-			"sig_eclipse_blade":
-				if hit:
-					armor_cut += r_flat(10, r4)
-					fired = true
-				if hit and hp_ratio < 0.60:
-					bonus_ratio += r_ratio(0.30, r4)
-					pierce_ratio += r_ratio(0.50, r4)
+	match aid:
+		"sig_fire_sword":
+			bonus_ratio += 0.25
+			if hit:
+				_add_map_int(status_ops, "burn", 1)
+				fired = true
+		"sig_inferno_axe":
+			if hit:
+				armor_cut += 10
+				extra_pierce += minf(28.0, float(burn0) * 4.0)
+				fired = true
+		"sig_ice_gun":
+			pierce_ratio += 0.35
+			if frost0 > 0:
+				bonus_ratio += 0.20
+			if hit:
+				fired = true
+		"sig_ice_staff":
+			if hit:
+				_add_map_int(status_ops, "frost", 1)
+				fired = true
+			if hit and frost0 + int(status_ops.get("frost", 0)) >= 4:
+				extra_atk_slow *= 0.85
+				fired = true
+		"sig_holy_sword":
+			if hit:
+				extra_pierce += float(_ctrl.weapon_power(path)) * 0.40
+				_purify_player()
+				fired = true
+		"sig_plague_reaper":
+			if hit:
+				extra_pierce += _poison_burst(poison0, 0.40, 8)
+				fired = true
+		"sig_night_scythe":
+			if hit and hp_ratio < 0.50:
+				bonus_ratio += 0.25
+				pierce_ratio += 0.45
+				fired = true
+		"sig_flame_staff":
+			var n_use := mini(2, trash_count)
+			if n_use > 0:
+				extra_pierce += float(_ctrl.weapon_power(path)) * 0.60 * float(n_use)
+				_add_map_int(status_ops, "burn", n_use)
+				fired = true
+		"sig_absolute_zero":
+			if hit:
+				_add_map_int(status_ops, "frost", 2)
+				fired = true
+			if frost0 + int(status_ops.get("frost", 0)) >= 5:
+				pierce_ratio += 0.45
+				extra_atk_slow *= 0.85
+				fired = true
+		"sig_venom_queen":
+			if hit:
+				_add_map_int(status_ops, "poison", 2)
+				extra_pierce += _poison_burst(poison0, 0.60, 12)
+				fired = true
+		"sig_sunforged_blade":
+			if hit:
+				extra_pierce += float(_ctrl.weapon_power(path)) * 0.50
+				heal_amount += 5.0
+				_purify_player()
+				fired = true
+		"sig_eclipse_blade":
+			if hit:
+				armor_cut += 10
+				fired = true
+			if hit and hp_ratio < 0.60:
+				bonus_ratio += 0.30
+				pierce_ratio += 0.50
 
-	# R4 核心 1：有甲额外 +20% 转穿透（与觉醒合并后最高钳 80%），无甲直接伤害 +20%。
-	var r4_pierce := 0.0
-	var r4_fired := false
-	if r4:
-		if armor_before > 0:
-			r4_pierce = 0.20
-			if src_sum > 0.0 or hit:
-				r4_fired = true
-		else:
-			_add_map_sum_bonus(src_elem, flat_normal, 0.20)
-			if src_sum > 0.0 or hit:
-				r4_fired = true
-
-	# —— 落地执行（顺序固定：削甲 → 状态层 → 普通伤害增益 → 桶内转穿透 → 额外穿透/护盾/治疗）——
+	# 落地顺序固定：削甲 → 状态层 → 敌攻削弱 → 普通伤害增益 → 桶内转穿透 → 额外穿透/治疗。
 	if armor_cut > 0 and _ctrl.enemy_armor != null:
 		var real_cut := mini(maxi(0, int(_ctrl.enemy_armor)), armor_cut)
 		_ctrl.enemy_armor = maxi(0, int(_ctrl.enemy_armor) - real_cut)
@@ -456,37 +356,20 @@ func _process_weapon(path: String, acc: Dictionary) -> void:
 		if n_st > 0 and _ctrl.has_method("add_enemy_status"):
 			_ctrl.add_enemy_status(String(stk), n_st)
 
-	# R3 觉醒伤害增幅（与 R4 增伤分开写入，桶与 acc["dmg"] 同步加）。
 	_apply_ratio_bonus(acc, src_elem, bonus_ratio)
-	_apply_flat_normal(acc, flat_normal)
 	if bonus_ratio > 0.0 and src_sum > 0.0 and not fired:
 		fired = true
-
-	# R4 无甲 +20% 直接伤害已在 flat_normal 内加过一次，这里仅补差值避免重复（上面 R4 用 flat_normal 已累加）。
-
-	# 普通伤害转穿透（仅基于本来源 contribute 的基础普通伤害账 src_elem，转换一次，最高钳 80%）。
-	var total_pierce_ratio := minf(0.80, pierce_ratio + r4_pierce)
+	var total_pierce_ratio := minf(0.80, pierce_ratio)
 	if total_pierce_ratio > 0.0:
 		_convert_source_pierce(acc, src_elem, total_pierce_ratio)
 	if extra_pierce > 0.0:
 		acc["pierce"] = float(acc.get("pierce", 0.0)) + extra_pierce
-	if shield_gain > 0:
-		_ctrl.player_shield = int(_ctrl.player_shield) + shield_gain
-		acc["shield_gain"] = int(acc.get("shield_gain", 0.0)) + shield_gain
 	if heal_amount > 0.0:
 		_heal_with_overflow(heal_amount, acc)
 
-	if fired and aid != "":
-		_record_trigger(acc, aid, String(chosen_def(path).get("word", "觉醒!")),
-			"✦ 觉醒「%s」触发（%s）" % [String(chosen_def(path).get("name", aid)), _display_name(path)])
-	if r4_fired:
-		var rkey := "R4:" + path
-		last_turn_triggers.append(rkey)
-		fire_counts["R4_GODFORGE"] = int(fire_counts.get("R4_GODFORGE", 0)) + 1
-		if acc.get("pending_enemy_pops") is Array:
-			(acc["pending_enemy_pops"] as Array).append({"text": "神铸!", "color": Color(1.0, 0.86, 0.2)})
-		if acc.has("lines"):
-			acc["lines"].append("   ✦ 神铸「%s」：%s R4 神铸生效" % [_display_name(path), "无甲增伤/有甲穿透"])
+	if fired:
+		_record_trigger(acc, aid, String(pdef.get("word", "被动!")),
+			"★ 固有被动「%s」触发（%s）" % [String(pdef.get("name", aid)), _display_name(path)])
 
 
 # ---- 内部纯工具 ----

@@ -141,55 +141,80 @@ func pulse_charm_card(paths: Array = []) -> void:
 		_charm_pulse_tweens.append(tw)
 
 
-# 武器 tooltip 的动态段落（熟练进度 / 铭印 / 铸式描述）。
-# 签名与 tooltip 共用此函数，避免「缓存 key 不含某字段、但展示读了该字段」再次脱节。
-# 注意保留原层级：imprint 仅在 progress_text 非空时展示（与修复前行为一致）。
+# 武器 tooltip 动态段落：攻击/命中、槽位精锻详情（如有）、12 把 Rare/Epic 固有被动；不再出现 R1~R4 / 熟练。
 func _weapon_detail_text(path: String, mastery) -> String:
 	var lines: Array[String] = []
-	var prog: String = mastery.progress_text(path)
-	if prog != "":
-		lines.append(prog)
+	var wd = load(path)
+	var ctrl = controller()
+	if wd != null:
+		var atk: int = int(ctrl.weapon_power(path)) if ctrl != null and ctrl.has_method("weapon_power") else int(wd.base_power)
+		var hit_r: float = float(ctrl.weapon_hit(path)) if ctrl != null and ctrl.has_method("weapon_hit") else float(wd.hit_rate)
+		lines.append("%s · 攻%d / 命中 %d%%" % [String(wd.weapon_name), atk, int(round(hit_r * 100.0))])
+	if mastery != null:
 		var imp: String = mastery.imprint_text(path)
 		if imp != "":
-			lines.append(imp)
-	var wa = controller().get("_weapon_awakening")
+			lines.append("槽位精锻：" + imp)
+	var wa = ctrl.get("_weapon_awakening") if ctrl != null else null
 	if wa != null:
-		lines.append_array(wa.summary_lines(path))
+		var pl: String = String(wa.passive_line(path))
+		if pl != "":
+			lines.append(pl)
 	return "\n".join(lines)
 
 
-# R1 暗边 / R2 银蓝 / R3 紫金 / R4 亮金；ReferenceRect 只画边框不占布局尺寸。
-func _apply_r_level_visual(card: PanelContainer, lv: int) -> void:
-	card.set_meta("r_level", lv)
-	var cols := {
-		1: Color(0.38, 0.36, 0.34, 1.0),
-		2: Color(0.58, 0.78, 1.0, 1.0),
-		3: Color(0.76, 0.46, 0.96, 1.0),
-		4: Color(1.0, 0.84, 0.24, 1.0),
-	}
-	var c: Color = cols.get(lv, cols[1])
+# 稀有度边框色：Common 暗灰 / Uncommon 绿 / Rare 蓝 / Epic 紫金；ReferenceRect 只画边框不占布局尺寸。
+func _rarity_border_color(rar: String) -> Color:
+	match rar:
+		"uncommon":
+			return Color(0.36, 0.80, 0.45, 1.0)
+		"rare":
+			return Color(0.38, 0.66, 1.0, 1.0)
+		"epic":
+			return Color(0.76, 0.46, 0.96, 1.0)
+	return Color(0.40, 0.39, 0.38, 1.0)
+
+
+func _apply_rarity_visual(card: PanelContainer, wd, forge_n: int) -> void:
+	var rar := String(wd.rarity) if wd != null else "common"
+	card.set_meta("rarity", rar)
+	card.set_meta("forge_count", forge_n)
+	var c := _rarity_border_color(rar)
 	var ov := Control.new()
-	ov.name = "ROverlay"
+	ov.name = "RarityOverlay"
 	ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ov.custom_minimum_size = Vector2.ZERO
 	card.add_child(ov)
 	var rr := ReferenceRect.new()
-	rr.name = "RBorder"
+	rr.name = "RarityBorder"
 	rr.editor_only = false
 	rr.border_color = c
 	rr.border_width = 1
 	rr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rr.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ov.add_child(rr)
-	var rb := Label.new()
-	rb.name = "RLevelBadge"
-	rb.text = "R%d" % lv
-	rb.position = Vector2(11, -4)
-	rb.size = Vector2(16, 10)
-	rb.add_theme_font_size_override("font_size", 8)
-	rb.add_theme_color_override("font_color", c)
-	rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ov.add_child(rb)
+	if forge_n > 0:
+		var fb := Label.new()
+		fb.name = "ForgeBadge"
+		fb.text = "⚒%d" % forge_n
+		fb.position = Vector2(8, -4)
+		fb.size = Vector2(22, 10)
+		fb.add_theme_font_size_override("font_size", 8)
+		fb.add_theme_color_override("font_color", Color(1.0, 0.84, 0.24, 1.0))
+		fb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ov.add_child(fb)
+
+
+func _slot_forge_count(path: String, mastery) -> int:
+	var ctrl = controller()
+	if ctrl == null or ctrl.get("weapon_slots") == null:
+		return 0
+	var slot: int = int(ctrl.slot_of(path))
+	var n := 0
+	if slot >= 0:
+		n = int(ctrl.weapon_slots.total(slot))
+	if n <= 0 and mastery != null:
+		n = int(mastery._tune_count(path))
+	return n
 
 
 func refresh_gear_icons() -> void:
@@ -245,7 +270,7 @@ func refresh_gear_icons() -> void:
 		else:
 			card = _make_gear_card(null, Vector2(24, 24), "🗡️" + element_icon(elem), name_txt, tip, true)
 		card.name = "WCard_%d_%s" % [idx, path.get_file().get_basename()]
-		_apply_r_level_visual(card, mastery.r_level(String(path)))
+		_apply_rarity_visual(card, wd, _slot_forge_count(String(path), mastery))
 		weapons_row.add_child(card)
 		idx += 1
 

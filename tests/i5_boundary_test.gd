@@ -243,7 +243,8 @@ func _test_a1_4_skip() -> void:
 func _test_a1_5_swap_loses_pattern() -> void:
 	if not await _prepare("normal"):
 		return
-	_duel.selected_loadout.assign([FIRE_SWORD, FLAME_STAFF])
+	# W01 自 Sprint 2A 起按 element:fire 解锁：夹具只保留 FLAME_STAFF 一个火源，换成 ICE_STAFF 后才真实失去火标签。
+	_duel.selected_loadout.assign([FLAME_STAFF, IRON_SWORD])
 	_duel._build_pool(_duel.selected_loadout)
 	var diff: String = _duel.build_swap_build_diff(FLAME_STAFF, ICE_STAFF)
 	_check(diff.contains("失去牌谱 烈焰共鸣"),
