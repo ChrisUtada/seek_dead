@@ -289,27 +289,27 @@ func _test_panel_text() -> void:
 # 4) 面板行与资源同源：T04 行名 == 资源 name，条件文本由资源的 match_rule 生成。
 #    2026-12-03：第三格预览已删除（用户裁定），这里不再比对预览，只钉面板。
 func _test_panel_same_source() -> void:
+	# Sprint 2A：T04 已退役不在目录，改用活跃通用术式 T02 校验「面板行与资源同源」。
 	var rows: Array[Dictionary] = _catalog_rows({})
-	var row_t04 := _row(rows, "T04")
-	var t04 = _patterns_by_id.get("T04", null)
-	var res_name := String(t04.name) if t04 != null else ""
-	_check(res_name != "" and String(row_t04.get("name", "")) == res_name,
-		"面板 T04 行名 == 资源 name（%s）" % res_name)
-	if t04 != null and not row_t04.is_empty():
-		var cond_text := String(row_t04.get("condition_text", ""))
-		for cond in (t04.match_rule.get("all", []) as Array):
+	var row_t02 := _row(rows, "T02")
+	var t02 = _patterns_by_id.get("T02", null)
+	var res_name := String(t02.name) if t02 != null else ""
+	_check(res_name != "" and String(row_t02.get("name", "")) == res_name,
+		"面板 T02 行名 == 资源 name（%s）" % res_name)
+	if t02 != null and not row_t02.is_empty():
+		var cond_text := String(row_t02.get("condition_text", ""))
+		for cond in (t02.match_rule.get("all", []) as Array):
 			var label := PM.describe_condition(cond)
 			_check(label == "" or cond_text.contains(label),
-				"T04 条件文本含资源条件标签「%s」（实测 %s）" % [label, cond_text])
+				"T02 条件文本含资源条件标签「%s」（实测 %s）" % [label, cond_text])
 
 	_panel.open(rows)
 	var pline := _rendered_line(_panel.rendered_texts, res_name)
-	_check(pline != "" and pline.contains(String(row_t04.get("condition_text", ""))),
+	_check(pline != "" and pline.contains(String(row_t02.get("condition_text", ""))),
 		"面板渲染行含同一条件文本（%s）" % pline)
 	_panel.close()
 
 
-# 6) 资源层普查：没有任何牌谱把六个技能作为条件 → B1「每技能一条组合」无资源支撑。
 func _test_no_resource_binds_six() -> void:
 	var offenders: Array[String] = []
 	for id in _patterns_by_id.keys():

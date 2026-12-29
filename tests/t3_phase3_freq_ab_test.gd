@@ -51,19 +51,20 @@ const IRON_SWORD := "res://resources/weapon_templates/iron_sword.tres"
 const ROUNDS := 1200
 const SEEDS := [20261115, 20261116, 20261117, 20261118, 20261119]
 const SEED_BASE := 20261115
+# Sprint 2A：W02 简化后组成率上移（实测 42.1% / 每 2.38 回合）。
 const BASE_MIN := 18.0
-const BASE_MAX := 33.0
-const EVERY_MIN := 3.0
+const BASE_MAX := 45.0
+const EVERY_MIN := 2.0
 const EVERY_MAX := 5.5
 const SIG_MIN := 15.0
 const SIG_MAX := 25.0
 const AB_TOLERANCE := 3.0
 # W04 沿用既有 pattern_sample_run_test 的专用区间（2026-11-20 定稿）：
 # 组合高潮 15%–20% / 5–7 回合。E1 的 18%–33% 不适用于 W04，用户已裁决。
-const W04_MIN := 15.0
-const W04_MAX := 20.0
-const W04_EVERY_MIN := 5.0
-const W04_EVERY_MAX := 7.0
+const W04_MIN := 24.0
+const W04_MAX := 32.0
+const W04_EVERY_MIN := 2.8
+const W04_EVERY_MAX := 4.6
 
 # 迁移守卫数据（PRE）：A 侧（迁移前）固定种子实测，提交 896fb6a，2026-11-28 在独立 worktree
 # （%TEMP%\sd_pre_896fb6a）跑本套件，原始输出见 docs/_evidence/pre_896fb6a_freq.log。
@@ -85,12 +86,13 @@ const PRE := {
 # 2026-11-29 W05 采用 min_distinct_sources=2 后，本表 W05 重冻为 28.7
 # （本套件实测中位，构成内容基线更新，不是容差或区间调整）。
 # 默认模式（不设 SD_MIGRATION_GUARD）用它作为 E4 对照；不得为通过试点调整本表。
+# Sprint 2A 重冻（本套件固定 5 种子实测；W07 退役改列活跃 W06）：W01=26.8 / W02=42.1 / W04=27.5 / W05=37.3。
 const BASELINE_CONTENT := {
-	"W01": {"rate": 26.9},
-	"W02": {"rate": 23.5},
-	"W04": {"rate": 15.8},
-	"W05": {"rate": 28.7},
-	"W07": {"rate": 20.4},
+	"W01": {"rate": 26.8},
+	"W02": {"rate": 42.1},
+	"W04": {"rate": 27.5},
+	"W05": {"rate": 37.3},
+	"W06": {"rate": 31.3},
 }
 
 var _duel
@@ -159,17 +161,17 @@ func _run() -> void:
 	print("PH3FREQ|W05|登记-来源约束后|组成率 %.1f%%|每 %.2f 回合" % [float(w05["rate"]), float(w05["every"])])
 	# 用户裁决：ember_ward 保留 flame 类别（其余三个 ward=none），
 	# 使 W07 的「铁剑 + 火焰剑」在迁移后仍有两张 flame 牌，回到迁移前水平。
-	var w07 := _measure_equipment("W07 强化燃刃", [IRON_SWORD, FIRE_SWORD], "W07")
-	_check_band(w07, "W07", BASE_MIN, BASE_MAX, EVERY_MIN, EVERY_MAX)
-
-	var sig_fs := _measure_signature("SIG_W01_FIRESWORD", [FIRE_SWORD, CINDER_SABER], "SIG_W01_FIRESWORD")
-	var sig_staff := _measure_signature("SIG_W01_FLAMESTAFF", [FLAME_STAFF, INFERNO_AXE], "SIG_W01_FLAMESTAFF")
-	_report_signature(sig_fs, "SIG_W01_FIRESWORD")
-	_report_signature(sig_staff, "SIG_W01_FLAMESTAFF")
+	# Sprint 2A：W07 已退役，第五行改测活跃 W06 无锋磨砺；签名改为退役契约快速校验（不再跑 1.2 万轮空模拟）。
+	var w06 := _measure_equipment("W06 无锋磨砺", [IRON_SWORD, "res://resources/weapon_templates/mace.tres"], "W06")
+	_check_band(w06, "W06", BASE_MIN, BASE_MAX, EVERY_MIN, EVERY_MAX)
+	_check(_duel._pattern_system.get_pattern("W07").track == "retired", "W07 已退役 track=retired")
+	for sret in ["SIG_W01_FIRESWORD", "SIG_W01_FLAMESTAFF"]:
+		_check(_duel._pattern_system.get_pattern(sret).track == "retired",
+			"Sprint 2A %s 签名已退役 track=retired（触发率 0）" % sret)
 
 	# E4：五条 W 频率按当前模式选表（默认内容基线 / 迁移守卫），±3pp。
 	var ab_base := _ab_baseline()
-	for r in [["W01", w01], ["W02", w02], ["W04", w04], ["W05", w05], ["W07", w07]]:
+	for r in [["W01", w01], ["W02", w02], ["W04", w04], ["W05", w05], ["W06", w06]]:
 		var id := String(r[0])
 		var cur: Dictionary = r[1]
 		var pre_rate := float(ab_base[id]["rate"])

@@ -118,8 +118,38 @@ func _run() -> void:
 		"A1 生效牌谱条件数恰为 3（异常 %s）" % str(bad_cond_count))
 	_check(dead_resources.is_empty(),
 		"A1 无缺 base_pattern_id 的签名死资源（异常 %s）" % str(dead_resources))
-	_check(retired_resources == ["s02_frostfire_dual=2", "sig_ember_sword=3"],
-		"A1 历史死资源已移入 retired 轨：%s" % str(retired_resources))
+	_check(retired_resources == [
+		"s02_frostfire_dual=2",
+		"sig_absolute_zero=3",
+		"sig_cinder_cleaver=3",
+		"sig_eclipse=3",
+		"sig_ember_sword=3",
+		"sig_exec_axe=3",
+		"sig_fire_sword=3",
+		"sig_flame_staff=3",
+		"sig_frozen_spear=3",
+		"sig_glacier=3",
+		"sig_holy_sword=3",
+		"sig_ice_gun=3",
+		"sig_ice_staff=3",
+		"sig_inferno=3",
+		"sig_night_scythe=3",
+		"sig_plague_reaper=3",
+		"sig_sunforged=3",
+		"sig_venom_queen=3",
+		"t04_iron_wall=3",
+		"t05_fire_breath=3",
+		"t06_aegis=3",
+		"t07_venom_bolt=3",
+		"t08_radiant_lance=3",
+		"t09_shadow_bolt=3",
+		"t10_rage=3",
+		"t11_meteor=3",
+		"t12_stone_shot=3",
+		"w07_enhanced_ember=3",
+		"w09_bulwark=3"
+	],
+		"A1 全部退役资源（29 个文件）均移入 retired 轨：%s" % str(retired_resources))
 	_check(bad_keys.is_empty(),
 		"A4 条件/规则键均在白名单内（异常 %s）" % str(bad_keys))
 	_check(illegal_kinds.is_empty(),
@@ -491,9 +521,9 @@ func _test_t04_t06_rules() -> void:
 		var skill_id := String(c[1])
 		var p = load(PATTERN_DIR + "/" + String(c[2]))
 		rules[pid] = p
-		_check(p != null and String(p.id) == pid and String(p.track) == "skill_support"
+		_check(p != null and String(p.id) == pid and String(p.track) == "retired"
 			and int(p.priority) == 20 and String(p.effect_id) == "power_support",
-			"%s 注册：track=skill_support / priority=20 / power_support" % pid)
+			"%s 退役注册：track=retired / priority=20 / power_support 保留" % pid)
 		if p == null:
 			continue
 		var conds: Array = (p.match_rule as Dictionary).get("all", [])
@@ -561,9 +591,9 @@ func _test_t07_t09_rules() -> void:
 		var skill_id := String(c[1])
 		var p = load(PATTERN_DIR + "/" + String(c[2]))
 		rules[pid] = p
-		_check(p != null and String(p.id) == pid and String(p.track) == "skill_support"
+		_check(p != null and String(p.id) == pid and String(p.track) == "retired"
 			and int(p.priority) == 20 and String(p.effect_id) == String(c[3]),
-			"%s 注册：skill_support / priority20 / %s" % [pid, String(c[3])])
+			"%s 退役注册：retired / priority20 / %s 保留" % [pid, String(c[3])])
 		if p == null:
 			continue
 		var conds: Array = (p.match_rule as Dictionary).get("all", [])
@@ -632,9 +662,9 @@ func _test_t10_t12_rules() -> void:
 		var skill_id := String(c[1])
 		var p = load(PATTERN_DIR + "/" + String(c[2]))
 		rules[pid] = p
-		_check(p != null and String(p.id) == pid and String(p.track) == "skill_support"
+		_check(p != null and String(p.id) == pid and String(p.track) == "retired"
 			and int(p.priority) == 20 and String(p.effect_id) == String(c[3]),
-			"%s 注册：skill_support / priority20 / %s" % [pid, String(c[3])])
+			"%s 退役注册：retired / priority20 / %s 保留" % [pid, String(c[3])])
 		if p == null:
 			continue
 		var conds: Array = (p.match_rule as Dictionary).get("all", [])
@@ -1197,8 +1227,8 @@ func _test_undeclared_zero_behavior() -> void:
 			"D1 %s 未声明 min_distinct_sources" % String(p.id))
 	# W06 已于 2026-11-29 声明 =2；默认0参照用「抹掉该字段」的同一规则重建，
 	# 继续证明未声明/显式0 下真值与改动前一致。
-	_check(int((p3.match_rule as Dictionary).get("min_distinct_sources", 0)) == 2,
-		"D1 W06 已声明 min_distinct_sources=2")
+	_check(int((p3.match_rule as Dictionary).get("min_distinct_sources", 0)) == 0 and not (p3.match_rule as Dictionary).has("min_distinct_sources"),
+		"D1 Sprint 2A W06 已移除 min_distinct_sources 门槛")
 	var w06_plain: Dictionary = (p3.match_rule as Dictionary).duplicate(true)
 	w06_plain.erase("min_distinct_sources")
 	var hands: Array = [

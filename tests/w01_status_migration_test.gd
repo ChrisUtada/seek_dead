@@ -191,8 +191,8 @@ func _test_w03_rule() -> void:
 	var neg_non_poison: bool = MATCHER.solve_rule([c1, c2, _card(IRON_SLASH, "iron_sword", "none")], rule)
 	var pos_ok: bool = MATCHER.solve_rule(three, rule)
 	var no_status_ref := not JSON.stringify(rule).contains("poison.tres")
-	_check(pos_ok and not neg_ok and not neg_non_poison and no_status_ref,
-		"3.6 W03 可达：三张毒伤=%s，两张=%s，含非毒武器=%s，条件不含状态符号=%s" % [
+	_check(pos_ok and not neg_ok and neg_non_poison and no_status_ref,
+		"3.6 Sprint 2A W03 可达：三张毒伤=%s，单卡不足三条件=%s，两毒伤+非毒武器=%s，不含状态符号=%s" % [
 			str(pos_ok), str(neg_ok), str(neg_non_poison), str(no_status_ref)])
 
 

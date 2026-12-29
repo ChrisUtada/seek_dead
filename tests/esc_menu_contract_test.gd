@@ -250,12 +250,15 @@ func _test_no_board_prediction() -> void:
 	menu.show_page("combo")
 	var matched := 0
 	var has_w07 := false
+	var has_active_w01 := false
 	for r in menu.combo_rows:
 		if bool(r.get("matched_now", false)):
 			matched += 1
 		if String(r.get("id", "")) == "W07":
 			has_w07 = true
-	_check(has_w07, "E6 图鉴含 W07（数据源为整本目录）")
+		if String(r.get("id", "")) == "W01":
+			has_active_w01 = true
+	_check(has_active_w01 and not has_w07, "E6 图鉴目录含活跃 W01 且不含已退役 W07（Sprint 2A 退役不进面板）")
 	_check(matched == 0,
 		"E6 图鉴不显示本轮预测（last_acc 有 W07 时 matched 行数 %d）" % matched)
 	# 「本轮」本身是牌谱收益文案（本轮武器伤害 +15%），不算预测；

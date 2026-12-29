@@ -191,12 +191,11 @@ func _test_t_no_double() -> void:
 	var sh0 := int(a["shield"])
 	_duel.combat._apply_patterns(a)
 	var lines := "\n".join(a.get("lines", []))
-	_check(String(a.get("pattern_skill", "")) == "T04"
-		and int(a["shield"]) - sh0 == 4
-		and not lines.contains("防御术式"),
-		"C2 T04 命中时 T02 不结算（skill=%s shield+%d lines含T02=%s）" % [
-			String(a.get("pattern_skill", "")), int(a["shield"]) - sh0,
-			str(lines.contains("防御术式"))])
+	_check(String(a.get("pattern_skill", "")) == "T02"
+		and int(a["shield"]) - sh0 == 8
+		and lines.contains("防御术式"),
+		"Sprint 2A C2 T04 退役后由通用 T02 接管结算（skill=%s shield+%d）" % [
+			String(a.get("pattern_skill", "")), int(a["shield"]) - sh0])
 
 	_equip([FIRE_SWORD, FLAME_STAFF], [SKILL_FIRE_BREATH])
 	var b: Dictionary = _settle_cards([load(SKILL_FIRE_BREATH).symbol.resource_path,
@@ -204,8 +203,8 @@ func _test_t_no_double() -> void:
 		["none", "fire", "fire"], ["skill:fire_breath", "fire_sword", "flame_staff"])
 	_duel.combat._apply_patterns(b)
 	var lines_b := "\n".join(b.get("lines", []))
-	_check(String(b.get("pattern_skill", "")) == "T05" and not lines_b.contains("增伤术式"),
-		"C2 T05 命中时 T01 不结算（skill=%s）" % String(b.get("pattern_skill", "")))
+	_check(String(b.get("pattern_skill", "")) == "T01" and lines_b.contains("增伤术式"),
+		"Sprint 2A C2 T05 退役后由通用 T01 接管结算（skill=%s）" % String(b.get("pattern_skill", "")))
 
 
 # C3：属性攻击不被技能牌补位。

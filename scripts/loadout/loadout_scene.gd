@@ -663,9 +663,7 @@ func _fill_preview_tab() -> void:
 		vb.add_child(_pv_label("来源：" + (src_txt if src_txt != "" else "基础池"), TypeScale.TINY, Palette.MUTED))
 		list_vbox.add_child(card2)
 
-	var syn_text := String(preview_comp.get("synergies_text", ""))
-	if syn_text != "":
-		list_vbox.add_child(_pv_label("共鸣：" + syn_text, TypeScale.TINY, Palette.ACCENT_GOLD))
+	# Sprint 2A：3 件旧共鸣 .tres 为空壳仅作 lint 兼容保留，不再在预览中单独展示「共鸣」标签，统一归拢到牌谱。
 	list_scroll.scroll_vertical = 0
 
 	# ---- 右栏（detail_vbox 在 detail_scroll 内）：按 G / W / T / 签名 分组的已可触发组合 ----

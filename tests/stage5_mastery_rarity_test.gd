@@ -485,14 +485,22 @@ func _test_b_d5_audit() -> void:
 			dead.append(String(p.id))
 	dead.sort()
 	_check(dead.is_empty(), "B3 签名轨无死资源（空 base_pattern_id）：%s" % str(dead))
-	# C2（2026-12-03）：签名轨恰 16 条，base_pattern_id 非空，key_paths 均指向正式池且未归档。
+	# C2（Sprint 2A）：活跃签名轨为 0；17 条签名资源保留且 track=retired（其中 16 条 key_paths 仍指正式池未归档武器）。
 	var sigs: Array = _duel._pattern_system.by_track("signature")
 	var pool_paths := {}
 	for row in POOL:
 		pool_paths[WEAPON_DIR + String(row["id"]) + ".tres"] = true
 	var bad_base: Array[String] = []
 	var bad_weapon: Array[String] = []
-	for s in sigs:
+	var retired_sig_rows: Array = []
+	for ap in _duel._pattern_system.all_patterns():
+		if String(ap.id).begins_with("SIG_"):
+			retired_sig_rows.append(ap)
+	var meta_sigs: Array = []
+	for rs in retired_sig_rows:
+		if String(rs.id) != "SIG_W01_EMBER":
+			meta_sigs.append(rs)
+	for s in meta_sigs:
 		var sid := String(s.id)
 		if String(s.get("base_pattern_id")) == "":
 			bad_base.append(sid)
@@ -501,7 +509,9 @@ func _test_b_d5_audit() -> void:
 			if not pool_paths.has(String(kp)) or wd == null or bool(wd.get("archived")):
 				bad_weapon.append("%s->%s" % [sid, String(kp)])
 				break
-	_check(sigs.size() == 16, "C2 签名轨恰 16 条（实测 %d：%s）" % [sigs.size(), str(sigs.map(func(x): return String(x.id)))])
+	_check(sigs.size() == 0 and retired_sig_rows.size() == 17 and meta_sigs.size() == 16,
+		"Sprint 2A C2 活跃签名轨 0 条，签名资源保留 17 条（活跃 %d / 资源 %d / 正式 16）" % [
+			sigs.size(), retired_sig_rows.size(), meta_sigs.size()])
 	_check(bad_base.is_empty(), "C2 16 条签名 base_pattern_id 均非空（异常 %s）" % str(bad_base))
 	_check(bad_weapon.is_empty(), "C2 16 条签名 key_paths 均指向正式池且 archived=false（异常 %s）" % str(bad_weapon))
 	# B1/B2/B4 逐把（2026-12-03：D5 16 把全部有专属签名资源，不再登记缺失）
@@ -574,7 +584,7 @@ func _test_b_d5_audit() -> void:
 		reachable, str(missing)])
 	# B3 common 不要求专属组合；但降档后签名仍保留（签名与稀有度解耦，2026-12-02）。
 	# 只有显式登记的降档 common 可以绑定签名，其余 common 必须无签名，防止以后默默新增。
-	var decoupled_common_sigs := ["executioner_axe", "glacier_greatsword"]
+	var decoupled_common_sigs: Array = []   # Sprint 2A：签名全部退役，不再按 key_paths 绑定 common 武器
 	var bound_common: Array[String] = []
 	for row in POOL:
 		if String(row["rarity"]) != "common":

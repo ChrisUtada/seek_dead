@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "W10"
+name = "爆燃毒爆"
+icon = "🔥"
+desc = "任意火攻击＋任意毒攻击＋任意武器牌 → 立即结算当前毒伤的 50% 穿透爆裂（无毒时保底 12 穿透，不消层）＋灼烧 +1 层"
+card_desc = "火攻＋毒攻＋武器"
+kind = "equipment"
+track = "weapon_attack"
+pattern_tier = "build"
+priority = 15
+unlock_paths = Array[String]([])
+unlock_tags = Array[String](["element:fire", "element:poison"])
+unlock_count = 1
+match_rule = {"all": [{"kind": "damage", "source_element": "fire", "source_kind": "weapon"}, {"kind": "damage", "source_element": "poison", "source_kind": "weapon"}, {"source_kind": "weapon"}]}
+effect_id = "pyro_venom_burst"
+effect_params = {"pierce_ratio": 0.5, "fallback_pierce": 12, "burn_extra": 1}
+assist_allowed = true
+sequence_id = ""

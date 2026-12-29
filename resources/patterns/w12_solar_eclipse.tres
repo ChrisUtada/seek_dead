@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "W12"
+name = "日月蚀"
+icon = "🌗"
+desc = "任意光攻击＋任意暗攻击＋任意武器牌 → 本轮光暗伤害 30% 转穿透（无视护甲），并回复本轮光暗伤害 10% 的 HP（上限 12，溢出治疗触发溢愈圣光）"
+card_desc = "光攻＋暗攻＋武器"
+kind = "equipment"
+track = "weapon_attack"
+pattern_tier = "build"
+priority = 15
+unlock_paths = Array[String]([])
+unlock_tags = Array[String](["element:light", "element:dark"])
+unlock_count = 1
+match_rule = {"all": [{"kind": "damage", "source_element": "light", "source_kind": "weapon"}, {"kind": "damage", "source_element": "dark", "source_kind": "weapon"}, {"source_kind": "weapon"}]}
+effect_id = "solar_eclipse"
+effect_params = {"pierce_ratio": 0.3, "heal_ratio": 0.1, "heal_cap": 12}
+assist_allowed = true
+sequence_id = ""

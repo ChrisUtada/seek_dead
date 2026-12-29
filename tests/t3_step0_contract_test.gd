@@ -381,12 +381,13 @@ func _test_0f_archived() -> void:
 	for r in rows:
 		ids[String(r.get("id", ""))] = true
 	_check(not ids.has(SIG_EMBER), "0F 组合目录不含已归档 SIG_W01_EMBER")
-	var missing: Array[String] = []
+	var present_in_panel: Array[String] = []
 	for sid in SIG_KEPT:
-		if not ids.has(String(sid)):
-			missing.append(String(sid))
-	_check(missing.is_empty(),
-		"0F 其它 10 个签名仍在目录（缺 %s）" % str(missing))
+		if ids.has(String(sid)):
+			present_in_panel.append(String(sid))
+		_check(_duel._pattern_system.get_pattern(String(sid)) != null, "0F 资源文件仍保留 %s（不删除）" % sid)
+	_check(present_in_panel.is_empty(),
+		"0F Sprint 2A 其它签名已全部退出牌谱面板目录（仍显示 %s）" % str(present_in_panel))
 
 	# 即使直接构造 ember_sword 与满足条件的牌，签名也不得参与匹配。
 	var cards := [

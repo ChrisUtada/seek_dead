@@ -380,7 +380,7 @@ static func _build_combo_preview_uncached(ctrl, belt: Dictionary = {}) -> Dictio
 	for ci in range(mini(12, missing_candidates.size())):
 		var mc: Dictionary = missing_candidates[ci]
 		var reason := ""
-		match String(mc["kind"]):
+		match String(mc.get("kind", "")):
 			"W":
 				if w_rep_cards.is_empty():
 					w_rep_cards = _buckets_to_cards(weapon_buckets)
@@ -402,7 +402,7 @@ static func _build_combo_preview_uncached(ctrl, belt: Dictionary = {}) -> Dictio
 						w_rep_cards = _buckets_to_cards(weapon_buckets)
 					reason = _missing_reason(mc["p"], sel_w, tag_map_w, w_rep_cards)
 			_:
-				reason = "未携带专属武器（需 %s）" % _key_weapon_names(mc.get("key_paths", []))
+				reason = String(mc["reason"]) if mc.has("reason") else ("未携带专属武器（需 %s）" % _key_weapon_names(mc.get("key_paths", [])))
 		mc["reason"] = reason
 	missing_candidates = missing_candidates.slice(0, mini(12, missing_candidates.size()))
 	var reason_order: Array[String] = []

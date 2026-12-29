@@ -75,6 +75,13 @@ func _ready() -> void:
 	get_tree().quit(1 if _fails > 0 else 0)
 
 
+func w04_bad_kind_check(rule: Dictionary) -> bool:
+	for c in (rule.get("all", []) as Array):
+		if c is Dictionary and (c as Dictionary).has("kind") and String((c as Dictionary)["kind"]) not in ["damage", "special"]:
+			return false
+	return true
+
+
 func _check(cond: bool, msg: String) -> void:
 	_checks += 1
 	if cond:
@@ -252,24 +259,22 @@ func _run() -> void:
 				kind_damage += 1
 		_check(kind_damage >= 1, "D7 %s 条件显式含 kind=damage（%d 条）" % [pid, kind_damage])
 	var w04_rule: Dictionary = (load(String(DAMAGE_PATTERNS["W04"])) as PatternData).match_rule
-	var w04_sym_kinds: Array[String] = []
+	var w04_light_dmg := 0
 	var w04_category_only := 0
-	var w04_bad_kind := 0
+	var w04_sym_count := 0
 	for c in (w04_rule.get("all", []) as Array):
 		if not (c is Dictionary):
 			continue
-		if (c as Dictionary).has("symbol_category"):
+		var cd: Dictionary = c
+		if cd.has("symbol_category"):
 			w04_category_only += 1
-		if (c as Dictionary).has("sym"):
-			var s = load(String((c as Dictionary)["sym"]))
-			if s != null:
-				var k := String(s.kind)
-				w04_sym_kinds.append(k)
-				if k != "damage" and k != "special":
-					w04_bad_kind += 1
+		if cd.has("sym"):
+			w04_sym_count += 1
+		if cd.get("kind", "") == "damage" and cd.get("source_element", "") == "light":
+			w04_light_dmg += 1
 	_check(w04_category_only == 0, "D7 W04 不靠 symbol_category 判定攻击（实测 %d 条）" % w04_category_only)
-	_check(w04_sym_kinds.size() >= 2 and w04_bad_kind == 0,
-		"D7 W04 用精确伤害/特殊符号锁定攻击牌（实测 kinds=%s）" % str(w04_sym_kinds))
+	_check(w04_light_dmg >= 2 and w04_sym_count == 0 and w04_bad_kind_check(w04_rule),
+		"D7 Sprint 2A W04 用光系伤害条件锁定攻击牌且无具体符号绑死（光伤条件 %d 条）" % w04_light_dmg)
 
 	# D8：ember_ward 只提供 1 点护盾，前后 dmg / dmg_by_elem / source_dmg 完全不变。
 	var d8_base := _settle_ward([])

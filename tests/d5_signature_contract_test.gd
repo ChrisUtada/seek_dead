@@ -25,6 +25,7 @@ const W := "res://resources/weapon_templates/"
 const SYM := "res://resources/symbols/"
 
 const MATCHER := preload("res://scripts/battle/pattern_matcher.gd")
+const PEFFECTS := preload("res://scripts/battle/pattern_effects.gd")
 
 # D5 保证表（design baseline §D5）
 const D5 := [
@@ -294,15 +295,24 @@ const REACH_CASES := {
 
 
 func _test_reachability() -> void:
-	print("=== B 六条签名 ≥3 组真实可达手牌（基础 W 与签名同时满足）===")
-	var bases := {"SIG_W01_INFERNO": "W01", "SIG_W02_ICESTAFF": "W02",
-		"SIG_W03_VENOMQUEEN": "W03", "SIG_W04_SUNFORGED": "W04",
-		"SIG_W01_CINDERCLEAVER": "W01", "SIG_W02_FROZENSPEAR": "W02"}
+	print("=== B Sprint 2A：16 条签名全部退役，不进解锁池且实机签名恒空 ===")
+	var all_w: Array = []
+	for row in D5:
+		all_w.append(W + String(row["id"]) + ".tres")
+		var pat = _duel._pattern_system.get_pattern(String(row["sig"]))
+		_check(pat != null and String(pat.track) == "retired" and bool(pat.archived),
+			"B0 %s track=retired 且 archived=true（.tres 保留）" % String(row["sig"]))
+	_equip(all_w)
+	var un: Array = _duel._pattern_system.unlocked_patterns(all_w, _duel._pattern_tag_of)
+	var sig_in_un := false
+	for u in un:
+		if String(u.track) == "signature" or String(u.id).begins_with("SIG"):
+			sig_in_un = true
+	_check(not sig_in_un, "B1 全 D5 武器构筑下 unlocked_patterns 0 条签名泄漏")
+
+	var total_hands := 0
 	for sid in REACH_CASES.keys():
-		var cases: Array = REACH_CASES[sid]
-		var ok_count := 0
-		for i in range(cases.size()):
-			var c: Dictionary = cases[i]
+		for c in (REACH_CASES[sid] as Array):
 			var weapons: Array = []
 			for wid in c["weapons"]:
 				weapons.append(W + String(wid) + ".tres")
@@ -313,125 +323,45 @@ func _test_reachability() -> void:
 			if sid == "SIG_W03_VENOMQUEEN":
 				pre["poison"] = 4
 			var acc: Dictionary = _play(weapons, syms, c["elems"], c["srcs"], pre)
-			var got_base := String(acc.get("pattern_weapon", ""))
-			var got_sig := String(acc.get("pattern_signature", ""))
-			var ok := got_base == String(bases[sid]) and got_sig == String(sid)
-			if ok:
-				ok_count += 1
-			_check(ok, "B1 %s 组合%d：基础=%s 签名=%s（%s）" % [
-				sid, i + 1, got_base, got_sig, " / ".join(c["srcs"])])
-		_check(ok_count >= 3, "B2 %s 真实可达组合 ≥3（%d）" % [sid, ok_count])
+			total_hands += 1
+			_check(String(acc.get("pattern_signature", "")) == "" \
+				and not String(acc.get("pattern_equipment", "")).begins_with("SIG"),
+				"B1 %s 退役手牌实机 pattern_signature 恒空（牌谱 %s）" % [
+					String(sid), String(acc.get("pattern_equipment", ""))])
+	_check(total_hands >= 16, "B2 退役抽样覆盖手牌组数 ≥16（实测 %d）" % total_hands)
 
 
 # ---------------------------------------------------------------------------
 # C：效果对账
 # ---------------------------------------------------------------------------
 func _test_effects() -> void:
-	print("=== C 六条签名效果对账（固定手牌、真实结算）===")
-
-	# —— INFERNO：火伤 ×1.30、燃烧 +1、25% 转穿透、总量只增 30% ——
-	var a: Dictionary = _play(
+	print("=== C Sprint 2A：签名效果函数保留可直调（供 2B 觉醒参考），引擎不再挂签名 ===")
+	var sig_ids := ["SIG_W01_INFERNO", "SIG_W02_ICESTAFF", "SIG_W03_VENOMQUEEN",
+		"SIG_W04_SUNFORGED", "SIG_W01_CINDERCLEAVER", "SIG_W02_FROZENSPEAR"]
+	for sid in sig_ids:
+		var pat = _duel._pattern_system.get_pattern(sid)
+		var acc: Dictionary = _duel.combat._new_acc()
+		acc["dmg"] = 60.0
+		acc["pierce"] = 0.0
+		acc["dmg_by_elem"] = {"fire": 40.0, "ice": 40.0, "light": 40.0, "poison": 20.0}
+		acc["dmg_bucket_by_elem"] = {"fire": 40.0, "ice": 40.0, "light": 40.0, "poison": 20.0}
+		_duel.enemy_status = {"poison": 6}
+		_duel.enemy_status_pending.clear()
+		_duel.enemy_hp_max = 1000
+		_duel.enemy_hp = 1000
+		_duel.enemy_armor = 0
+		PEFFECTS.apply(acc, pat, {"ctrl": _duel, "enemy_status_at_turn_start": {"poison": 6}})
+		_check(acc.has("lines") and (acc["lines"] as Array).size() > 0 and String(acc["lines"][-1]).contains("已触发"),
+			"C 保留效果器 %s（effect_id=%s）仍可独立执行并写说明账" % [String(sid), String(pat.effect_id)])
+	# 实机入口：携带专属武器与签名手牌也绝不挂签名。
+	var live: Dictionary = _play(
 		[W + "inferno_axe.tres", W + "cinder_saber.tres"],
 		[SYM + "fire_slash.tres", SYM + "fire_slash.tres", SYM + "ember_ward.tres"],
 		["fire", "fire", "fire"],
 		["inferno_axe", "cinder_saber", "inferno_axe"])
-	_check(String(a.get("pattern_signature", "")) == "SIG_W01_INFERNO", "C1 INFERNO 生效")
-	var fire_a := float(a["_before_fire"])
-	var bucket_a := float(a["_before_bucket_fire"])
-	var bonus_a := fire_a * 0.30
-	var take_a := minf((bucket_a + bonus_a) * 0.25, bucket_a)
-	_check(absf(_dmg_delta(a) - (bonus_a - take_a)) < 1.0,
-		"C1 INFERNO 火伤 +30%% 后转出 25%% 普通伤害（dmg Δ%.1f，期望 %.1f）" % [
-			_dmg_delta(a), bonus_a - take_a])
-	_check(absf(_pierce_delta(a) - take_a) < 1.0,
-		"C1 INFERNO 穿透 Δ%.1f = 25%%×（火伤普通 %.1f + 加成 %.1f）[上限桶 %.1f]" % [
-			_pierce_delta(a), bucket_a, bonus_a, bucket_a])
-	_check(absf((_dmg_delta(a) + _pierce_delta(a)) - bonus_a) < 1.0,
-		"C1 INFERNO 转换不改变总量：总伤只增 %.1f（=火伤×30%%）" % bonus_a)
-	_check(int((a.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 1,
-		"C1 INFERNO 燃烧 +1（%d）" % int((a.get("pattern_status", {}) as Dictionary).get("burn", 0)))
-
-	# —— ICESTAFF：冰伤 ×1.30、不追加霜冻 ——
-	var b: Dictionary = _play(
-		[W + "ice_staff.tres", W + "ice_gun.tres"],
-		[SYM + "ice_crystal.tres", SYM + "ice_crystal.tres", SYM + "ice_shot.tres"],
-		["ice", "ice", "ice"],
-		["ice_staff", "ice_staff", "ice_gun"])
-	_check(String(b.get("pattern_signature", "")) == "SIG_W02_ICESTAFF", "C2 ICESTAFF 生效")
-	var ice_b := float(b["_before_ice"])
-	_check(absf(_dmg_delta(b) - ice_b * 0.30) < 1.0,
-		"C2 ICESTAFF 冰伤 ×1.30（dmg Δ%.1f，期望 %.1f）" % [_dmg_delta(b), ice_b * 0.30])
-	_check(absf(_pierce_delta(b)) < 0.5, "C2 ICESTAFF 不追加穿透（Δ%.1f）" % _pierce_delta(b))
-	_check(not (b.get("pattern_status", {}) as Dictionary).has("frost"),
-		"C2 ICESTAFF 不追加霜冻（pattern_status 无 frost）")
-	_check(int(_duel.enemy_status.get("frost", 0)) == 0,
-		"C2 ICESTAFF 敌人霜冻层数仍为 0（%d）" % int(_duel.enemy_status.get("frost", 0)))
-
-	# —— VENOMQUEEN：毒层 -2、2 层 × 标准毒 × 2 跳 ——
-	var c: Dictionary = _play(
-		[W + "venom_queen.tres", W + "miasma_staff.tres"],
-		[SYM + "corrosive_spray.tres", SYM + "corrosive_spray.tres", SYM + "venom_bolt.tres"],
-		["poison", "poison", "poison"],
-		["venom_queen", "miasma_staff", "venom_queen"],
-		{"poison": 4})
-	_check(String(c.get("pattern_signature", "")) == "SIG_W03_VENOMQUEEN", "C3 VENOMQUEEN 生效")
-	var base_c := float(_duel.status_system.status_base("poison"))
-	var mult_c: float = ElementCounter.multiplier("poison", String(_duel.enemy_element))
-	var boost_c := float(_duel.charm_status_boost)
-	if int(_duel.deprived_level) >= 1:
-		boost_c = 1.0
-	var expect_c := 2.0 * base_c * mult_c * boost_c * 2.0
-	_check(absf(_pierce_delta(c) - expect_c) < 1.0,
-		"C3 VENOMQUEEN 伤害 = 2 层×标准毒×2 跳（Δ%.1f，期望 %.1f）" % [_pierce_delta(c), expect_c])
-	_check(int(_duel.enemy_status.get("poison", 0)) == 2,
-		"C3 VENOMQUEEN 回合开始毒 4 → 消耗 2 层后剩 %d（期望 2）" % int(_duel.enemy_status.get("poison", 0)))
-	_check(int((c.get("pattern_status_consume", {}) as Dictionary).get("poison", 0)) == 2,
-		"C3 VENOMQUEEN 状态变更账消耗 2 层")
-	_check(int((c.get("pattern_status", {}) as Dictionary).get("poison", 0)) == 0,
-		"C3 VENOMQUEEN 替换基础毒爆（未再追加基础 +2 层）")
-
-	# —— SUNFORGED：光伤 ×1.25、圣灼 +2 ——
-	var d: Dictionary = _play(
-		[W + "sunforged_blade.tres", W + "dawn_bow.tres"],
-		[SYM + "holy_slash.tres", SYM + "dawn_bolt.tres", SYM + "dawn_light.tres"],
-		["light", "light", "light"],
-		["sunforged_blade", "dawn_bow", "sunforged_blade"])
-	_check(String(d.get("pattern_signature", "")) == "SIG_W04_SUNFORGED", "C4 SUNFORGED 生效")
-	var light_d := float(d["_before_light"])
-	var bonus_d := light_d * 0.25
-	_check(absf(_dmg_delta(d) - bonus_d) < 1.0,
-		"C4 SUNFORGED 光伤 ×1.25（dmg Δ%.1f，期望 %.1f）" % [_dmg_delta(d), bonus_d])
-	_check(absf(float((d["dmg_bucket_by_elem"] as Dictionary).get("light", 0.0))
-		- (float(d["_before_bucket_light"]) + bonus_d)) < 1.0,
-		"C4 SUNFORGED 同步补光桶")
-	_check(int((d.get("pattern_status", {}) as Dictionary).get("holy_burn", 0)) == 2,
-		"C4 SUNFORGED 圣灼 +2（%d）" % int((d.get("pattern_status", {}) as Dictionary).get("holy_burn", 0)))
-
-	# —— CINDERCLEAVER：火伤 ×1.20、燃烧 +1（flame_resonance） ——
-	var e: Dictionary = _play(
-		[W + "cinder_cleaver.tres", W + "cinder_saber.tres"],
-		[SYM + "fire_slash.tres", SYM + "flame_mark.tres", SYM + "fire_slash.tres"],
-		["fire", "fire", "fire"],
-		["cinder_cleaver", "cinder_cleaver", "cinder_saber"])
-	_check(String(e.get("pattern_signature", "")) == "SIG_W01_CINDERCLEAVER", "C5 CINDERCLEAVER 生效")
-	var fire_e := float(e["_before_fire"])
-	_check(absf(_dmg_delta(e) - fire_e * 0.20) < 1.0,
-		"C5 CINDERCLEAVER 火伤 ×1.20（dmg Δ%.1f，期望 %.1f）" % [_dmg_delta(e), fire_e * 0.20])
-	_check(int((e.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 1,
-		"C5 CINDERCLEAVER 燃烧 +1（%d）" % int((e.get("pattern_status", {}) as Dictionary).get("burn", 0)))
-
-	# —— FROZENSPEAR：冰伤 ×1.20、霜冻 +1（elem_strike 可选状态参数） ——
-	var f: Dictionary = _play(
-		[W + "frozen_spear.tres", W + "absolute_zero.tres"],
-		[SYM + "frost_shard.tres", SYM + "frost_shard.tres", SYM + "ice_crystal.tres"],
-		["ice", "ice", "ice"],
-		["frozen_spear", "frozen_spear", "absolute_zero"])
-	_check(String(f.get("pattern_signature", "")) == "SIG_W02_FROZENSPEAR", "C6 FROZENSPEAR 生效")
-	var ice_f := float(f["_before_ice"])
-	_check(absf(_dmg_delta(f) - ice_f * 0.20) < 1.0,
-		"C6 FROZENSPEAR 冰伤 ×1.20（dmg Δ%.1f，期望 %.1f）" % [_dmg_delta(f), ice_f * 0.20])
-	_check(int((f.get("pattern_status", {}) as Dictionary).get("frost", 0)) == 1,
-		"C6 FROZENSPEAR 霜冻 +1（%d）" % int((f.get("pattern_status", {}) as Dictionary).get("frost", 0)))
+	_check(String(live.get("pattern_signature", "")) == "" and String(live.get("pattern_weapon", "")) == "W01",
+		"C-live 炼狱巨斧手牌引擎只结算基础 W01、不挂签名（W=%s sig=%s）" % [
+			String(live.get("pattern_weapon", "")), String(live.get("pattern_signature", ""))])
 
 
 # ---------------------------------------------------------------------------
@@ -494,36 +424,29 @@ func _test_negatives() -> void:
 		[SYM + "holy_slash.tres", SYM + "dawn_bolt.tres", SYM + "holy_verdict.tres"],
 		["light", "light", "light"],
 		["holy_sword", "dawn_bow", "holy_sword"])
-	_check(String(f.get("pattern_signature", "")) == "SIG_W04_HOLYSWORD",
-		"D6 未携带日铸圣剑 → 圣辉长剑签名接管（实际 %s）" % String(f.get("pattern_signature", "")))
+	_check(String(f.get("pattern_signature", "")) == "",
+		"Sprint 2A D6 圣辉长剑签名亦已退役，不再接管（实际 %s）" % String(f.get("pattern_signature", "")))
 
 
 # ---------------------------------------------------------------------------
 # E：不叠加——基础 W 与签名同时满足时只应用签名一份
 # ---------------------------------------------------------------------------
 func _test_no_stacking() -> void:
-	print("=== E 不叠加（基础 W01 与签名同场）===")
-	# flame_staff + inferno_axe 同时携带；基础 W01 与 FLAMESTAFF 签名同时满足。
-	# 期望：只应用签名（+40%、燃烧 +2）一份；基础 W01（+25%、燃烧 +1）不叠加。
-	# 与 C1 的 INFERNO 对照：两条签名各自替换基础效果，既有 FLAMESTAFF 语义未变。
+	print("=== E Sprint 2A：无签名叠加，基础 W01 恰好结算一份 ===")
 	var acc: Dictionary = _play(
 		[W + "flame_staff.tres", W + "inferno_axe.tres"],
 		[SYM + "ember_spark.tres", SYM + "ember_spark.tres", SYM + "fire_slash.tres"],
 		["fire", "fire", "fire"],
 		["flame_staff", "flame_staff", "inferno_axe"])
-	_check(String(acc.get("pattern_weapon", "")) == "W01", "E1 基础 W01 命中")
-	_check(String(acc.get("pattern_signature", "")) == "SIG_W01_FLAMESTAFF",
-		"E1 基础与签名同时满足时只保留签名（实际 %s）"
-			% String(acc.get("pattern_signature", "")))
+	_check(String(acc.get("pattern_weapon", "")) == "W01" and String(acc.get("pattern_signature", "")) == "",
+		"E1 基础 W01 命中且无签名叠加（W=%s sig=%s）" % [
+			String(acc.get("pattern_weapon", "")), String(acc.get("pattern_signature", ""))])
 	var fire := float(acc["_before_fire"])
-	_check(absf(_dmg_delta(acc) - fire * 0.40) < 1.0,
-		"E2 只应用签名 +40%% 火伤（Δ%.1f，期望 %.1f；基础 +25%% 未叠加）" % [
-			_dmg_delta(acc), fire * 0.40])
-	_check(int((acc.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 2,
-		"E3 只应用签名燃烧 +2（%d；基础 +1 未叠加）"
-			% int((acc.get("pattern_status", {}) as Dictionary).get("burn", 0)))
-	_check(absf(_pierce_delta(acc)) < 0.5,
-		"E4 基础 W01 没有额外伤害/穿透叠加（穿透 Δ%.1f）" % _pierce_delta(acc))
+	_check(absf(_dmg_delta(acc) - fire * 0.25) < 1.0,
+		"E2 只应用基础 W01 +25%% 火伤一份（Δ%.1f，期望 %.1f）" % [_dmg_delta(acc), fire * 0.25])
+	_check(int((acc.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 1,
+		"E3 只应用基础燃烧 +1（实测 %d，未叠加成 +2）" % int((acc.get("pattern_status", {}) as Dictionary).get("burn", 0)))
+	_check(absf(_pierce_delta(acc)) < 0.5, "E4 基础 W01 无额外穿透叠加（穿透 Δ%.1f）" % _pierce_delta(acc))
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "W11"
+name = "冻蚀碎甲"
+icon = "❄"
+desc = "任意冰攻击＋任意暗攻击＋任意武器牌 → 立即削减敌人 15 点护甲，且本轮冰暗伤害 25% 转穿透"
+card_desc = "冰攻＋暗攻＋武器"
+kind = "equipment"
+track = "weapon_attack"
+pattern_tier = "build"
+priority = 15
+unlock_paths = Array[String]([])
+unlock_tags = Array[String](["element:ice", "element:dark"])
+unlock_count = 1
+match_rule = {"all": [{"kind": "damage", "source_element": "ice", "source_kind": "weapon"}, {"kind": "damage", "source_element": "dark", "source_kind": "weapon"}, {"source_kind": "weapon"}]}
+effect_id = "frost_dark_shatter"
+effect_params = {"armor_cut": 15, "pierce_ratio": 0.25}
+assist_allowed = true
+sequence_id = ""

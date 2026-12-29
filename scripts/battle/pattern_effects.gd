@@ -22,7 +22,12 @@ const EFFECT_LABELS := {
 	"shadow_execution": "暗影处刑",
 	"plain_grind": "无锋磨砺",
 	"bulwark_synergy": "坚壁协同",
-	"frostfire_dual": "冰火二重（签名候选）",
+	"frostfire_dual": "冰火二重",
+	"pyro_venom_burst": "爆燃毒爆",
+	"frost_dark_shatter": "冻蚀碎甲",
+	"solar_eclipse": "日月蚀",
+	"solar_flame_purge": "烈阳净灼",
+	"venom_frost_haze": "迟滞剧毒",
 	"elem_strike": "元素追击",
 	"meteor_break": "陨星破甲",
 	"stone_support": "碎石收益",
@@ -80,6 +85,16 @@ static func apply(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 			_flame_resonance(acc, pattern, ctx)
 		"frostfire_dual":
 			_frostfire_dual(acc, pattern, ctx)
+		"pyro_venom_burst":
+			_pyro_venom_burst(acc, pattern, ctx)
+		"frost_dark_shatter":
+			_frost_dark_shatter(acc, pattern, ctx)
+		"solar_eclipse":
+			_solar_eclipse(acc, pattern, ctx)
+		"solar_flame_purge":
+			_solar_flame_purge(acc, pattern, ctx)
+		"venom_frost_haze":
+			_venom_frost_haze(acc, pattern, ctx)
 		"holy_volley":
 			_holy_volley(acc, pattern, ctx)
 		"venom_burst":
@@ -177,22 +192,23 @@ static func _frostfire_dual(acc: Dictionary, pattern, _ctx: Dictionary) -> void:
 	_add_status(acc, "frost", int(pattern.effect_params.get("frost_extra", 0)))
 
 
-# S03：追加一次穿透齐射 = 两件来源武器「当前基础攻击」之和 × 50%。
-# 来源武器从解锁条件的两条路径取，攻击读 weapon_power（已含槽位成长）。
+# Sprint 2A：W04 简化为任意光系双伤+武器，齐射改读当前已装备光系武器基础攻击之和（不再绑死两件具体武器）。
 static func _holy_volley(acc: Dictionary, pattern, ctx: Dictionary) -> void:
 	var ratio := float(pattern.effect_params.get("attack_ratio", 0.5))
 	var ctrl = ctx.get("ctrl")
 	if ctrl == null:
 		return
 	var total_atk := 0.0
-	for p in pattern.unlock_paths:
-		total_atk += float(ctrl.weapon_power(String(p)))
+	for wp in ctrl.selected_loadout:
+		var wd = load(String(wp))
+		if wd != null and String(wd.get("element")) == "light":
+			total_atk += float(ctrl.weapon_power(String(wp)))
 	if total_atk <= 0.0:
 		return
 	var extra := total_atk * ratio
 	acc["pierce"] = float(acc["pierce"]) + extra
 	if acc.has("lines"):
-		acc["lines"].append("   🌅 黎明圣辉：追加穿透齐射 %d（攻击和 %d ×%d%%）" % [
+		acc["lines"].append("   🌅 黎明圣辉：追加穿透齐射 %d（光武攻击和 %d ×%d%%）" % [
 			int(round(extra)), int(round(total_atk)), int(round(ratio * 100.0))])
 
 
@@ -695,6 +711,138 @@ static func _recovery_support(acc: Dictionary, pattern, ctx: Dictionary) -> void
 					int(round(th * 100.0)), ctrl.debuffs.name_of(removed)])
 			else:
 				acc["lines"].append("   ✚ 恢复术式：低血线（≤%d%%），但没有可净化的减益" % int(round(th * 100.0)))
+
+
+# Sprint 2A：跨元素桶普通伤害转穿透（只搬桶内真实存在的份额，桶与 acc["dmg"] 同步扣减）。
+static func _convert_buckets_pierce(acc: Dictionary, elems: Array, ratio: float) -> float:
+	var bucket: Dictionary = acc["dmg_bucket_by_elem"]
+	var moved := 0.0
+	for e in elems:
+		var key := String(e)
+		var part := float(bucket.get(key, 0.0))
+		if part <= 0.0:
+			continue
+		var take := minf(part * ratio, part)
+		bucket[key] = part - take
+		acc["dmg"] = float(acc["dmg"]) - take
+		moved += take
+	if moved > 0.0:
+		acc["pierce"] = float(acc["pierce"]) + moved
+	return moved
+
+
+# Sprint 2A：按元素普通伤害账追加倍率差值并同步补桶（不碰穿透/技能其它桶）。
+static func _add_elem_bonus(acc: Dictionary, elems: Array, mult: float) -> float:
+	if mult <= 1.0:
+		return 0.0
+	var bonus_sum := 0.0
+	var bucket: Dictionary = acc["dmg_bucket_by_elem"]
+	for e in elems:
+		var key := String(e)
+		var part := float((acc["dmg_by_elem"] as Dictionary).get(key, 0.0))
+		if part <= 0.0:
+			continue
+		var bonus := part * (mult - 1.0)
+		acc["dmg"] = float(acc["dmg"]) + bonus
+		bucket[key] = float(bucket.get(key, 0.0)) + bonus
+		bonus_sum += bonus
+	return bonus_sum
+
+
+# W10 爆燃毒爆：当前毒伤 50% 穿透爆裂（不消层；无毒保底 12 穿透）＋燃烧 +1 层。
+static func _pyro_venom_burst(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var ctrl = ctx.get("ctrl")
+	if ctrl == null:
+		return
+	var p := pattern.effect_params as Dictionary
+	var cur_poison := int(ctrl.enemy_status.get("poison", 0))
+	var pierce_dmg := float(p.get("fallback_pierce", 12))
+	if cur_poison > 0 and ctrl.status_system != null:
+		var base := float(ctrl.status_system.status_base("poison"))
+		var mult: float = ElementCounter.multiplier("poison", String(ctrl.enemy_element))
+		var boost := 1.0
+		if int(ctrl.deprived_level) < 1:
+			boost = float(ctrl.charm_status_boost)
+		var full_tick := float(cur_poison) * base * mult * boost
+		pierce_dmg = full_tick * float(p.get("pierce_ratio", 0.5))
+	acc["pierce"] = float(acc["pierce"]) + pierce_dmg
+	_add_status(acc, "burn", int(p.get("burn_extra", 1)))
+	if acc.has("lines"):
+		acc["lines"].append("   🔥☠ 爆燃毒爆：当前毒 %d 层立即爆裂 %d 穿透（不消层）＋燃烧 +%d" % [
+			cur_poison, int(round(pierce_dmg)), int(p.get("burn_extra", 1))])
+
+
+# W11 冻蚀碎甲：立即削减敌人 15 护甲（在 _phase_attack 前生效，计入结算护甲差值）＋冰暗伤害 25% 转穿透。
+static func _frost_dark_shatter(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var ctrl = ctx.get("ctrl")
+	if ctrl == null:
+		return
+	var armor_cut := int(pattern.effect_params.get("armor_cut", 15))
+	var before_armor := maxi(0, int(ctrl.enemy_armor))
+	var real_cut := mini(before_armor, armor_cut)
+	ctrl.enemy_armor = before_armor - real_cut
+	var moved := _convert_buckets_pierce(acc, ["ice", "dark"], float(pattern.effect_params.get("pierce_ratio", 0.25)))
+	if acc.has("lines"):
+		acc["lines"].append("   ❄🌑 冻蚀碎甲：敌人护甲 -%d，冰暗伤害 25%% 转穿透（%d）" % [real_cut, int(round(moved))])
+
+
+# W12 日月蚀：光暗伤害 30% 转穿透＋本轮光暗伤害 10% 治疗（上限 12，溢出走 on_heal_overflow）。
+static func _solar_eclipse(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var ctrl = ctx.get("ctrl")
+	if ctrl == null:
+		return
+	var p := pattern.effect_params as Dictionary
+	var light_dmg := float((acc["dmg_by_elem"] as Dictionary).get("light", 0.0))
+	var dark_dmg := float((acc["dmg_by_elem"] as Dictionary).get("dark", 0.0))
+	var moved := _convert_buckets_pierce(acc, ["light", "dark"], float(p.get("pierce_ratio", 0.3)))
+	var heal_amt := mini(int(p.get("heal_cap", 12)), int(round((light_dmg + dark_dmg) * float(p.get("heal_ratio", 0.1)))))
+	var gain := 0
+	var overflow := 0
+	if heal_amt > 0:
+		var missing := maxi(0, int(ctrl.player_hp_max) - int(ctrl.player_hp))
+		gain = mini(heal_amt, missing)
+		overflow = maxi(0, heal_amt - missing)
+		if gain > 0:
+			ctrl.player_hp = int(ctrl.player_hp) + gain
+			acc["heal_gain"] = int(acc.get("heal_gain", 0)) + gain
+			acc["w12_heal_gain"] = gain
+			if acc.get("pending_player_pops") is Array:
+				(acc["pending_player_pops"] as Array).append({"text": "✚ +%d" % gain, "color": Color(0.45, 1.0, 0.6)})
+		if overflow > 0 and ctrl.charm_effects != null:
+			ctrl.charm_effects.on_heal_overflow(overflow)
+	if acc.has("lines"):
+		acc["lines"].append("   🌗 日月蚀：光暗伤害 30%% 转穿透（%d），回复 HP %d（溢出 %d）" % [
+			int(round(moved)), gain, overflow])
+
+
+# W13 烈阳净灼：净化自身 1 个可净化减益＋燃烧 +2 层＋光火伤害 +15%。
+static func _solar_flame_purge(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var ctrl = ctx.get("ctrl")
+	if ctrl == null:
+		return
+	var p := pattern.effect_params as Dictionary
+	var removed := ""
+	if ctrl.charm_effects != null and ctrl.charm_effects.has_method("_purify_one_player_negative"):
+		removed = String(ctrl.charm_effects._purify_one_player_negative())
+	elif ctrl.debuffs != null:
+		removed = String(ctrl.debuffs.purify_one(ctrl))
+	acc["w13_purified"] = removed
+	_add_status(acc, "burn", int(p.get("burn_extra", 2)))
+	var bonus := _add_elem_bonus(acc, ["light", "fire"], float(p.get("damage_mult", 1.15)))
+	if acc.has("lines"):
+		acc["lines"].append("   🌞 烈阳净灼：净化「%s」，灼烧 +%d，光火伤害 +15%%（+%d）" % [
+			removed if removed != "" else "无", int(p.get("burn_extra", 2)), int(round(bonus))])
+
+
+# W14 迟滞剧毒：中毒 +2＋霜冻 +1＋毒冰伤害 +15%。
+static func _venom_frost_haze(acc: Dictionary, pattern, ctx: Dictionary) -> void:
+	var p := pattern.effect_params as Dictionary
+	_add_status(acc, "poison", int(p.get("poison_extra", 2)))
+	_add_status(acc, "frost", int(p.get("frost_extra", 1)))
+	var bonus := _add_elem_bonus(acc, ["poison", "ice"], float(p.get("damage_mult", 1.15)))
+	if acc.has("lines"):
+		acc["lines"].append("   ☠❄ 迟滞剧毒：中毒 +%d、霜冻 +%d，毒冰伤害 +15%%（+%d）" % [
+			int(p.get("poison_extra", 2)), int(p.get("frost_extra", 1)), int(round(bonus))])
 
 
 # 牌谱新增的状态层：写入独立字段，由 CombatSystem 在牌谱结算后统一落地。

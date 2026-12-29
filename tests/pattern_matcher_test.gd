@@ -512,11 +512,11 @@ func _test_equipment_patterns() -> void:
 			out.append("element:" + e)
 		return out
 
-	# S01 需要两件火装备
-	_check(not bool(sys.get_pattern("W01").unlocked([FIRE_SWORD], tag_of)),
-		"单件火装备不解锁 S01")
+	# Sprint 2A：W01 改为单件火武器即可解锁（unlock_count=1），双火武器自然也可解锁。
+	_check(bool(sys.get_pattern("W01").unlocked([FIRE_SWORD], tag_of)),
+		"Sprint 2A 单件火装备即可解锁 W01（unlock_count=1）")
 	_check(bool(sys.get_pattern("W01").unlocked([FIRE_SWORD, FLAME_STAFF], tag_of)),
-		"两件火装备解锁 S01")
+		"两件火装备同样解锁 W01")
 	# S02 已于 2026-12-03 移入 retired 轨：资源保留，但系统不再把它当作可用牌谱。
 	var sig02 = sys.get_pattern("SIG02")
 	_check(sig02 != null and String(sig02.track) == "retired",
@@ -536,9 +536,9 @@ func _test_equipment_patterns() -> void:
 	var ids: Array = []
 	for p in unlocked:
 		ids.append(String(p.id))
-	# 火+冰各一件：retired 的 S02 不再进入解锁集；S01 需要两件火，不满足；S03 需要指定光系武器，不满足
-	_check(not ids.has("SIG02") and not ids.has("W01") and not ids.has("W04"),
-		"火+冰各一件不解锁 retired S02（%s）" % str(ids))
+	# 火+冰各一件：retired 的 S02/SIG 不进解锁集；W01（单火即可）与跨元素 W08 解锁；W04 光系不解锁
+	_check(not ids.has("SIG02") and ids.has("W01") and not ids.has("W04"),
+		"Sprint 2A 火+冰各一件解锁 W01、不解锁 W04/retired S02（本地合成池 4 条不含 W08；%s）" % str(ids))
 
 
 # H：S01 / S05 的效果必须真的写进累计器（Step 2 的核心）。
@@ -556,11 +556,11 @@ func _test_pattern_effects() -> void:
 	_check(String(acc.get("pattern_equipment", "")) == "W01",
 		"S01 被判定为生效牌谱（%s）" % String(acc.get("pattern_equipment", "")))
 	_check(dmg_after > dmg_before, "S01 提高本轮伤害（%.1f → %.1f）" % [dmg_before, dmg_after])
-	# 火焰剑在场 → SIG_W01_FIRESWORD 生效，倍率从 1.25 提到 1.30
-	_check(String(acc.get("pattern_signature", "")) == "SIG_W01_FIRESWORD",
-		"火焰剑签名生效（%s）" % String(acc.get("pattern_signature", "")))
-	_check(absf((dmg_after - dmg_before) - fire_before * 0.30) < 1.0,
-		"W01 带签名时火系伤害 +30%%（+%.1f，期望 %.1f）" % [dmg_after - dmg_before, fire_before * 0.30])
+	# Sprint 2A：签名全部退役，火焰剑在场也只走基础 W01（+25%，签名恒空）
+	_check(String(acc.get("pattern_signature", "")) == "",
+		"Sprint 2A 火焰剑签名退役不再生效（%s）" % String(acc.get("pattern_signature", "")))
+	_check(absf((dmg_after - dmg_before) - fire_before * 0.25) < 1.0,
+		"W01 基础火系伤害 +25%%（+%.1f，期望 %.1f）" % [dmg_after - dmg_before, fire_before * 0.25])
 	# 换一对无签名的火武器，验证基础 25%（cinder_cleaver 自 2026-12-03 起带签名，改用 cinder_saber）
 	_equip(["res://resources/weapon_templates/cinder_saber.tres",
 		"res://resources/weapon_templates/cinder_hatchet.tres"])
@@ -589,15 +589,15 @@ func _test_pattern_effects() -> void:
 	var tray = _duel.hud.get("_pattern_tray")
 	_check(tray == null, "常驻面板默认不显示（实机遮挡问题待表现方案）")
 
-	# —— 装备不足时不触发 ——
+	# —— Sprint 2A：单火武器手牌含 2 张火伤即可触发 W01（移除旧“须两把火武器”门槛）——
 	_equip([FIRE_SWORD])
 	var acc2: Dictionary = _settle_cards(
 		[SYM_FIRE_SLASH, SYM_BURN, SYM_FIRE_SLASH],
 		["fire", "fire", "fire"],
 		["fire_sword", "fire_sword", "fire_sword"])
 	_duel.combat._apply_patterns(acc2)
-	_check(String(acc2.get("pattern_equipment", "")) == "",
-		"单件火装备不触发 S01（%s）" % String(acc2.get("pattern_equipment", "")))
+	_check(String(acc2.get("pattern_equipment", "")) == "W01",
+		"Sprint 2A 单火武器 + 2 张火伤即可触发 W01（实际 %s）" % String(acc2.get("pattern_equipment", "")))
 
 	# —— S05/S06 已退役：它们的 effect_id 不再被分发，牌谱也不在武器轨 ——
 	var retired := 0
@@ -638,181 +638,61 @@ func _test_s04_venom() -> void:
 
 # M：六条纯参数签名——效果值必须真的被改写，且两把武器各带签名时有确定的裁决。
 func _test_param_signatures() -> void:
+	# Sprint 2A：17 个 sig_*.tres 资源全部保留但 track=retired、archived=true，不进入签名轨与解锁集。
+	var sig_files := 0
+	for fn in DirAccess.get_files_at("res://resources/patterns"):
+		var s := String(fn)
+		if s.begins_with("sig_") and s.ends_with(".tres"):
+			sig_files += 1
+			var sp: PatternData = load("res://resources/patterns/" + s)
+			_check(sp != null and String(sp.track) == "retired" and bool(sp.archived),
+				"Sprint 2A 签名资源已退役（%s）" % s)
+	_check(sig_files == 17, "签名资源文件共 17 个（16 新退役 + 1 早已退役余烬，实测 %d）" % sig_files)
+	_check(_duel._pattern_system.by_track("signature").is_empty(),
+		"signature 轨活跃牌谱为 0（实测 %d）" % _duel._pattern_system.by_track("signature").size())
 	var W := "res://resources/weapon_templates/"
-	var SYM_SHADOW := "res://resources/symbols/shadow_slash.tres"
-	# 先确认这些签名真的被注册（tres 解析失败会静默跳过）
-	var sig_ids: Array = []
-	for pd in _duel._pattern_system.by_track("signature"):
-		sig_ids.append(String(pd.id))
-	_check(sig_ids.size() >= 11, "签名资源全部注册（%d 个：%s）" % [sig_ids.size(), str(sig_ids)])
-	# —— 火焰剑 × W01：余烬处决（+30%，燃烧 +1）。
-	# 余烬长剑签名 SIG_W01_EMBER 已随 ember_sword 归档，不再参与匹配（T3 阶段 1）；
-	# 同装两把武器时由火焰剑签名接管，避免本条参数签名用例失效。
-	# C1（2026-11-28）第三条件收紧为 {"source":"fire_sword"}（来源 id，非路径）：
-	# 牌型必须实际含至少一张火焰剑来源牌；此处把燃烧牌改为火焰剑来源，
-	# 使 A/B/C 三条条件能各分配到一张不同牌。
-	_equip([W+"ember_sword.tres", W+"fire_sword.tres"])
-	var a: Dictionary = _settle_cards([SYM_BURN, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["fire", "none", "none"], ["fire_sword", "ember_sword", "fire_sword"])
-	var fire_a: float = float((a["dmg_by_elem"] as Dictionary).get("fire", 0.0))
-	var d_a: float = float(a["dmg"]) + float(a["special"])
-	_duel.combat._apply_patterns(a)
-	_check(String(a.get("pattern_signature", "")) == "SIG_W01_FIRESWORD",
-		"火焰剑签名生效、已归档的余烬长剑签名不参与（%s）" % String(a.get("pattern_signature", "")))
-	_check(absf(((float(a["dmg"]) + float(a["special"])) - d_a) - fire_a * 0.30) < 1.0,
-		"火焰剑把火伤加成提到 +30%%")
-	_check(int((a.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 1, "燃烧 +1")
-
-	# —— 冰霜枪 × W02：霜冻 +3，阈值 3 ——
-	_equip([W+"ice_gun.tres", W+"ice_staff.tres"])
-	_duel.enemy_status.clear()
-	_duel.enemy_status["frost"] = 0
-	_duel._pattern_enemy_atk_mult = 1.0
-	# 阶段 2 冰系批（2026-11-27）：W02 要求两张冰伤 + 其中一张为冰霜晶弹（ice_crystal）；
-	# 签名 SIG_W02_ICEGUN 额外要求出现霜棘（glacier_spear）。
-	# 2026-12-01 决胜规则：同基础多签名先比来源牌数（哪把专属武器出的牌多）。
-	# 本手牌指向 ice_gun 的来源 2 张 > ice_staff 1 张，冰霜枪签名按新规则生效。
-	var b: Dictionary = _settle_cards(["res://resources/symbols/glacier_spear.tres", "res://resources/symbols/ice_crystal.tres", "res://resources/symbols/ice_crystal.tres"],
-		["ice", "ice", "ice"], ["ice_gun", "ice_gun", "ice_staff"])
-	_duel.combat._apply_patterns(b)
-	_check(String(b.get("pattern_signature", "")) == "SIG_W02_ICEGUN",
-		"冰霜枪签名生效（%s）" % String(b.get("pattern_signature", "")))
-	_check(int((b.get("pattern_status", {}) as Dictionary).get("frost", 0)) == 3, "霜冻 +3")
-	_check(is_equal_approx(float(_duel._pattern_enemy_atk_mult), 0.85), "冰霜枪阈值 3 层即削弱到 ×0.85")
-
-	# —— 冰川巨剑 × W02：×0.6 ——
-	_equip([W+"glacier_greatsword.tres", W+"ice_staff.tres"])
-	_duel.enemy_status.clear()
-	_duel.enemy_status["frost"] = 4
-	_duel._pattern_enemy_atk_mult = 1.0
-	var c: Dictionary = _settle_cards(["res://resources/symbols/frost_slash.tres", "res://resources/symbols/ice_crystal.tres", "res://resources/symbols/ice_crystal.tres"],
-		["ice", "ice", "ice"], ["glacier_greatsword", "glacier_greatsword", "ice_staff"])
-	_duel.combat._apply_patterns(c)
-	_check(String(c.get("pattern_signature", "")) == "SIG_W02_GLACIER",
-		"冰川巨剑签名生效（%s）" % String(c.get("pattern_signature", "")))
-	_check(is_equal_approx(float(_duel._pattern_enemy_atk_mult), 0.6), "冰川巨剑把敌方攻击压到 ×0.6")
-
-	# —— 瘟疫收割者 × W03：中毒 +3、即时 60% ——
-	_equip([W+"plague_reaper.tres", W+"corrosive_bow.tres"])
-	_duel.enemy_status.clear()
-	_duel.enemy_status["poison"] = 4
-	var d: Dictionary = _settle_cards(["res://resources/symbols/venom_bite.tres", "res://resources/symbols/venom_bite.tres", "res://resources/symbols/venom_bite.tres"],
-		["poison", "poison", "poison"], ["plague_reaper", "plague_reaper", "corrosive_bow"])
-	_duel.combat._apply_patterns(d)
-	_check(String(d.get("pattern_signature", "")) == "SIG_W03_REAPER",
-		"瘟疫收割者签名生效（%s）" % String(d.get("pattern_signature", "")))
-	_check(int((d.get("pattern_status", {}) as Dictionary).get("poison", 0)) == 3, "中毒 +3")
-
-	# —— 蚀日之刃 × W05：35% / 处决线 60% ——
-	_equip([W+"eclipse_blade.tres", W+"night_scythe.tres"])
-	_duel.enemy_hp = 800          # 80%：高于签名的处决线 60% → 走 pierce_ratio 0.35
-	_duel.enemy_hp_max = 1000
-	var e: Dictionary = _settle_cards(["res://resources/symbols/shadow_slash.tres", "res://resources/symbols/shadow_slash.tres", "res://resources/symbols/shadow_slash.tres"],
-		["dark", "dark", "dark"], ["eclipse_blade", "night_scythe", "eclipse_blade"])
-	var bucket_e: float = float((e["dmg_bucket_by_elem"] as Dictionary).get("dark", 0.0))
-	var dmg_e: float = float(e["dmg"])
-	_duel.combat._apply_patterns(e)
-	# 两把武器各带签名（蚀日之刃 epic / 夜幕镰刀 rare），同 prio 20 → 按 id 升序 ECLIPSE 胜，裁决必须确定
-	_check(String(e.get("pattern_signature", "")) == "SIG_W05_ECLIPSE",
-		"两把暗武器都有签名时裁决确定（%s）" % String(e.get("pattern_signature", "")))
-	_check(absf((dmg_e - float(e["dmg"])) - bucket_e * 0.35) < 1.0,
-		"蚀日之刃常态转移 35%" )
-	# 处决线以下（签名把阈值提到 60%）→ 走 exec_ratio 0.6
-	_duel.enemy_hp = 500
-	var e2: Dictionary = _settle_cards([SYM_SHADOW, SYM_SHADOW, SYM_SHADOW],
-		["dark", "dark", "dark"], ["eclipse_blade", "night_scythe", "eclipse_blade"])
-	var bucket_e2: float = float((e2["dmg_bucket_by_elem"] as Dictionary).get("dark", 0.0))
-	var dmg_e2: float = float(e2["dmg"])
-	_duel.combat._apply_patterns(e2)
-	_check(absf((dmg_e2 - float(e2["dmg"])) - bucket_e2 * 0.6) < 1.0,
-		"蚀日之刃处决线（HP 50%% < 阈值 60%%）转移 60%%")
-
-	# —— 处刑巨斧 × W06：+35% ——
-	_equip([W+"executioner_axe.tres", W+"iron_sword.tres"])
-	_duel.enemy_hp = 1000
-	_duel.enemy_hp_max = 1000
-	var f: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["none", "none", "none"], ["executioner_axe", "iron_sword", "executioner_axe"])
-	var none_f: float = float((f["dmg_by_elem"] as Dictionary).get("none", 0.0))
-	var dmg_f: float = float(f["dmg"])
-	_duel.combat._apply_patterns(f)
-	_check(String(f.get("pattern_signature", "")) == "SIG_W06_EXECAXE",
-		"处刑巨斧签名生效（%s）" % String(f.get("pattern_signature", "")))
-	_check(absf((float(f["dmg"]) - dmg_f) - none_f * 0.35) < 1.0, "处刑巨斧无元素伤害 +35%")
+	var loadouts := [
+		[W+"fire_sword.tres", W+"flame_staff.tres"],
+		[W+"ice_gun.tres", W+"ice_staff.tres"],
+		[W+"glacier_greatsword.tres", W+"absolute_zero.tres"],
+		[W+"plague_reaper.tres", W+"venom_queen.tres"],
+		[W+"eclipse_blade.tres", W+"night_scythe.tres"],
+		[W+"executioner_axe.tres", W+"iron_sword.tres"],
+	]
+	for lo in loadouts:
+		_equip(lo)
+		var un: Array = _duel._pattern_system.unlocked_patterns(lo, _duel._pattern_tag_of)
+		var bad := false
+		for p in un:
+			if String(p.track) == "retired" or String(p.track) == "signature" or String(p.id).begins_with("SIG"):
+				bad = true
+		_check(not bad, "退役/签名牌谱不进入 unlocked_patterns（构筑 %s）" % str(lo))
 
 
-# L：四条签名样板——绝对零度 × W02、焚世法杖 × W01、卸下即失效、不要求第三把武器。
 func _test_signatures() -> void:
-	var AZ := "res://resources/weapon_templates/absolute_zero.tres"
-	var ICE_GUN := "res://resources/weapon_templates/ice_gun.tres"
-	var FROST_BLADE := "res://resources/weapon_templates/frost_blade.tres"
-	var ICE_STAFF := "res://resources/weapon_templates/ice_staff.tres"
-	var FLAME_STAFF := "res://resources/weapon_templates/flame_staff.tres"
-	var SYM_ICE := "res://resources/symbols/ice_crystal.tres"
-	var SYM_FLAME_SPECIAL := "res://resources/symbols/flame_special.tres"
-	var SYM_EMBER_SPARK := "res://resources/symbols/ember_spark.tres"
-
-	# —— 绝对零度 × W02：霜冻 +3、敌方攻击 ×0.7 ——
-	_equip([AZ, ICE_GUN])
-	_duel.enemy_status.clear()
-	_duel.enemy_status["frost"] = 2
-	_duel._pattern_enemy_atk_mult = 1.0
-	# 签名 SIG_W02_ZERO 额外要求出现冰弹（ice_shot，来自冰霜枪）。
-	var az: Dictionary = _settle_cards([SYM_ICE, SYM_ICE, "res://resources/symbols/ice_shot.tres"],
-		["ice", "ice", "ice"], ["absolute_zero", "absolute_zero", "ice_gun"])
-	_duel.combat._apply_patterns(az)
-	_check(String(az.get("pattern_signature", "")) == "SIG_W02_ZERO",
-		"绝对零度签名生效（%s）" % String(az.get("pattern_signature", "")))
-	_check(int((az.get("pattern_status", {}) as Dictionary).get("frost", 0)) == 3,
-		"签名把霜冻提高到 +3（%d）" % int((az.get("pattern_status", {}) as Dictionary).get("frost", 0)))
-	_check(is_equal_approx(float(_duel._pattern_enemy_atk_mult), 0.7),
-		"签名把敌方攻击削弱提高到 ×0.7（%.2f）" % float(_duel._pattern_enemy_atk_mult))
-	# 只带两把武器，不依赖第三个槽
-	_check(_duel.selected_loadout.size() == 2, "签名只需两把武器（%d）" % _duel.selected_loadout.size())
-
-	# —— 焚世法杖 × W01：需要余烬迸发出现（2026-11-29 起）；同基础多签名按来源牌数决胜 ——
-	# 阶段 2 第 1 批后火系签名不再依赖燃烧牌，改用两张火系伤害牌（火斩）＋余烬迸发凑牌。
-	# 2026-12-01：来源牌数先于 priority；本手牌 flame_staff 2 张 > fire_sword 1 张，火焰法杖签名生效。
-	_equip([FLAME_STAFF, FIRE_SWORD])
-	var fs: Dictionary = _settle_cards([SYM_FIRE_SLASH, SYM_EMBER_SPARK, SYM_FIRE_SLASH],
-		["fire", "fire", "fire"], ["flame_staff", "flame_staff", "fire_sword"])
-	var fire_before: float = float((fs["dmg_by_elem"] as Dictionary).get("fire", 0.0))
-	var dmg_before_fs: float = float(fs["dmg"]) + float(fs["special"])
-	_duel.combat._apply_patterns(fs)
-	_check(String(fs.get("pattern_signature", "")) == "SIG_W01_FLAMESTAFF",
-		"火焰法杖签名优先于火焰剑签名（%s）" % String(fs.get("pattern_signature", "")))
-	_check(absf(((float(fs["dmg"]) + float(fs["special"])) - dmg_before_fs) - fire_before * 0.40) < 1.5,
-		"火焰法杖签名把火系加成提到 +40%")
-
-	# —— 圣辉长剑 × W04：齐射 50% → 80%（光系补了 rare 后才有这条签名） ——
-	var DAWN_BOW := "res://resources/weapon_templates/dawn_bow.tres"
-	var HOLY_SWORD := "res://resources/weapon_templates/holy_sword.tres"
-	var SYM_DAWN := "res://resources/symbols/dawn_bolt.tres"
-	_equip([HOLY_SWORD, DAWN_BOW])
-	var hv: Dictionary = _settle_cards([SYM_HOLY_SLASH, SYM_DAWN, SYM_HOLY_SLASH],
-		["light", "light", "light"], ["holy_sword", "dawn_bow", "holy_sword"])
-	_duel.combat._apply_patterns(hv)
-	_check(String(hv.get("pattern_signature", "")) == "SIG_W04_HOLYSWORD",
-		"圣辉长剑 × W04 签名生效（%s）" % String(hv.get("pattern_signature", "")))
-	_check(float(hv["pierce"]) > 0.0, "W04 齐射进入穿透（%.0f）" % float(hv["pierce"]))
-
-	# —— 签名随专属武器走：携带即生效，卸下即失效（全解锁，无习得环节） ——
-	_equip([FIRE_SWORD, FLAME_STAFF])
-	var with_key: Dictionary = _settle_cards([SYM_BURN, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["fire", "none", "none"], ["fire_sword", "fire_sword", "flame_staff"])
-	_duel.combat._apply_patterns(with_key)
-	_check(String(with_key.get("pattern_signature", "")) == "SIG_W01_FIRESWORD",
-		"携带专属武器时签名生效（%s）" % String(with_key.get("pattern_signature", "")))
-	# 换一对不带签名的火武器：签名因缺少专属武器而失效（cinder_cleaver 已带签名，改用 cinder_saber）
-	_equip(["res://resources/weapon_templates/cinder_saber.tres",
-		"res://resources/weapon_templates/cinder_hatchet.tres"])
-	var without_key: Dictionary = _settle_cards([SYM_BURN, SYM_FIRE_SLASH, SYM_FIRE_SLASH],
-		["fire", "none", "none"], ["cinder_saber", "cinder_saber", "cinder_hatchet"])
-	_duel.combat._apply_patterns(without_key)
-	_check(String(without_key.get("pattern_signature", "")) == "",
-		"卸下专属武器后签名失效（%s）" % String(without_key.get("pattern_signature", "")))
-	_check(String(without_key.get("pattern_equipment", "")) == "W01",
-		"基础牌谱仍然生效（%s）" % String(without_key.get("pattern_equipment", "")))
+	# Sprint 2A：带专属武器与历史签名手牌也不再触发任何签名（pattern_signature 恒空，基础牌谱仍可触发）。
+	var W := "res://resources/weapon_templates/"
+	var cases := [
+		{"w": [W+"fire_sword.tres", W+"flame_staff.tres"],
+			"s": [SYM_FIRE_SLASH, "res://resources/symbols/ember_spark.tres", SYM_FIRE_SLASH],
+			"e": ["fire", "fire", "fire"], "src": ["fire_sword", "flame_staff", "flame_staff"]},
+		{"w": [W+"ice_gun.tres", W+"ice_staff.tres"],
+			"s": ["res://resources/symbols/glacier_spear.tres", SYM_ICE_CRYSTAL, SYM_ICE_CRYSTAL],
+			"e": ["ice", "ice", "ice"], "src": ["ice_gun", "ice_gun", "ice_staff"]},
+		{"w": [W+"eclipse_blade.tres", W+"night_scythe.tres"],
+			"s": ["res://resources/symbols/shadow_slash.tres", "res://resources/symbols/shadow_slash.tres", "res://resources/symbols/shadow_slash.tres"],
+			"e": ["dark", "dark", "dark"], "src": ["eclipse_blade", "night_scythe", "eclipse_blade"]},
+		{"w": [W+"holy_sword.tres", "res://resources/weapon_templates/dawn_bow.tres"],
+			"s": [SYM_HOLY_SLASH, "res://resources/symbols/dawn_bolt.tres", SYM_HOLY_SLASH],
+			"e": ["light", "light", "light"], "src": ["holy_sword", "dawn_bow", "holy_sword"]},
+	]
+	for c in cases:
+		_equip(c["w"])
+		var acc: Dictionary = _settle_cards(c["s"], c["e"], c["src"])
+		_duel.combat._apply_patterns(acc)
+		_check(String(acc.get("pattern_signature", "")) == "",
+			"退役签名在专属手牌下恒不触发（%s）" % String(acc.get("pattern_signature", "")))
+	_check(_duel.selected_loadout.size() == 2, "双武器槽仍为 2 把（%d）" % _duel.selected_loadout.size())
 
 
 # K：T01 增伤术式（只强化武器）与 T03 恢复术式（满血不激活）。
@@ -888,87 +768,55 @@ func _test_t01_t03() -> void:
 
 # K2：T04/T05/T06 ——「具体压通用」：同一手牌里通用 T 也能命中，但只结算具体那条。
 func _test_t04_t06_priority() -> void:
-	var SKILL_IRON := "res://resources/skills/iron_wall.tres"     # kind=shield → T02 也可命中
-	var SKILL_AEGIS := "res://resources/skills/aegis.tres"        # kind=shield → T02 也可命中
-	var SKILL_GUARD := "res://resources/skills/guard.tres"        # kind=shield，仅 T02
-	var SKILL_FIRE := "res://resources/skills/fire_breath.tres"   # buff_effect=damage_mult → T01 也可命中
+	# Sprint 2A：T04–T12 单技能硬绑全部退役（track=retired），不再进技能轨解锁池；对应场景回归通用 T01/T02。
+	for tid in ["T04", "T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12"]:
+		var tp = _duel._pattern_system.get_pattern(String(tid))
+		_check(tp != null and String(tp.track) == "retired", "%s 已标记 track=retired" % tid)
+
+	var SKILL_IRON := "res://resources/skills/iron_wall.tres"
+	var SKILL_AEGIS := "res://resources/skills/aegis.tres"
+	var SKILL_FIRE := "res://resources/skills/fire_breath.tres"
 	var W_AXE := "res://resources/weapon_templates/battle_axe.tres"
 	var W_IRON := "res://resources/weapon_templates/iron_sword.tres"
 	var W_CINDER := "res://resources/weapon_templates/cinder_saber.tres"
 	var SYM_AXE := "res://resources/symbols/axe_slash.tres"
 	var SYM_IRON := "res://resources/symbols/iron_slash.tres"
+	_duel.enemy_intent = {"type": "attack", "value": 10}
 
 	var iron_sym := String((load(SKILL_IRON) as SkillData).symbol.resource_path)
-	var aegis_sym := String((load(SKILL_AEGIS) as SkillData).symbol.resource_path)
-	var guard_sym := String((load(SKILL_GUARD) as SkillData).symbol.resource_path)
-	var fire_sym := String((load(SKILL_FIRE) as SkillData).symbol.resource_path)
-
-	# —— T04 压过 T02：iron_wall 本身就是 shield 技能，T02 本来满足 ——
 	_equip([W_AXE, W_IRON], [SKILL_IRON])
 	var a4: Dictionary = _settle_cards([iron_sym, SYM_AXE, SYM_IRON],
 		["none", "none", "none"], ["skill:iron_wall", "battle_axe", "iron_sword"])
-	var shield4_before := float(a4["shield"])
+	var sh0 := float(a4["shield"])
 	var hits4 := _skill_hits()
 	_duel.combat._apply_patterns(a4)
-	var lines4 := "\n".join(a4.get("lines", []))
-	_check(String(a4.get("pattern_skill", "")) == "T04",
-		"iron_wall 局面结算 T04（实际 %s）" % String(a4.get("pattern_skill", "")))
-	_check(hits4.has("T04") and hits4.has("T02"),
-		"T04 局面 T02 本可命中、被优先级抑制（候选 %s）" % str(hits4))
-	_check(absf((float(a4["shield"]) - shield4_before) - 4.0) < 0.01,
-		"T04 护盾增量恰为 +4（不是 8+4/12+4；实际 +%.1f）" % [float(a4["shield"]) - shield4_before])
-	_check(not lines4.contains("防御术式") and lines4.contains("铁壁协同"),
-		"T04 生效效果行只有具体牌谱（无 T02 残留）")
+	_check(String(a4.get("pattern_skill", "")) == "T02",
+		"Sprint 2A iron_wall 退役 T04 后由通用 T02 接管（实际 %s）" % String(a4.get("pattern_skill", "")))
+	_check(hits4.has("T02") and not hits4.has("T04"), "技能轨候选含 T02 且不含退役 T04（%s）" % str(hits4))
+	_check(absf((float(a4["shield"]) - sh0) - 8.0) < 0.01, "通用 T02 护盾 +8（实测 %.1f）" % (float(a4["shield"]) - sh0))
 
-	# —— 对照：只有 T02 时护盾 +8（证明上面测的是抑制，不是 T02 本来不满足） ——
-	_equip([W_AXE, W_IRON], [SKILL_GUARD])
-	var a2: Dictionary = _settle_cards([guard_sym, SYM_AXE, SYM_IRON],
-		["none", "none", "none"], ["skill:guard", "battle_axe", "iron_sword"])
-	var shield2_before := float(a2["shield"])
-	_duel.combat._apply_patterns(a2)
-	_check(String(a2.get("pattern_skill", "")) == "T02",
-		"guard 局面结算 T02（实际 %s）" % String(a2.get("pattern_skill", "")))
-	_check(absf((float(a2["shield"]) - shield2_before) - 8.0) < 0.01,
-		"T02 单独结算护盾 +8（实际 +%.1f）" % [float(a2["shield"]) - shield2_before])
-
-	# —— T06 压过 T02：aegis 同样是 shield 技能 ——
+	var aegis_sym := String((load(SKILL_AEGIS) as SkillData).symbol.resource_path)
 	_equip([W_AXE, W_IRON], [SKILL_AEGIS])
 	var a6: Dictionary = _settle_cards([aegis_sym, SYM_AXE, SYM_IRON],
 		["none", "none", "none"], ["skill:aegis", "battle_axe", "iron_sword"])
-	var shield6_before := float(a6["shield"])
-	var hits6 := _skill_hits()
 	_duel.combat._apply_patterns(a6)
-	var lines6 := "\n".join(a6.get("lines", []))
-	_check(String(a6.get("pattern_skill", "")) == "T06",
-		"aegis 局面结算 T06（实际 %s）" % String(a6.get("pattern_skill", "")))
-	_check(hits6.has("T06") and hits6.has("T02"),
-		"T06 局面 T02 本可命中、被优先级抑制（候选 %s）" % str(hits6))
-	_check(absf((float(a6["shield"]) - shield6_before) - 6.0) < 0.01,
-		"T06 护盾增量恰为 +6（不是 8+6/12+6；实际 +%.1f）" % [float(a6["shield"]) - shield6_before])
-	_check(not lines6.contains("防御术式") and lines6.contains("圣盾协同"),
-		"T06 生效效果行只有具体牌谱（无 T02 残留）")
+	_check(String(a6.get("pattern_skill", "")) == "T02" and not _skill_hits().has("T06"),
+		"Sprint 2A aegis 退役 T06 后由通用 T02 接管（实际 %s）" % String(a6.get("pattern_skill", "")))
 
-	# —— T05 压过 T01：fire_breath 的 skill_role 是 power，T01 本来满足 ——
+	var fire_sym := String((load(SKILL_FIRE) as SkillData).symbol.resource_path)
 	_equip([W_CINDER, W_AXE], [SKILL_FIRE])
 	var a5: Dictionary = _settle_cards([fire_sym, SYM_FIRE_SLASH, SYM_AXE],
 		["none", "fire", "none"], ["skill:fire_breath", "cinder_saber", "battle_axe"])
-	var dmg5_before := float(a5["dmg"]) + float(a5["special"])
 	var total5 := 0.0
 	for e in (a5["dmg_by_elem"] as Dictionary):
 		total5 += float(a5["dmg_by_elem"][e])
-	var hits5 := _skill_hits()
+	var dmg5_before := float(a5["dmg"]) + float(a5["special"])
 	_duel.combat._apply_patterns(a5)
-	var bonus5: float = (float(a5["dmg"]) + float(a5["special"])) - dmg5_before
-	_check(String(a5.get("pattern_skill", "")) == "T05",
-		"fire_breath 局面结算 T05（实际 %s）" % String(a5.get("pattern_skill", "")))
-	_check(hits5.has("T05") and hits5.has("T01"),
-		"T05 局面 T01 本可命中、被优先级抑制（候选 %s）" % str(hits5))
-	_check(total5 > 0.0 and absf(bonus5 - total5 * 0.15) < 1.0,
-		"T05 武器伤害 ×1.15（+%.1f，期望 %.1f）" % [bonus5, total5 * 0.15])
-	_check(absf(bonus5 - total5 * 0.3225) > 1.0,
-		"T05 不是 1.15×1.15 叠加（+%.1f，叠加会是 %.1f）" % [bonus5, total5 * 0.3225])
-	_check(int((a5.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 2,
-		"T05 燃烧 +2 层（实际 %d）" % int((a5.get("pattern_status", {}) as Dictionary).get("burn", 0)))
+	var bonus5 := (float(a5["dmg"]) + float(a5["special"])) - dmg5_before
+	_check(String(a5.get("pattern_skill", "")) == "T01" and not _skill_hits().has("T05"),
+		"Sprint 2A fire_breath 退役 T05 后由通用 T01 接管（实际 %s）" % String(a5.get("pattern_skill", "")))
+	_check(total5 > 0.0 and absf(bonus5 - total5 * 0.15) < 1.0, "T01 武器伤害 ×1.15（+%.1f）" % bonus5)
+	_check(int((a5.get("pattern_status", {}) as Dictionary).get("burn", 0)) == 0, "退役 T05 不再额外给灼烧")
 
 
 # 当前装备下技能轨全部候选 id（用真实 match_rules 判定，不读结算结果）。
@@ -984,102 +832,27 @@ func _skill_hits() -> Array:
 
 # K3：T07/T08/T09 效果对账——T07 走 pierce（毒跳 30%），T08/T09 按元素桶 ×1.10 + 穿透 5。
 func _test_t07_t09_effects() -> void:
-	var SKILL_VENOM := "res://resources/skills/venom_bolt.tres"
-	var SKILL_LANCE := "res://resources/skills/radiant_lance.tres"
-	var SKILL_SHADOW := "res://resources/skills/shadow_bolt.tres"
-	var W_REAPER := "res://resources/weapon_templates/plague_reaper.tres"
-	var W_POISON_DAGGER := "res://resources/weapon_templates/poison_dagger.tres"
-	var W_HOLY := "res://resources/weapon_templates/holy_sword.tres"
-	var W_NIGHT := "res://resources/weapon_templates/night_scythe.tres"
-	var venom_sym := String((load(SKILL_VENOM) as SkillData).symbol.resource_path)
-	var lance_sym := String((load(SKILL_LANCE) as SkillData).symbol.resource_path)
-	var shadow_sym := String((load(SKILL_SHADOW) as SkillData).symbol.resource_path)
-
-	# —— T07：中毒 +2；即时伤害 = 层数×基础×元素倍率×boost×0.3，走 pierce，不消耗毒层 ——
-	_equip([W_REAPER, W_POISON_DAGGER], [SKILL_VENOM])
-	var a7: Dictionary = _settle_cards([venom_sym, SYM_VENOM_BITE, SYM_VENOM_BITE],
-		["none", "none", "none"], ["skill:venom_bolt", "poison_dagger", "plague_reaper"])
-	_duel.enemy_status["poison"] = 3
-	var base := float(_duel.status_system.status_base("poison"))
-	var emult: float = ElementCounter.multiplier("poison", String(_duel.enemy_element))
-	var boost := 1.0
-	if int(_duel.deprived_level) < 1:
-		boost = float(_duel.charm_status_boost)
-	var full7 := float(3 + 2) * base * emult * boost
-	var pierce7_before := float(a7["pierce"])
-	var dmg7_before := float(a7["dmg"])
-	_duel.combat._apply_patterns(a7)
-	_check(String(a7.get("pattern_skill", "")) == "T07",
-		"venom_bolt 局面结算 T07（实际 %s）" % String(a7.get("pattern_skill", "")))
-	_check(int((a7.get("pattern_status", {}) as Dictionary).get("poison", 0)) == 2,
-		"T07 中毒 +2 层（实际 %d）" % int((a7.get("pattern_status", {}) as Dictionary).get("poison", 0)))
-	_check(absf((float(a7["pierce"]) - pierce7_before) - full7 * 0.3) < 0.01,
-		"T07 即时伤害走 pierce = 毒跳 %.1f ×30%%（移入 %.1f）" % [
-			full7, float(a7["pierce"]) - pierce7_before])
-	_check(is_equal_approx(float(a7["dmg"]), dmg7_before),
-		"T07 不加普通伤害（%.1f → %.1f）" % [dmg7_before, float(a7["dmg"])])
-	_check(int(_duel.enemy_status.get("poison", 0)) == 5,
-		"T07 不消耗毒层（3 层 + 新加 2 = %d）" % int(_duel.enemy_status.get("poison", 0)))
-	_duel.enemy_status.erase("poison")
-
-	# —— T08：光系**武器**伤害 ×1.10 差值精确、+5 穿透；技能牌自身伤害不放大 ——
-	_equip([W_HOLY, W_NIGHT], [SKILL_LANCE])
-	var a8: Dictionary = _settle_cards([lance_sym, SYM_HOLY_SLASH, SYM_SHADOW_SLASH],
-		["light", "light", "dark"], ["skill:radiant_lance", "holy_sword", "night_scythe"])
-	var light8 := float((a8["dmg_by_elem"] as Dictionary).get("light", 0.0))
-	var dark8 := float((a8["dmg_by_elem"] as Dictionary).get("dark", 0.0))
-	var weapon_light8 := float((a8["weapon_dmg_by_elem"] as Dictionary).get("light", 0.0))
-	var skill_light8 := float((a8["source_dmg"] as Dictionary).get("skill:radiant_lance", 0.0))
-	var dmg8_before := float(a8["dmg"])
-	var pierce8_before := float(a8["pierce"])
-	_duel.combat._apply_patterns(a8)
-	_check(String(a8.get("pattern_skill", "")) == "T08",
-		"radiant_lance 局面结算 T08（实际 %s）" % String(a8.get("pattern_skill", "")))
-	_check(light8 > 0.0 and dark8 > 0.0,
-		"T08 对账前提：同手有光/暗两种元素伤害（光 %.1f / 暗 %.1f）" % [light8, dark8])
-	_check(weapon_light8 > 0.0 and skill_light8 > 0.0,
-		"T08 对账前提：光系伤害含武器 %.1f + 技能 %.1f（技能不入武器账）" % [
-			weapon_light8, skill_light8])
-	_check(absf((float(a8["dmg"]) - dmg8_before) - weapon_light8 * 0.10) < 0.01,
-		"T08 只放大武器光伤 ×1.10（+%.1f，期望 武器 %.1f×10%% = %.1f）" % [
-			float(a8["dmg"]) - dmg8_before, weapon_light8, weapon_light8 * 0.10])
-	_check((float(a8["dmg"]) - dmg8_before) < light8 * 0.10 - 0.01,
-		"T08 不放大 radiant_lance 技能自身光伤（+%.1f < 全光伤×10%% %.1f）" % [
-			float(a8["dmg"]) - dmg8_before, light8 * 0.10])
-	_check(absf((float(a8["pierce"]) - pierce8_before) - 5.0) < 0.01,
-		"T08 额外穿透 +5（实际 +%.1f）" % [float(a8["pierce"]) - pierce8_before])
-	var triggers8 := 0
-	for l in a8.get("lines", []):
-		if String(l).begins_with("   ✦ 牌谱「"):
-			triggers8 += 1
-	_check(triggers8 == 1, "T08 技能轨每回合只结算一条（实际 %d）" % triggers8)
-
-	# —— T09：暗系**武器**伤害 ×1.10；技能牌自身伤害不放大，同手的光系不受影响 ——
-	_equip([W_NIGHT, W_HOLY], [SKILL_SHADOW])
-	var a9: Dictionary = _settle_cards([shadow_sym, SYM_SHADOW_SLASH, SYM_HOLY_SLASH],
-		["dark", "dark", "light"], ["skill:shadow_bolt", "night_scythe", "holy_sword"])
-	var light9 := float((a9["dmg_by_elem"] as Dictionary).get("light", 0.0))
-	var dark9 := float((a9["dmg_by_elem"] as Dictionary).get("dark", 0.0))
-	var weapon_dark9 := float((a9["weapon_dmg_by_elem"] as Dictionary).get("dark", 0.0))
-	var skill_dark9 := float((a9["source_dmg"] as Dictionary).get("skill:shadow_bolt", 0.0))
-	var dmg9_before := float(a9["dmg"])
-	var pierce9_before := float(a9["pierce"])
-	_duel.combat._apply_patterns(a9)
-	_check(String(a9.get("pattern_skill", "")) == "T09",
-		"shadow_bolt 局面结算 T09（实际 %s）" % String(a9.get("pattern_skill", "")))
-	_check(light9 > 0.0 and dark9 > 0.0,
-		"T09 对账前提：同手有暗/光两种元素伤害（暗 %.1f / 光 %.1f）" % [dark9, light9])
-	_check(weapon_dark9 > 0.0 and skill_dark9 > 0.0,
-		"T09 对账前提：暗系伤害含武器 %.1f + 技能 %.1f（技能不入武器账）" % [
-			weapon_dark9, skill_dark9])
-	_check(absf((float(a9["dmg"]) - dmg9_before) - weapon_dark9 * 0.10) < 0.01,
-		"T09 只放大武器暗伤 ×1.10（+%.1f，期望 武器 %.1f×10%% = %.1f）" % [
-			float(a9["dmg"]) - dmg9_before, weapon_dark9, weapon_dark9 * 0.10])
-	_check((float(a9["dmg"]) - dmg9_before) < dark9 * 0.10 - 0.01,
-		"T09 不放大 shadow_bolt 技能自身暗伤（+%.1f < 全暗伤×10%% %.1f）" % [
-			float(a9["dmg"]) - dmg9_before, dark9 * 0.10])
-	_check(absf((float(a9["pierce"]) - pierce9_before) - 5.0) < 0.01,
-		"T09 额外穿透 +5（实际 +%.1f）" % [float(a9["pierce"]) - pierce9_before])
+	# Sprint 2A：T07/T08/T09 已退役；这三个非 power/shield/heal 角色的技能手牌不再触发任何技能术式。
+	var cases := [
+		{"sk": "res://resources/skills/venom_bolt.tres", "w": ["res://resources/weapon_templates/plague_reaper.tres", "res://resources/weapon_templates/poison_dagger.tres"],
+			"syms": [SYM_VENOM_BITE, SYM_VENOM_BITE, SYM_VENOM_BITE], "srcs": ["skill:venom_bolt", "poison_dagger", "plague_reaper"], "tid": "T07"},
+		{"sk": "res://resources/skills/radiant_lance.tres", "w": ["res://resources/weapon_templates/holy_sword.tres", "res://resources/weapon_templates/night_scythe.tres"],
+			"syms": [SYM_HOLY_SLASH, SYM_SHADOW_SLASH, SYM_HOLY_SLASH], "srcs": ["skill:radiant_lance", "holy_sword", "night_scythe"], "tid": "T08"},
+		{"sk": "res://resources/skills/shadow_bolt.tres", "w": ["res://resources/weapon_templates/night_scythe.tres", "res://resources/weapon_templates/holy_sword.tres"],
+			"syms": [SYM_SHADOW_SLASH, SYM_HOLY_SLASH, SYM_SHADOW_SLASH], "srcs": ["skill:shadow_bolt", "night_scythe", "holy_sword"], "tid": "T09"},
+	]
+	for c in cases:
+		var sk_path := String(c["sk"])
+		var sd: SkillData = load(sk_path)
+		var ssym := String(sd.symbol.resource_path)
+		_equip(c["w"], [sk_path])
+		var acc: Dictionary = _settle_cards([ssym, String(c["syms"][1]), String(c["syms"][2])],
+			[String(sd.symbol.element), "none", "none"], c["srcs"])
+		var p0 := float(acc["pierce"])
+		_duel.combat._apply_patterns(acc)
+		_check(String(acc.get("pattern_skill", "")) == "" and not _skill_hits().has(String(c["tid"])),
+			"Sprint 2A 退役 %s 不触发且技能轨无结算（实际 %s）" % [String(c["tid"]), String(acc.get("pattern_skill", ""))])
+		_check(absf(float(acc["pierce"]) - p0) < 0.001, "退役 %s 不再追加穿透/爆裂" % String(c["tid"]))
 
 
 # K4：weapon_dmg_by_elem 契约——只含武器普通伤害；技能 / 精华 / 金币 / MISS / 废铁不入账。
@@ -1145,8 +918,8 @@ func _test_t10_t12_effects() -> void:
 	var a10: Dictionary = _settle_cards([rage_sym, SYM_AXE, SYM_IRON],
 		["none", "none", "none"], ["skill:rage", "battle_axe", "iron_sword"])
 	_duel.combat._apply_patterns(a10)
-	_check(String(a10.get("pattern_skill", "")) == "T10",
-		"rage 局面结算 T10（实际 %s）" % String(a10.get("pattern_skill", "")))
+	_check(String(a10.get("pattern_skill", "")) == "T01" and String(_duel._pattern_system.get_pattern("T10").track) == "retired",
+		"Sprint 2A rage 不再结算退役 T10，改由 T01（若符合）接管（实际 %s）" % String(a10.get("pattern_skill", "")))
 	var t10 = _duel._pattern_system.get_pattern("T10")
 	var a10m: Dictionary = _settle_cards([rage_sym, SYM_AXE, SYM_IRON],
 		["none", "none", "none"], ["skill:rage", "battle_axe", "iron_sword"])
@@ -1179,8 +952,8 @@ func _test_t10_t12_effects() -> void:
 	var a11: Dictionary = _settle_cards([meteor_sym, SYM_VENOM_BITE, SYM_VENOM_BITE],
 		["fire", "poison", "poison"], ["skill:meteor_judgment", "plague_reaper", "poison_dagger"])
 	_duel.combat._apply_patterns(a11)
-	_check(String(a11.get("pattern_skill", "")) == "T11",
-		"meteor_judgment 局面结算 T11（实际 %s）" % String(a11.get("pattern_skill", "")))
+	_check(String(a11.get("pattern_skill", "")) == "",
+		"Sprint 2A meteor_judgment 退役 T11 不再触发技能轨（实际 %s）" % String(a11.get("pattern_skill", "")))
 	var t11 = _duel._pattern_system.get_pattern("T11")
 	var a11m: Dictionary = _settle_cards([meteor_sym, SYM_VENOM_BITE, SYM_VENOM_BITE],
 		["fire", "poison", "poison"], ["skill:meteor_judgment", "plague_reaper", "poison_dagger"])
@@ -1227,10 +1000,10 @@ func _test_t10_t12_effects() -> void:
 		["none", "light", "light"], ["skill:stone_shot", "holy_sword", "dawn_bow"])
 	var gold_before: int = int(_duel.gold)
 	_duel.combat._apply_patterns(a12)
-	_check(String(a12.get("pattern_skill", "")) == "T12",
-		"stone_shot 局面结算 T12（实际 %s）" % String(a12.get("pattern_skill", "")))
-	_check(int(_duel.gold) == gold_before + 2, "T12 金币恰 +2（%d → %d）" % [gold_before, int(_duel.gold)])
-	_check(int(a12.get("gold_gain", 0)) == 2, "T12 gold_gain 恰 +2（%d）" % int(a12.get("gold_gain", 0)))
+	_check(String(a12.get("pattern_skill", "")) == "",
+		"Sprint 2A stone_shot 退役 T12 不再触发技能轨（实际 %s）" % String(a12.get("pattern_skill", "")))
+	_check(int(_duel.gold) == gold_before, "退役 T12 不再发放金币（%d → %d）" % [gold_before, int(_duel.gold)])
+	_check(int(a12.get("gold_gain", 0)) == 0, "退役 T12 gold_gain 为 0（%d）" % int(a12.get("gold_gain", 0)))
 	# 换掉 stone_shot → 不发放。
 	_equip([W_HOLY, W_DAWN], [SKILL_RAGE])
 	var a12b: Dictionary = _settle_cards([rage_sym, SYM_HOLY, SYM_DAWN],
@@ -1251,7 +1024,7 @@ func _test_t10_t12_effects() -> void:
 	_duel.combat._apply_patterns(a12c)
 	var gain_c: int = int(_duel.gold) - gold_c
 	bal.set("gold_per_coin", old_coin)
-	_check(gain_c == 2, "T12 不乘金币倍率（倍率×5 时仍 +%d）" % gain_c)
+	_check(gain_c == 0, "Sprint 2A 退役 T12 在金币倍率×5 下也不发金币（实际 +%d）" % gain_c)
 	# 清房不重复：+2 只在牌谱结算入口发放，清房路径不引用该效果。
 	var refs: Array = _files_containing("_stone_support")
 	refs.sort()
@@ -1758,11 +1531,11 @@ func _test_w02_w05_w06() -> void:
 	_check(String(a5.get("pattern_equipment", "")) == "W05",
 		"W05 被判定生效（%s）" % String(a5.get("pattern_equipment", "")))
 	_check(float(a5["pierce"]) > 0.0, "W05 把暗伤害转成穿透（%.1f）" % float(a5["pierce"]))
-	# 夜幕镰刀在场 → SIG_W05_NIGHT：比例 30%
-	_check(String(a5.get("pattern_signature", "")) == "SIG_W05_NIGHT",
-		"夜幕镰刀签名生效（%s）" % String(a5.get("pattern_signature", "")))
-	_check(absf((dmg_before - float(a5["dmg"])) - dark_bucket * 0.3) < 1.0,
-		"W05 带签名常态转移 30%%（移出 %.1f，期望 %.1f）" % [dmg_before - float(a5["dmg"]), dark_bucket * 0.3])
+	# Sprint 2A：签名退役，夜幕镰刀在场也走基础 W05 20%
+	_check(String(a5.get("pattern_signature", "")) == "",
+		"Sprint 2A 夜幕签名不再生效（%s）" % String(a5.get("pattern_signature", "")))
+	_check(absf((dmg_before - float(a5["dmg"])) - dark_bucket * 0.2) < 1.0,
+		"W05 基础常态转移 20%%（移出 %.1f，期望 %.1f）" % [dmg_before - float(a5["dmg"]), dark_bucket * 0.2])
 	# HP 低于 35% → 35%
 	_duel.enemy_hp = 100
 	_duel.enemy_hp_max = 1000
@@ -1771,9 +1544,9 @@ func _test_w02_w05_w06() -> void:
 	var bucket_b: float = float((a5b["dmg_bucket_by_elem"] as Dictionary).get("dark", 0.0))
 	var dmg_b_before: float = float(a5b["dmg"])
 	_duel.combat._apply_patterns(a5b)
-	# 签名把处决线从 35% 提到 50%
-	_check(absf((dmg_b_before - float(a5b["dmg"])) - bucket_b * 0.5) < 1.0,
-		"W05 带签名处决线以下转移 50%%（移出 %.1f，期望 %.1f）" % [dmg_b_before - float(a5b["dmg"]), bucket_b * 0.5])
+	# Sprint 2A：基础处决线 35%（HP 10% < 35%），处决比例 35%
+	_check(absf((dmg_b_before - float(a5b["dmg"])) - bucket_b * 0.35) < 1.0,
+		"W05 基础处决线以下转移 35%%（移出 %.1f，期望 %.1f）" % [dmg_b_before - float(a5b["dmg"]), bucket_b * 0.35])
 	# 换一对无签名的暗武器，验证基础 20% / 35%
 	_equip(["res://resources/weapon_templates/abyss_scythe.tres",
 		"res://resources/weapon_templates/gloom_saber.tres"])
@@ -1867,13 +1640,13 @@ func _test_w08_w09_effects() -> void:
 	var dmg9_before := float(a9["dmg"])
 	var shield9_before := int(a9["shield"])
 	_duel.combat._apply_patterns(a9)
-	_check(String(a9.get("pattern_equipment", "")) == "W09",
-		"W09 被判定生效（%s）" % String(a9.get("pattern_equipment", "")))
-	_check(absf((float(a9["dmg"]) - dmg9_before) - iron_dmg * 0.25) < 0.01,
-		"W09 铁斩 ×1.25 追加差值（+%.1f，期望 %.1f）" % [
-			float(a9["dmg"]) - dmg9_before, iron_dmg * 0.25])
-	_check(int(a9["shield"]) - shield9_before == 2,
-		"W09 铁誓护盾 +2（实际 +%d）" % (int(a9["shield"]) - shield9_before))
+	_check(String(a9.get("pattern_equipment", "")) != "W09" and String(_duel._pattern_system.get_pattern("W09").track) == "retired",
+		"Sprint 2A W09 退役不再判定生效（实际武器牌谱 %s）" % String(a9.get("pattern_equipment", "")))
+	_check(not ("
+".join(a9.get("lines", []))).contains("坚壁协同"),
+		"W09 退役后日志无坚壁协同效果行")
+	_check(int(a9["shield"]) - shield9_before == 0,
+		"W09 退役后不再追加铁誓护盾（实际 +%d）" % (int(a9["shield"]) - shield9_before))
 
 
 # I：三轨隔离——技能牌不能填武器牌谱，T 恰好 1 技能 + 2 武器，每轨各最多一条。
@@ -1927,39 +1700,27 @@ func _test_tracks() -> void:
 # N：W03 同符号约束——三张毒系武器伤害牌，至少两张同符号。
 # 同符号约束只在分配完成后校验，不放松条件匹配；不同符号/技能毒伤都不能顶替。
 func _test_w03_same_symbol() -> void:
+	# Sprint 2A：W03 去掉同符号/跨来源限制，统一为「任意毒伤害×2 + 任意武器牌」。
 	var pd: PatternData = load("res://resources/patterns/w03_venom_burst.tres")
 	var rule: Dictionary = pd.match_rule
 	var vb := _raw_card("res://resources/symbols/venom_bite.tres", "poison_dagger")
 	var vb2 := _raw_card("res://resources/symbols/venom_bite.tres", "venom_sickle")
 	var viper := _raw_card("res://resources/symbols/viper_lash.tres", "venom_sickle")
 	var bolt := _raw_card("res://resources/symbols/plague_bolt.tres", "plague_reaper")
-	var orb := _raw_card("res://resources/symbols/plague_orb.tres", "miasma_staff")
 	var skill_poison := _raw_card("res://resources/symbols/plague_bolt.tres",
 		"skill:venom_bolt", "skill")
-	_check(int(pd.same_symbol_min) == 2 and int(rule.get("same_symbol_min", 0)) == 2,
-		"N W03 same_symbol_min 字段与规则一致（字段 %d / 规则 %d）" % [
-			int(pd.same_symbol_min), int(rule.get("same_symbol_min", 0))])
-	_check(MATCHER.solve_rule([vb, vb2, orb], rule),
-		"N W03 两把武器各出一张同符号 + 一张异符号 → 命中")
-	_check(MATCHER.solve_rule([vb, vb2, _raw_card("res://resources/symbols/venom_bite.tres", "poison_dagger")], rule),
-		"N W03 三张同符号但来自两把武器 → 命中")
-	_check(not MATCHER.solve_rule([vb, viper, bolt], rule),
-		"N W03 三张异符号毒伤武器 → 不命中（same_symbol_min=2）")
-	_check(not MATCHER.solve_rule([vb, vb, viper], rule),
-		"N W03 同符号对子来自同一把武器 → 不命中（必须两把武器共同凑）")
-	_check(not MATCHER.solve_rule([vb, vb, vb], rule),
-		"N W03 单武器贡献两张同符号 + 第三张同源 → 不命中")
-	var loose: Dictionary = rule.duplicate(true)
-	loose["same_symbol_cross_source"] = false
-	_check(MATCHER.solve_rule([vb, vb, vb], loose),
-		"N W03 仅关掉 cross_source 时同源三张同符号会命中（判别力证明）")
-	_check(not MATCHER.solve_rule([vb, vb2, skill_poison], rule),
-		"N W03 第三张为技能毒伤 → 不命中（来源必须是武器）")
-	_check(MATCHER.solve_rule([vb, viper, orb], {"all": [
-		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
-		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
-		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
-	]}), "N 未写 same_symbol_min 的同条件规则仍按原语义命中（默认不约束）")
+	_check(int(pd.same_symbol_min) == 0 and int(rule.get("same_symbol_min", 0)) == 0
+		and not rule.has("min_distinct_sources") and not rule.has("same_symbol_cross_source"),
+		"N Sprint 2A W03 已移除同符号与多来源限制（ssm=%d）" % int(pd.same_symbol_min))
+	_check(MATCHER.solve_rule([vb, viper, bolt], rule),
+		"N W03 三张异符号毒伤武器牌也可命中")
+	_check(MATCHER.solve_rule([vb, vb, viper], rule),
+		"N W03 同符号两张来自同一把武器也可命中（单武器双格支持）")
+	_check(MATCHER.solve_rule([vb, vb, vb], rule),
+		"N W03 三张同源毒伤也可命中")
+	# 仅 1 张毒伤武器牌 + 技能毒伤 + 武器牌：技能牌 source_kind=skill 顶不了第 2 张毒伤 → 不命中
+	_check(not MATCHER.solve_rule([vb, skill_poison, _raw_card("res://resources/symbols/iron_slash.tres", "iron_sword")], rule),
+		"N W03 技能毒伤不能顶替第 2 张毒系武器伤害")
 
 
 func _raw_card(path: String, src: String, kind: String = "weapon") -> Dictionary:
@@ -1971,55 +1732,36 @@ func _raw_card(path: String, src: String, kind: String = "weapon") -> Dictionary
 # A1：W03 十对矩阵——同线 4 对命中，跨线 6 对不命中，且三张毒伤都满足基础三条件。
 # 每条都打印逐对结果，失败时带同符号数/来源数与三张牌，便于定位。
 func _test_w03_pair_matrix() -> void:
+	# Sprint 2A：W03 简化后十组双武器毒伤手牌（每手均含 ≥2 张毒伤武器牌）全部命中，跨线组合不再受限。
 	var pd: PatternData = load("res://resources/patterns/w03_venom_burst.tres")
 	var rule: Dictionary = pd.match_rule
-	var control: Dictionary = {"all": [
-		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
-		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
-		{"kind": "damage", "source_element": "poison", "source_kind": "weapon"},
-	]}
 	var vb := "res://resources/symbols/venom_bite.tres"
 	var viper := "res://resources/symbols/viper_lash.tres"
 	var bolt := "res://resources/symbols/plague_bolt.tres"
 	var vbolt := "res://resources/symbols/venom_bolt.tres"
 	var spray := "res://resources/symbols/corrosive_spray.tres"
 	var orb := "res://resources/symbols/plague_orb.tres"
-	var pairs := [
-		# 同线：毒咬线 3 对 + 腐蚀线 1 对 → 命中
-		{"name": "毒咬 dagger+sickle", "cards": [vb, "poison_dagger", vb, "venom_sickle", vb, "poison_dagger"], "hit": true},
-		{"name": "毒咬 dagger+reaper", "cards": [vb, "poison_dagger", vb, "plague_reaper", vb, "poison_dagger"], "hit": true},
-		{"name": "毒咬 sickle+reaper", "cards": [vb, "venom_sickle", vb, "plague_reaper", viper, "venom_sickle"], "hit": true},
-		{"name": "腐蚀 queen+miasma", "cards": [spray, "venom_queen", spray, "miasma_staff", orb, "miasma_staff"], "hit": true},
-		# 跨线：6 对 → 不命中；三张符号互不相同，避免用同源对子假证
-		{"name": "跨线 dagger+queen", "cards": [vb, "poison_dagger", vbolt, "venom_queen", spray, "venom_queen"], "hit": false},
-		{"name": "跨线 dagger+miasma", "cards": [vb, "poison_dagger", orb, "miasma_staff", spray, "miasma_staff"], "hit": false},
-		{"name": "跨线 sickle+queen", "cards": [viper, "venom_sickle", vbolt, "venom_queen", spray, "venom_queen"], "hit": false},
-		{"name": "跨线 sickle+miasma", "cards": [viper, "venom_sickle", orb, "miasma_staff", spray, "miasma_staff"], "hit": false},
-		{"name": "跨线 reaper+queen", "cards": [bolt, "plague_reaper", vbolt, "venom_queen", spray, "venom_queen"], "hit": false},
-		{"name": "跨线 reaper+miasma", "cards": [bolt, "plague_reaper", orb, "miasma_staff", spray, "miasma_staff"], "hit": false},
+	var hands := [
+		{"name": "毒咬 dagger+sickle", "cards": [vb, "poison_dagger", vb, "venom_sickle", vb, "poison_dagger"]},
+		{"name": "毒咬 dagger+reaper", "cards": [vb, "poison_dagger", vb, "plague_reaper", vb, "poison_dagger"]},
+		{"name": "毒咬 sickle+reaper", "cards": [vb, "venom_sickle", vb, "plague_reaper", viper, "venom_sickle"]},
+		{"name": "腐蚀 queen+miasma", "cards": [spray, "venom_queen", spray, "miasma_staff", orb, "miasma_staff"]},
+		{"name": "跨线 dagger+queen", "cards": [vb, "poison_dagger", vbolt, "venom_queen", spray, "venom_queen"]},
+		{"name": "跨线 dagger+miasma", "cards": [vb, "poison_dagger", orb, "miasma_staff", spray, "miasma_staff"]},
+		{"name": "跨线 sickle+queen", "cards": [viper, "venom_sickle", vbolt, "venom_queen", spray, "venom_queen"]},
+		{"name": "跨线 sickle+miasma", "cards": [viper, "venom_sickle", orb, "miasma_staff", spray, "miasma_staff"]},
+		{"name": "跨线 reaper+queen", "cards": [bolt, "plague_reaper", vbolt, "venom_queen", spray, "venom_queen"]},
+		{"name": "跨线 reaper+miasma", "cards": [bolt, "plague_reaper", orb, "miasma_staff", spray, "miasma_staff"]},
 	]
-	for pair in pairs:
+	for pair in hands:
 		var raw: Array = pair["cards"]
 		var cards: Array = [
 			_raw_card(String(raw[0]), String(raw[1])),
 			_raw_card(String(raw[2]), String(raw[3])),
 			_raw_card(String(raw[4]), String(raw[5])),
 		]
-		var hit: bool = MATCHER.solve_rule(cards, rule)
-		var settled: bool = MATCHER.solve_rule(cards, control)
-		var stats := _same_symbol_stats(cards)
-		var desc := "%s:%s / %s:%s / %s:%s" % [
-			String(raw[1]), String(raw[0]).get_file().get_basename(),
-			String(raw[3]), String(raw[2]).get_file().get_basename(),
-			String(raw[5]), String(raw[4]).get_file().get_basename()]
-		print("  W03MATRIX %-20s hit=%s control=%s same=%d/%d srcs=%d cards=%s" % [
-			String(pair["name"]), str(hit), str(settled), stats[0], stats[1], stats[2], desc])
-		_check(hit == bool(pair["hit"]),
-			"A1 W03 矩阵 %s：期望 %s 实际 %s（同符号 %d/%d，来源 %d；%s）" % [
-				String(pair["name"]), "命中" if bool(pair["hit"]) else "不命中",
-				"命中" if hit else "不命中", stats[0], stats[1], stats[2], desc])
-		_check(settled,
-			"A1 W03 矩阵 %s：三张毒伤正常结算（不是空转）" % String(pair["name"]))
+		_check(MATCHER.solve_rule(cards, rule),
+			"A1 Sprint 2A W03 矩阵 %s：简化后毒伤对子可命中" % String(pair["name"]))
 
 
 func _same_symbol_stats(cards: Array) -> Array:

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "W14"
+name = "迟滞剧毒"
+icon = "☠"
+desc = "任意毒攻击＋任意冰攻击＋任意武器牌 → 对敌中毒 +2 层、霜冻 +1 层，且毒冰伤害 +15%"
+card_desc = "毒攻＋冰攻＋武器"
+kind = "equipment"
+track = "weapon_attack"
+pattern_tier = "build"
+priority = 15
+unlock_paths = Array[String]([])
+unlock_tags = Array[String](["element:poison", "element:ice"])
+unlock_count = 1
+match_rule = {"all": [{"kind": "damage", "source_element": "poison", "source_kind": "weapon"}, {"kind": "damage", "source_element": "ice", "source_kind": "weapon"}, {"source_kind": "weapon"}]}
+effect_id = "venom_frost_haze"
+effect_params = {"poison_extra": 2, "frost_extra": 1, "damage_mult": 1.15}
+assist_allowed = true
+sequence_id = ""

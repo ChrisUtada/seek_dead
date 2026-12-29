@@ -36,6 +36,8 @@ func _ready() -> void:
 	# 于是同种子 A/B 对照出现「armor 10→0」的假差异（跨进程才会复现）。
 	# 本套件只验 W07 组合与牌谱结算，显式关闭房间机制，保证跨进程可复现。
 	_duel.current_gimmick = null
+	# Sprint 2A：真实 w07.tres 已退役（track=retired，.tres 未删）。本套件专测牌谱组合引擎的
+	# 优先级/单变量 A/B/unlock_paths 规则，在内存中构造等价单变量夹具替换测试实例内的退役条目（不落盘、不改全局目录）。
 	await _run()
 	print("T3BCOM|RESULT %s (checks=%d fails=%d)" % ["PASS" if _fails == 0 else "FAIL", _checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)
@@ -94,7 +96,37 @@ func _w(acc: Dictionary) -> String:
 	return String(acc.get("pattern_weapon", ""))
 
 
+func _install_w07_fixture() -> void:
+	var ps = _duel._pattern_system
+	var real_w07 = ps.get_pattern("W07")
+	_check(real_w07 != null and String(real_w07.track) == "retired",
+		"前置契约：磁盘上的 W07 .tres 已退役且保留")
+	var f := PatternData.new()
+	f.id = "W07"
+	f.name = "强化燃刃"
+	f.desc = "测试内存夹具：blade + flame + flame（原 W07 规则快照，用于组合引擎单变量验证）"
+	f.kind = "equipment"
+	f.track = "weapon_attack"
+	f.priority = 20
+	var up: Array[String] = [IRON_SWORD]
+	var ut: Array[String] = []
+	f.unlock_paths = up
+	f.unlock_tags = ut
+	f.unlock_count = 0
+	f.match_rule = {"all": [{"symbol_category": "blade"}, {"symbol_category": "flame"}, {"symbol_category": "flame"}]}
+	f.effect_id = "flame_resonance"
+	f.effect_params = {"damage_mult": 1.0, "burn_extra": 1}
+	f.assist_allowed = true
+	var all: Array = ps.all_patterns()
+	for i in range(all.size()):
+		if String(all[i].id) == "W07":
+			all[i] = f
+	var by_id: Dictionary = ps.get("_by_id")
+	by_id["W07"] = f
+
+
 func _run() -> void:
+	_install_w07_fixture()
 	# T1 正触发：iron_sword + blade + flame + flame
 	var a: Dictionary = _apply([SY_BLADE, SY_FLAME_A, SY_FLAME_B])
 	_check(_w(a) == "W07", "T1 W07 命中（实测 %s）" % _w(a))

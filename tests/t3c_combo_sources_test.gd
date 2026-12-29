@@ -142,17 +142,20 @@ func _test_panel_render() -> void:
 
 # D2：真实 evaluate 快照
 func _test_real_evaluate() -> void:
+	# Sprint 2A：W07 已退役，改用活跃的 W01（两张火伤武器牌＋任意武器 → 燃烧 +1，产出 pattern/status/damage 三类来源行）。
 	_duel.selected_loadout.clear()
 	_duel.selected_loadout.append(IRON_SWORD)
-	_duel.selected_loadout.append(DAGGER)
+	_duel.selected_loadout.append("res://resources/weapon_templates/fire_sword.tres")
 	_duel._build_pool(_duel.selected_loadout)
 	_duel._sync_pattern_source_meta()
 	_duel.frozen_cols.clear()
-	var syms: Array = [SY_BLADE, SY_BURN, SY_FIRE]
+	var syms: Array = [SY_FIRE, SY_FIRE, SY_BLADE]
+	var elems: Array = ["fire", "fire", "none"]
+	var srcs: Array = ["fire_sword", "fire_sword", "iron_sword"]
 	for rr in 3:
 		_duel.grid[rr][0] = load(String(syms[rr]))
-		_duel.grid_elem[rr][0] = "none"
-		_duel.reel_system._set_grid_src(rr, 0, "iron_sword")
+		_duel.grid_elem[rr][0] = String(elems[rr])
+		_duel.reel_system._set_grid_src(rr, 0, String(srcs[rr]))
 	_duel.enemy_hp = 3000
 	_duel.enemy_hp_max = 3000
 	_duel.enemy_armor = 10
@@ -176,4 +179,4 @@ func _test_real_evaluate() -> void:
 	_check(all_non_negative, "真实来源所有 value >= 0")
 	_check(kinds.has("damage") and kinds.has("status") and kinds.has("pattern"),
 		"真实来源覆盖 damage/status/pattern（实测 %s）" % str(kinds.keys()))
-	_check(_find_label(rows, "强化燃刃").size() > 0, "真实来源含牌谱「强化燃刃」行")
+	_check(_find_label(rows, "烈焰共鸣").size() > 0, "真实来源含活跃牌谱「烈焰共鸣」行（W07 已退役改用 W01）")

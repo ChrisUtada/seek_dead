@@ -754,6 +754,14 @@ func _apply_patterns(acc: Dictionary) -> void:
 	for p in m["patterns"]:
 		ids.append(String(p.get("id", "")))
 	var loadout: Array = _ctrl.selected_loadout.duplicate()
+	# Sprint 2A：本房已使用的元素精华（room_element_mult）也提供 element:<x> 解锁标签（对应 essence 路径本身带 element 字段）。
+	var ess_map := {"fire": "fire_essence", "ice": "ice_essence", "poison": "poison_essence",
+		"light": "light_essence", "dark": "dark_essence"}
+	for ek in ["fire", "ice", "poison", "light", "dark"]:
+		if bool(_ctrl.room_element_mult.get(ek, false)):
+			var ep := "res://resources/consumables/%s.tres" % String(ess_map[ek])
+			if ResourceLoader.exists(ep):
+				loadout.append(ep)
 	var unlocked_weapon: Array = _ctrl._pattern_system.unlocked_patterns(loadout, _ctrl._pattern_tag_of)
 	acc["patterns_universal"] = _ctrl._pattern_system.resolve_universal(ids, unlocked_weapon)
 
@@ -2069,5 +2077,3 @@ func tick_status() -> int:
 	if dot > 0 and _ctrl.charm_effects != null:
 		_ctrl.charm_effects.on_dot_ticked(dot)   # Sprint 1A：虚空回响 DoT 35% 转盾 / 毒腺爆裂检查
 	return dot
-
-

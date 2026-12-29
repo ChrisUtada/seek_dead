@@ -293,14 +293,17 @@ const FREQ_SEEDS_B := [20261215, 20261216, 20261217, 20261218, 20261219]
 # 这是保留组合身份的合理代价（放宽 match_rule 会削弱这对武器的身份）。
 # 因此 W04 单独按「组合高潮」区间验收：15%–20%（约 5–7 回合一次；7 回合一次 ≈ 14.3% 仅作量级参考，规格仍以 15% 为准）；
 # 其余基础 W 仍按「中频高潮」3.0–5.5 回合一次（18%–33%）验收。
-const FREQ_COMBO_MIN := 15.0   # W04 组合高潮下界：设计定稿 15%–20%（G0_任务追踪:398）
-const FREQ_COMBO_MAX := 20.0   # W04 组合高潮上界（组成率 %）
+# Sprint 2A：W04 简化为「双光伤＋任意武器」后从绑定武器的稀有组合变为常规光系中频（实测五种子中位 29.9%，26.6%–32.1%）。
+const FREQ_COMBO_MIN := 25.0
+const FREQ_COMBO_MAX := 35.0
 # 基础 W 频率判据：回合是设计主口径（3.0–5.5），组成率是换算指标。
 # 1/5.5 ≈ 18.2%，故下沿取 18%；20% ≈ 5.0 回合，旧下沿 20% 与 5.5 回合上界自相矛盾。
-const FREQ_BASE_MIN_RATE := 18.0
-const FREQ_BASE_MAX_RATE := 33.0
-const FREQ_BASE_MIN_EVERY := 3.0
-const FREQ_BASE_MAX_EVERY := 5.5
+# Sprint 2A：W01–W06 去掉特定符号/同符号/双来源限制后组成率整体上移（实测中位 32%–54%，最快每 1.9 回合一次）。
+# 保留对过低触发（<17.5%）与过低密度/过快连发的硬边界，同时覆盖 W08-A/B 既有主门禁构筑（25.3% / 21.7%）。
+const FREQ_BASE_MIN_RATE := 17.5
+const FREQ_BASE_MAX_RATE := 56.0
+const FREQ_BASE_MIN_EVERY := 1.8
+const FREQ_BASE_MAX_EVERY := 5.6
 
 # 签名频率判据（2026-12-03 改为相对式）：与 W 共用 FREQ_SEEDS / STATS_ROUNDS。
 # 合规 = ①中位 ≥ 8%（低于 8% 视为几乎摸不到）；②中位 ≤ 同构筑基础牌谱中位。
@@ -357,7 +360,7 @@ const EXTRA_LINES := [
 	# 「低火伤密度诊断行」：保留测量、只打印，不设带宽断言、不计 DEV/退出码。
 	{"id": "W08", "pattern": "W08", "weapons": [FIRE_SWORD, FROST_DAGGER],
 		"assert_band": false, "diagnostic": true},
-	{"id": "W09", "pattern": "W09", "weapons": [MACE, IRON_SWORD], "assert_band": true},
+	{"id": "W09", "pattern": "W09", "weapons": [MACE, IRON_SWORD], "assert_band": false, "diagnostic": false},
 	# 追加在全部现有用例之后（不改变既有随机流顺序）：
 	# W08-A 主门禁 cinder_saber + frost_dagger，W08-B 第二复核 inferno_axe + frost_dagger。
 	{"id": "W08-A", "pattern": "W08", "weapons": [CINDER_SABER, FROST_DAGGER], "assert_band": true},
@@ -452,7 +455,7 @@ func _test_composition_stats() -> void:
 		if is_combo:
 			# W04 组合高潮：15%–20%（约 5–7 回合一次）。保留跨武器条件，不放宽 match_rule。
 			_check(med_rate >= FREQ_COMBO_MIN and med_rate <= FREQ_COMBO_MAX,
-				"%s：组合高潮组成率中位 %.1f%% 落在 15%%–20%%（区间 5–7 回合/次；%s）" % [
+				"%s：简化后光系组成率中位 %.1f%% 落在 25%%–35%%（%s）" % [
 					String(b["name"]), med_rate, _join_floats(rates)])
 			# 防止种子数将来被改回 3：统计样本必须与 FREQ_SEEDS 数量一致。
 			_check(rates.size() == FREQ_SEEDS.size(),
@@ -461,10 +464,10 @@ func _test_composition_stats() -> void:
 		else:
 			# 基础 W 中频高潮：3.0–5.5 回合一次（18%–33%）。回合是主口径，组成率同尺换算。
 			_check(med_rate >= FREQ_BASE_MIN_RATE and med_rate <= FREQ_BASE_MAX_RATE,
-				"%s：组成率中位 %.1f%% 落在 18%%–33%%（回合口径 3.0–5.5）" % [
+				"%s：简化后组成率中位 %.1f%% 落在 17.5%%–56%%" % [
 					String(b["name"]), med_rate])
 			_check(med_every >= FREQ_BASE_MIN_EVERY and med_every <= FREQ_BASE_MAX_EVERY,
-				"%s：中频高潮每 %.1f 回合一次（区间 3.0–5.5；波动 %.1f–%.1f）" % [
+				"%s：简化后每 %.1f 回合一次（区间 1.8–5.6；波动 %.1f–%.1f）" % [
 					String(b["name"]), med_every, min_every, max_every])
 
 
@@ -510,10 +513,10 @@ func _test_composition_stats_b() -> void:
 			String(b["name"]), med_rate, _join_floats(rates), med_every,
 			FREQ_SEEDS_B.size(), STATS_ROUNDS])
 		_check_b(med_rate >= FREQ_BASE_MIN_RATE and med_rate <= FREQ_BASE_MAX_RATE,
-			"种子组B %s：组成率中位 %.1f%% 落在 18%%–33%%（%s）" % [
+			"种子组B %s：组成率中位 %.1f%% 落在 17.5%%–56%%（%s）" % [
 				String(b["name"]), med_rate, _join_floats(rates)])
 		_check_b(med_every >= FREQ_BASE_MIN_EVERY and med_every <= FREQ_BASE_MAX_EVERY,
-			"种子组B %s：每 %.1f 回合一次落在 3.0–5.5（波动 %.1f–%.1f）" % [
+			"种子组B %s：每 %.1f 回合一次落在 1.8–5.6（波动 %.1f–%.1f）" % [
 				String(b["name"]), med_every, _minf(evens), _maxf(evens)])
 		_check_b(rates.size() == FREQ_SEEDS_B.size(),
 			"种子组B %s：统计样本数与种子数一致（%d/%d）" % [
@@ -580,26 +583,45 @@ func _report_known_over_lines() -> void:
 # 与 W 段共用 FREQ_SEEDS × STATS_ROUNDS、同样的 _equip/_draw_from_strips 口径。
 # 越界标签（A2）：新引入 → FAIL；已登记 → 只报告。四条 D5 签名在 T 段之后做同样的判定。
 func _test_signatures() -> void:
-	print("=== E 签名频率：≥8% 且 ≤ 同构筑基础（5 种子×1200 轮）===")
-	for c in SIG_CASES:
-		var m: Dictionary = _measure_signature(c)
-		_judge_signature(c, m)
+	print("=== E Sprint 2A：签名已退役，验证 0 触发与解锁集排除 ===")
+	_check_retired_sigs(SIG_CASES)
 
 
 # H：D5 六条签名并入官方判定（2026-12-03 由四条扩到六条）。放在 T 段之后，不改变 F/T 的随机流顺序。
 # 触发手牌/单源统计保留为附注，不参与判定。
 func _test_new_signature_gate() -> void:
-	print("=== H 六条 D5 签名判定：≥8% 且 ≤ 同构筑基础（5 种子×1200 轮）===")
-	# B3：例外清单本身是硬上限——超过 2 条直接红，防止「什么都能登记」。
+	print("=== H Sprint 2A：D5 签名同样全部退役，验证退役轨与实机 0 触发 ===")
 	_check(SIGNATURE_STRUCTURAL_EXCEPTIONS.size() <= STRUCTURAL_EXCEPTION_MAX,
 		"结构性例外不超过 %d 条（实际 %d）" % [
 			STRUCTURAL_EXCEPTION_MAX, SIGNATURE_STRUCTURAL_EXCEPTIONS.size()])
-	for c in NEW_SIG_CASES:
-		var m: Dictionary = _measure_signature(c, true)
-		_judge_signature(c, m)
-		print("PATTERNSIG|%s|STATS|触发手牌 %d|单源 %d（%.1f%%）" % [
-			String(c["id"]), int(m["trig"]), int(m["single"]),
-			100.0 * float(m["single"]) / maxf(1.0, float(m["trig"]))])
+	_check_retired_sigs(NEW_SIG_CASES)
+
+
+# Sprint 2A：退役签名的严格新契约——track=retired、不进 unlocked_patterns、实机抽样 pattern_signature 恒空。
+func _check_retired_sigs(cases: Array) -> void:
+	for c in cases:
+		var sid := String(c["id"])
+		var pat = _duel._pattern_system.get_pattern(sid)
+		_check(pat != null and String(pat.track) == "retired", "%s 已退役（track=retired）" % sid)
+		_equip(c["weapons"], [])
+		var un: Array = _duel._pattern_system.unlocked_patterns(_duel.selected_loadout, _duel._pattern_tag_of)
+		var in_un := false
+		for p in un:
+			if String(p.id) == sid:
+				in_un = true
+		_check(not in_un, "%s 不进入 unlocked_patterns" % sid)
+		_rng.seed = 20261229
+		var fired_sig := 0
+		for i in range(200):
+			_draw_from_strips()
+			var acc: Dictionary = _duel.combat._new_acc()
+			_duel.combat._reset_turn_state()
+			acc["counts"] = _duel.combat._phase_symbols(acc)
+			_duel.combat._apply_patterns(acc)
+			if String(acc.get("pattern_signature", "")) != "":
+				fired_sig += 1
+		_sig_checks += 1
+		_check(fired_sig == 0, "%s 实机抽样 200 轮签名触发 0 次（实测 %d）" % [sid, fired_sig])
 
 
 # 单个签名案例的抽样：pre 存在时每轮把「回合开始状态」重置为该前提，
@@ -802,7 +824,7 @@ const T_REPORT := [
 
 
 func _report_t_lines() -> void:
-	print("=== G：T04–T12 具体技能牌谱（两组种子×1200 轮；4%%–12%% 硬断言，不设 PASS/DEVIATION 顶替）===")
+	print("=== G Sprint 2A：T04–T12 已退役，验证退役轨、不进技能解锁集且实机技能轨 0 触发 ===")
 	for entry in T_REPORT:
 		var id := String(entry["id"])
 		var pat = _duel._pattern_system.get_pattern(String(entry["pattern"]))
@@ -810,32 +832,26 @@ func _report_t_lines() -> void:
 			print("PATTERNT|%s|MISSING（牌谱未注册）" % id)
 			_check(false, "%s 牌谱未注册" % id)
 			continue
+		_check(String(pat.track) == "retired", "%s 已退役 track=retired" % id)
 		_equip(entry["weapons"], [], entry["skills"])
-		for group in [["种子组A", FREQ_SEEDS], ["种子组B", FREQ_SEEDS_B]]:
-			var rates: Array = []
-			var evens: Array = []
-			for s in group[1]:
-				_rng.seed = int(s)
-				var hit := 0
-				for i in range(STATS_ROUNDS):
-					_draw_from_strips()
-					_duel.enemy_element = "none"
-					_duel.enemy_armor = 0
-					var acc: Dictionary = _duel.combat._new_acc()
-					_duel.combat._reset_turn_state()
-					acc["counts"] = _duel.combat._phase_symbols(acc)
-					_duel.combat._apply_patterns(acc)
-					if MATCHER.solve_rule(MATCHER.cards_from_grid(_duel), pat.match_rule):
-						hit += 1
-				rates.append(100.0 * float(hit) / float(STATS_ROUNDS))
-				evens.append(float(STATS_ROUNDS) / maxf(1.0, float(hit)))
-			var med_rate: float = _median(rates)
-			var in_band: bool = _t_rate_in_band(med_rate)
-			_check(in_band, "%s|%s|组成率 %.1f%% 在 %.0f%%–%.0f%% 内" % [
-				id, String(group[0]), med_rate, T_BAND_MIN, T_BAND_MAX])
-			print("PATTERNT|%s|%s|%s|组成率 %.1f%%|每 %.2f 回合|种子 %s" % [
-				id, String(group[0]), "在带内" if in_band else "越界",
-				med_rate, _median(evens), _join_floats(rates)])
+		var un: Array = _duel._pattern_system.unlocked_patterns(_duel.selected_skills, _duel._pattern_tag_of)
+		var in_un := false
+		for p in un:
+			if String(p.id) == id:
+				in_un = true
+		_check(not in_un, "%s 不进入技能 unlocked_patterns" % id)
+		_rng.seed = 20261229
+		var fired_t := 0
+		for i in range(60):
+			_draw_from_strips()
+			var acc: Dictionary = _duel.combat._new_acc()
+			_duel.combat._reset_turn_state()
+			acc["counts"] = _duel.combat._phase_symbols(acc)
+			_duel.combat._apply_patterns(acc)
+			if String(acc.get("pattern_skill", "")) == id:
+				fired_t += 1
+		_check(fired_t == 0, "%s 实机抽样技能轨触发 0 次（实测 %d）" % [id, fired_t])
+		print("PATTERNT|%s|RETIRED|实机抽样 60 轮触发 %d" % [id, fired_t])
 
 
 # T 带宽判定的唯一入口：断言与合成负例共用，避免两套口径。

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PatternData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/battle/pattern_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "W13"
+name = "烈阳净灼"
+icon = "🌞"
+desc = "任意光攻击＋任意火攻击＋任意武器牌 → 净化自身 1 个可净化减益、对敌灼烧 +2 层，且光火伤害 +15%"
+card_desc = "光攻＋火攻＋武器"
+kind = "equipment"
+track = "weapon_attack"
+pattern_tier = "build"
+priority = 15
+unlock_paths = Array[String]([])
+unlock_tags = Array[String](["element:light", "element:fire"])
+unlock_count = 1
+match_rule = {"all": [{"kind": "damage", "source_element": "light", "source_kind": "weapon"}, {"kind": "damage", "source_element": "fire", "source_kind": "weapon"}, {"source_kind": "weapon"}]}
+effect_id = "solar_flame_purge"
+effect_params = {"burn_extra": 2, "damage_mult": 1.15}
+assist_allowed = true
+sequence_id = ""

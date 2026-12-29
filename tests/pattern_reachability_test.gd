@@ -287,8 +287,8 @@ const POISON_FIVE := [
 
 func _test_poison_pairs() -> void:
 	var rule: Dictionary = _rule_of("w03_venom_burst")
-	_check(int(rule.get("same_symbol_min", 0)) == 2,
-		"G W03 规则带 same_symbol_min=2（实测 %s）" % str(rule.get("same_symbol_min", 0)))
+	_check(int(rule.get("same_symbol_min", 0)) == 0,
+		"G Sprint 2A W03 已移除 same_symbol_min 限制（实测 %s）" % str(rule.get("same_symbol_min", 0)))
 	var by_path := {}
 	for w in _weapons:
 		by_path[String(w["path"])] = w
@@ -317,7 +317,7 @@ func _test_poison_pairs() -> void:
 			var share := 100.0 * float(hits) / maxf(1.0, float(hands.size()))
 			_report.append("毒系对子 %s + %s：可达=%s，符号三格组合占比 %.2f%%（等权枚举，仅参考）" % [
 				String(a["name"]), String(b["name"]), str(can), share])
-			_check(can, "G %s + %s 可用真实符号凑出 W03（两张同符号）" % [
+			_check(can, "G %s + %s 可用真实符号凑出 W03（2 张毒伤＋武器）" % [
 				String(a["name"]), String(b["name"])])
 	_check(ok == total_pairs, "G 毒系五武器全部 %d 对双装可达 W03（%d）" % [total_pairs, ok])
 
