@@ -140,16 +140,16 @@ func _group_d_breakdown() -> void:
 	_duel.combat.enemy_deal_damage(24, "attack", "", "fire")
 	var txt: String = _hud.player_hit_breakdown_text(_duel.damage_preview)
 	_check(txt.contains("攻24"), "D1 分项保留原始攻击（%s）" % txt)
-	_check(txt.contains("火守×0.8"), "D1 分项显示守护元素与倍率（%s）" % txt)
-	_check(txt.contains("盾挡19") and txt.contains("受0"),
+	_check(txt.contains("火守×0.7") and txt.contains("抵御 ×0.7"), "D1 分项显示守护元素倍率与抵御标签（%s）" % txt)
+	_check(txt.contains("盾挡17") and txt.contains("受0"),
 		"D1 分项显示盾挡与最终 HP 损失（%s）" % txt)
 
 	# D2 多段盾破：第 1 段 ×0.8 全挡，第 2 段无守护 12，附带盾破归因。
-	_fresh(10)
+	_fresh(8)
 	_duel.ward_element = "fire"
 	_duel.enemy_system._do_double({"type": "double", "value": 12, "attack_element": "fire"})
 	txt = _hud.player_hit_breakdown_text(_duel.damage_preview)
-	_check(txt.contains("火守×0.8") and txt.contains("盾挡10") and txt.contains("受12"),
+	_check(txt.contains("火守×0.7") and txt.contains("盾挡8") and txt.contains("受12"),
 		"D2 多段分项：倍率/盾挡/受（%s）" % txt)
 	_check(txt.contains("盾破·守护失效"),
 		"D2 多段盾破显示守护失效（%s）" % txt)
@@ -161,8 +161,8 @@ func _group_d_breakdown() -> void:
 	_duel.enemy_system._do_attack({"type": "attack", "value": 40, "attack_element": "fire"})
 	txt = _hud.player_hit_breakdown_text(_duel.damage_preview)
 	_check(txt.contains("穿10"), "D3 分项显示穿透旁路（%s）" % txt)
-	_check(txt.contains("盾挡30") and txt.contains("受2"),
-		"D3 可格挡段仍按守护倍率（%s）" % txt)
+	_check(txt.contains("盾挡28") and txt.contains("受0"),
+		"D3 可格挡段按 ×0.7 守护倍率（盾挡 28、攻击通道受 0，穿透 10 另计）（%s）" % txt)
 
 	# D4 无守护：保持旧口径，不出现「守」。
 	_fresh(40)

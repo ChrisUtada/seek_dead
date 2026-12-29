@@ -396,10 +396,11 @@ func begin_spin() -> void:
 	_locked_prev_sym = []
 	_locked_prev_elem = []
 	_locked_prev_src = []
-	# W14-E1：新 SPIN = 新落定序列与新守护；不继承上一 SPIN（免费重转同样走这里）。
+	# Sprint 2C 口径 A：新 SPIN 只清落定序列，不清尚存护盾的旧 ward_element（免费重转同口径保留）。
 	landed_events.clear()
-	_ctrl.ward_element = "none"
-	_ctrl.invalidate_state()   # W14-E3：HUD 守护小图标在 SPIN 开始即消失
+	if int(_ctrl.player_shield) <= 0:
+		_ctrl.ward_element = "none"
+	_ctrl.invalidate_state()   # HUD 护盾颜色在 SPIN 开始按新预览刷新
 	# W3：本轮锁轮列（基础收益有效 / 组合无效）——由 begin_spin 唯一记录，evaluate 读取。
 	# 用 clear() 而非赋 []：lock_cols 声明为 Array[int]，赋无类型数组会运行时报错。
 	_ctrl.lock_cols.clear()
@@ -948,6 +949,9 @@ func _lock_at(r: int, idx: int, reason: String) -> void:
 	# W14-E1：真实落定（吸附完成）才进入本次序列；点击/排队不算。
 	# 注废列落成废铁 → 非候选；锁轮列保留符号 → 可候选（冻结列不会走到这里）。
 	landed_events.append({"col": r, "reason": reason, "eligible": reason != "jam"})
+	# Sprint 2C：每列真实落定完成（吸附完成后才走到这里）立即只读刷新护盾条颜色预览。
+	if _ctrl.hud != null and _ctrl.hud.has_method("_refresh_ward_shield"):
+		_ctrl.hud._refresh_ward_shield()
 	# W5：干扰真正生效（注废/锁轮落点被替换、夺轮被强制停）——只统计机制接管的那一列。
 	if _ctrl._telemetry != null:
 		match reason:
@@ -968,11 +972,12 @@ func _lock_at(r: int, idx: int, reason: String) -> void:
 		finish_spin()
 
 
-# W14-E1（E0 §2.1）：本次 SPIN 的守护候选 = 落定序列中最后一个「成功落定、格有效、
-# kind=="shield" 且 element!="none"」的符号。只读最终 grid 与本次序列，不读上一 SPIN。
-# 用符号自身 element（不是 grid_elem：后者可能继承武器元素，会把通用盾误判成元素盾）。
-func compute_ward_element() -> String:
-	var ward := "none"
+# Sprint 2C 口径 A：扫描 landed_events 真实落定顺序中全部 eligible==true 且 kind=="shield" 的符号，
+# 取最后一个落定盾符号的自身 sym.element（白盾 element=="none" 也作为有效落定，返回 "none" 供洗白）。
+# 返回 "" 表示本轮尚未落定任何有效盾符号（供 _update_ward_element 区分「保留旧守护」与「白盾洗回 none」）。
+func last_landed_shield_element() -> String:
+	var elem_found := ""
+	var any_shield := false
 	for ev in landed_events:
 		if not bool(ev.get("eligible", false)):
 			continue
@@ -985,11 +990,16 @@ func compute_ward_element() -> String:
 		var sym = reel[0]
 		if String(sym.kind) != "shield":
 			continue
-		var elem := String(sym.element)
-		if elem == "none" or not ElementCounter.is_valid_element(elem):
-			continue
-		ward = elem
-	return ward
+		any_shield = true
+		var e := String(sym.element)
+		elem_found = e if (e != "none" and ElementCounter.is_valid_element(e)) else "none"
+	return elem_found if any_shield else ""
+
+
+# 兼容查询：本轮最后一个落定盾的元素（白盾或无落定均回 "none"，不区分无落定哨兵）。
+func compute_ward_element() -> String:
+	var e := last_landed_shield_element()
+	return e if e != "" else "none"
 
 
 # 停止下一列（空格）：依次锁定尚未停下的列，时机由玩家掌握。

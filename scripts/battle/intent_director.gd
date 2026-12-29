@@ -184,17 +184,32 @@ func _stamp_attack_element(out: Dictionary, base: Dictionary) -> Dictionary:
 	if not (t in DIRECT_TYPES):
 		out["attack_element"] = "none"
 		return out
+	# Sprint 2C 收口优先级：① 机制 out 显式声明（含显式 "none"）→ ② 基线同类型显式声明 →
+	# ③ 房间 attack_element_by_type → ④ 房间 attack_element（非 none）→ ⑤ room.element → ⑥ "none"。
+	# 注意 room.attack_element 默认值为 "none"，绝不能让它阻断向 room.element 的回落。
 	var declared := ""
+	var decided := false
 	if out.has("attack_element"):
 		declared = String(out.get("attack_element", "none"))
+		decided = true
 	elif base.has("attack_element") and String(base.get("type", "")) == t:
 		declared = String(base.get("attack_element", "none"))
-	if declared == "":
-		var room: RoomData = _current_room()
-		if room != null:
-			var by_type: Dictionary = room.attack_element_by_type
-			declared = String(by_type.get(t, room.attack_element))
-	if not ElementCounter.is_valid_element(declared):
+		decided = true
+	var room: RoomData = _current_room()
+	if not decided and room != null:
+		var by_type: Dictionary = room.attack_element_by_type if room.attack_element_by_type is Dictionary else {}
+		if by_type.has(t):
+			var bt := String(by_type.get(t, ""))
+			if bt != "" and ElementCounter.is_valid_element(bt):
+				declared = bt
+				decided = true
+		if not decided and String(room.attack_element) != "none" and ElementCounter.is_valid_element(String(room.attack_element)):
+			declared = String(room.attack_element)
+			decided = true
+		if not decided and ElementCounter.is_valid_element(String(room.element)):
+			declared = String(room.element)
+			decided = true
+	if declared == "" or not ElementCounter.is_valid_element(declared):
 		declared = "none"
 	out["attack_element"] = declared
 	return out
@@ -257,6 +272,9 @@ func _current_room() -> RoomData:
 	if _ctrl == null:
 		return null
 	var idx: int = int(_ctrl.room_index)
-	if idx < 0 or idx >= _ctrl.ROOMS.size():
-		return null
-	return _ctrl.ROOMS[idx] as RoomData
+	if idx >= 0 and idx < _ctrl.ROOMS.size() and _ctrl.ROOMS[idx] is RoomData:
+		return _ctrl.ROOMS[idx] as RoomData
+	# 节点模式不铺满 ROOMS，回落当前 current_room（同一局当前战斗 RoomData）。
+	if _ctrl.get("current_room") is RoomData:
+		return _ctrl.current_room as RoomData
+	return null

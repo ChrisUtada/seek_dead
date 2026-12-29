@@ -204,12 +204,12 @@ func _group_c_no_ward_domains() -> void:
 	_set_strip(2, "block", "none", "guard")
 	var rs = _duel.reel_system
 	_start_spin()
-	# 直接落定三列（等价于三列吸附完成），顺序 0→1→2；候选应为火。
+	# 直接落定三列（顺序 0→1→2），最后落定的是白盾 block：Sprint 2C 白盾洗白规则 → 候选为 "none"。
 	rs._lock_at(0, 0, "player")
 	rs._lock_at(1, 0, "player")
 	rs._lock_at(2, 0, "player")
-	_check(rs.compute_ward_element() == "fire",
-		"C 失谐前落定候选为火（%s）" % rs.compute_ward_element())
+	_check(rs.compute_ward_element() == "none",
+		"C Sprint 2C 最后落定白盾 block 洗白候选为 none（%s）" % rs.compute_ward_element())
 	await _duel.combat.evaluate()
 	_check(bool(_duel.last_settlement_acc.get("detuned", false)),
 		"C1 同调失谐标记写入结算")

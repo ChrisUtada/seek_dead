@@ -2103,8 +2103,17 @@ const SHIELD_COLOR_ENEMY_ARMOR := Color("#b08c60")  # 敌人护甲：暖铁灰�
 const WARD_SHIELD_COLORS := {
 	"fire": Color("#ff7a2e"),    # 余烬壁垒：橙红
 	"ice": Color("#5fd8ea"),     # 寒霜壁垒：冰青
+	"poison": Color("#6ee358"),  # Sprint 2C 毒瘴壁垒：毒绿
 	"light": Color("#fff5dc"),   # 辉光壁垒：象牙白
 	"dark": Color("#a68cdb"),    # 幽影壁垒：紫
+}
+# Sprint 2C 舞台头顶 ElemMark 五元素色（严格按工单 hex）
+const ELEM_MARK_COLORS := {
+	"fire": Color("#ff7a2e"),
+	"ice": Color("#5fd8ea"),
+	"poison": Color("#6ee358"),
+	"light": Color("#ffe885"),
+	"dark": Color("#b28aff"),
 }
 
 
@@ -2929,10 +2938,40 @@ func _shield_len_of(value: int, hp_max: int) -> float:
 # 2026-12-24：盾段按守护元素着色（取代 WardBadge 文字徽标）。守护读实时字段
 # ward_element（不读惰性 state），SPIN 开始 ward 清空后下一次刷新即恢复钢蓝；
 # 无守护盾段保持原钢蓝 Palette.ARMOR。说明文字统一挪到玩家血条 tooltip。
+# Sprint 2C：SPIN 进行中（尚未到 evaluate 结算点）只读预览本轮已落定盾符号的最新颜色，
+# 不提前改写 controller.ward_element；非 SPIN 期间直接读 controller.ward_element。
+func _preview_ward_for_shield_color() -> String:
+	var ward := String(controller.ward_element)
+	var rs = controller.reel_system if controller != null else null
+	if rs == null or not bool(rs.spinning):
+		return ward
+	var found := false
+	var last_e := "none"
+	for ev in rs.landed_events:
+		if not bool(ev.get("eligible", false)):
+			continue
+		var col: int = int(ev.get("col", -1))
+		if col < 0 or col >= rs._ctrl.grid.size():
+			continue
+		var reel: Array = rs._ctrl.grid[col]
+		if reel.size() <= 0 or reel[0] == null:
+			continue
+		var sym = reel[0]
+		if String(sym.kind) != "shield":
+			continue
+		found = true
+		var e := String(sym.element)
+		last_e = e if (e != "none" and ElementCounter.is_valid_element(e)) else "none"
+	if found:
+		return last_e
+	return ward
+
+
 func _refresh_ward_shield() -> void:
 	if player_hp_bar == null or not is_instance_valid(player_hp_bar) or controller == null:
 		return
-	var ward := String(controller.ward_element)
+	var settled_ward := String(controller.ward_element)
+	var ward := _preview_ward_for_shield_color()
 	var col: Color = SHIELD_COLOR_PLAIN
 	if WARD_SHIELD_COLORS.has(ward):
 		col = WARD_SHIELD_COLORS[ward]
@@ -2941,9 +2980,11 @@ func _refresh_ward_shield() -> void:
 	if ward != "none":
 		tip += "\n元素守护：%s" % ElementCounter.label(ward)
 		if int(controller.player_shield) > 0:
-			tip += "（护盾 >0 时，敌方直接攻击按 0.80 / 1.00 / 1.25 承伤）"
+			tip += "（护盾 >0 时，敌方直接攻击按 0.70 / 1.00 / 1.25 承伤）"
 		else:
-			tip += "（护盾为 0：守护暂不生效）"
+			tip += "（护盾为 0：守护暂不生效，按 0.70 / 1.00 / 1.25 在护盾恢复后生效）"
+	if ward != settled_ward:
+		tip += "\n（本轮已落定盾预览色，结算后才写入守护）"
 	player_hp_bar.tooltip_text = tip
 
 
@@ -3462,6 +3503,10 @@ func player_hit_breakdown_text(pv) -> String:
 			parts.append("%s守×分段" % ElementCounter.label(ward))
 		else:
 			parts.append("%s守×%s" % [ElementCounter.label(ward), ElementCounter.fmt_mult(first_mult)])
+			if first_mult < 0.99:
+				parts.append("抵御 ×%s" % ElementCounter.fmt_mult(first_mult))
+			elif first_mult > 1.01:
+				parts.append("破防 ×%s" % ElementCounter.fmt_mult(first_mult))
 	if pv.player_shield_blocked > 0:
 		parts.append("盾挡%d" % pv.player_shield_blocked)
 	parts.append("受%d" % pv.player_hp_loss)
@@ -3476,7 +3521,28 @@ func _player_hit_breakdown_popup() -> void:
 	var pv = controller.damage_preview if controller != null else null
 	if pv == null or not pv.has_player_attack():
 		return
-	_popup(player_hit_breakdown_text(pv), Palette.POP_DAMAGE, _player_sprite_anchor(), true)
+	# Sprint 2C：按守护倍率分色与差异音效——抵抗（<0.99，×0.7）亮青 + 轻脆格挡音；被克（>1.01，×1.25）红橙 + 重击警示音。
+	var m_use := 1.0
+	var saw_ward := false
+	for s in pv.player_segments:
+		if String(s.get("kind", "attack")) != "attack":
+			continue
+		if String(s.get("ward", "none")) != "none" and not is_equal_approx(float(s.get("mult", 1.0)), 1.0):
+			m_use = float(s.get("mult", 1.0))
+			saw_ward = true
+			break
+	var col: Color = Palette.POP_DAMAGE
+	if saw_ward and m_use < 0.99:
+		col = Color("#5fd8ea")
+	elif saw_ward and m_use > 1.01:
+		col = Color("#ff5a36")
+	_popup(player_hit_breakdown_text(pv), col, _player_sprite_anchor(), true)
+	var rs = controller.reel_system if controller != null else null
+	if rs != null:
+		if saw_ward and m_use < 0.99 and rs.get("_sfx_land") != null and is_instance_valid(rs._sfx_land):
+			rs._sfx_land.play()
+		elif saw_ward and m_use > 1.01 and rs.get("_sfx_lose") != null and is_instance_valid(rs._sfx_lose):
+			rs._sfx_lose.play()
 
 
 # 敌人立绘切换（RoomData.art 数据驱动）：旧图退场（淡出+缩小）→ 换图 → 新图入场（淡入复位）。
@@ -3876,9 +3942,32 @@ func _refresh_meta() -> void:
 # 极简无框意图（全敌人通用）：攻击类仅图标+伤害数字，干扰/状态类仅对应像素图标
 # （lock/steal/confuse/auto_stop 有目标列时最多附 1 位 1-based 列号；复合直伤附追加伤害数字）。
 # 文字详情与循环说明仅放在按需 tooltip（enemy_intent_label 仍完整刷新供契约测试断言）。
+func _ensure_elem_mark() -> ColorRect:
+	if enemy_stage_intent == null:
+		return null
+	var row: HBoxContainer = enemy_stage_intent.get_node_or_null("Row") as HBoxContainer
+	if row == null:
+		return null
+	var em: ColorRect = row.get_node_or_null("ElemMark") as ColorRect
+	if em == null:
+		em = ColorRect.new()
+		em.name = "ElemMark"
+		em.custom_minimum_size = Vector2(8, 8)
+		em.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		em.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(em)
+		var anchor_idx := enemy_stage_intent_icon.get_index() if enemy_stage_intent_icon != null else 0
+		row.move_child(em, anchor_idx + 1)
+	return em
+
+
 func _refresh_stage_intent() -> void:
 	if enemy_stage_intent == null or not is_instance_valid(enemy_stage_intent):
 		return
+	var em := _ensure_elem_mark()
+	if em != null:
+		em.visible = false
+		em.set_meta("attack_element", "none")
 	if enemy_intent_label != null:
 		enemy_stage_intent.tooltip_text = String(enemy_intent_label.tooltip_text)
 	var it: Dictionary = controller.state.enemy_intent if controller.state.enemy_intent != null else {}
@@ -3925,6 +4014,12 @@ func _refresh_stage_intent() -> void:
 	enemy_stage_intent_label.visible = txt != ""
 	enemy_stage_intent_label.add_theme_font_size_override("font_size", fsize)
 	enemy_stage_intent_label.add_theme_color_override("font_color", col)
+	# Sprint 2C：直接攻击且 attack_element != "none" 时在攻击图标旁展示 8×8 元素像素标（label 纯数字/×2 不变）。
+	var ae := String(it.get("attack_element", "none"))
+	if em != null and t in ["attack", "heavy", "double"] and ae != "none" and ElementCounter.is_valid_element(ae):
+		em.color = ELEM_MARK_COLORS.get(ae, ElementCounter.color(ae))
+		em.set_meta("attack_element", ae)
+		em.visible = true
 	# P1-2 模块 1：意图动作化——干扰图标呼吸脉冲、double 双拍脉冲、heavy 递增角标（均不改 label 文本/字号/色值契约）。
 	_build_boss_stage_feedback()
 	var next_pulse := ""

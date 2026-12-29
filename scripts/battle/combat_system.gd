@@ -718,6 +718,8 @@ func _phase_confuse(acc: Dictionary) -> void:
 		dmg = mini(dmg, cap)
 		var blocked: int = mini(int(_ctrl.player_shield), dmg)
 		_ctrl.player_shield -= blocked
+		if int(_ctrl.player_shield) <= 0:
+			_ctrl.ward_element = "none"   # Sprint 2C：自伤打空护盾同步清守护
 		var dealt: int = dmg - blocked
 		if dealt > 0:
 			_ctrl.player_hp = maxi(1, int(_ctrl.player_hp) - dealt)   # 钳 1 HP：混乱永不致死
@@ -1071,13 +1073,21 @@ func _pick_track(patterns: Array, track: String) -> Array:
 	return out
 
 
-# W14-E1：从本次 SPIN 的真实落定序列重算守护元素。只写状态，不改任何数值。
-# 失谐/P3 失败分支不调用 → 不生成新守护（begin_spin 已清为 none）。
+# Sprint 2C 口径 A：SPIN 结算点按真实落定序列覆盖守护。只写状态，不改任何数值。
+# 本轮落定了盾：取最后一个盾的元素（元素盾覆盖、白盾 element=="none" 洗回 "none"）；
+# 本轮未落定任何盾（含失谐/P3 失败不调本函数或空落定）：player_shield > 0 保留旧 ward_element，<=0 置 "none"。
+# _phase_defense 刚结算完调用本函数，末尾的 player_shield <= 0 保底同时覆盖强腐蚀等致 0 盾情形。
 func _update_ward_element() -> void:
 	var prev := String(_ctrl.ward_element)
-	_ctrl.ward_element = _ctrl.reel_system.compute_ward_element()
+	var landed_w: String = _ctrl.reel_system.last_landed_shield_element()
+	if landed_w != "":
+		_ctrl.ward_element = landed_w
+	elif int(_ctrl.player_shield) <= 0:
+		_ctrl.ward_element = "none"
+	if int(_ctrl.player_shield) <= 0:
+		_ctrl.ward_element = "none"
 	if String(_ctrl.ward_element) != prev:
-		_ctrl.invalidate_state()   # W14-E3：HUD 守护小图标跟随刷新
+		_ctrl.invalidate_state()   # HUD 护盾染色跟随刷新
 
 
 # —— 阶段 2：防御 / 增益 / 状态先落地 ——
@@ -1883,6 +1893,10 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 	var shieldable: int = maxi(0, adjusted - pierce_dmg)
 	var blocked = min(_ctrl.player_shield, shieldable)
 	_ctrl.player_shield -= blocked
+	if int(_ctrl.player_shield) <= 0:
+		_ctrl.player_shield = maxi(0, int(_ctrl.player_shield))
+		_ctrl.ward_element = "none"   # Sprint 2C：多段攻击中间破盾即刻失效，后续段不再吃旧守护
+		_ctrl.invalidate_state()
 	if int(blocked) > 0 and _ctrl.get("_unlock_system") != null:
 		_ctrl._unlock_system.record_blocked(int(blocked))
 	var dealt: int = pierce_dmg + maxi(0, shieldable - blocked)

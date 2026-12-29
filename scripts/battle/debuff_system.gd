@@ -315,6 +315,8 @@ func _apply_backlash_cost(ctrl) -> void:
 	var cost: int = maxi(1, int(round(float(ctrl.player_hp_max) * pct)))
 	var blocked: int = mini(int(ctrl.player_shield), cost)
 	ctrl.player_shield -= blocked
+	if int(ctrl.player_shield) <= 0:
+		ctrl.ward_element = "none"
 	var dealt: int = cost - blocked
 	if dealt > 0:
 		ctrl.player_hp = maxi(1, int(ctrl.player_hp) - dealt)   # 反噬不致死：避免减益直接封死本局

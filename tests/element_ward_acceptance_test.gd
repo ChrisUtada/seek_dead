@@ -10,7 +10,7 @@ const TestRooms = preload("res://tests/helpers/test_rooms.gd")
 # 本套件只读结果，不改数值配置。
 #
 # A 真实房间接线：4 个真实 .tres 的 heavy/double 意图带正确攻击元素。
-# B 倍率复核：5×5 攻击元素×守护元素全部落在 0.80 / 1.00 / 1.25。
+# B 倍率复核（Sprint 2C）：5×5 攻击元素×守护元素全部落在 0.70 / 1.00 / 1.25。
 # C 真实结算：冰封铁瓮 heavy 在正确/中性/错误守护下的调整、盾挡、HP 溢出。
 # D 固定种子实战：同种子/同意图，正确 vs 中性 vs 错误的存活回合严格排序。
 # E 多段：真实群蝠 double（火）逐段判盾，盾破后后续段 1.00。
@@ -22,7 +22,7 @@ const FIRE_SWORD := "res://resources/weapon_templates/fire_sword.tres"
 const FROST_DAGGER := "res://resources/weapon_templates/frost_dagger.tres"
 
 const ELEMENTS := ["fire", "ice", "light", "dark", "poison"]
-const SURVIVAL_TURNS := 30
+const SURVIVAL_TURNS := 64   # Sprint 2C 抵抗强化至 ×0.70 后冰守护每回合净伤约 2，上限放宽到 64 保证仍真实死亡不封顶
 const SURVIVAL_SHIELD := 15
 const PRACTICAL_SEED := 1401
 
@@ -82,7 +82,7 @@ func _group_a_real_room_wiring() -> void:
 
 
 # ---------------------------------------------------------------------------
-# B · 5×5 倍率复核：只允许 0.80 / 1.00 / 1.25
+# B · 5×5 倍率复核：只允许 0.70 / 1.00 / 1.25
 # ---------------------------------------------------------------------------
 func _group_b_multiplier_matrix() -> void:
 	var n_resist := 0
@@ -94,11 +94,11 @@ func _group_b_multiplier_matrix() -> void:
 			var want := 1.00
 			var rel := ElementCounter.multiplier(String(a), String(w))
 			if is_equal_approx(rel, ElementCounter.MULT_RESIST):
-				want = 0.80
+				want = 0.70
 			elif is_equal_approx(rel, ElementCounter.MULT_ADVANTAGE):
 				want = 1.25
 			var got := ElementCounter.ward_multiplier(String(a), String(w))
-			if is_equal_approx(got, 0.80):
+			if is_equal_approx(got, 0.70):
 				n_resist += 1
 			elif is_equal_approx(got, 1.00):
 				n_neutral += 1
@@ -107,7 +107,7 @@ func _group_b_multiplier_matrix() -> void:
 			if not is_equal_approx(got, want):
 				bad += 1
 				print("FAIL  B %s×%s 期望 %.2f 实际 %.2f" % [a, w, want, got])
-	_check(bad == 0, "B 5×5 倍率全部映射到 0.80/1.00/1.25（异常 %d）" % bad)
+	_check(bad == 0, "B 5×5 倍率全部映射到 0.70/1.00/1.25（异常 %d）" % bad)
 	_check(n_resist + n_neutral + n_advantage == 25,
 		"B 25 对全部归类（抵抗 %d / 中性 %d / 克制 %d）" % [n_resist, n_neutral, n_advantage])
 	print("E5|METRIC multipliers resist=%d neutral=%d advantage=%d" % [n_resist, n_neutral, n_advantage])
@@ -126,7 +126,7 @@ func _group_c_real_settlement() -> void:
 	_check(String(heavy.get("attack_element", "")) == "ice" and eff == 40,
 		"C 真实 heavy：冰元素 / 原始 %d（%s / %s）"
 			% [eff, String(heavy.get("attack_element", "")), str(heavy)])
-	var cases := [["ice", 0.80], ["light", 1.00], ["fire", 1.25]]
+	var cases := [["ice", 0.70], ["light", 1.00], ["fire", 1.25]]
 	for c in cases:
 		_fresh(20)
 		_duel.ward_element = String(c[0])
@@ -215,13 +215,13 @@ func _group_e_real_multi_segment() -> void:
 	if pv.player_segment_count == 2:
 		var s1: Dictionary = pv.player_segments[0]
 		var s2: Dictionary = pv.player_segments[1]
-		_check(int(s1["adjusted"]) == 6 and int(s1["blocked"]) == 5 and int(s1["dealt"]) == 1,
-			"E 第 1 段 7→6 被 5 盾挡剩 1（%s）" % str(s1))
+		_check(int(s1["adjusted"]) == 5 and int(s1["blocked"]) == 5 and int(s1["dealt"]) == 0,
+			"E 第 1 段 7→5（×0.7）被 5 盾全挡打空并清守护（%s）" % str(s1))
 		_check(int(s2["adjusted"]) == 7 and int(s2["blocked"]) == 0 and int(s2["dealt"]) == 7
 				and is_equal_approx(float(s2["mult"]), 1.0),
 			"E 盾破后第 2 段 7 全额 ×1.00（%s）" % str(s2))
-	_check(int(_duel.player_hp) == 92 and int(_duel.player_shield) == 0,
-		"E 多段真实结算 HP 92 / 盾 0（HP %d 盾 %d）" % [_duel.player_hp, _duel.player_shield])
+	_check(int(_duel.player_hp) == 93 and int(_duel.player_shield) == 0 and _duel.ward_element == "none",
+		"E 多段真实结算 HP 93 / 盾 0 / 守护已清（HP %d 盾 %d ward=%s）" % [_duel.player_hp, _duel.player_shield, _duel.ward_element])
 
 	# 错误守护（冰）在同一次 double 上更差。
 	_fresh(5)
@@ -272,16 +272,16 @@ func _group_f_boundaries() -> void:
 		"F 通用护盾仍有效：24 攻击 / 20 盾 → HP 96（HP %d 盾 %d）"
 			% [_duel.player_hp, _duel.player_shield])
 
-	# E0 §5.1 裁定 6：毒攻击 × 火守护 = 0.80。
+	# Sprint 2C：毒攻击 × 火守护（抵抗/同源映射）= 0.70。
 	_fresh(100)
 	_duel.ward_element = "fire"
 	_duel.enemy_intent = {"type": "attack", "value": 24, "attack_element": "poison"}
 	_duel.enemy_system.take_turn(false)
 	var pv = _duel.damage_preview
 	_check(pv.player_segment_count == 1
-			and is_equal_approx(float(pv.player_segments[0]["mult"]), 0.80)
-			and int(pv.player_segments[0]["adjusted"]) == 19,
-		"F 毒攻击 × 火守护 = 0.80（%s）" % str(pv.player_segments))
+			and is_equal_approx(float(pv.player_segments[0]["mult"]), 0.70)
+			and int(pv.player_segments[0]["adjusted"]) == 17,
+		"F 毒攻击 × 火守护 = 0.70（24→17，%s）" % str(pv.player_segments))
 	_restore_room()
 
 

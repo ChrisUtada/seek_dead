@@ -67,6 +67,7 @@ func on_turn_begin(ctrl) -> void:
 			_peel_pending = false
 			if ctrl.player_shield > 0:
 				ctrl.player_shield = 0
+				ctrl.ward_element = "none"
 				ctrl.hud._log("⚖ 拷问心防：护盾剥离（预告兑现）")
 			else:
 				ctrl.hud._log("⚖ 拷问心防：无盾可剥（预告兑现）")

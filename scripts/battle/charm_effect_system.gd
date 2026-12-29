@@ -233,10 +233,12 @@ func on_room_start() -> void:
 	# 荆棘胸甲行为代价：每房开局护盾归 0（此时 start_room_data 已叠加开局被动护盾）
 	if has_trigger("thorn_plate") and int(_ctrl.player_shield) > 0:
 		_ctrl.player_shield = 0
+		_ctrl.ward_element = "none"
 		_notify("✦ 荆棘胸甲 开局盾清零", Color(0.85, 0.72, 0.92), false)
 	# 狂战钉行为代价：护符/开局被动护盾无法入账（消耗品应急护盾不经过此口）
 	if has_trigger("berserker_nail") and int(_ctrl.player_shield) > 0:
 		_ctrl.player_shield = 0
+		_ctrl.ward_element = "none"
 		_notify("✦ 狂战钉 禁被动盾", Color(1.0, 0.55, 0.42), false)
 
 
@@ -825,6 +827,8 @@ func on_after_spin_damage(summary: Dictionary) -> void:
 		var a_sh := int(_ctrl.player_shield)
 		var consume := mini(a_sh, maxi(1, int(round(float(a_sh) * float(trigger_param("abyss_bulwark", "consume_ratio", 0.30))))))
 		_ctrl.player_shield = a_sh - consume
+		if int(_ctrl.player_shield) <= 0:
+			_ctrl.ward_element = "none"
 		var impact := int(round(float(consume) * float(trigger_param("abyss_bulwark", "impact_mult", 2.0))))
 		if impact > 0 and int(_ctrl.enemy_hp) > 0:
 			_ctrl.combat.apply_enemy_damage(float(impact), true)

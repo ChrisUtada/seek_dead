@@ -407,14 +407,17 @@ func _test_negatives() -> void:
 			continue
 		var role := String(w.get("role", ""))
 		var migrated := bool(w.get("migrated", false))
-		var allowed := migrated and only_wards
+		# Sprint 2C：毒匕首（Uncommon）与蛇毒镰（Common）按方案规格挂载 venom_ward 补齐毒盾闭环。
+		var poison_carrier: bool = ["res://resources/weapon_templates/poison_dagger.tres",
+			"res://resources/weapon_templates/venom_sickle.tres"].has(String(w.get("path", "")))
+		var allowed := (migrated and only_wards) or poison_carrier
 		if migrated and only_wards:
 			migrated_guard += 1
 		if (role == "damage" or role == "") and not allowed:
 			plain_with_guard += 1
 		if role != "defense" and role != "recovery" and not allowed:
 			guard_without_role += 1
-	_check(plain_with_guard == 0, "普通 damage 武器不带护盾/治疗符号（除 11 把迁移武器；违规 %d）" % plain_with_guard)
+	_check(plain_with_guard == 0, "普通 damage 武器不带护盾/治疗符号（除 11 把迁移武器与 2 把 Sprint 2C 毒盾毒武；违规 %d）" % plain_with_guard)
 	_check(guard_without_role == 0, "携带护盾/治疗的武器角色相符（违规 %d）" % guard_without_role)
 	_check(migrated_guard == 11, "11 把迁移 damage 武器只带四个 ward（实测 %d）" % migrated_guard)
 	var mace: Dictionary = _find_weapon("坚壁钉锤")

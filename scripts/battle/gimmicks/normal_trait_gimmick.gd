@@ -627,6 +627,8 @@ func _mirror_steal(ctrl) -> void:
 	if sh > 0:
 		var steal: int = maxi(1, int(round(float(sh) * pct)))
 		ctrl.player_shield = maxi(0, sh - steal)
+		if int(ctrl.player_shield) <= 0:
+			ctrl.ward_element = "none"
 		ctrl.enemy_armor += steal
 		ctrl.hud._log("🎭 %s：迷面夺盾——夺走你 %d 点护盾转为自身护甲（你剩 %d）" % [
 			ctrl.enemy_name, steal, ctrl.player_shield])

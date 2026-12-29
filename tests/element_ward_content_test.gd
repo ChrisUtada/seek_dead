@@ -11,7 +11,7 @@ extends Node
 # B 精英：7/12 只在 heavy 携带；heavy 不是首拍且前面有普通攻击/教学拍。
 # C Boss：冰封铁瓮 heavy 冰；躁怒元素使 P1 火 / P2 冰 / steal none；
 #   碎裂魔王 P1 火 / P2 冰 / P3 毒；勇者的阴影自身 none，投影表为空。
-# D 防御符号：火/冰/光/暗有对应盾，毒无对应盾（不新增）。
+# D 防御符号（Sprint 2C）：火/冰/毒/光/暗五系均有对应元素盾（新增 poison = venom_ward）。
 # E 不按 RoomData.element 自动映射：未列入名单的房间即使主题元素非 none 也保持 none。
 # ============================================================================
 
@@ -44,6 +44,7 @@ const DEFENSE_TABLE := {
 	"ice": ["frost_ward"],
 	"light": ["aegis", "radiant_ward", "sanctuary"],
 	"dark": ["umbral_ward"],
+	"poison": ["venom_ward"],
 	"none": ["block", "guard", "iron_wall"],
 }
 
@@ -203,8 +204,8 @@ func _group_d_defense_symbols() -> void:
 		var sym = load("res://resources/symbols/" + f)
 		if sym != null and String(sym.kind) == "shield" and String(sym.element) == "poison":
 			poison_shields.append(String(sym.name))
-	_check(poison_shields.is_empty(),
-		"D 当前池无毒性防御符号（%s）" % str(poison_shields))
+	_check(poison_shields.size() == 1 and poison_shields.has("毒瘴壁垒"),
+		"D Sprint 2C 补齐唯一毒系防御符号「毒瘴壁垒」（%s）" % str(poison_shields))
 
 
 # ---------------------------------------------------------------------------

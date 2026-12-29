@@ -47,9 +47,9 @@ static func multiplier(atk: String, def: String) -> float:
 	return MULT_NEUTRAL
 
 
-# W14（2026-12-09）：元素防御盾的独立、较温和的承伤倍率（E0 冻结 0.80 / 1.00 / 1.25）。
+# W14（2026-12-09）→ Sprint 2C：元素防御盾独立承伤倍率 0.70 / 1.00 / 1.25（抵抗减伤强化至 30%）。
 # 关系仍完全读取上面的 multiplier（0.85 / 1.00 / 1.50），只映射倍率，不改关系表。
-const WARD_RESIST_MULT := 0.80      # 攻击被守护抵抗，或同元素
+const WARD_RESIST_MULT := 0.70      # 攻击被守护抵抗，或同元素
 const WARD_NEUTRAL_MULT := 1.00     # 中性 / 任一方 none
 const WARD_ADVANTAGE_MULT := 1.25   # 攻击克制守护
 

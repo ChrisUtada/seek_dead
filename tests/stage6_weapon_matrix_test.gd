@@ -306,7 +306,7 @@ func _test_b_rules() -> void:
 				_check(ResourceLoader.exists(SKILL_DIR + sid + ".tres"),
 					"B1 %s 源技能存在 %s" % [String(p.id), sid])
 	print("STAGE6|B1|RULES|patterns=%d|static=ok" % n)
-	_check(n >= 30, "B1 牌谱注册数量合理（%d）" % n)
+	_check(n == 20, "B1 活跃牌谱注册数量符合 Sprint 2A 收口规模 20（实测 %d，旧阈值 >=30 为 S2A 前口径）" % n)
 
 
 func _weapon_info(id: String) -> Dictionary:

@@ -36,7 +36,8 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		_ctrl.enemy_attack_poison = 0
 		_ctrl.enemy_attack_pierce_pct = 0.0
 		_ctrl.enemy_self_damage_after = 0
-		_ctrl.ward_element = "none"   # W14-E1：敌方行动结束即清守护
+		if int(_ctrl.player_shield) <= 0:
+			_ctrl.ward_element = "none"   # Sprint 2C 口径 A：仅无盾时清守护
 		return
 	# 2026-11-12 Step 2：行动失效（裂石像破甲窗口）——消耗一次，跳过本次意图。
 	if int(_ctrl.enemy_stunned) > 0:
@@ -47,7 +48,8 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		_ctrl.enemy_attack_poison = 0
 		_ctrl.enemy_attack_pierce_pct = 0.0
 		_ctrl.enemy_self_damage_after = 0
-		_ctrl.ward_element = "none"   # W14-E1：眩晕也算该回合敌方行动结束
+		if int(_ctrl.player_shield) <= 0:
+			_ctrl.ward_element = "none"   # Sprint 2C 口径 A：眩晕跳拍仍保留未破盾守护
 		_ctrl.invalidate_state()
 		if _ctrl.charm_effects != null:
 			_ctrl.charm_effects.on_turn_end_after_enemy()   # Sprint 1B：眩晕跳过的回合同样算敌方行动结束
@@ -92,7 +94,8 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 		_ctrl.charm_effects.check_crush_armor_gain()   # Sprint 1A：碎甲之印抵消下一次叠甲（拦截直接 enemy_armor +=）
 		_ctrl.charm_effects.on_turn_end_after_enemy()  # Sprint 1B：敌方行动结束后钩子（铁壁蓄能 / 孢心爆裂）
 	_ctrl.enemy_intent = {}
-	_ctrl.ward_element = "none"   # W14-E1：本次敌方行动结束，守护不跨回合常驻
+	if int(_ctrl.player_shield) <= 0:
+		_ctrl.ward_element = "none"   # Sprint 2C 口径 A：护盾未破则跨敌方行动保留守护
 	_ctrl.invalidate_state()   # 敌人攻击扣血/意图清空（DoT 已在回合开始结算）
 
 
