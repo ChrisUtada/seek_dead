@@ -5,20 +5,24 @@
 [ext_resource type="Texture2D" path="res://assets/icons/items/icon_pyre_sigil.png" id="ico"]
 [resource]
 script = ExtResource("1")
-rarity = "rare"
+rarity = "epic"
 category = "passive"
 item_id = "pyre_sigil"
 item_name = "焚印"
-description = "每回合首个伤害符号 ×2.2；代价：所有伤害 ×0.9——先手爆发，适合高单格武器。"
+description = "初火律令：第 1 列攻击符号伤害 ×2.0 且状态层数翻倍；代价：第 3 列攻击符号伤害 ×0.5。"
 icon = ""
 icon_tex = ExtResource("ico")
-effect = "first_hit"
-mult_value = 2.2
-downside_effect = "damage_mult"
-downside_mult = 0.9
+effect = "charm_trigger"
+trigger_id = "pyre_sigil"
+trigger_params = {"left_mult": 2.0, "right_mult": 0.5, "status_col_mult": 2.0}
+value = 0
+downside_value = 0
+mult_value = 1.0
+downside_effect = ""
+downside_mult = 1.0
 family_tags = Array[String](["combo", "dark"])
 role = "damage"
-mechanism_summary = "被动常驻：每回合首个伤害符号 ×2.2；代价：所有伤害 ×0.9——先手爆发，适合高单格武器。"
+mechanism_summary = "触发：第 1 列攻击伤害 ×2.0、状态层数翻倍，第 3 列攻击伤害 ×0.5（列位代价）。"
 act_min = 2
 act_max = 3
 source_tags = Array[String](["elite", "shop", "chest"])

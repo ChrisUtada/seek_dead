@@ -280,6 +280,8 @@ func use_heal(data: Resource) -> void:
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_heal(gain, 0, "consumable")   # T1.8 分来源观测
 	_ctrl.hud._log("%s：回复 %d HP（现 %d）" % [data.item_name, amount, _ctrl.player_hp])
+	if amount - gain > 0 and _ctrl.charm_effects != null:
+		_ctrl.charm_effects.on_heal_overflow(amount - gain)   # Sprint 1A：治疗药剂溢出也触发溢愈圣光
 
 
 func use_assault(data: Resource) -> void:

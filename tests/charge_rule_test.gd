@@ -111,8 +111,8 @@ func _run() -> void:
 
 	# ⑥ 承接配置与 12.5% 克制核爆不变
 	var relic = load("res://resources/charms/abyss_gaze_relic.tres")
-	_check(String(relic.effect) == "armor_pierce" and is_equal_approx(float(relic.mult_value), 0.35),
-		"⑥ 深渊凝视改为 armor_pierce 0.35")
+	_check(String(relic.effect) == "charm_trigger" and String(relic.trigger_id) == "abyss_gaze",
+		"⑥ 深渊凝视已重做为 charm_trigger / abyss_gaze 钩子机制")
 	_check(is_equal_approx(float(_duel.BALANCE.counter_burst_pct), 0.125), "⑥ 克制三连核爆 12.5% 保持不变")
 
 

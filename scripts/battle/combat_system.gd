@@ -219,11 +219,20 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 	var magic_triple: bool = source_triple and archetype == WeaponData.Archetype.MAGIC
 	# T2 破甲护符：非穿透符号按概率直击 HP（穿透护甲；无名虚空剥夺时概率归零）——damage/special 共用
 	var pierce_p: float = _ctrl.charm_pierce_chance if _ctrl.deprived_level < 1 else 0.0
+	# Sprint 1A：护符/遗物钩子按列修正（pyre/dual_core/mirror/rhythm/crush/scales/innocence/silence/hero）
+	var cctx: Dictionary = {"sym": sym, "elem": elem, "source_id": source_id, "kind": String(sym.kind), "em": em, "crit_mult": crit_mult_val}
+	if _ctrl.charm_effects != null:
+		cctx = _ctrl.charm_effects.modify_symbol_attack(cctx)
+	var em_use: float = float(cctx.get("em", em))
+	var crit_use: float = float(cctx.get("crit_mult", crit_mult_val))
+	var dmg_m_use: float = float(cctx.get("dmg_mult", 1.0))
+	var c_pierce_r: float = clampf(float(cctx.get("pierce_ratio", 0.0)), 0.0, 1.0)
+	var c_status_m: float = float(cctx.get("status_mult", 1.0))
 	match sym.kind:
 		"damage":
-			var dv = flat * mult * em
-			if crit_mult_val > 1.0:
-				dv *= crit_mult_val
+			var dv = flat * mult * em_use * dmg_m_use
+			if crit_use > 1.0:
+				dv *= crit_use
 			if source_triple and archetype == WeaponData.Archetype.LIGHT:
 				dv *= 1.5
 			if not _ctrl._turn_hit_used and _ctrl.charm_first_hit > 1.0 and _ctrl.deprived_level < 1:
@@ -241,17 +250,27 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 			if sym.pierce_armor or randf() < pierce_p:
 				acc["pierce"] += dv
 			elif source_triple and weapon_type == WeaponData.WeaponType.RANGED:
-				acc["pierce"] += dv * 0.35
-				acc["dmg"] += dv * 0.65
-				acc["dmg_bucket_by_elem"][e_key] = float(acc["dmg_bucket_by_elem"].get(e_key, 0.0)) + dv * 0.65
+				var r_pierce: float = dv * 0.35 + dv * 0.65 * c_pierce_r
+				var r_norm: float = dv - r_pierce
+				acc["pierce"] += r_pierce
+				acc["dmg"] += r_norm
+				acc["dmg_bucket_by_elem"][e_key] = float(acc["dmg_bucket_by_elem"].get(e_key, 0.0)) + r_norm
 				if weapon_src:
-					acc["weapon_dmg_by_elem"][e_key] = float(acc["weapon_dmg_by_elem"].get(e_key, 0.0)) + dv * 0.65
+					acc["weapon_dmg_by_elem"][e_key] = float(acc["weapon_dmg_by_elem"].get(e_key, 0.0)) + r_norm
+			elif c_pierce_r > 0.0:
+				var pv: float = dv * c_pierce_r
+				var nv: float = dv - pv
+				acc["pierce"] += pv
+				acc["dmg"] += nv
+				acc["dmg_bucket_by_elem"][e_key] = float(acc["dmg_bucket_by_elem"].get(e_key, 0.0)) + nv
+				if weapon_src:
+					acc["weapon_dmg_by_elem"][e_key] = float(acc["weapon_dmg_by_elem"].get(e_key, 0.0)) + nv
 			else:
 				acc["dmg"] += dv
 				acc["dmg_bucket_by_elem"][e_key] = float(acc["dmg_bucket_by_elem"].get(e_key, 0.0)) + dv
 				if weapon_src:
 					acc["weapon_dmg_by_elem"][e_key] = float(acc["weapon_dmg_by_elem"].get(e_key, 0.0)) + dv
-			push_dmg_line(acc, sym, elem, flat, bonus, mult, em, dv, crit_mult_val)
+			push_dmg_line(acc, sym, elem, flat, bonus, mult, em_use, dv, crit_use)
 		# 2026-08-07 重构：shield/heal 不吃武器攻击力/克制/元进度——只 = 符号 base × 连线 × 暴击（治疗/护盾符号保持小值，来自技能/房奖励）
 		"shield":
 			var sh: float = sym.base * mult * crit_mult_val * _intent_defense_mult
@@ -269,11 +288,13 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 			acc["source_heal"][hl_key] = float(acc["source_heal"].get(hl_key, 0.0)) + hv
 			if combo_raw >= 3:
 				acc["heal_triple"] = true
-		"status":  acc["status_stacks"][sym.status_type] = acc["status_stacks"].get(sym.status_type, 0) + mult * crit_mult_val + (int(_ctrl.charm_dot_amp) if _ctrl.deprived_level < 1 else 0) + int(_ctrl._item_status_bonus.get(sk, 0) if source_id != "" else _ctrl._item_status_bonus.get(sym.resource_path, 0)) + (1 if magic_triple else 0)
+		"status":
+			var st_base_v: float = float(mult * crit_mult_val) * c_status_m if c_status_m != 1.0 else mult * crit_mult_val
+			acc["status_stacks"][sym.status_type] = acc["status_stacks"].get(sym.status_type, 0) + st_base_v + (int(_ctrl.charm_dot_amp) if _ctrl.deprived_level < 1 else 0) + int(_ctrl._item_status_bonus.get(sk, 0) if source_id != "" else _ctrl._item_status_bonus.get(sym.resource_path, 0)) + (1 if magic_triple else 0)
 		"special":
-			var sv = flat * mult * em
-			if crit_mult_val > 1.0:
-				sv *= crit_mult_val
+			var sv = flat * mult * em_use * dmg_m_use
+			if crit_use > 1.0:
+				sv *= crit_use
 			if source_triple and archetype == WeaponData.Archetype.LIGHT:
 				sv *= 1.5
 			if not _ctrl._turn_hit_used and _ctrl.charm_first_hit > 1.0 and _ctrl.deprived_level < 1:
@@ -290,17 +311,27 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 			if sym.pierce_armor or randf() < pierce_p:
 				acc["pierce"] += sv
 			elif source_triple and weapon_type == WeaponData.WeaponType.RANGED:
-				acc["pierce"] += sv * 0.35
-				acc["special"] += sv * 0.65
-				acc["dmg_bucket_by_elem"][e_key2] = float(acc["dmg_bucket_by_elem"].get(e_key2, 0.0)) + sv * 0.65
+				var sr_pierce: float = sv * 0.35 + sv * 0.65 * c_pierce_r
+				var sr_norm: float = sv - sr_pierce
+				acc["pierce"] += sr_pierce
+				acc["special"] += sr_norm
+				acc["dmg_bucket_by_elem"][e_key2] = float(acc["dmg_bucket_by_elem"].get(e_key2, 0.0)) + sr_norm
 				if weapon_src:
-					acc["weapon_dmg_by_elem"][e_key2] = float(acc["weapon_dmg_by_elem"].get(e_key2, 0.0)) + sv * 0.65
+					acc["weapon_dmg_by_elem"][e_key2] = float(acc["weapon_dmg_by_elem"].get(e_key2, 0.0)) + sr_norm
+			elif c_pierce_r > 0.0:
+				var spv: float = sv * c_pierce_r
+				var snv: float = sv - spv
+				acc["pierce"] += spv
+				acc["special"] += snv
+				acc["dmg_bucket_by_elem"][e_key2] = float(acc["dmg_bucket_by_elem"].get(e_key2, 0.0)) + snv
+				if weapon_src:
+					acc["weapon_dmg_by_elem"][e_key2] = float(acc["weapon_dmg_by_elem"].get(e_key2, 0.0)) + snv
 			else:
 				acc["special"] += sv
 				acc["dmg_bucket_by_elem"][e_key2] = float(acc["dmg_bucket_by_elem"].get(e_key2, 0.0)) + sv
 				if weapon_src:
 					acc["weapon_dmg_by_elem"][e_key2] = float(acc["weapon_dmg_by_elem"].get(e_key2, 0.0)) + sv
-			push_dmg_line(acc, sym, elem, flat, bonus, mult, em, sv, crit_mult_val)
+			push_dmg_line(acc, sym, elem, flat, bonus, mult, em_use, sv, crit_use)
 		_: pass
 
 
@@ -360,6 +391,9 @@ func evaluate() -> void:
 	_intent_defense_mult = HEAVY_INTENT_DEFENSE_MULT if String(_ctrl.enemy_intent.get("type", "")) == "heavy" else 1.0
 	var acc := _new_acc()
 	_reset_turn_state()
+	# Sprint 1A：转轮停定后、主结算前钩子（迷宫回声改判可先于失谐判定修正格子；碎镜折射预计算）
+	if _ctrl.charm_effects != null:
+		_ctrl.charm_effects.on_pre_resolve_spin(_ctrl.grid)
 	# N-04：每次结算从干净跳过标志起步（演出中按回车置位，只作用本回合）。
 	_ctrl.presentation_skip = false
 	# N-03：每次结算都从干净账本起步（含 free_spin 重转），避免上一回合的分解值残留。
@@ -402,6 +436,8 @@ func evaluate() -> void:
 		_p3_fail_turn(acc)
 	else:
 		counts = _phase_symbols(acc)
+		if _ctrl.charm_effects != null:
+			_ctrl.charm_effects.apply_mirror_refraction(acc)   # Sprint 1A：碎镜废铁折射收益并入本回合 acc
 		_phase_defense(acc)
 		_update_ward_element()
 		_phase_counter(counts, acc)
@@ -410,6 +446,20 @@ func evaluate() -> void:
 		_phase_attack(counts, acc)
 		_phase_migrated_status(acc)   # T3-1：已迁移武器在此（已造成伤害后）按概率挂状态；未迁移武器无操作
 		_phase_skill_status(acc)      # T3-H：技能命中赋状态，每技能每 SPIN 至多一次
+		if _ctrl.charm_effects != null:
+			# Sprint 1A：普通伤害清甲跨 0 检测（三连破甲已在 on_counter 触发并由单次标记去重）
+			if enemy_armor_before > 0 and int(_ctrl.enemy_armor) <= 0:
+				_ctrl.charm_effects.notify_armor_broken_once()
+			_ctrl.charm_effects.on_after_spin_damage({
+				"total_damage": int(acc.get("total_damage", 0)),
+				"shield": float(acc.get("shield", 0.0)),
+				"heal": float(acc.get("heal", 0.0)),
+				"shield_gain": int(acc.get("shield_gain", 0)),
+				"heal_gain": int(acc.get("heal_gain", 0)),
+				"triple": bool(acc.get("triple", false)),
+				"trash_count": _charm_trash_count(),
+				"empty_spin": (int(acc.get("total_damage", 0)) <= 0 and int(acc.get("shield_gain", 0)) <= 0 and int(acc.get("heal_gain", 0)) <= 0),
+			})
 	if presentation_timing_enabled:
 		var settle_usec := Time.get_ticks_usec() - settle_t0
 		presentation_settlement_usec_turn = settle_usec
@@ -1050,6 +1100,8 @@ func _phase_defense(acc: Dictionary) -> void:
 			overflow_shield = shield_gain
 			acc["heal_overflow_shield"] = shield_gain
 			_ctrl.hud._log("治疗三连溢出转护盾 +%d（上限 %d）" % [shield_gain, overflow_cap])
+		if int(acc["heal"]) - missing > 0 and _ctrl.charm_effects != null:
+			_ctrl.charm_effects.on_heal_overflow(int(acc["heal"]) - missing)   # Sprint 1A：溢愈圣光
 		if _ctrl._telemetry != null:
 			_ctrl._telemetry.on_heal(hp_gain, overflow_shield)   # Step 1 复测：治疗/转盾只统计，不改结算
 	if not acc["status_stacks"].is_empty():
@@ -1063,6 +1115,8 @@ func _phase_counter(counts: Dictionary, acc: Dictionary) -> void:
 	# current_gimmick 仅在 BOSS 房由 T2 的 BossGimmick 子类赋值；非 BOSS 房为 null，显式判空跳过（避免 ?. 在某些 4.x 不兼容）。
 	if acc.get("triple", false):
 		_ctrl.hud._log("⚡ 三连触发")
+		if _ctrl.charm_effects != null:
+			_ctrl.charm_effects.notify_triple()   # Sprint 1A：霜核三连挂霜并在攻击段前开启本回合增伤
 		if _ctrl.current_gimmick != null:
 			_ctrl.current_gimmick.on_special_triple(_ctrl)   # BOSS 自定义钩子（三连感知，语义泛化）
 
@@ -1726,7 +1780,23 @@ func enemy_attack_effective(raw: int, include_enrage: bool = true) -> int:
 	# P0-1 防霜/毒减攻抵消：递增增益按加法叠在减攻系数上（增量不被减攻腰斩）；lv==0 时退化为原公式。
 	var enrage_bonus: float = (enrage_mult - 1.0) if include_enrage else 0.0
 	var effective_atk_factor: float = atk_down + enrage_bonus
-	return int(round(float(raw) * effective_atk_factor * _ctrl.boss_atk_mult * taken_mult * pattern_mult))
+	var eff_val: float = float(raw) * effective_atk_factor * _ctrl.boss_atk_mult * taken_mult * pattern_mult
+	if _ctrl.charm_effects != null:
+		eff_val *= _ctrl.charm_effects.enemy_atk_debuff_mult()
+		eff_val *= _ctrl.charm_effects.incoming_damage_mult(include_enrage)
+	return int(round(eff_val))
+
+
+# Sprint 1A：统计非冻结列的废铁/MISS 格数（供守律/深渊凝视口径）
+func _charm_trash_count() -> int:
+	var n := 0
+	for c in range(mini(int(_ctrl.REELS), _ctrl.grid.size())):
+		if _ctrl.frozen_cols.has(c) or _ctrl.grid[c].is_empty():
+			continue
+		var s: SymbolData = _ctrl.grid[c][0]
+		if s == null or String(s.kind) == "trash":
+			n += 1
+	return n
 
 
 func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = "", attack_element: String = "", pierce_pct: float = -1.0) -> void:
@@ -1745,6 +1815,10 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 		_ctrl.hud._log("🔒 呓语强化：敌人攻击 ×%s" % ElementCounter.fmt_mult(_ctrl.boss_atk_mult))
 	if atk_down < 1.0:
 		_ctrl.hud._log("敌人被削弱：攻击×%s" % ElementCounter.fmt_mult(atk_down))
+	if reason == "attack" and _ctrl.charm_effects != null:
+		var c_dr: float = _ctrl.charm_effects.incoming_damage_mult(true) * _ctrl.charm_effects.enemy_atk_debuff_mult()
+		if c_dr < 0.999:
+			_ctrl.hud._log("✦ 护符减伤：本次敌攻 ×%s" % ElementCounter.fmt_mult(c_dr))
 	# W14-E2（E0 §5.2 / §2.3）：守护倍率只作用于可格挡部分（eff），且每段命中前独立判盾。
 	# 穿透旁路（enemy_system._do_attack）不经过这里，天然不吃守护；DoT/反弹 reason != attack 也不吃。
 	var elem := attack_element if ElementCounter.is_valid_element(attack_element) else "none"
@@ -1777,6 +1851,12 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 		_ctrl.hud._log("🛡 护盾被打空：守护失效，后续段按无守护结算")
 	var hp_before_hit := int(_ctrl.player_hp)   # P0：扣血前 HP，供 HUD 显示影子值（不反推，避免乘区误差）
 	_ctrl.player_hp -= dealt
+	# Sprint 1A：受直接攻击后置钩子（石屑反伤 / 勇者之证锁血）；锁血拉回 HP 时同步真实净失血供预览与账本
+	if reason == "attack" and _ctrl.charm_effects != null:
+		var shield_before_hit: int = int(_ctrl.player_shield) + int(blocked)
+		var hp_lost_pre: int = maxi(0, hp_before_hit - int(_ctrl.player_hp))
+		_ctrl.charm_effects.on_player_incoming_damage(adjusted, shield_before_hit, int(blocked), hp_lost_pre)
+		dealt = maxi(0, hp_before_hit - int(_ctrl.player_hp))
 	# N-03：闸口分解值顺带记入只读账本（eff=原始攻击/adjusted=守护后/blocked=盾挡/dealt=HP损失）。
 	# 只记 reason=="attack"——DoT/反弹是即时伤害、无「攻击前预览」，不入账避免污染。
 	# 多段攻击（主攻击+追加）均走 attack，由 add_player_segment 聚合，hp_before 只在第一段记录。
@@ -1822,6 +1902,8 @@ func apply_enemy_damage(amount: float, pierce: bool) -> float:
 	# 阶段 1：倍率由 DuelController.enemy_vulnerable_taken_mult 参数化（默认 1.25，余烬 1.30）。
 	if int(_ctrl.enemy_vulnerable_turns) > 0:
 		amount *= float(_ctrl.enemy_vulnerable_taken_mult)
+	if _ctrl.charm_effects != null:
+		amount *= _ctrl.charm_effects.damage_taken_mult()   # Sprint 1A：碎甲易伤 / 霜核本回合剩余增伤
 	var dmg = max(0, int(round(amount)))
 	if dmg <= 0:
 		return 0.0
@@ -1966,6 +2048,8 @@ func tick_status() -> int:
 		_ctrl.hud._log("状态结算 %d 伤害（灼烧/毒·含克制）" % dot)
 	if dot > 0 and _ctrl.get("_unlock_system") != null:
 		_ctrl._unlock_system.record_status_damage(dot)
+	if dot > 0 and _ctrl.charm_effects != null:
+		_ctrl.charm_effects.on_dot_ticked(dot)   # Sprint 1A：虚空回响 DoT 35% 转盾 / 毒腺爆裂检查
 	return dot
 
 

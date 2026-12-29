@@ -23,7 +23,7 @@ const EXPECT_COUNTS := {"weapon": 90, "charm": 45, "consumable": 27, "skill": 42
 
 const CONDITIONAL_CHARM_EFFECTS: Array[String] = [
 	"armor_pierce", "element_boost", "status_boost", "first_hit",
-	"thorns", "dot_amp", "free_reroll", "dot_reduce",
+	"thorns", "dot_amp", "free_reroll", "dot_reduce", "charm_trigger",
 ]
 const MECHANIC_CONSUMABLE_EFFECTS: Array[String] = [
 	"reroll", "assault", "cleanse", "purify", "element", "armor_shred", "trim_belt", "shield",
@@ -293,6 +293,8 @@ func _charm_has_mechanic(c: ItemData) -> bool:
 	if c == null:
 		return false
 	if String(c.downside_effect) != "":
+		return true
+	if String(c.trigger_id) != "":
 		return true
 	return CONDITIONAL_CHARM_EFFECTS.has(String(c.effect))
 

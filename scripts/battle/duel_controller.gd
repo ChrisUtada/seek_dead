@@ -487,6 +487,7 @@ var hud: BattleHud
 var reel_system: ReelSystem             # 2026-08-09 拆分：转轮带/旋转/按停逻辑（reel_system.gd）
 var bgm_system: BgmSystem              # 2026-11-23：战斗 BGM（单曲循环+淡入淡出，bgm_system.gd）
 var combat: CombatSystem                # 2026-08-09 拆分：回合结算/符号贡献/敌我攻防（combat_system.gd）
+var charm_effects                       # Sprint 1A：护符/Boss 遗物事件钩子（charm_effect_system.gd，preload 实例化）
 var status_system: StatusSystem         # 2026-08-09 拆分：意图/状态定义与查询（status_system.gd）
 var intent_director                    # W2（2026-12-06）：意图调度器（不注册 class_name；preload(...).new(self)）
 var intent_history: Array[String] = []  # W2：实际输出意图类型历史（只读诊断；由调度器持有引用）
@@ -563,6 +564,7 @@ func _ready() -> void:
 	enemy_system = EnemySystem.new(self)
 	room_flow = preload("res://scripts/battle/room_flow.gd").new(self)
 	turn_flow = preload("res://scripts/battle/turn_flow.gd").new(self)
+	charm_effects = preload("res://scripts/battle/charm_effect_system.gd").new(self)   # Sprint 1A：护符/遗物钩子
 	_telemetry = preload("res://scripts/systems/run_telemetry.gd").new()
 	_journal = preload("res://scripts/systems/run_journal.gd").new(self)   # G5 工具：局内自动记录
 	_meta_store.load_meta()
@@ -1672,6 +1674,8 @@ func _reset_run_state() -> void:
 	symbol_effect_overrides.clear()  # P1.1②：本局符号效果覆盖清零
 	if circuit_system != null:
 		circuit_system.reset_run()   # G4：本局回路仓库/槽/日志清零
+	if charm_effects != null:
+		charm_effects.reset_run()   # Sprint 1A：新局清零护符/遗物钩子状态
 	if hud != null:
 		hud._refresh_p1_ui()
 
@@ -2158,6 +2162,8 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	player_shield += growth.room_shield()   # M2-01：技艺「守势」每房开局护盾
 	ward_element = "none"                 # W14-E1：守护不跨房残留
 	mastery.reset_room()                  # M2-02：本房结算记录清零（熟练按房结算）
+	if charm_effects != null:
+		charm_effects.reset_room()         # Sprint 1A：房间级护符/遗物钩子状态不跨房残留
 	_reward_system.run_shield_next = 0
 	# 体验单（2026-12-10）：进房前存档。此处开局护盾已并入 player_shield、首回合未开始，
 	# 读档可原样恢复「该房入口」状态；不消耗任何 RNG。
@@ -2209,6 +2215,8 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	if r.gimmick_script != null:
 		current_gimmick = r.gimmick_script.new()
 		current_gimmick.on_room_start(self)
+	if charm_effects != null:
+		charm_effects.on_room_start()   # Sprint 1A：进房钩子（注意：若 gimmick 开局剥夺，封锁规则在钩子内生效）
 	_begin_player_turn()
 	_refresh_consumable_panel()           # 双重保险：同步按钮禁用状态与当前战斗状态
 	hud._refresh_meta()
@@ -3223,6 +3231,8 @@ func add_enemy_status(st: String, layers: int) -> void:
 		_unlock_system.record_status_applied(st, layers)
 	if turn_resolved:
 		enemy_status_pending[st] = int(enemy_status_pending.get(st, 0)) + layers
+	if charm_effects != null:
+		charm_effects.on_status_applied(st, layers)   # Sprint 1A：挂状态钩子（毒腺囊 +1 / 酸蚀爆裂）
 
 
 func debuff_summary() -> String:
@@ -3237,3 +3247,5 @@ func notify_armor_break() -> void:
 		current_gimmick.on_armor_break(self)
 	if _unlock_system != null:
 		_unlock_system.record_armor_break()
+	if charm_effects != null:
+		charm_effects.notify_armor_broken_once()   # Sprint 1A：破甲钩子（单 SPIN 去重）

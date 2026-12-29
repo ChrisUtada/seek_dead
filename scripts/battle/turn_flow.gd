@@ -80,6 +80,9 @@ func begin_player_turn() -> void:
 		_ctrl.current_gimmick.on_turn_begin(_ctrl)
 	# W2：收口顺序固定「覆写白名单 → 强化兜底 → 连续非攻击」（C3 已并入调度器，不再单步调用）
 	_ctrl.enemy_intent = _ctrl.intent_director.finalize(base_intent)
+	# Sprint 1A：回合开始钩子（在 gimmick on_turn_begin 之后，deprived_level 已更新）
+	if _ctrl.charm_effects != null:
+		_ctrl.charm_effects.on_turn_start(int(_ctrl.turn_count))
 	# W3 §3.7：禁搭校验（意图定稿后、SPIN 前）。运行时只报不拦，不改变行为。
 	var stack_viol: Array[String] = _ctrl.validate_interference_stack()
 	if not stack_viol.is_empty():
@@ -96,6 +99,8 @@ func begin_player_turn() -> void:
 		print("OPERABLE|VIOLATION|%s|%s" % [_ctrl.enemy_name, "/".join(col_viol)])
 	# 2026-11-16 P2：玩家 DoT 在 on_turn_begin 结算（酸液/中毒/灼烧）。
 	# 若致死立即判负——否则玩家已经死了还能完整转一轮，敌人照常出手。
+	if _ctrl.charm_effects != null and _ctrl.player_hp <= 0:
+		_ctrl.charm_effects.check_emergency_lockblood()   # Sprint 1A：勇者之证对 DoT 致死同样兜底
 	if _ctrl.player_hp <= 0:
 		_ctrl.hud._log("✖ 你被状态伤害击倒。")
 		_ctrl.reel_system.play_result_sfx(false)   # 结算负：impactPunch_heavy
@@ -204,6 +209,8 @@ func on_spin_pressed() -> void:
 		var fx_time: float = _ctrl.hud.play_enemy_attack_fx(_ctrl.enemy_element)
 		if fx_time > 0.0:
 			await _ctrl.get_tree().create_timer(fx_time).timeout
+	if _ctrl.charm_effects != null and _ctrl.player_hp <= 0:
+		_ctrl.charm_effects.check_emergency_lockblood()   # Sprint 1A：致命伤兜底锁血（主闸口之外的旁路保护）
 	if _ctrl.player_hp <= 0:
 		_ctrl.hud._log("✖ 你被 %s 击倒。" % _ctrl.enemy_name)
 		_ctrl.reel_system.play_result_sfx(false)   # 结算负：impactPunch_heavy

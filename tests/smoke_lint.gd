@@ -114,7 +114,7 @@ func _check_weapon_content() -> void:
 func _check_items() -> void:
 	const PASSIVE_EFFECTS := ["damage_bonus", "room_shield", "shield", "interference_resist", "damage_mult",
 		"armor_pierce", "element_boost", "status_boost", "dot_reduce", "thorns", "dot_amp", "free_reroll",
-		"first_hit", "heal"]
+		"first_hit", "heal", "charm_trigger"]
 	# 2026-11-20 更新：trim_belt 由 commit 3998678「精简带子改为道具化」正式引入，
 	# 旧枚举漏登记导致合法道具被误判；补入合法 effect 列表。
 	const ACTIVE_EFFECTS := ["purify", "cleanse", "heal", "shield", "assault", "reroll", "element", "attack", "armor_shred", "trim_belt"]
@@ -130,6 +130,8 @@ func _check_items() -> void:
 		seen_ids[it.item_id] = true
 		if it.category == "passive":
 			_check(PASSIVE_EFFECTS.has(it.effect), "护符 effect 合法 %s (%s)" % [fp, it.effect])
+			if it.effect == "charm_trigger":
+				_check(String(it.trigger_id) != "", "charm_trigger 必须配置非空 trigger_id %s" % fp)
 			if it.downside_effect != "":
 				_check(PASSIVE_EFFECTS.has(it.downside_effect), "护符负面 effect 合法 %s (%s)" % [fp, it.downside_effect])
 				if it.downside_effect in DOWNSIDE_MULT_EFFECTS:

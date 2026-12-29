@@ -975,8 +975,8 @@ func _group_l_stage6() -> void:
 		"L9 最终 BOSS boss_relic_path 仍为 hero_emblem_relic（%s）" % String(room.boss_relic_path))
 	var relic = load(RELIC_PATH)
 	_check(relic != null and String(relic.item_id) == "hero_emblem_relic"
-		and is_equal_approx(float(relic.mult_value), 1.5),
-		"L9 最终 BOSS 奖励/信物不变：hero_emblem_relic ×1.5")
+		and is_equal_approx(float(relic.mult_value), 1.25) and String(relic.trigger_id) == "hero_emblem",
+		"L9 最终 BOSS 信物已重做为 hero_emblem（×1.25 + 锁血钩子 trigger_id=hero_emblem）")
 	_check(FileAccess.file_exists(POLICY), "L1 阶段 6 口径文件存在")
 	if FileAccess.file_exists(POLICY):
 		var pol = JSON.parse_string(FileAccess.get_file_as_string(POLICY))

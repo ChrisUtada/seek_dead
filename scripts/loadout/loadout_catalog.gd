@@ -28,7 +28,7 @@ const CHARM_TIMING := {
 	"damage_bonus": "常驻", "damage_mult": "常驻",
 	"interference_resist": "常驻", "armor_pierce": "常驻",
 	"element_boost": "常驻", "status_boost": "常驻",
-	"free_reroll": "常驻",
+	"free_reroll": "常驻", "charm_trigger": "触发",
 }
 const EFFECT_LABELS := {
 	"damage_bonus": "伤害符号 +%d",
@@ -236,8 +236,8 @@ static func short_desc(s: String, max_chars: int = 34) -> String:
 
 
 static func effect_text(effect: String, value: int, mult: float) -> String:
-	if effect == "":
-		return ""
+	if effect == "" or effect == "charm_trigger":
+		return ""   # Sprint 1A：钩子型护符由详情面板回落显示中文 description，不显示英文 effect id
 	var fmt: String = String(EFFECT_LABELS.get(effect, ""))
 	if fmt == "":
 		return effect
@@ -385,7 +385,8 @@ static func _lines_passive(lines: Array[Dictionary], it: ItemData) -> void:
 	lines.append({"kind": "muted", "text": "生效时机：" + charm_timing(it.effect)})
 	# 正面收益：准确数值独立框
 	# P1-4：有结构化 effect_text 时不再复读 it.description；仅未知效果回退 short_desc
-	var positive := effect_text(it.effect, it.value, it.mult_value)
+	# Sprint 1A：带 trigger_id 的钩子机制同时改显示完整中文描述（含双轨静态字段物品）
+	var positive := short_desc(it.description, 60) if String(it.trigger_id) != "" else effect_text(it.effect, it.value, it.mult_value)
 	if positive == "":
 		positive = short_desc(it.description, 42)
 	lines.append({"kind": "good", "text": "正面收益：" + positive})

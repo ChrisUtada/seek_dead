@@ -59,6 +59,9 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_enemy_action(String(it.get("type", "attack")))
 	_ctrl.last_enemy_intent = it.duplicate(true)   # Step 3：供「重复上一意图」读取（复制，防后续改字典）
+	# Sprint 1A：敌人发动干扰意图前通知钩子（静默之印即时削弱本拍后续攻击；虚空回响返盾不受封锁限制）
+	if _ctrl.charm_effects != null and String(it.get("type", "")) in ["jam", "lock", "steal", "auto_stop", "confuse", "scramble", "chaos", "attune", "rule"]:
+		_ctrl.charm_effects.on_enemy_interfere(String(it.get("type", "")))
 	match it.get("type", "attack"):
 		"attack", "heavy": _do_attack(it)
 		"double":          _do_double(it)
@@ -80,6 +83,8 @@ func take_turn(tick_dotdmg: bool = true) -> void:
 	_resolve_compound_attack(it)
 	_resolve_extra_attacks(direct_elem)
 	_resolve_self_damage_after()
+	if _ctrl.charm_effects != null:
+		_ctrl.charm_effects.check_crush_armor_gain()   # Sprint 1A：碎甲之印抵消下一次叠甲（拦截直接 enemy_armor +=）
 	_ctrl.enemy_intent = {}
 	_ctrl.ward_element = "none"   # W14-E1：本次敌方行动结束，守护不跨回合常驻
 	_ctrl.invalidate_state()   # 敌人攻击扣血/意图清空（DoT 已在回合开始结算）
