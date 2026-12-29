@@ -60,7 +60,7 @@ func _run() -> void:
 	await _test_12_passives_live()
 	await _test_ice_staff_zero_hit_and_no_r4()
 	_test_leveling_and_loot_retired()
-	_test_camp_forge_flow()
+	await _test_camp_forge_flow()
 	_test_ui_and_zero_rng()
 
 	_duel.selected_charms.clear()
@@ -525,20 +525,38 @@ func _test_camp_forge_flow() -> void:
 	_duel.weapon_slots.reset_run()
 	_duel._trim.granted = 0
 
+	var rooms_bak: Array[RoomData] = _duel.ROOMS.duplicate()
+	var camp_room: RoomData = null
 	var camp_idx := -1
 	for i in range(_duel.ROOMS.size()):
 		if String(_duel.ROOMS[i].kind) == "camp":
+			camp_room = _duel.ROOMS[i]
 			camp_idx = i
 			break
-	_check(camp_idx >= 0, "ROOMS 中存在 camp 房间节点（线性/节点统一 start_room_data → _start_linear_camp 入口）")
-	if camp_idx < 0:
+	# 默认节点模式 ROOMS 被节点状态机清空/无 camp 房：用真实节点口径 make_camp_room 构造，并同步到 ROOMS[idx] 供入口读取
+	if camp_room == null:
+		camp_room = _duel.run_setup.make_camp_room(1)
+		camp_idx = 0
+	if camp_idx >= 0 and (_duel.ROOMS.size() <= camp_idx or _duel.ROOMS[camp_idx] != camp_room):
+		var patched_rooms: Array[RoomData] = [camp_room]
+		_duel.ROOMS = patched_rooms
+	_check(camp_room != null and camp_room.kind == "camp",
+		"营地房获取成功（camp_idx=%d，模式=%s；线性/节点统一 start_room_data → _start_linear_camp 入口）" % [
+			camp_idx, "legacy" if _duel.run_nodes == null else "node"])
+	if camp_room == null:
+		_duel.ROOMS = rooms_bak
 		return
 	_duel.room_index = maxi(0, camp_idx - 1)
 	_duel.player_hp_max = 100
 	_duel.player_hp = 50
-	_duel.start_room_data(_duel.ROOMS[camp_idx], camp_idx)
+	_duel.start_room_data(camp_room, camp_idx)
+	await get_tree().process_frame
 	_check(hud._linear_camp_dialog.visible and not _duel._linear_camp_done,
-		"营地入口打开篝火弹层且未提前结算")
+		"start_room_data(camp_room) 后篝火弹层可见且未提前结算（模式=%s）" % ("legacy" if _duel.run_nodes == null else "node"))
+	var dlg_main: Control = hud._linear_camp_vbox.get_parent() as Control
+	var main_h: float = dlg_main.get_combined_minimum_size().y if dlg_main != null else -1.0
+	_check(main_h > 0.0 and main_h <= 250.0,
+		"营地主弹层（含按钮）在 4 项下总高 <=250px（实测 %.2f）" % main_h)
 	var fb := _find_camp_forge_btn(hud)
 	_check(fb != null and not fb.disabled and fb.text.contains("⚒ 锻造"),
 		"主弹层可见可用「⚒ 锻造」按钮（休整/整理/锻造三选一）")
@@ -553,6 +571,39 @@ func _test_camp_forge_flow() -> void:
 			labels_ok = false
 	_check(sub_n > 0 and labels_ok and hud._linear_camp_dialog.visible,
 		"锻造子面板列出 [主手]/[副手] 武器名·精锻名：具体收益（共 %d 项）" % sub_n)
+
+	# 新增断言 ①：480×270 视口防溢出——真实子面板与 1/8 项极值下均有 CampForgeScroll，返回按钮在滚动区外，弹窗总高 <=255
+	var scroll_real = hud._linear_camp_vbox.get_node_or_null("CampForgeScroll")
+	var back_in_real := _find_named_btn(hud, "CampForgeBackBtn")
+	var real_dlg_h: float = (hud._linear_camp_vbox.get_parent() as Control).get_combined_minimum_size().y
+	_check(scroll_real is ScrollContainer and back_in_real != null and back_in_real.get_parent() != scroll_real
+		and back_in_real.get_parent() == hud._linear_camp_vbox and real_dlg_h <= 255.0,
+		"真实锻造子面板存在 CampForgeScroll 且返回按钮在滚动区外，dlg 最小高=%.2f <=255" % real_dlg_h)
+	var dlg_h_list: Array[String] = []
+	var worst_h := real_dlg_h
+	for n_opt in [1, 8]:
+		var synth: Array = []
+		for i in range(n_opt):
+			synth.append({"label": "[主手] 测试武器%d · 锋铸：基础攻击 +25%%（保底 +4）附较长说明文字验证自动换行不撑破弹窗" % i,
+				"path": String(_duel.selected_loadout[0]), "id": "forge"})
+		hud.request_linear_camp_forge(synth, _duel._linear_camp_forge_pick, _duel._linear_camp_forge_back)
+		await get_tree().process_frame
+		var sc = hud._linear_camp_vbox.get_node_or_null("CampForgeScroll")
+		var bb = _find_named_btn(hud, "CampForgeBackBtn")
+		var dnode: Control = hud._linear_camp_vbox.get_parent() as Control
+		var h: float = dnode.get_combined_minimum_size().y if dnode != null else 999.0
+		worst_h = maxf(worst_h, h)
+		dlg_h_list.append("%d项:%.2f" % [n_opt, h])
+		_check(sc is ScrollContainer and (sc as ScrollContainer).horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED
+			and (sc as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_AUTO
+			and bb != null and bb.get_parent() != sc and bb.get_parent() == hud._linear_camp_vbox
+			and bb.visible and h <= 255.0,
+			"480×270 锻造子面板 %d 项极值：CampForgeScroll 滚动配置正确、返回按钮独立固定可见、dlg 高=%.2f<=255" % [n_opt, h])
+	print("CAMP_LAYOUT|dlg_min_height real=%.2f main=%.2f %s worst=%.2f" % [real_dlg_h, main_h, "/".join(dlg_h_list), worst_h])
+
+	# 恢复真实子面板（linear_camp_forge_buttons 与真实 _camp_forge_options 重新对齐）再测「返回营地」
+	_duel._linear_camp_forge()
+	await get_tree().process_frame
 
 	# 返回营地：不消耗机会、不改武器槽数值、回到三选一
 	var slot_before_cancel: int = int(_duel.weapon_slots.total(0))
@@ -617,7 +668,7 @@ func _test_camp_forge_flow() -> void:
 		"满预算与满调律夹具使两槽 imprint_choices 均为空（实测 %d/%d）" % [
 			m.imprint_choices(String(_duel.selected_loadout[0])).size(),
 			m.imprint_choices(String(_duel.selected_loadout[1])).size()])
-	_duel._start_linear_camp(camp_idx)
+	_duel.start_room_data(camp_room, camp_idx)
 	var fb_full := _find_camp_forge_btn(hud)
 	_check(fb_full != null and fb_full.disabled and fb_full.text.contains("当前武器槽精锻已满"),
 		"满预算时锻造按钮禁用并显示「当前武器槽精锻已满」（%s）" % (fb_full.text if fb_full != null else "null"))
@@ -630,6 +681,7 @@ func _test_camp_forge_flow() -> void:
 	m.reset_run()
 	_duel.weapon_slots.reset_run()
 	_duel._trim.granted = 0
+	_duel.ROOMS = rooms_bak
 
 
 # ---------------------------------------------------------------------------
@@ -675,15 +727,36 @@ func _test_ui_and_zero_rng() -> void:
 		and det_r.find("R1") < 0 and card_c != null and card_c.tooltip_text.find("专属被动") < 0,
 		"底栏无 RLevelBadge/r_level，Rare 蓝色边框，被动/ tooltip 正确且无熟练字样")
 
-	# 给槽 0 做一次营地/事件精锻 → 底栏出现 ⚒1 角标
-	_duel.mastery.choose(rare_p, "forge")
-	_duel.hud._refresh_meta()
-	_duel.hud.panel_view.refresh_gear_icons()
-	var card_r2 = _find_wcard(rare_p)
-	var fb_lbl = card_r2.find_child("ForgeBadge", true, false) as Label if card_r2 != null else null
-	_check(fb_lbl != null and fb_lbl.text.begins_with("⚒") and card_r2.find_child("RLevelBadge", true, false) == null,
-		"底栏精锻后显示「⚒」精锻角标且无 R 角标（badge=%s）" % (fb_lbl.text if fb_lbl != null else "null"))
+	# 新增断言 ②：锋铸 + 调律并存底栏角标累加为 ⚒2（只走 hud._refresh_meta 验证 _gear_sig 缓存刷新不手动强刷）
+	var m = _duel.mastery
 	_duel.weapon_slots.reset_run()
+	m.reset_run()
+	var wf := ""
+	for p in _weapons30:
+		var cand := String(p)
+		_duel.selected_loadout.assign([cand, common_p])
+		if not m.tune_target(cand).is_empty():
+			wf = cand
+			break
+	if wf == "":
+		_check(false, "30 把正式武器中至少找到一把具合法 tune_target 的武器")
+		return
+	_set_loadout_two(wf, common_p)
+	_duel.weapon_slots.reset_run()
+	var ok_f: bool = m.choose(wf, "forge")
+	_duel.hud._refresh_meta()
+	var c1 = _find_wcard(wf)
+	var b1 = c1.find_child("ForgeBadge", true, false) as Label if c1 != null else null
+	var ok_t: bool = m.choose(wf, "tune")
+	_duel.hud._refresh_meta()
+	var c2 = _find_wcard(wf)
+	var b2 = c2.find_child("ForgeBadge", true, false) as Label if c2 != null else null
+	_check(ok_f and ok_t and b1 != null and b1.text == "⚒1" and b2 != null and b2.text == "⚒2"
+		and c2 != null and c2.find_child("RLevelBadge", true, false) == null,
+		"锋铸 + 调律并存底栏角标累加为 ⚒2（⚒1='%s' → ⚒2='%s'，武器=%s）" % [
+			b1.text if b1 != null else "null", b2.text if b2 != null else "null", _wid(wf)])
+	_duel.weapon_slots.reset_run()
+	m.reset_run()
 	_duel.hud._refresh_meta()
 
 	# ForgeStyleSystem 仍为退役空壳且老档字段原样保留

@@ -4551,7 +4551,7 @@ func request_linear_camp(can_trim: bool, rest_need: int, on_rest: Callable, on_t
 	var rest_btn = UI_BUTTON.instantiate()
 	rest_btn.name = "CampRestBtn"
 	rest_btn.text = "休整 · 恢复 25%% 最大 HP%s" % ("（已满血，无需恢复）" if rest_need <= 0 else "（+%d）" % rest_need)
-	rest_btn.custom_minimum_size = Vector2(320, 32)
+	rest_btn.custom_minimum_size = Vector2(320, 28)
 	rest_btn.disabled = rest_need <= 0
 	rest_btn.pressed.connect(_on_linear_camp_rest)
 	_linear_camp_vbox.add_child(rest_btn)
@@ -4559,7 +4559,7 @@ func request_linear_camp(can_trim: bool, rest_need: int, on_rest: Callable, on_t
 		var trim_btn = UI_BUTTON.instantiate()
 		trim_btn.name = "CampTrimBtn"
 		trim_btn.text = "整理 · 精简 1 个符号 / 卸除 1 个技能"
-		trim_btn.custom_minimum_size = Vector2(320, 32)
+		trim_btn.custom_minimum_size = Vector2(320, 28)
 		trim_btn.pressed.connect(_on_linear_camp_trim)
 		_linear_camp_vbox.add_child(trim_btn)
 	else:
@@ -4570,7 +4570,7 @@ func request_linear_camp(can_trim: bool, rest_need: int, on_rest: Callable, on_t
 		_linear_camp_vbox.add_child(trim_none)
 	var forge_btn = UI_BUTTON.instantiate()
 	forge_btn.name = "CampForgeBtn"
-	forge_btn.custom_minimum_size = Vector2(320, 32)
+	forge_btn.custom_minimum_size = Vector2(320, 28)
 	if can_forge and on_forge.is_valid():
 		forge_btn.text = "⚒ 锻造 · 强化主手 / 副手武器槽"
 		forge_btn.disabled = false
@@ -4583,13 +4583,14 @@ func request_linear_camp(can_trim: bool, rest_need: int, on_rest: Callable, on_t
 	var cont_btn = UI_BUTTON.instantiate()
 	cont_btn.name = "CampContinueBtn"
 	cont_btn.text = "休整完毕，继续"
-	cont_btn.custom_minimum_size = Vector2(320, 30)
+	cont_btn.custom_minimum_size = Vector2(320, 28)
 	cont_btn.pressed.connect(_on_linear_camp_continue)
 	_linear_camp_vbox.add_child(cont_btn)
 	_linear_camp_dialog.visible = true
 
 
-# 「⚒ 锻造」子面板：列出主/副手可用精锻项，提供「返回营地」取消（不消耗机会）。
+# 「⚒ 锻造」子面板：顶部标题/副标题与底部「返回营地」固定不滚动，中间精锻项入 ScrollContainer，
+# 保证 480×270 视口下 1~8 个候选弹窗总高均严格 <= 250px 且无首尾选项/返回按钮出屏裁切。
 func request_linear_camp_forge(forge_opts: Array, on_pick: Callable, on_back: Callable) -> void:
 	_camp_forge_pick_cb = on_pick
 	_camp_forge_back_cb = on_back
@@ -4602,19 +4603,31 @@ func request_linear_camp_forge(forge_opts: Array, on_pick: Callable, on_back: Ca
 	var hint = _label("槽位精锻换装直接继承；选定后立即结算本次篝火。", TypeScale.TINY)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_linear_camp_vbox.add_child(hint)
+	var scroll := ScrollContainer.new()
+	scroll.name = "CampForgeScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.custom_minimum_size = Vector2(376, mini(148, maxi(56, forge_opts.size() * 28 + 8)))
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var box := VBoxContainer.new()
+	box.name = "CampForgeScrollBox"
+	box.add_theme_constant_override("separation", 4)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+	_linear_camp_vbox.add_child(scroll)
 	for fo in forge_opts:
 		var b = UI_BUTTON.instantiate()
 		b.name = "CampForgePickBtn"
 		b.text = String((fo as Dictionary).get("label", "锻造"))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(360, 32)
+		b.custom_minimum_size = Vector2(360, 24)
 		b.pressed.connect(_on_linear_camp_forge_pick.bind(fo))
-		_linear_camp_vbox.add_child(b)
+		box.add_child(b)
 		linear_camp_forge_buttons.append(b)
 	var back_btn = UI_BUTTON.instantiate()
 	back_btn.name = "CampForgeBackBtn"
 	back_btn.text = "返回营地"
-	back_btn.custom_minimum_size = Vector2(360, 30)
+	back_btn.custom_minimum_size = Vector2(360, 25)
 	back_btn.pressed.connect(_on_linear_camp_forge_back)
 	_linear_camp_vbox.add_child(back_btn)
 	_linear_camp_dialog.visible = true

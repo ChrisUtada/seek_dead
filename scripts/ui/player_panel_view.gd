@@ -212,8 +212,10 @@ func _slot_forge_count(path: String, mastery) -> int:
 	var n := 0
 	if slot >= 0:
 		n = int(ctrl.weapon_slots.total(slot))
-	if n <= 0 and mastery != null:
-		n = int(mastery._tune_count(path))
+	if mastery != null:
+		# _tune_count 累加的是权重增量（每次 +TUNE_STEP），换算回调律次数后与槽位精锻次数相加
+		var tune_times: int = int(round(float(mastery._tune_count(path)) / float(maxi(1, int(mastery.TUNE_STEP)))))
+		n += tune_times
 	return n
 
 
@@ -228,7 +230,8 @@ func refresh_gear_icons() -> void:
 	var _mastery = controller().mastery
 	var weapon_detail_sig: Array[String] = []
 	for path in _st0.selected_loadout:
-		weapon_detail_sig.append(String(path) + "::" + _weapon_detail_text(String(path), _mastery))
+		weapon_detail_sig.append(String(path) + "::" + _weapon_detail_text(String(path), _mastery)
+			+ "::fc=" + str(_slot_forge_count(String(path), _mastery)))
 	var _sig := "%s|%s|%s|%s|%s" % [str(_st0.selected_loadout), str(_st0.selected_skills),
 		str(_st0.selected_charms), str(controller().growth.perk_ids),
 		"~".join(weapon_detail_sig)]
