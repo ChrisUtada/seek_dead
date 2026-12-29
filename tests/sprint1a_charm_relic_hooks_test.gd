@@ -460,8 +460,8 @@ func _test_relics_dot_and_defense() -> void:
 	_reset_stage()
 	_equip([R_VENOM])
 	_duel.turn_resolved = false
-	_check(is_equal_approx(float(_duel.charm_dot_amp), 1.0) and ce.has_trigger("venom_gland"),
-		"毒腺囊双轨：静态 dot_amp=1 与 venom_gland 钩子同时生效")
+	_check(is_equal_approx(float(_duel.charm_dot_amp), 0.0) and ce.has_trigger("venom_gland"),
+		"毒腺囊单一真源：静态 charm_dot_amp=0（避免与钩子双算）且 venom_gland 钩子生效")
 	_duel.add_enemy_status("poison", 3)
 	_duel.add_enemy_status("burn", 2)
 	_check(int(_duel.enemy_status.get("poison", 0)) == 4 and int(_duel.enemy_status.get("burn", 0)) == 3,
@@ -562,6 +562,18 @@ func _test_relics_dot_and_defense() -> void:
 	var ms_s2: Dictionary = ce.modify_symbol_attack({"kind": "damage", "elem": "none", "cols": [1]})
 	_check(is_equal_approx(float(ms_s1["dmg_mult"]), 1.3) and is_equal_approx(float(ms_s2["dmg_mult"]), 1.0),
 		"静默之印：下回合仅首次攻击符号伤害 +30%，第二击恢复 1.0")
+	# 纯干扰拍（当拍无攻击，如呓语教徒 lock→heavy）：减攻顺延保活至下一回合敌方攻击
+	ce.on_enemy_interfere("lock")
+	ce.on_turn_start(4)
+	_check(is_equal_approx(ce.enemy_atk_debuff_mult(), 0.65),
+		"静默之印：纯干扰拍（当拍未攻击）减攻 -35% 顺延至下一回合生效")
+	_duel.player_shield = 0
+	_duel.player_hp = 100
+	_duel.combat.enemy_deal_damage(20, "attack")
+	_check(_duel.player_hp == 87, "静默之印：顺延回合敌方重击实吃 -35%（20→13）")
+	ce.on_turn_start(5)
+	_check(is_equal_approx(ce.enemy_atk_debuff_mult(), 1.0),
+		"静默之印：顺延减攻消耗后再跨回合归位 1.0")
 
 	# —— void_echo_relic（含豁免）——
 	_reset_stage()

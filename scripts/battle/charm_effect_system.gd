@@ -25,6 +25,8 @@ var _crown_rot_idx: int = 0               # 碎片王冠无弱点时火/冰/光�
 # —— 跨回合 / 本回合状态 ——
 var turn_no: int = 0
 var silence_atk_mult_turn: float = 1.0        # 本回合敌攻倍率（静默之印 -35%）
+var _silence_atk_consumed: bool = false       # 本拍减攻是否已被敌方直接攻击消耗
+var _silence_atk_carried: bool = false        # 纯干扰拍未消耗时顺延至下回合的标记
 var silence_next_first_hit: bool = false      # 下回合首击 +30% 待生效标记
 var silence_first_hit_ready: bool = false     # 本回合首击 +30% 生效中（首个攻击符号消耗）
 var hero_next_all_crit: bool = false          # 下回合全攻必暴待生效标记
@@ -152,6 +154,8 @@ func reset_room() -> void:
 	crown_fired_this_turn = false
 	turn_no = 0
 	silence_atk_mult_turn = 1.0
+	_silence_atk_consumed = false
+	_silence_atk_carried = false
 	silence_next_first_hit = false
 	silence_first_hit_ready = false
 	hero_next_all_crit = false
@@ -197,7 +201,13 @@ func on_turn_start(p_turn_no: int) -> void:
 	# 回合级状态轮转：每回合开始复位本回合标记并提升下回合待生效 buff
 	crown_fired_this_turn = false
 	frost_boost_turn = false
-	silence_atk_mult_turn = 1.0
+	# 静默之印减攻：复合干扰拍当拍已消耗或已顺延过一拍则复位；纯干扰拍（如 lock→heavy）未消耗则顺延保活至下一回合
+	if silence_atk_mult_turn < 1.0 and not _silence_atk_consumed and not _silence_atk_carried:
+		_silence_atk_carried = true
+	else:
+		silence_atk_mult_turn = 1.0
+		_silence_atk_consumed = false
+		_silence_atk_carried = false
 	silence_first_hit_ready = silence_next_first_hit
 	silence_next_first_hit = false
 	hero_crit_turn = hero_next_all_crit
@@ -743,7 +753,7 @@ func on_armor_broken() -> void:
 		crush_armor_cancel_armed = true
 		_crush_watch_floor = int(_ctrl.enemy_armor)
 		_notify("✦ 碎甲之印 易伤", Color(1.0, 0.70, 0.32), true)
-		_ctrl.hud._log("✦ 碎甲之印：破甲易伤 2 回合（承伤 +35%%）并抵消下一次叠甲")
+		_ctrl.hud._log("✦ 碎甲之印：破甲易伤 2 回合（承伤 +35%）并抵消下一次叠甲")
 	if has_trigger("frost_core"):
 		_apply_frost_core_trigger("破甲")
 
@@ -871,6 +881,8 @@ func on_player_incoming_damage(_raw_dmg: int, _shield_before: int, shield_lost: 
 	if _deprived():
 		# 封锁期间只检查勇者之证也不触发（非豁免）
 		return
+	if silence_atk_mult_turn < 1.0 and has_trigger("silence_seal"):
+		_silence_atk_consumed = true
 	if has_trigger("stone_shard"):
 		var refl := 0
 		if shield_lost > 0:
@@ -919,6 +931,8 @@ func on_enemy_interfere(intent_type: String) -> void:
 	if has_trigger("silence_seal"):
 		var down := float(trigger_param("silence_seal", "enemy_atk_down", 0.35))
 		silence_atk_mult_turn = minf(silence_atk_mult_turn, 1.0 - down)
+		_silence_atk_consumed = false
+		_silence_atk_carried = false
 		silence_next_first_hit = true
 		_notify("✦ 静默反制 敌攻-%d%%" % int(round(down * 100.0)), Color(0.72, 0.94, 1.0), false)
 		_ctrl.hud._log("✦ 静默之印：反制敌人 %s 干扰 → 本回合敌攻 -%d%%，下回合首击 +%d%%" % [
