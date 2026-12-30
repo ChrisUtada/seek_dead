@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RewardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/reward/reward_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "control_triple_tempo"
+enabled = true
+name = "操控 · 连捷节拍"
+desc = "本回合打出有效三连后，下一次 SPIN 全列转速 -20%"
+rarity = "uncommon"
+tags = Array[String](["control", "reel_control", "tactical"])
+base_weight = 1.0
+base_value = 1.0
+effects = [{"effect_id": "reel_control", "params": {"control_id": "triple_tempo"}}]
+category = "reel_control"
+effect_family = "reel_control"
+unique_group = "reel_control"
+purposes = Array[String](["build"])
+stack_rule = 0
+max_stack = -1
+eligibility_rule = ""
+context_rule = ""
+synergy_rule = ""

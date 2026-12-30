@@ -479,8 +479,8 @@ func _effect_circuit_draft() -> void:
 		"effect circuit_draft 槽满时显式替换指定回路")
 	# 反例：只剩 1 个未拥有回路
 	_reset_v2()
-	_duel.circuit_system.inventory.assign([String(ids[0]), String(ids[1]), String(ids[2]),
-		String(ids[3]), String(ids[4])])
+	var only_one_left: Array = ids.slice(0, maxi(0, ids.size() - 1))
+	_duel.circuit_system.inventory.assign(only_one_left)
 	inst = _prep("circuit_draft", 2, 21)
 	_check(not bool(inst["selectable"][0]) and not bool(inst["selectable"][1]),
 		"effect circuit_draft 反例 未拥有回路不足 2 个 → 两选项禁用")

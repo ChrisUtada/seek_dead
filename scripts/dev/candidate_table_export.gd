@@ -38,6 +38,9 @@ static func prepare(ctrl) -> void:
 	if ctrl.circuit_system != null:
 		ctrl.circuit_system.inventory.clear()
 		ctrl.circuit_system.equipped.clear()
+		ctrl.circuit_system.levels.clear()
+	if ctrl.ALL_ROOMS.size() > 0:
+		ctrl.ROOMS = ctrl.ALL_ROOMS.duplicate()
 	ctrl.current_act = 1
 	ctrl.room_index = -1          # 固定样例：无房间元素主题，精英克制武器只由固定 seed 决定
 	ctrl.shop_run_seed = ELITE_SEED   # P1-1：精英强化抽样按 shop_run_seed 派生局部 RNG，导出样例同步钉死
@@ -45,6 +48,16 @@ static func prepare(ctrl) -> void:
 	ctrl.player_hp = 100
 	ctrl.player_shield = 0
 	ctrl.gold = 100
+	ctrl.reel_controls.clear()
+	ctrl.element_affinity.clear()
+	ctrl.triple_tempo_pending = false
+	ctrl.ward_element = "none"
+	ctrl._reward_system.edge_polish_stacks = 0
+	if ctrl._unlock_system != null:
+		for wp in preload("res://scripts/systems/unlock_system.gd").catalog_paths("weapon"):
+			ctrl._unlock_system._uw[String(wp)] = true
+		for cp in preload("res://scripts/systems/unlock_system.gd").catalog_paths("passive"):
+			ctrl._unlock_system._uc[String(cp)] = true
 	ctrl._build_pool(ctrl.selected_loadout)
 	ctrl._reward_system.reset_run()
 	# 奖励系统自带的 LootPool 用固定 seed 重置，保证精英克制武器样例可重复。

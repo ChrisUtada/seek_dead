@@ -458,9 +458,9 @@ func _test_b10_skip() -> void:
 	var m0: Dictionary = _duel.mastery.mastery.duplicate()
 	var sym0: Dictionary = rs.run_symbol_bonus.duplicate()
 	var r: Dictionary = rs.settle_loot_skip()
-	_check(bool(r.get("ok", false)) and int(_duel.gold) == gold0
+	_check(bool(r.get("ok", false)) and int(_duel.gold) == gold0 + int(rs.skip_gold_amount())
 		and _duel.mastery.mastery == m0 and rs.run_symbol_bonus == sym0,
-		"B10 跳过零收益（金币/熟练/符号均不变）")
+		"B10 跳过按幕发补偿金币、熟练/符号均不变（Sprint 3A）")
 
 
 func _finish() -> void:

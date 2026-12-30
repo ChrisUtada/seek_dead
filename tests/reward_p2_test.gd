@@ -88,40 +88,27 @@ func _test_seed_defs() -> void:
 # G1-B：五张共鸣卡退出正式三选一池（G0 决策 1A：设禁用、保留资源文件）。
 # 验证 composer 的 eligible 池不含它们，且被明确标记 disabled；
 # 资源文件仍可 load、效果逻辑仍可 resolve（见 _test_resolver / _test_p3_build_state）。
+# Sprint 3A：5 张元素共鸣种子已激活（enabled=true），元素伤害 +15%/层、上限 2 层；元素武器门槛由 Resolver preflight 强校验。
 func _test_resonance_excluded() -> void:
 	var reg = load("res://scripts/reward/reward_registry.gd")
 	var resonance_ids := [
 		"seed_flame_resonance", "seed_frost_resonance", "seed_lumen_resonance",
 		"seed_venom_resonance", "seed_void_resonance",
 	]
-	# ① 资源文件保留、可加载
-	for rid in resonance_ids:
-		var d: Resource = load("res://resources/rewards/defs/%s.tres" % rid)
+	var elems := ["fire", "ice", "light", "poison", "dark"]
+	for i in range(resonance_ids.size()):
+		var rid: String = resonance_ids[i]
+		var d: RewardDefinition = load("res://resources/rewards/defs/%s.tres" % rid)
 		_ok(d != null, "%s resource file kept" % rid)
-		_ok(d != null and not d.enabled, "%s enabled=false" % rid)
-	# ② load_all 仍含 5 张（资源未删），但 enabled 全 false
+		_ok(d != null and d.enabled and d.validate().is_empty(), "%s enabled=true and valid" % rid)
+		_ok(d != null and String(d.effects[0]["params"].get("element", "")) == elems[i] and float(d.effects[0]["params"].get("dmg_pct", 0.0)) == 0.15,
+			"%s element=%s dmg_pct=0.15" % [rid, elems[i]])
 	var all = reg.load_all()
 	var loaded_res: Array = []
 	for d in all:
-		if d is RewardDefinition and resonance_ids.has(String(d.id)):
+		if d is RewardDefinition and resonance_ids.has(String(d.id)) and d.enabled:
 			loaded_res.append(String(d.id))
-	_ok(loaded_res.size() == 5, "5 resonance defs still loadable (got %d)" % loaded_res.size())
-	# ③ 正式 draft 的 eligible 池不含任何共鸣卡
-	var composer = load("res://scripts/reward/draft_composer.gd").new(21)
-	var snap = RunSnapshot.new()
-	snap.survival = {"current_hp": 50, "max_hp": 100, "hp_ratio": 0.5}
-	composer.compose(snap, 3, true)
-	var dbg: Dictionary = composer.last_debug
-	var eligible: Array = dbg.get("eligible_ids", [])
-	for rid in resonance_ids:
-		_ok(not eligible.has(rid), "%s excluded from eligible pool" % rid)
-	# ④ filtered 记录里五张均标记 disabled
-	var filtered: Array = dbg.get("filtered", [])
-	var disabled_count := 0
-	for f in filtered:
-		if f is Dictionary and str(f.get("reason", "")) == "disabled" and resonance_ids.has(str(f.get("id", ""))):
-			disabled_count += 1
-	_ok(disabled_count == 5, "5 resonance cards flagged disabled in filter (got %d)" % disabled_count)
+	_ok(loaded_res.size() == 5, "5 enabled resonance defs loadable via registry (got %d)" % loaded_res.size())
 
 
 func _test_build_draft(duel: DuelController) -> void:
@@ -159,7 +146,7 @@ func _test_resolver(duel: DuelController) -> void:
 	var before_power: int = duel._reward_system.run_power_bonus
 	var rp = resolver.resolve(def_p)
 	_ok(rp.ok, "power resolves ok: %s" % rp.reason)
-	_ok(duel._reward_system.run_power_bonus == before_power + 2, "power +2")
+	_ok(duel._reward_system.run_power_bonus == before_power + 3, "利刃磨砺 power +3（Sprint 3A）")
 
 
 # G1-G：结算事务（权威 §6.6 / 拍板 G1-5）：全量预检→冻结计划→不可失败提交。
@@ -367,6 +354,15 @@ func _test_p3_build_state(duel: DuelController) -> void:
 
 	# ④ 四元素对称卡：Resolver 写入非 fire 元素，协同走默认 build_tag 规则
 	var def_ice = load("res://resources/rewards/defs/seed_frost_resonance.tres")
+	_ok(not bool(resolver.preflight(def_ice).get("ok", false)), "ice resonance preflight blocked without ice weapon")
+	var ice_wp := ""
+	for wp in duel.WEAPON_POOL:
+		var wd_i = load(String(wp))
+		if wd_i != null and String(wd_i.get("element")) == "ice":
+			ice_wp = String(wp)
+			break
+	duel.selected_loadout.append(ice_wp)
+	duel._build_pool(duel.selected_loadout)
 	var ri = resolver.resolve(def_ice)
 	_ok(ri.ok, "ice affinity resolves ok")
 	_ok(int(duel.element_affinity.get("ice", 0)) > 0, "ice affinity recorded")

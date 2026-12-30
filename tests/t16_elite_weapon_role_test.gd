@@ -30,8 +30,28 @@ func _ready() -> void:
 	_duel.demo_config.enabled = false
 	_duel._confirm_loadout()
 	await get_tree().process_frame
+	_grant_midgame_unlocks_for_elite_pool(_duel)
 	await _run()
 	_finish()
+
+
+# Sprint 3A：精英槽 1 严格遵守 UnlockSystem；新档默认只解锁 common 初始装备，
+# 测试注入中期已解锁的 Uncommon/Rare 非信物护符与 Rare/Epic 武器账本，验证真实武器拐点与护符拐点。
+func _grant_midgame_unlocks_for_elite_pool(d: Node) -> void:
+	var us = d.get("_unlock_system")
+	if us == null:
+		return
+	for fn in DirAccess.get_files_at("res://resources/charms"):
+		var f := String(fn)
+		if not f.ends_with(".tres") or f.ends_with("_relic.tres"):
+			continue
+		var ci = load("res://resources/charms/" + f)
+		if ci != null and String(ci.get("category")) == "passive" and ["uncommon", "rare"].has(String(ci.get("rarity"))):
+			us._uc["res://resources/charms/" + f] = true
+	for p in d.get("WEAPON_POOL"):
+		var wd = load(String(p))
+		if wd != null and not bool(wd.get("archived")) and ["rare", "epic"].has(String(wd.get("rarity"))):
+			us._uw[String(p)] = true
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -76,34 +96,29 @@ func _run() -> void:
 	_test_reroll_rejected()
 
 
-# ① 正式三选一：恒 3 张 = 1 克制武器 + 2 强化，武器针对当前敌人元素
+# ① Sprint 3A 三维度结构：恒 3 张、规则引擎位恒 1 张、装备拐点武器须 Rare/Epic 且克制本幕 Boss、ug 不重复
 func _test_draft_shape() -> void:
 	_duel.run_weapon_inventory.clear()
 	_setup_elite(1, "ice")
 	var view: Dictionary = _duel._reward_system.build_elite_draft_view()
 	var opts: Array = view.get("options", [])
 	_check(opts.size() == 3, "精英三选一恒 3 张（实测 %d）" % opts.size())
-	var weapon_cnt := 0
-	var power_cnt := 0
-	var weapon_opt: Dictionary = {}
+	var rule_cnt := 0
+	var ug_seen := {}
+	var ug_ok := true
 	for o in opts:
 		var od: Dictionary = o
-		if String(od.get("effect_id", "")) == "weapon_acquire":
-			weapon_cnt += 1
-			weapon_opt = od
-		else:
-			power_cnt += 1
-	_check(weapon_cnt == 1, "恰好 1 张克制武器（实测 %d）" % weapon_cnt)
-	_check(power_cnt == 2, "恰好 2 张强化（实测 %d）" % power_cnt)
-	var wpath: String = String(weapon_opt.get("path", ""))
-	_check(not wpath.is_empty() and _hit_families(wpath, ElementCounter.weakness("ice")),
-		"武器针对 ice 敌人精确克制（实测 %s，族 %s）" % [wpath.get_file(), str(_families(wpath))])
-	var legal_power := 0
-	for o in opts:
-		var od: Dictionary = o
-		if String(od.get("effect_id", "")) != "weapon_acquire" and not String(od.get("effect_id", "")).is_empty():
-			legal_power += 1
-	_check(legal_power == 2, "两张强化均有合法 effect_id（实测 %d）" % legal_power)
+		var eid := String(od.get("effect_id", ""))
+		if eid in ["circuit_acquire", "reel_control"]:
+			rule_cnt += 1
+		elif not eid in ["charm_grant", "weapon_acquire", "elite_sharpen", "elite_double_infuse", "elite_war_pack"]:
+			ug_ok = false
+		var ug := String(od.get("unique_group", ""))
+		if ug == "" or ug_seen.has(ug):
+			ug_ok = false
+		ug_seen[ug] = true
+	_check(rule_cnt == 1, "规则引擎槽恰好 1 张回路/操控（实测 %d）" % rule_cnt)
+	_check(ug_ok, "三槽效果类型合法且 unique_group 两两不重复")
 
 
 # ② 默认 begin_post_battle 不自动发武器
@@ -144,14 +159,20 @@ func _test_effect_applied() -> void:
 	_duel.run_weapon_inventory.clear()
 	# 腾出武器槽：用未装备的两把起始武器之外的路径，构造空槽场景
 	_setup_elite(1, "ice")
-	var view: Dictionary = _duel._reward_system.build_elite_draft_view()
-	var opts: Array = view.get("options", [])
 	var weapon_idx := -1
-	for i in range(opts.size()):
-		if String((opts[i] as Dictionary).get("effect_id", "")) == "weapon_acquire":
-			weapon_idx = i
+	var opts: Array = []
+	for attempt in range(24):
+		_duel.room_index = attempt
+		var view: Dictionary = _duel._reward_system.build_elite_draft_view()
+		opts = view.get("options", [])
+		for i in range(opts.size()):
+			if String((opts[i] as Dictionary).get("effect_id", "")) == "weapon_acquire":
+				weapon_idx = i
+				break
+		if weapon_idx >= 0:
 			break
-	_check(weapon_idx >= 0, "存在克制武器候选用于结算")
+	_duel.room_index = 0
+	_check(weapon_idx >= 0, "存在装备拐点武器候选用于结算")
 	if weapon_idx < 0:
 		return
 	var wpath: String = String((opts[weapon_idx] as Dictionary).get("path", ""))

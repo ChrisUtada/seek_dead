@@ -390,6 +390,10 @@ func scramble_active() -> bool:
 # 冻结列已在回合一开始（_begin_player_turn）声明——此处仅让冻结列不转、其余正常转。
 func begin_spin() -> void:
 	_clear_absorbs()
+	_reel_step_acc = [0.0, 0.0, 0.0]
+	_triple_tempo_active = _ctrl.reel_controls.has("triple_tempo") and bool(_ctrl.get("triple_tempo_pending"))
+	if _ctrl.get("triple_tempo_pending") != null:
+		_ctrl.set("triple_tempo_pending", false)
 	reel_cursor = []
 	reel_stopped = []
 	_pending_stops.clear()
@@ -463,6 +467,45 @@ func begin_spin() -> void:
 # 同族建带（2026-11-13）：符号族汇总权重并决定总格数，再按来源分配每把武器的格子。
 # 每条带子 entry = [SymbolData, 有效元素, 来源武器id]；同族可连线，每格按来源结算。
 # MISS 仍按各装备权重与命中率聚合，最小带长平铺不改变分源比例。
+
+var _reel_step_acc: Array = [0.0, 0.0, 0.0]
+var _triple_tempo_active: bool = false
+
+
+func reel_speed_multiplier(r: int) -> float:
+	var mult := 1.0
+	if r == 0 and _ctrl.reel_controls.has("first_slow"):
+		mult *= 0.75
+	if r == 2 and _ctrl.reel_controls.has("pair_focus") and _first_two_same_symbol():
+		mult *= 0.65
+	if _triple_tempo_active and _ctrl.reel_controls.has("triple_tempo"):
+		mult *= 0.80
+	return mult
+
+
+func _first_two_same_symbol() -> bool:
+	if reel_stopped.size() < 2 or not (bool(reel_stopped[0]) and bool(reel_stopped[1])):
+		return false
+	if _ctrl.grid.size() < 2 or _ctrl.grid[0].is_empty() or _ctrl.grid[1].is_empty():
+		return false
+	var s0 = _ctrl.grid[0][0]
+	var s1 = _ctrl.grid[1][0]
+	if s0 == null or s1 == null or String(s0.kind) == "trash" or String(s1.kind) == "trash":
+		return false
+	return s0.resource_path == s1.resource_path
+
+
+func shield_weight_bonus(sym) -> float:
+	if sym == null or String(sym.kind) != "shield":
+		return 0.0
+	if not _ctrl.reel_controls.has("heavy_ward"):
+		return 0.0
+	var itype := String(_ctrl.enemy_intent.get("type", ""))
+	if itype == "heavy" or itype == "double":
+		return 2.0
+	return 0.0
+
+
 func build_strips() -> void:
 	restore_scramble()   # W1/C4：重建条带前先还原，避免污染被固化进新带
 	reel_strips = []
@@ -479,7 +522,7 @@ func build_strips() -> void:
 			continue
 		var it_total_w := 0.0
 		for s in syms:
-			var w = max(0.0, s[1] + _ctrl.combat.agg_symbol_weight_mod(s[0]) + _ctrl._synergy_system.weight_mod(s[0]))
+			var w = max(0.0, s[1] + _ctrl.combat.agg_symbol_weight_mod(s[0]) + _ctrl._synergy_system.weight_mod(s[0]) + shield_weight_bonus(s[0]))
 			if w <= 0.0:
 				continue
 			it_total_w += w
@@ -620,8 +663,12 @@ func on_spin_tick() -> void:
 		if is_absorbing(r):
 			continue   # 停轮吸附中：结果已记录，不再推进/改写该列
 		var strip_len = reel_strips[r].size() if reel_strips.size() > r and not reel_strips[r].is_empty() else 1
-		reel_cursor[r] = (reel_cursor[r] + 1) % strip_len
-		write_reel_cell(r)
+		_reel_step_acc[r] = float(_reel_step_acc[r]) + reel_speed_multiplier(r)
+		if float(_reel_step_acc[r]) >= 1.0:
+			var steps: int = int(floor(float(_reel_step_acc[r])))
+			_reel_step_acc[r] = float(_reel_step_acc[r]) - float(steps)
+			reel_cursor[r] = (reel_cursor[r] + steps) % strip_len
+			write_reel_cell(r)
 	if not any_active:
 		finish_spin()
 		return
@@ -946,6 +993,10 @@ func _lock_at(r: int, idx: int, reason: String) -> void:
 			_ctrl.grid_elem[r][0] = "none"
 			_set_grid_src(r, 0, "")
 	reel_stopped[r] = true
+	if _ctrl.reel_controls.has("scrap_guard") and (sym == null or String(sym.kind) == "trash"):
+		_ctrl.player_shield = int(_ctrl.player_shield) + 3
+		if _ctrl.hud != null:
+			_ctrl.hud._log("🛡 废铁化盾：废铁/失手格落定，护盾 +3（当前 %d）" % int(_ctrl.player_shield))
 	# W14-E1：真实落定（吸附完成）才进入本次序列；点击/排队不算。
 	# 注废列落成废铁 → 非候选；锁轮列保留符号 → 可候选（冻结列不会走到这里）。
 	landed_events.append({"col": r, "reason": reason, "eligible": reason != "jam"})

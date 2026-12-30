@@ -182,7 +182,7 @@ func _test_elite_draft_quality() -> void:
 	_duel.circuit_system.inventory.clear()
 	for cid_k in CircuitSystem.DEFINITIONS.keys():
 		_duel.circuit_system.inventory.append(String(cid_k))
-	for ctrl_id in ["trash_reroll", "mercy", "slow_ramp"]:
+	for ctrl_id in ["trash_reroll", "mercy", "slow_ramp", "first_slow", "pair_focus", "triple_tempo", "scrap_guard", "heavy_ward"]:
 		_duel.reel_controls[ctrl_id] = true
 	_check(_rs()._elite_rule_rewrite_pool().is_empty(), "已集齐全部回路/操控后规则改写池正确枯竭")
 

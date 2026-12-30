@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RewardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/reward/reward_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "circuit_ward_reflect"
+enabled = true
+name = "回路 · 元素护幕反制"
+desc = "元素护幕减伤触发时反制：火/冰/毒附 1 层异常，光回 4 HP，暗 6 穿透"
+rarity = "uncommon"
+tags = Array[String](["rule_mod", "circuit", "build"])
+base_weight = 1.0
+base_value = 1.0
+effects = [{"effect_id": "circuit_acquire", "params": {"circuit_id": "circuit_ward_reflect"}}]
+category = "rule_mod"
+effect_family = "circuit_acquire"
+unique_group = "circuit_acquire"
+purposes = Array[String](["build"])
+stack_rule = 0
+max_stack = -1
+eligibility_rule = ""
+context_rule = ""
+synergy_rule = ""

@@ -36,10 +36,9 @@ func _ready() -> void:
 
 	var rs = duel._reward_system
 
-	# ① 已拥有操控卡不出现：给全部 3 个操控，生成后候选里不应有 control_*
-	duel.reel_controls["trash_reroll"] = true
-	duel.reel_controls["slow_ramp"] = true
-	duel.reel_controls["mercy"] = true
+	# ① 已拥有操控卡不出现：给全部 8 个操控，生成后候选里不应有 control_*
+	for oc in ["trash_reroll", "slow_ramp", "mercy", "first_slow", "pair_focus", "triple_tempo", "scrap_guard", "heavy_ward"]:
+		duel.reel_controls[oc] = true
 	var owned: Array = rs._owned_reward_ids()
 	_ok(owned.has("control_trash_reroll") and owned.has("control_slow_ramp") and owned.has("control_mercy"),
 		"owned ids include all controls")
@@ -122,8 +121,9 @@ func _ready() -> void:
 		if pair_appeared: break
 	_ok(not pair_appeared, "owned-but-unequipped circuit never appears in 200 drafts")
 
-	# ⑥ 已装备回路不再出现
+	# ⑥ 已装备且已满级（Lv2）回路不再出现（Sprint 3A：Lv1 已装备回路以升阶卡出现，Lv2 不再出现）
 	duel.circuit_system.equip("circuit_pair")
+	duel.circuit_system.levels["circuit_pair"] = 2
 	_ok(duel.circuit_system.equipped.has("circuit_pair"), "circuit equipped for test")
 	rs._draft_composer.set_owned_ids(rs._owned_reward_ids())
 	var equipped_appeared := false
@@ -132,7 +132,7 @@ func _ready() -> void:
 		for r in (d6.rewards as Array):
 			if String(r.id) == "circuit_pair": equipped_appeared = true; break
 		if equipped_appeared: break
-	_ok(not equipped_appeared, "equipped circuit never appears in 200 drafts")
+	_ok(not equipped_appeared, "equipped Lv2 circuit never appears in 200 drafts")
 
 	# ⑦ 重抽与 Fallback 不绕过滤：compose_reroll 复用相同 owned_ids
 	var prev_ids: Array = []
@@ -144,7 +144,7 @@ func _ready() -> void:
 		for r in (dr.rewards as Array):
 			if String(r.id) == "circuit_pair": reroll_bypass = true; break
 		if reroll_bypass: break
-	_ok(not reroll_bypass, "reroll does not bypass circuit ownership filter")
+	_ok(not reroll_bypass, "reroll does not bypass Lv2 circuit ownership filter")
 
 	# ⑧ 合法池缩小时不静默减少候选、不造无效卡：每次 compose 仍恰好 count 张
 	var count_ok := true
@@ -159,8 +159,8 @@ func _ready() -> void:
 	var resolver = load("res://scripts/reward/reward_resolver.gd").new(duel)
 	var circuit_def = load("res://resources/rewards/defs/circuit_pair.tres")
 	var rr = resolver.preflight(circuit_def)
-	_ok(not rr.ok and String(rr.reason) == "already_owned",
-		"resolver preflight still rejects already-owned circuit (reason=%s)" % String(rr.reason))
+	_ok(not rr.ok and String(rr.reason) == "circuit_maxed",
+		"resolver preflight still rejects maxed Lv2 circuit (reason=%s)" % String(rr.reason))
 
 	print("OWNED FILTER RESULT: %d checks, %d fails" % [_checks, _fails])
 	get_tree().quit(1 if _fails > 0 else 0)

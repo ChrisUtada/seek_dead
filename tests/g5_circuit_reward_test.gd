@@ -34,7 +34,7 @@ func _ready() -> void:
 	for d in defs:
 		if String(d.category) == "rule_mod":
 			circuit_defs[String(d.id)] = d
-	_ok(circuit_defs.size() == 6, "6 张 rule_mod 回路卡合法（%d）" % circuit_defs.size())
+	_ok(circuit_defs.size() == 12, "12 张 rule_mod 回路卡合法（%d）" % circuit_defs.size())
 	for cid in CircuitSystem.DEFINITIONS:
 		_ok(circuit_defs.has(String(cid)), "回路卡存在：%s" % String(cid))
 
@@ -72,7 +72,7 @@ func _ready() -> void:
 	# ⑥ 构筑摘要可达性（rechability_report）
 	duel._build_pool(duel.selected_loadout)
 	var report: Dictionary = c.reachability_report()
-	_ok(int(report["total"]) == 6, "构筑摘要覆盖 6 回路")
+	_ok(int(report["total"]) == 12, "构筑摘要覆盖 12 回路")
 	_ok(report["circuits"].has("circuit_triple_echo"), "摘要含已装备回路")
 
 	# ⑦ 新局清零

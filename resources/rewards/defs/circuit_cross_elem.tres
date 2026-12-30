@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RewardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/reward/reward_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "circuit_cross_elem"
+enabled = true
+name = "回路 · 跨界回响"
+desc = "触发跨元素牌谱（W08/W10~W14）时追加 6 护盾并造成 8 点穿透追击"
+rarity = "uncommon"
+tags = Array[String](["rule_mod", "circuit", "build"])
+base_weight = 1.0
+base_value = 1.0
+effects = [{"effect_id": "circuit_acquire", "params": {"circuit_id": "circuit_cross_elem"}}]
+category = "rule_mod"
+effect_family = "circuit_acquire"
+unique_group = "circuit_acquire"
+purposes = Array[String](["build"])
+stack_rule = 0
+max_stack = -1
+eligibility_rule = ""
+context_rule = ""
+synergy_rule = ""

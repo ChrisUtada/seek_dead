@@ -174,7 +174,7 @@ func _preflight_effect(eid: String, params: Dictionary) -> String:
 			return ""
 		"reel_control":
 			var cid := String(params.get("control_id", ""))
-			if not ["trash_reroll", "mercy", "slow_ramp"].has(cid):
+			if not ["trash_reroll", "mercy", "slow_ramp", "first_slow", "pair_focus", "triple_tempo", "scrap_guard", "heavy_ward"].has(cid):
 				return "invalid_control_id"
 			if _ctrl.reel_controls.has(cid):
 				return "already_owned"
@@ -186,7 +186,10 @@ func _preflight_effect(eid: String, params: Dictionary) -> String:
 				return "invalid_circuit_id"
 			if _ctrl.circuit_system == null:
 				return "no_circuit_system"
-			if _ctrl.circuit_system.inventory.has(circuit_id):
+			var cs = _ctrl.circuit_system
+			if (cs.equipped as Array).has(circuit_id):
+				return "circuit_maxed" if cs.lv_of(circuit_id) >= 2 else ""
+			if (cs.inventory as Array).has(circuit_id):
 				return "already_owned"
 			return ""
 		"symbol_effect_bonus":
@@ -217,7 +220,52 @@ func _preflight_effect(eid: String, params: Dictionary) -> String:
 		"flame_affinity":
 			if int(params.get("amount", 1)) <= 0:
 				return "invalid_amount"
+			if params.has("dmg_pct"):
+				var el: String = String(params.get("element", ""))
+				if not ["fire", "ice", "poison", "light", "dark"].has(el):
+					return "invalid_element"
+				if not _has_equipped_element(el):
+					return "element_weapon_missing"
+				if int(_ctrl.element_affinity.get(el, 0)) >= int(params.get("max_stack", 2)):
+					return "element_resonance_maxed"
 			return ""
+		"edge_polish":
+			if int(params.get("amount", 0)) <= 0:
+				return "invalid_amount"
+			var rs_ep = _ctrl._reward_system
+			if rs_ep != null and int(rs_ep.edge_polish_stacks) >= int(params.get("max_stack", 2)):
+				return "edge_polish_maxed"
+			return ""
+		"charm_grant":
+			var cp := String(params.get("path", ""))
+			if cp.is_empty() or not cp.ends_with(".tres") or cp.ends_with("_relic.tres"):
+				return "invalid_charm"
+			var ci = ResourceLoader.load(cp)
+			if ci == null or String(ci.get("category")) != "passive":
+				return "invalid_charm"
+			if not ["uncommon", "rare"].has(String(ci.get("rarity"))):
+				return "invalid_charm_rarity"
+			if (_ctrl.selected_charms as Array).has(cp):
+				return "duplicate_charm"
+			if _ctrl.get("_unlock_system") != null and not _ctrl._unlock_system.is_unlocked("passive", cp):
+				return "charm_locked"
+			if _ctrl.get("_loadout_system") != null and (_ctrl.selected_charms as Array).size() >= _ctrl._loadout_system.cat_max("passive"):
+				if not _ctrl._loadout_system.can_grow_slot("passive"):
+					return "charm_slots_full"
+			return ""
+		"elite_sharpen":
+			return "" if effective_amount(params, _act()) > 0 else "invalid_amount"
+		"elite_double_infuse":
+			var ep := String(params.get("path", ""))
+			var ew := int(params.get("weight", 0))
+			if ep.is_empty() or ew <= 0 or ResourceLoader.load(ep) == null:
+				return "invalid_symbol"
+			var werr := _preflight_effect("run_symbol_bonus", {"path": ep, "weight": ew})
+			if not werr.is_empty():
+				return werr
+			return _preflight_effect("symbol_effect_bonus", {"symbol_path": ep, "effect": "crit_chance", "delta": float(params.get("crit_chance", 0.15))})
+		"elite_war_pack":
+			return "" if effective_amount(params, _act()) > 0 else "invalid_amount"
 		"pick_perk":
 			var perk_id := String(params.get("id", ""))
 			if perk_id.is_empty():
@@ -283,6 +331,24 @@ func _dispatch(reward_id: String, effect_id: String, params: Dictionary) -> Draf
 			return _apply_weapon_acquire(reward_id, params)
 		"flame_affinity":
 			return _apply_flame_affinity(reward_id, params)
+		"edge_polish":
+			var ep_res := _apply_existing_power(reward_id, params)
+			if ep_res != null and ep_res.ok:
+				_ctrl._reward_system.edge_polish_stacks += 1
+				ep_res.summary = "利刃磨砺：全武器基础攻击 +%d（本局有效）" % int(params.get("amount", 3))
+			return ep_res
+		"charm_grant":
+			return _apply_charm_grant(reward_id, params)
+		"elite_sharpen":
+			var sp := {"amount": effective_amount(params, _act())}
+			var es_res := _apply_existing_power(reward_id, sp)
+			if es_res != null and es_res.ok:
+				es_res.summary = "精英锋铸：全武器基础攻击 +%d（本局有效）" % int(sp["amount"])
+			return es_res
+		"elite_double_infuse":
+			return _apply_elite_double_infuse(reward_id, params)
+		"elite_war_pack":
+			return _apply_elite_war_pack(reward_id, params)
 		"pick_perk":
 			return _apply_pick_perk(reward_id, params)
 		_:
@@ -447,7 +513,7 @@ func _apply_pattern_bonus(reward_id: String, params: Dictionary) -> DraftResult.
 # params: {"control_id": "trash_reroll"|"mercy"|"slow_ramp"}
 func _apply_reel_control(reward_id: String, params: Dictionary) -> DraftResult.RewardApplyResult:
 	var cid := String(params.get("control_id", ""))
-	if not ["trash_reroll", "mercy", "slow_ramp"].has(cid):
+	if not ["trash_reroll", "mercy", "slow_ramp", "first_slow", "pair_focus", "triple_tempo", "scrap_guard", "heavy_ward"].has(cid):
 		return DraftResult.RewardApplyResult.failure(reward_id, "reel_control", "invalid_control_id")
 	if _ctrl.reel_controls.has(cid):
 		return DraftResult.RewardApplyResult.failure(reward_id, "reel_control", "already_owned")
@@ -470,6 +536,14 @@ func _apply_circuit_acquire(reward_id: String, params: Dictionary) -> DraftResul
 	if _ctrl.circuit_system == null:
 		return DraftResult.RewardApplyResult.failure(reward_id, "circuit_acquire", "no_circuit_system")
 	var cs = _ctrl.circuit_system
+	if (cs.equipped as Array).has(circuit_id):
+		if not cs.upgrade(circuit_id):
+			return DraftResult.RewardApplyResult.failure(reward_id, "circuit_acquire", "circuit_maxed")
+		var udef: Dictionary = CircuitSystem.DEFINITIONS.get(circuit_id, {})
+		var ur := DraftResult.RewardApplyResult.success(reward_id, "circuit_acquire",
+			"回路升阶 Lv1 → Lv2「%s」：%s" % [String(udef.get("name", circuit_id)), String(udef.get("lv2_desc", ""))])
+		ur.state_updates["circuit_levels"] = cs.levels.duplicate(true)
+		return ur
 	var replace_id := String(params.get("replace_id", ""))
 	var full: bool = (cs.equipped as Array).size() >= CircuitSystem.MAX_SLOTS
 	if full:
@@ -593,6 +667,57 @@ func _apply_pick_perk(reward_id: String, params: Dictionary) -> DraftResult.Rewa
 	var r := DraftResult.RewardApplyResult.success(reward_id, "pick_perk", "习得技艺「%s」" % _ctrl.growth.perk_name(perk_id))
 	r.state_updates["perk_id"] = perk_id
 	return r
+
+
+func _has_equipped_element(elem: String) -> bool:
+	for p in _ctrl.selected_loadout:
+		var wd = ResourceLoader.load(String(p))
+		if wd == null:
+			continue
+		if String(wd.get("element")) == elem or String(wd.get("reel_element")) == elem:
+			return true
+		var fams = wd.get("family_tags")
+		if fams is Array and (fams as Array).has(elem):
+			return true
+	return false
+
+
+func _apply_charm_grant(reward_id: String, params: Dictionary) -> DraftResult.RewardApplyResult:
+	var path := String(params.get("path", ""))
+	var res: Dictionary = _ctrl._reward_system._grant_loot_item(path, "passive")
+	if not bool(res.get("ok", false)):
+		return DraftResult.RewardApplyResult.failure(reward_id, "charm_grant", String(res.get("reason", "charm_failed")))
+	var ci = ResourceLoader.load(path)
+	var nm: String = String(ci.get("item_name")) if ci != null else path
+	return DraftResult.RewardApplyResult.success(reward_id, "charm_grant", "获得护符「%s」（直接入槽）" % nm)
+
+
+func _apply_elite_double_infuse(reward_id: String, params: Dictionary) -> DraftResult.RewardApplyResult:
+	var path := String(params.get("path", ""))
+	var r1 := _apply_symbol_effect_bonus(reward_id, {
+		"symbol_path": path, "effect": "crit_chance", "delta": float(params.get("crit_chance", 0.15))})
+	if r1 == null or not r1.ok:
+		return r1 if r1 != null else DraftResult.RewardApplyResult.failure(reward_id, "elite_double_infuse", "crit_failed")
+	var r2 := _apply_existing_symbol_weight(reward_id, {"path": path, "weight": int(params.get("weight", 2))})
+	if r2 == null or not r2.ok:
+		return r2 if r2 != null else DraftResult.RewardApplyResult.failure(reward_id, "elite_double_infuse", "weight_failed")
+	_ctrl._build_pool(_ctrl.selected_loadout)
+	var out := DraftResult.RewardApplyResult.success(reward_id, "elite_double_infuse",
+		"双倍灌注：核心攻击符号权重 +%d、暴击率 +%d%%" % [int(params.get("weight", 2)), int(round(float(params.get("crit_chance", 0.15)) * 100.0))])
+	out.state_updates["double_infuse_path"] = path
+	return out
+
+
+func _apply_elite_war_pack(reward_id: String, params: Dictionary) -> DraftResult.RewardApplyResult:
+	var hp_amt: int = effective_amount(params, _act())
+	_ctrl.player_hp_max += hp_amt
+	_ctrl.player_hp += hp_amt
+	var ga: Array = params.get("gold_amounts", [20, 30, 45])
+	var gold_amt: int = int(ga[clampi(_act(), 1, 3) - 1])
+	_ctrl._reward_system._apply_loot_option({"kind": "item", "path": "gold", "grant": "gold", "gold": gold_amt})
+	_ctrl.invalidate_state()
+	return DraftResult.RewardApplyResult.success(reward_id, "elite_war_pack",
+		"精英战备包：生命上限与当前生命 +%d，金币 +%d" % [hp_amt, gold_amt])
 
 
 func _apply_flame_affinity(reward_id: String, params: Dictionary) -> DraftResult.RewardApplyResult:

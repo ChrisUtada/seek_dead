@@ -280,9 +280,12 @@ func _test_c4_skip() -> void:
 	var before := _snap_min()
 	var res: Dictionary = _duel._reward_system.settle_loot_skip()
 	var after := _snap_min()
-	_check(bool(res.get("ok", false)) and int(res.get("gold", -1)) == 0
-		and int(res.get("power", -1)) == 0 and before == after,
-		"C4 跳过零收益、无补偿、无自动装备（I5 复用）")
+	var exp_gold: int = [6, 10, 15][clampi(int(_duel.current_act), 1, 3) - 1]
+	var gold_delta: int = int(after["gold"]) - int(before["gold"])
+	after["gold"] = before["gold"]
+	_check(bool(res.get("ok", false)) and int(res.get("gold", -1)) == exp_gold
+		and gold_delta == exp_gold and int(res.get("power", -1)) == 0 and before == after,
+		"C4 跳过按幕发补偿金币 +%d，无强化或自动装备（Sprint 3A）" % exp_gold)
 
 
 # C5 卡面数值来自真实 params（符号强化的真实格数变化）。

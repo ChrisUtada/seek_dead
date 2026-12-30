@@ -72,8 +72,8 @@ func _ready() -> void:
 	c.equip("circuit_armor_break")
 	var report: Dictionary = c.reachability_report()
 	var circuits: Dictionary = report["circuits"]
-	_ok(int(report["total"]) == 6, "报告覆盖全部 6 个回路")
-	_ok(circuits.size() == 6, "circuits 子字典含 6 项")
+	_ok(int(report["total"]) == 12, "报告覆盖全部 12 个回路（Sprint 3A 扩池）")
+	_ok(circuits.size() == 12, "circuits 子字典含 12 项")
 	for id in circuits:
 		var d: Dictionary = circuits[id]
 		_ok(d.has("reachable") and d.has("reason") and d.has("owned") and d.has("equipped") and d.has("combo_class"),

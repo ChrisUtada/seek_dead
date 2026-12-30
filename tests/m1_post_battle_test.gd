@@ -106,8 +106,9 @@ func _test_three_slots(duel: DuelController) -> void:
 		"标题写明成长（%s）" % screen.title_label.text)
 	_check(screen.title_label.text.find("普通战") >= 0, "标题写明来源（普通战）")
 	_check(screen.reward_grid.get_child_count() == 3, "固定三张同层候选")
-	_check(screen._skip_btn.text == "跳过 · 免费",
-		"跳过按钮免费且不发奖励（%s）" % screen._skip_btn.text)
+	var skip_g_exp: int = [6, 10, 15][clampi(int(duel.current_act), 1, 3) - 1]
+	_check(screen._skip_btn.text == "跳过（+%d 金币）" % skip_g_exp,
+		"跳过按钮显示 Sprint 3A 补偿金币（%s）" % screen._skip_btn.text)
 	_check(screen._reroll_btn != null and screen._reroll_btn.visible, "战利品阶段提供重抽")
 	var view: Dictionary = duel.room_flow.loot_view()
 	var opts: Array = view.get("options", [])

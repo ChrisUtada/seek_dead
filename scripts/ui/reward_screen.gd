@@ -209,7 +209,8 @@ func _refresh_loot_actions(view: Dictionary) -> void:
 				_reroll_btn.tooltip_text = ("重新生成三选一，品质由新 Draft 决定" if is_draft
 					else "支付 %d 金币，更换同层候选；不会提高品质" % cost)
 	if _skip_btn != null:
-		_skip_btn.text = "跳过 · 免费"
+		var sg: int = int(view.get("skip_gold", 0))
+		_skip_btn.text = ("跳过（+%d 金币）" % sg) if sg > 0 else "跳过 · 免费"
 
 
 func _fill_loot_options(view: Dictionary) -> void:

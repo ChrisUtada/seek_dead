@@ -226,6 +226,13 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 		cctx = _ctrl.charm_effects.modify_symbol_attack(cctx)
 	var em_use: float = float(cctx.get("em", em))
 	var crit_use: float = float(cctx.get("crit_mult", crit_mult_val))
+	if sym.kind == "damage" and _ctrl.circuit_system != null and _ctrl.circuit_system.equipped.has("circuit_low_hp_crit"):
+		if not bool(acc.get("_low_hp_crit_used", false)) and int(_ctrl.player_hp_max) > 0 and float(_ctrl.player_hp) <= float(_ctrl.player_hp_max) * 0.5:
+			var base_cm: float = float(_ctrl._item_crit_map.get(sk, _ctrl._item_crit_map.get(sym.resource_path, 1.5))) + _ctrl._synergy_system.crit_bonus(sym)
+			var cb: float = _ctrl.circuit_system.value_of("circuit_low_hp_crit", "crit_bonus")
+			crit_use = maxf(crit_use, maxf(1.5, base_cm) + cb)
+			acc["_low_hp_crit_used"] = true
+			acc["lines"].append("⚔ 背水锐击：第 1 个有效伤害格必暴（×%.2f）" % crit_use)
 	var dmg_m_use: float = float(cctx.get("dmg_mult", 1.0))
 	var c_pierce_r: float = clampf(float(cctx.get("pierce_ratio", 0.0)), 0.0, 1.0)
 	var c_status_m: float = float(cctx.get("status_mult", 1.0))
@@ -245,6 +252,10 @@ func contribute(sym: SymbolData, raw: int, acc: Dictionary, elem: String, source
 			if not _ctrl._turn_hit_used and _ctrl.charm_first_hit > 1.0 and _ctrl.deprived_level < 1:
 				dv *= _ctrl.charm_first_hit
 				_ctrl._turn_hit_used = true
+			if not _ctrl.element_affinity.is_empty():
+				var res_stacks: int = mini(2, int(_ctrl.element_affinity.get(elem, 0)))
+				if res_stacks > 0:
+					dv *= (1.0 + 0.15 * float(res_stacks))
 			if combo_raw >= 3:
 				acc["triple"] = true
 			_note_damage_elem(elem)
@@ -944,9 +955,50 @@ func _apply_circuits(acc: Dictionary, counts: Dictionary) -> void:
 		_apply_circuit_fired(c.try_trigger("tri_color"), acc, "tri_color")
 	if float(acc.get("dmg", 0.0)) > 0.0 and float(acc.get("shield", 0.0)) > 0.0:
 		_apply_circuit_fired(c.try_trigger("damage_and_shield"), acc, "damage_and_shield")
+	# Sprint 3A：新 6 回路事件源 + 连捷节拍旗标
+	if acc.get("triple", false) and _ctrl.reel_controls.has("triple_tempo"):
+		_ctrl.set("triple_tempo_pending", true)
+	if _is_cross_elem_pattern(acc):
+		_apply_circuit_fired(c.try_trigger("cross_elem"), acc, "cross_elem")
+	var st_sum: int = int(_ctrl.enemy_status.get("burn", 0)) + int(_ctrl.enemy_status.get("poison", 0)) + int(_ctrl.enemy_status.get("frost", 0))
+	if st_sum >= 6:
+		_apply_circuit_fired(c.try_trigger("status_burst"), acc, "status_burst")
+	if _has_multi_weapon_sources(counts):
+		var mw_ratio: float = c.value_of("circuit_multi_weapon", "ratio") if c.equipped.has("circuit_multi_weapon") else 0.0
+		var fired_mw: Array = c.try_trigger("multi_weapon")
+		if not fired_mw.is_empty():
+			acc["multi_weapon_ratio"] = float(acc.get("multi_weapon_ratio", 0.0)) + mw_ratio
+			acc["lines"].append("🔁 双兵共鸣：常规伤害 +%d%%" % int(round(mw_ratio * 100.0)))
 
 
 # 恰好一对同族伤害（某 damage 符号族恰 2 格，且存在另一不同的有效符号族；不与三连共存）。
+func _is_cross_elem_pattern(acc: Dictionary) -> bool:
+	var pid := String(acc.get("pattern_weapon", ""))
+	return ["W08", "W10", "W11", "W12", "W13", "W14"].has(pid)
+
+
+func _has_multi_weapon_sources(counts: Dictionary) -> bool:
+	if _ctrl.circuit_system == null or not _ctrl.circuit_system.equipped.has("circuit_multi_weapon"):
+		return false
+	var w_ids: Array = []
+	for wp in _ctrl.selected_loadout:
+		var wid: String = String(wp).get_file().get_basename()
+		if wid != "" and not w_ids.has(wid):
+			w_ids.append(wid)
+	if w_ids.size() < 2:
+		return false
+	var hit := {}
+	for key in counts:
+		var d: Array = counts[key]
+		if String(d[0].kind) == "trash":
+			continue
+		var srcs: Dictionary = d[3]
+		for src_k in srcs.keys():
+			if w_ids.has(String(src_k)):
+				hit[String(src_k)] = true
+	return hit.size() >= 2
+
+
 func _has_pair_damage(counts: Dictionary) -> bool:
 	var pair_family := ""
 	for key in counts:
@@ -988,29 +1040,49 @@ func _apply_circuit_fired(ids: Array, acc: Dictionary, event: String) -> void:
 		var payout: String = String(def.get("payout", ""))
 		match payout:
 			"bonus_damage":
-				acc["dmg"] = float(acc.get("dmg", 0.0)) + CIRCUIT_BONUS_DAMAGE
-				acc["lines"].append("🔁 %s 回响 +%d 伤害" % [String(def.get("name", "回路")), CIRCUIT_BONUS_DAMAGE])
+				var cb_val: float = c.value_of(id, "bonus", CIRCUIT_BONUS_DAMAGE)
+				acc["dmg"] = float(acc.get("dmg", 0.0)) + cb_val
+				acc["lines"].append("🔁 %s 回响 +%d 伤害" % [String(def.get("name", "回路")), int(cb_val)])
 			"extra_stack":
 				var stacks: Dictionary = acc.get("status_stacks", {})
+				var es_n: int = int(c.value_of(id, "stacks", CIRCUIT_EXTRA_STACK))
 				for st in stacks.keys():
-					stacks[st] = int(stacks[st]) + CIRCUIT_EXTRA_STACK
-				acc["lines"].append("🔁 %s 状态反应 +%d 层" % [String(def.get("name", "回路")), CIRCUIT_EXTRA_STACK])
+					stacks[st] = int(stacks[st]) + es_n
+				acc["lines"].append("🔁 %s 状态反应 +%d 层" % [String(def.get("name", "回路")), es_n])
 			"pierce_damage":
-				acc["pierce"] = float(acc.get("pierce", 0.0)) + CIRCUIT_PIERCE_DAMAGE
-				acc["lines"].append("🔁 %s 余波 +%d 穿透" % [String(def.get("name", "回路")), CIRCUIT_PIERCE_DAMAGE])
+				var ab_p: float = c.value_of(id, "pierce", CIRCUIT_PIERCE_DAMAGE)
+				acc["pierce"] = float(acc.get("pierce", 0.0)) + ab_p
+				acc["lines"].append("🔁 %s 余波 +%d 穿透" % [String(def.get("name", "回路")), int(ab_p)])
 			"pair_bonus":
-				# 对子效能 +35%（这里以本回合 dmg 为基准，简化为固定比例加成）
-				var pair_add: float = float(acc.get("dmg", 0.0)) * CIRCUIT_PAIR_RATIO
+				var pr_r: float = c.value_of(id, "ratio", CIRCUIT_PAIR_RATIO)
+				var pair_add: float = float(acc.get("dmg", 0.0)) * pr_r
 				acc["dmg"] = float(acc.get("dmg", 0.0)) + pair_add
-				acc["lines"].append("🔁 %s 对子 +%d%% 效能" % [String(def.get("name", "回路")), int(CIRCUIT_PAIR_RATIO * 100.0)])
+				acc["lines"].append("🔁 %s 对子 +%d%% 效能" % [String(def.get("name", "回路")), int(round(pr_r * 100.0))])
 			"tri_color_pierce":
-				var tri_add: float = float(acc.get("dmg", 0.0)) * CIRCUIT_TRI_COLOR_RATIO
+				var tc_r: float = c.value_of(id, "ratio", CIRCUIT_TRI_COLOR_RATIO)
+				var tri_add: float = float(acc.get("dmg", 0.0)) * tc_r
 				acc["pierce"] = float(acc.get("pierce", 0.0)) + tri_add
-				acc["lines"].append("🔁 %s 异色 +%d%% 穿透" % [String(def.get("name", "回路")), int(CIRCUIT_TRI_COLOR_RATIO * 100.0)])
+				acc["lines"].append("🔁 %s 异色 +%d%% 穿透" % [String(def.get("name", "回路")), int(round(tc_r * 100.0))])
 			"damage_shield_pierce":
-				var ds_add: float = float(acc.get("shield", 0.0)) * CIRCUIT_DAMAGE_SHIELD_RATIO
+				var ds_r: float = c.value_of(id, "ratio", CIRCUIT_DAMAGE_SHIELD_RATIO)
+				var ds_add: float = float(acc.get("shield", 0.0)) * ds_r
 				acc["pierce"] = float(acc.get("pierce", 0.0)) + ds_add
-				acc["lines"].append("🔁 %s 攻守 +%d%% 护盾穿透" % [String(def.get("name", "回路")), int(CIRCUIT_DAMAGE_SHIELD_RATIO * 100.0)])
+				acc["lines"].append("🔁 %s 攻守 +%d%% 护盾穿透" % [String(def.get("name", "回路")), int(round(ds_r * 100.0))])
+			"cross_elem":
+				var ce_sh: float = c.value_of(id, "shield")
+				var ce_p: float = c.value_of(id, "pierce")
+				acc["shield"] = float(acc.get("shield", 0.0)) + ce_sh
+				_ctrl.player_shield = int(_ctrl.player_shield) + int(ce_sh)
+				apply_enemy_damage(ce_p, true)
+				acc["lines"].append("🔁 跨界回响 +%d 护盾、+%d 穿透追击" % [int(ce_sh), int(ce_p)])
+			"status_burst":
+				var sb_p: float = c.value_of(id, "pierce")
+				apply_enemy_damage(sb_p, true)
+				acc["lines"].append("🔁 异况迸发 +%d 穿透跳伤（不消层）" % int(sb_p))
+			"full_block":
+				var fb_d: float = c.value_of(id, "damage")
+				apply_enemy_damage(fb_d, true)
+				acc["lines"].append("🔁 铁壁反震反弹 %d 伤害" % int(fb_d))
 	c.end_resolve()
 	if _ctrl.hud != null:
 		_ctrl.hud._log("🔁 回路触发：%s（%s）" % [str(ids), event])
@@ -1272,7 +1344,8 @@ func _phase_attack(counts: Dictionary, acc: Dictionary) -> void:
 	# G03 元素共鸣：本回合连线伤害 ×1.15（普通与穿透同属连线来源），五元素均生效。
 	var res_mult: float = 1.15 if bool(acc.get("element_resonance", false)) else 1.0
 	acc["resonance_mult"] = res_mult
-	var normal_subtotal = acc["dmg"] + acc["special"]
+	var mw_mult: float = 1.0 + float(acc.get("multi_weapon_ratio", 0.0))
+	var normal_subtotal = (acc["dmg"] + acc["special"]) * mw_mult
 	var pierce_subtotal = acc.get("pierce", 0.0)
 	var normal_total = int(normal_subtotal * assault * buff_mult * res_mult * DuelController.BALANCE.player_dmg_mult * debuff_mult * mirror_mult)
 	var pierce_total = int(pierce_subtotal * assault * buff_mult * res_mult * DuelController.BALANCE.player_dmg_mult * debuff_mult * mirror_mult)
@@ -1917,6 +1990,16 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 	if reason == "attack" and _ctrl.damage_preview != null:
 		_ctrl.damage_preview.add_player_segment(hp_before_hit, eff, blocked, dealt,
 			adjusted, elem, ward, ward_mult, pierce_dmg)
+	if reason == "attack" and _ctrl.circuit_system != null:
+		var csb = _ctrl.circuit_system
+		if int(blocked) > 0 and int(dealt) == 0 and csb.equipped.has("circuit_full_block_counter"):
+			for fb_id in csb.try_trigger("full_block"):
+				var fb_val: float = csb.value_of(fb_id, "damage")
+				apply_enemy_damage(fb_val, true)
+				_ctrl.hud._log("🔁 铁壁反震：护盾完全挡下攻击，反弹 %d 点伤害" % int(fb_val))
+		if ward != "none" and is_equal_approx(ward_mult, ElementCounter.WARD_RESIST_MULT) and csb.equipped.has("circuit_ward_reflect"):
+			for wr_id in csb.try_trigger("ward_reflect"):
+				_apply_ward_reflect(ward, csb.value_of(wr_id, "stacks"), csb.value_of(wr_id, "heal"), csb.value_of(wr_id, "pierce"))
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_player_hit(adjusted, blocked, dealt)   # M1-06：意图出手/承伤/格挡
 		_ctrl._telemetry.on_player_damage(dealt)              # W5：按房承伤
@@ -1951,6 +2034,21 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 
 # 对敌人造成伤害（先破甲后掉血）：非穿透先扣护甲、溢出进 HP；穿透直接扣 HP。返回实际造成的总值。
 # N-03：在本唯一变更点顺带记分解值（只读账本），UI/测试不再重算——这是「预览 = 结算」的保证。
+func _apply_ward_reflect(ward: String, stacks: float, heal_amt: float, pierce_amt: float) -> void:
+	match ward:
+		"fire":
+			_ctrl.add_enemy_status("burn", int(stacks))
+		"ice":
+			_ctrl.add_enemy_status("frost", int(stacks))
+		"poison":
+			_ctrl.add_enemy_status("poison", int(stacks))
+		"light":
+			_ctrl.player_hp = mini(int(_ctrl.player_hp_max), int(_ctrl.player_hp) + int(heal_amt))
+		"dark":
+			apply_enemy_damage(pierce_amt, true)
+	_ctrl.hud._log("🔁 元素护幕反制：%s 护幕触发额外反制效果" % ElementCounter.label(ward))
+
+
 func apply_enemy_damage(amount: float, pierce: bool) -> float:
 	# W6：敌人侧易伤（余烬傀儡失衡）在玩家→敌人唯一伤害口径上折算。
 	# 阶段 1：倍率由 DuelController.enemy_vulnerable_taken_mult 参数化（默认 1.25，余烬 1.30）。

@@ -1,24 +1,24 @@
 [gd_resource type="Resource" script_class="RewardDefinition" format=3]
 
-[ext_resource type="Script" uid="uid://dtkfpq4onbs5t" path="res://scripts/reward/reward_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/reward/reward_definition.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = "seed_lumen_resonance"
-enabled = false
-name = "圣辉共鸣"
-desc = "本局圣辉构筑 +1：让光系装备/符号/牌谱更容易在后续三选一中出现"
+enabled = true
+name = "辉光共鸣"
+desc = "本局辉光共鸣：光元素武器/符号伤害 +15%/层（最多 2 层 +30%），并轻度提升光系构筑亲和"
 rarity = "rare"
 tags = Array[String](["build.light", "element.light", "discovery.seed"])
 base_weight = 1.0
-base_value = 2.0
-effects = [{"effect_id": "flame_affinity", "params": {"amount": 1, "element": "light"}}]
+base_value = 1.0
+effects = [{"effect_id": "flame_affinity", "params": {"amount": 1, "element": "light", "max_stack": 2, "dmg_pct": 0.15}}]
 category = "symbol_mod"
 effect_family = "flame_affinity"
 unique_group = "element_resonance"
 purposes = Array[String](["build"])
 stack_rule = 1
-max_stack = -1
+max_stack = 2
 eligibility_rule = ""
 context_rule = ""
-synergy_rule = ""
+synergy_rule = "light"

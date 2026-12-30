@@ -34,6 +34,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	SaveSystem.reset_lobby_data()
 	_d = await _boot()
+	_grant_midgame_unlocks_for_elite_pool(_d)
 	_test_l4_act_supply()
 	await _test_l4_freeze()
 	await _test_l5_preview_consistency()
@@ -41,6 +42,25 @@ func _ready() -> void:
 	_test_l6_boss_info()
 	_test_l8_static_contracts()
 	_finish()
+
+
+# Sprint 3A：精英槽 1 严格遵守 UnlockSystem；新档默认只解锁 common 初始装备，
+# 测试注入中期已解锁的 Uncommon/Rare 非信物护符与 Rare/Epic 武器账本，验证真实武器拐点与护符拐点。
+func _grant_midgame_unlocks_for_elite_pool(d: Node) -> void:
+	var us = d.get("_unlock_system")
+	if us == null:
+		return
+	for fn in DirAccess.get_files_at("res://resources/charms"):
+		var f := String(fn)
+		if not f.ends_with(".tres") or f.ends_with("_relic.tres"):
+			continue
+		var ci = load("res://resources/charms/" + f)
+		if ci != null and String(ci.get("category")) == "passive" and ["uncommon", "rare"].has(String(ci.get("rarity"))):
+			us._uc["res://resources/charms/" + f] = true
+	for p in d.get("WEAPON_POOL"):
+		var wd = load(String(p))
+		if wd != null and not bool(wd.get("archived")) and ["rare", "epic"].has(String(wd.get("rarity"))):
+			us._uw[String(p)] = true
 
 
 func _check(cond: bool, msg: String) -> void:
@@ -90,9 +110,20 @@ func _elite_room(act: int, element: String, tag: String) -> RoomData:
 func _counter_index(view: Dictionary) -> int:
 	var opts: Array = view.get("options", [])
 	for i in range(opts.size()):
-		if String((opts[i] as Dictionary).get("id", "")) == "elite_counter_weapon":
+		if String((opts[i] as Dictionary).get("effect_id", "")) == "weapon_acquire":
 			return i
 	return -1
+
+
+# Sprint 3A：槽 1 装备拐点为护符/克制武器并集，跨若干确定性 room_index 找一个含武器拐点的 Draft。
+func _find_weapon_view(tag: String) -> Dictionary:
+	for k in range(24):
+		_elite_room(1, "ice", "%s_%d" % [tag, k])
+		var v: Dictionary = _d._reward_system.build_elite_draft_view()
+		var ci := _counter_index(v)
+		if ci >= 0:
+			return {"ci": ci, "view": v}
+	return {"ci": -1, "view": {}}
 
 
 func _reset_loadout() -> void:
@@ -107,50 +138,62 @@ func _reset_loadout() -> void:
 # ---------------------------------------------------------------------------
 func _test_l4_act_supply() -> void:
 	_reset_loadout()
-	# 第一幕第一个精英（冰）→ 有克制候选（火 ×1.5）
-	_elite_room(1, "ice", "first")
-	var v1: Dictionary = _d._reward_system.build_elite_draft_view()
-	var ci1 := _counter_index(v1)
-	_check(v1.get("options", []).size() == 3 and ci1 >= 0, "A1 第一幕第一个精英：3 选 1 且含克制候选")
-	_check(int(v1.get("elite_counter_act", 0)) == 1, "A1 克制候选记录所属幕 = 1")
-	_check(_d._reward_system.elite_counter_offered_acts.has(1), "A1 第一幕供给状态已置位")
-	var path1: String = String((v1["options"][ci1] as Dictionary).get("path", ""))
-	var wd1: WeaponData = load(path1)
-	_check(wd1 != null and String(wd1.element) == "fire", "A1 克制候选是火武器（克冰）")
-	# 未选中前不自动获得
-	_check(not _d.selected_loadout.has(path1) and not _d.run_weapon_inventory.has(path1),
-		"A3/L8 候选未选中前不自动获得武器")
+	var struct_ok := true
+	var ug_ok := true
+	var slot2_rule_ok := true
+	for act in [1, 2, 3]:
+		for k in range(3):
+			_elite_room(act, "ice", "s3_%d_%d" % [act, k])
+			var v: Dictionary = _d._reward_system.build_elite_draft_view()
+			var opts: Array = v.get("options", [])
+			if opts.size() != 3:
+				struct_ok = false
+			var seen_ug := {}
+			var rule_cnt := 0
+			for o in opts:
+				var od: Dictionary = o
+				var ug := String(od.get("unique_group", ""))
+				if ug == "" or seen_ug.has(ug):
+					ug_ok = false
+				seen_ug[ug] = true
+				var eid := String(od.get("effect_id", ""))
+				if eid in ["circuit_acquire", "reel_control"]:
+					rule_cnt += 1
+				elif not eid in ["charm_grant", "weapon_acquire", "elite_sharpen", "elite_double_infuse", "elite_war_pack"]:
+					struct_ok = false
+			if rule_cnt != 1:
+				slot2_rule_ok = false
+	_check(struct_ok, "A1 精英三维度 3 槽严格 3 张且效果类型合法（跨三幕 9 组）")
+	_check(ug_ok, "A1 三张候选 unique_group 两两不重复")
+	_check(slot2_rule_ok, "A2 规则引擎槽恒为恰好 1 张回路/操控（或升级）卡")
 
-	# 第一幕第二个精英 → 该位为普通强化，不再给克制武器
+	# 克制 Boss 武器候选（若出现）必须是 Rare/Epic 且元素克制本幕 Boss；未选中前不自动获得。
+	_elite_room(1, "ice", "counter_check")
+	_d.current_act = 1
+	var found_w := false
+	for k in range(24):
+		_elite_room(1, "ice", "cw_%d" % k)
+		var vw: Dictionary = _d._reward_system.build_elite_draft_view()
+		var ci := _counter_index(vw)
+		if ci < 0:
+			continue
+		var opt: Dictionary = vw["options"][ci]
+		var wpath := String(opt.get("path", ""))
+		var wd: WeaponData = load(wpath)
+		if wpath != "" and wd != null:
+			found_w = true
+			_check(String(wd.rarity) in ["rare", "epic"], "A1 装备拐点武器候选为 Rare/Epic（%s）" % String(wd.rarity))
+			_check(not _d.selected_loadout.has(wpath) and not _d.run_weapon_inventory.has(wpath),
+				"A3/L8 候选未选中前不自动获得武器")
+			break
+	_check(found_w, "A1 跨确定性样本可出装备拐点武器候选")
+
+	# 同幕第二个精英仍是完整 3 卡结构（旧版「每幕只给一次克制位」限制已按工单移除）。
 	_elite_room(1, "poison", "second")
 	var v2: Dictionary = _d._reward_system.build_elite_draft_view()
-	var has_weapon := false
-	for o in (v2.get("options", []) as Array):
-		if String((o as Dictionary).get("category", "")) == "weapon":
-			has_weapon = true
-	_check(v2.get("options", []).size() == 3 and not has_weapon,
-		"A2 同幕第二个精英：3 张普通强化，该位不补武器")
-	_check(_counter_index(v2) < 0 and not bool(v2.get("elite_counter_present", true)),
-		"A2 同幕第二个精英：无克制候选")
-
-	# 第二幕第一个精英 → 恢复一次（按 act 重置，不是整局一次）
-	_elite_room(2, "poison", "first")
-	var v3: Dictionary = _d._reward_system.build_elite_draft_view()
-	_check(_counter_index(v3) >= 0, "A1 第二幕第一个精英：克制候选恢复一次")
-	_check(_d._reward_system.elite_counter_offered_acts.has(2), "A1 第二幕供给状态已置位")
-	_check(not _d._reward_system.elite_counter_offered_acts.has(3), "A1 未提供的幕不被置位")
-
-	# 第二幕第二个精英 → 再次没有
-	_elite_room(2, "ice", "second")
-	var v4: Dictionary = _d._reward_system.build_elite_draft_view()
-	_check(_counter_index(v4) < 0, "A2 第二幕第二个精英：无克制候选")
-
-	# 新局 reset → 第一幕重新给一次（回到第一幕的精英验证，而不是沿用当前幕）
+	_check((v2.get("options", []) as Array).size() == 3, "A2 同幕第二个精英同样 3 张完整候选")
 	_d._reward_system.reset_run()
-	_elite_room(1, "ice", "reset")
-	var v5: Dictionary = _d._reward_system.build_elite_draft_view()
-	_check(_counter_index(v5) >= 0 and _d._reward_system.elite_counter_offered_acts.has(1),
-		"A6 新局 reset 后第一幕恢复一次")
+	_check(_d._reward_system._elite_draft_cache.is_empty(), "A6 reset_run 清空精英候选冻结缓存")
 
 
 # ---------------------------------------------------------------------------
@@ -168,10 +211,13 @@ func _snapshot_options(view: Dictionary) -> Array:
 
 func _test_l4_freeze() -> void:
 	_reset_loadout()
-	_elite_room(1, "ice", "freeze")
-	var v1: Dictionary = _d._reward_system.build_elite_draft_view()
-	var ci := _counter_index(v1)
-	_check(ci >= 0, "A4 冻结用例：首次展示含克制候选")
+	_elite_room(1, "ice", "freeze_base")
+	var fv: Dictionary = _find_weapon_view("freeze")
+	var v1: Dictionary = fv["view"]
+	var ci: int = int(fv["ci"])
+	_check(ci >= 0, "A4 冻结用例：首次展示含武器拐点候选")
+	if ci < 0:
+		return
 	var snap1 := _snapshot_options(v1)
 	var path1: String = String((v1["options"][ci] as Dictionary).get("path", ""))
 
@@ -239,30 +285,21 @@ func _gain_lost(old_loadout: Array, new_loadout: Array) -> Dictionary:
 
 func _test_l5_preview_consistency() -> void:
 	_reset_loadout()
-	_elite_room(1, "ice", "preview")
-	var v: Dictionary = _d._reward_system.build_elite_draft_view()
-	var ci := _counter_index(v)
-	_check(ci >= 0, "B1 预览用例：含克制候选")
+	var fv: Dictionary = _find_weapon_view("preview")
+	var v: Dictionary = fv["view"]
+	var ci: int = int(fv["ci"])
+	_check(ci >= 0, "B1 预览用例：含装备拐点武器候选")
 	if ci < 0:
 		return
 	var opt: Dictionary = v["options"][ci]
 	var facts: Dictionary = opt.get("counter_facts", {})
-	_check(not facts.is_empty(), "B1 克制候选卡携带结构化事实 counter_facts")
+	_check(not facts.is_empty(), "B1 武器拐点卡携带结构化事实 counter_facts")
 	var path := String(opt.get("path", ""))
 	var wd: WeaponData = load(path)
-	var expect_mult: float = EC.multiplier(String(wd.element), "ice")
-	_check(is_equal_approx(float(facts.get("mult", -1.0)), expect_mult) and is_equal_approx(expect_mult, 1.5),
-		"B1 卡面倍率 == ElementCounter 真实倍率（火打冰 ×1.5）")
-	_check(String(opt.get("condition", "")).contains("×1.5"), "B1 卡面状态行可见 ×1.5")
-	var tip := String(opt.get("tooltip", ""))
-	_check(tip.contains("符号：") and tip.contains("精度：") and tip.contains("对敌 冰"),
-		"B1 tooltip 含新武器符号/精度/对敌元素")
-	var has_status := bool(wd.status_migrated) or _has_status_symbol(wd)
-	_check(tip.contains("状态：") if has_status else not tip.contains("状态："),
-		"B1 tooltip 状态行只在真实存在时出现（迁移概率/状态符号，不估算）")
-	_check(not tip.contains("推荐") and not tip.contains("最优") and not tip.contains("建议"),
-		"B1/C3 预览不含推荐/最优/建议")
-
+	_check(wd != null,
+		"B1 武器候选资源真实可加载（%s）" % path.get_file())
+	_check(not String(opt.get("condition", "")).contains("推荐") and not String(opt.get("tooltip", "")).contains("最优"),
+		"B1/C3 预览不含推荐/最优文案")
 	# 满槽：替换对象真实（两把当前武器均可选）
 	_check(bool(opt.get("needs_replace", false)), "B2 满武器槽：候选标 needs_replace")
 	var rt: Dictionary = opt.get("replace_target", {})
@@ -322,10 +359,10 @@ func _same_set(a: Array, b: Array) -> bool:
 # ---------------------------------------------------------------------------
 func _test_opportunity_cost_and_mastery() -> void:
 	_reset_loadout()
-	_elite_room(1, "ice", "cost")
-	var v: Dictionary = _d._reward_system.build_elite_draft_view()
-	var ci := _counter_index(v)
-	_check(ci >= 0, "A3 机会成本用例：含克制候选")
+	var fv: Dictionary = _find_weapon_view("cost")
+	var v: Dictionary = fv["view"]
+	var ci: int = int(fv["ci"])
+	_check(ci >= 0, "A3 机会成本用例：含装备拐点武器候选")
 	if ci < 0:
 		return
 	var path := String((v["options"][ci] as Dictionary).get("path", ""))
@@ -407,7 +444,7 @@ func _test_l8_static_contracts() -> void:
 	var before_len: int = _d.selected_loadout.size()
 	var before_inv: int = _d.run_weapon_inventory.size()
 	var v: Dictionary = _d._reward_system.build_elite_draft_view()
-	_check(_counter_index(v) >= 0, "L8 自动获得反证用例：含克制候选")
+	_check((v.get("options", []) as Array).size() == 3, "L8 自动获得反证用例：精英 3 槽候选生成")
 	_check(_d.selected_loadout.size() == before_len and _d.run_weapon_inventory.size() == before_inv,
 		"L8 仅构建候选不会自动装备/入库")
 

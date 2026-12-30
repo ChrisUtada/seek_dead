@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RewardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/reward/reward_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "control_first_slow"
+enabled = true
+name = "操控 · 先手缓轮"
+desc = "第 1 列基础转速 -25%，更容易先手定格目标符号"
+rarity = "common"
+tags = Array[String](["control", "reel_control", "tactical"])
+base_weight = 1.0
+base_value = 1.0
+effects = [{"effect_id": "reel_control", "params": {"control_id": "first_slow"}}]
+category = "reel_control"
+effect_family = "reel_control"
+unique_group = "reel_control"
+purposes = Array[String](["build"])
+stack_rule = 0
+max_stack = -1
+eligibility_rule = ""
+context_rule = ""
+synergy_rule = ""

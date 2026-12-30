@@ -194,10 +194,18 @@ func _test_a1_2_elite() -> void:
 			high_count += 1
 	var ids0 := _option_ids(opts)
 	var rr: Dictionary = _duel._reward_system.reroll_loot_offer()
-	_check(opts.size() == 3 and weapon_count == 1 and high_count == 2
+	var engine_cnt := 0
+	var allowed_ok := true
+	for o in opts:
+		var eid2 := String((o as Dictionary).get("effect_id", ""))
+		if eid2 in ["circuit_acquire", "reel_control"]:
+			engine_cnt += 1
+		elif not eid2 in ["charm_grant", "weapon_acquire", "elite_sharpen", "elite_double_infuse", "elite_war_pack"]:
+			allowed_ok = false
+	_check(opts.size() == 3 and engine_cnt == 1 and allowed_ok and weapon_count <= 1
 		and not bool(rr.get("ok", true)) and String(rr.get("reason", "")) == "elite_draft_no_reroll"
 		and int(_duel.gold) == gold0 and _option_ids(_duel._reward_system.loot_offer_view().get("options", [])) == ids0,
-		"A1.2 精英固定 1 克制武器+2 强化（%d/%d/%d）且不可重抽" % [opts.size(), weapon_count, high_count])
+		"A1.2 精英 3 槽结构（槽2规则引擎=1，武器拐点≤1）合法且不可重抽")
 
 
 # A1.3 MISS/废铁：无伤害、无金币。
@@ -233,10 +241,13 @@ func _test_a1_4_skip() -> void:
 	var res: Dictionary = _duel._reward_system.settle_loot_skip()
 	var after := _snap_resources()
 	var res2: Dictionary = _duel._reward_system.settle_loot_skip()
-	_check(bool(res.get("ok", false)) and int(res.get("gold", -1)) == 0 and int(res.get("power", -1)) == 0
-		and before == after and not bool(res2.get("ok", true))
+	var exp_g: int = int(_duel._reward_system.skip_gold_amount())
+	var gold_diff: int = int(after.get("gold", 0)) - int(before.get("gold", 0))
+	after["gold"] = before["gold"]
+	_check(bool(res.get("ok", false)) and int(res.get("gold", -1)) == exp_g and gold_diff == exp_g
+		and int(res.get("power", -1)) == 0 and before == after and not bool(res2.get("ok", true))
 		and String(res2.get("reason", "")) == "already_settled",
-		"A1.4 跳过零收益且资源不变，重复跳过被拒")
+		"A1.4 跳过按幕发补偿金币、其余资源不变，重复跳过被拒")
 
 
 # A1.5 替换可能丢组合：真实牌谱前后差。

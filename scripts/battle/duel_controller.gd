@@ -397,6 +397,7 @@ var pattern_param_overrides: Dictionary = {}
 # P1-C：本局滚轴操控（由 reel_control 奖励授予，如 {"snap":true}），
 # 与技艺里的同名能力共用查询接口；随新局清零。
 var reel_controls: Dictionary = {}
+var triple_tempo_pending: bool = false
 # P1.1②：本局符号效果覆盖（symbol_path -> {"status"/"crit"/"crit_chance"/"power": delta}），
 # 由 symbol_effect_bonus 奖励写入；build_pool 重建聚合 map 后重新应用，随新局清零。
 var symbol_effect_overrides: Dictionary = {}
@@ -1673,7 +1674,8 @@ func _reset_run_state() -> void:
 	heal_consumable_used_this_room = false   # T3-J4：每房治疗标记随新局复位
 	element_affinity.clear()   # P3：本局元素构筑奖励计数清零
 	pattern_param_overrides.clear()  # P1-B：本局牌谱参数覆盖清零
-	reel_controls.clear()   # P1-C：本局滚轴操控清零
+	reel_controls.clear()
+	triple_tempo_pending = false   # P1-C：本局滚轴操控清零
 	symbol_effect_overrides.clear()  # P1.1②：本局符号效果覆盖清零
 	if circuit_system != null:
 		circuit_system.reset_run()   # G4：本局回路仓库/槽/日志清零

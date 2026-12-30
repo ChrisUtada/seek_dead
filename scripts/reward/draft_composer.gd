@@ -526,6 +526,7 @@ func _enforce_purpose_diversity(picked: Array[RewardDefinition], eligible: Array
 # 2026-11-19：本局已获得的奖励 id 集合（由 RewardSystem 传入），用于生成期过滤，
 # 避免"已选过的操控/技艺卡再次出现在三选一，选中才报 already_owned"。
 var _owned_ids: Dictionary = {}
+var preflight_hook: Callable = Callable()
 
 
 func set_owned_ids(ids: Array) -> void:
@@ -555,6 +556,9 @@ func _eligible(pool: Array, snap: RunSnapshot) -> Array[RewardDefinition]:
 			continue
 		if def.first_effect_id() == "heal" and snap.hp_ratio() >= 0.999:
 			_last_filtered.append({"id": def.id, "reason": "full_hp"})
+			continue
+		if preflight_hook.is_valid() and not bool(preflight_hook.call(def)):
+			_last_filtered.append({"id": def.id, "reason": "preflight"})
 			continue
 		out.append(def)
 	return out

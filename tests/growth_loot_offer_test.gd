@@ -107,8 +107,8 @@ func _test_reroll_skip_and_sources() -> void:
 	var gold0 := int(_duel.gold)
 	var power0 := int(_duel._reward_system.run_power_bonus)
 	var skipped: Dictionary = _duel._reward_system.settle_loot_skip()
-	_check(bool(skipped.get("ok", false)) and int(_duel.gold) == gold0
-		and int(_duel._reward_system.run_power_bonus) == power0, "免费跳过不发收益")
+	_check(bool(skipped.get("ok", false)) and int(_duel.gold) == gold0 + 6
+		and int(_duel._reward_system.run_power_bonus) == power0, "跳过发放当前幕补偿金币 +6，不发强化")
 
 	var chest: Dictionary = _duel._reward_system.build_loot_offer("chest", 1, {}, "common")
 	var chest_items := 0

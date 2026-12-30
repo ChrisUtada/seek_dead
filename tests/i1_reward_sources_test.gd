@@ -136,20 +136,27 @@ func _test_elite() -> void:
 	_check(bool(view.get("elite_draft", false)), "精英战后标记为精英强化专项")
 	var opts: Array = view.get("options", [])
 	_check(opts.size() == 3, "精英强化固定 3 张（实测 %d）" % opts.size())
-	var weapon_slots := 0
-	var upgrade_slots := 0
+	var engine_slots := 0
+	var pivot_or_boost := 0
 	var bad_effect: Array[String] = []
+	var ug_seen := {}
+	var ug_ok := true
 	for o in opts:
-		var eid := String((o as Dictionary).get("effect_id", ""))
-		if eid == "weapon_acquire":
-			weapon_slots += 1
-		elif eid in HIGH_VALUE_EFFECTS:
-			upgrade_slots += 1
+		var od: Dictionary = o
+		var eid := String(od.get("effect_id", ""))
+		var ug := String(od.get("unique_group", ""))
+		if ug == "" or ug_seen.has(ug):
+			ug_ok = false
+		ug_seen[ug] = true
+		if eid in ["circuit_acquire", "reel_control"]:
+			engine_slots += 1
+		elif eid in ["charm_grant", "weapon_acquire", "elite_sharpen", "elite_double_infuse", "elite_war_pack"]:
+			pivot_or_boost += 1
 		else:
 			bad_effect.append(eid)
-	_check(weapon_slots == 1, "精英结构含恰好 1 张克制武器候选（实测 %d）" % weapon_slots)
-	_check(upgrade_slots == 2, "精英结构含恰好 2 张强化候选（实测 %d）" % upgrade_slots)
-	_check(bad_effect.is_empty(), "精英候选无普通池填充（异常 %s）" % str(bad_effect))
+	_check(engine_slots == 1, "精英规则引擎槽含恰好 1 张回路/操控候选（实测 %d）" % engine_slots)
+	_check(pivot_or_boost == 2, "精英装备拐点+大强化槽共 2 张（实测 %d）" % pivot_or_boost)
+	_check(bad_effect.is_empty() and ug_ok, "精英候选无普通池弱卡填充且 ug 唯一（异常 %s）" % str(bad_effect))
 	_check(_duel.selected_charms.size() == charms_before, "精英战后不自动发护符（无双发）")
 	var rerolled: Dictionary = _duel._reward_system.reroll_loot_offer()
 	_check(not bool(rerolled.get("ok", true))

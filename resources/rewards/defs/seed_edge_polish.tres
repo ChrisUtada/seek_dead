@@ -1,25 +1,24 @@
 [gd_resource type="Resource" script_class="RewardDefinition" format=3]
 
-[ext_resource type="Script" uid="uid://dtkfpq4onbs5t" path="res://scripts/reward/reward_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/reward/reward_definition.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = "seed_edge_polish"
-name = "锋锐打磨"
-desc = "本局所有符号伤害 +2"
-# S3-1a：落实 S1-03，退出常规主池；保留资源与历史记录，幕间锻魂基准另由 growth_system 提供。
-enabled = false
-rarity = "common"
-tags = Array[String](["offense.power", "scaling"])
+enabled = true
+name = "利刃磨砺"
+desc = "本局利刃磨砺：全武器基础攻击 +3（最多叠加 2 层，共 +6）"
+rarity = "uncommon"
+tags = Array[String](["build", "edge_polish", "discovery.seed"])
 base_weight = 1.0
-base_value = 2.5
-effects = [{"effect_id": "run_power_bonus", "params": {"amount": 2}}]
+base_value = 1.0
+effects = [{"effect_id": "edge_polish", "params": {"amount": 3, "max_stack": 2}}]
 category = "symbol_mod"
-effect_family = "run_power_bonus"
-unique_group = "run_power"
-purposes = Array[String](["damage"])
+effect_family = "edge_polish"
+unique_group = "edge_polish"
+purposes = Array[String](["damage", "build"])
 stack_rule = 1
-max_stack = -1
+max_stack = 2
 eligibility_rule = ""
 context_rule = ""
 synergy_rule = ""

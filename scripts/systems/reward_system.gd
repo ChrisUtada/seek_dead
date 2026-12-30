@@ -48,6 +48,7 @@ var draft_debug := false                # P4：开发时置 true，输出 Draft 
 var elite_counter_offered_acts: Array[int] = []
 # "<act>_<room_index>" -> 冻结的候选数组；重进/关闭重开直接复用，不再抽取、不消耗 RNG。
 var _elite_draft_cache: Dictionary = {}
+var edge_polish_stacks: int = 0
 
 # 2026-11-19 P0.3：技艺保底状态（V1.1 §21/§23 定案，单一权威来源在本系统）。
 # 一次性：前 SKILL_PITY_ROOMS 个有效普通奖励房至少展示一次技艺候选，之后不再保底。
@@ -62,6 +63,7 @@ func _init(ctrl: DuelController) -> void:
 	_draft_composer = DraftComposer.new()
 	_draft_resolver = RewardResolver.new(ctrl)
 	_draft_resolver.bind_composer(_draft_composer)
+	_draft_composer.preflight_hook = func(d): return bool(_draft_resolver.preflight(d).get("ok", false))
 
 
 # ---------------------------------------------------------------------------
@@ -70,6 +72,7 @@ func _init(ctrl: DuelController) -> void:
 
 func reset_run() -> void:
 	run_symbol_bonus = {}
+	edge_polish_stacks = 0
 	run_power_bonus = 0
 	run_shield_next = 0
 	if _loot != null:
@@ -356,26 +359,15 @@ func build_elite_draft_view() -> Dictionary:
 	var cache_key: String = "%d_%d" % [act, int(_ctrl.room_index)]
 	var defs: Array[RewardDefinition] = []
 	if _elite_draft_cache.has(cache_key):
-		# 冻结命中：候选内容与首次展示逐项一致，不重新抽取。
 		defs.assign(_elite_draft_cache[cache_key])
 	else:
-		if not elite_counter_offered_acts.has(act):
-			var counter_defs: Array[RewardDefinition] = _make_elite_counter_weapon_def()
-			if not counter_defs.is_empty():
-				defs.append_array(counter_defs)
-				# 本幕这一次已用掉：选中、跳过、离开都算；第二个精英不再出现克制候选。
-				elite_counter_offered_acts.append(act)
-		for d in _make_elite_power_slots(3 - defs.size()):
-			if defs.size() >= 3:
-				break
-			defs.append(d)
+		defs = _compose_elite_three_slots(act)
 		_elite_draft_cache[cache_key] = defs.duplicate()
 	var has_counter := false
 	for d in defs:
-		if String(d.id) == "elite_counter_weapon":
+		if d.tags.has("elite_boss_counter"):
 			has_counter = true
 			break
-	# 独立确定性 ID，不调用 composer._make_draft_id()（避免消耗 composer RNG 影响后续重抽）
 	var draft := DraftResult.new(defs, "elite_draft_%d_%d" % [int(_ctrl.current_act), int(_ctrl.room_index)])
 	_draft_result = draft
 	_draft_active = true
@@ -385,6 +377,7 @@ func build_elite_draft_view() -> Dictionary:
 	_loot_view["elite_draft"] = true
 	_loot_view["elite_counter_present"] = has_counter
 	_loot_view["elite_counter_act"] = act if has_counter else 0
+	_loot_view["skip_gold"] = skip_gold_amount()
 	if _ctrl._telemetry != null:
 		var ids: Array = []
 		for d in defs:
@@ -393,6 +386,271 @@ func build_elite_draft_view() -> Dictionary:
 			[], int(_ctrl.room_index), int(_ctrl.current_act), "elite", [])
 	return _loot_view
 
+
+# Sprint 3A：严格 3 槽正交结构（装备拐点 / 规则引擎 / 精英专属大强化）。
+# 全部抽样走 _elite_local_rng 局部确定性 RNG，不碰全局 randf/randi；每槽带池枯竭回退。
+func _compose_elite_three_slots(act: int) -> Array[RewardDefinition]:
+	var out: Array[RewardDefinition] = []
+	var used_ids := {}
+	var used_groups := {}
+
+	# Slot 1：装备拐点（未解锁/非信物/已拥有过滤后的 Uncommon/Rare 机制护符 ∪ 克制本幕 Boss 元素的 Rare/Epic 武器）
+	var rng1 := _elite_local_rng(3101)
+	var charm_defs: Array = _elite_charm_pivot_defs()
+	var weapon_defs: Array = _elite_boss_counter_weapon_defs()
+	charm_defs = _rng_shuffle(charm_defs, rng1)
+	weapon_defs = _rng_shuffle(weapon_defs, rng1)
+	var pivot_pool: Array[RewardDefinition] = []
+	var both_nonempty: bool = not charm_defs.is_empty() and not weapon_defs.is_empty()
+	if both_nonempty:
+		# 两边都有货时按局部 RNG 均衡择一路，路内再按序尝试
+		if rng1.randi_range(0, 1) == 0:
+			pivot_pool.append_array(charm_defs)
+			pivot_pool.append_array(weapon_defs)
+		else:
+			pivot_pool.append_array(weapon_defs)
+			pivot_pool.append_array(charm_defs)
+	elif not charm_defs.is_empty():
+		pivot_pool.append_array(charm_defs)
+	else:
+		pivot_pool.append_array(weapon_defs)
+	for p1 in pivot_pool:
+		var c1: RewardDefinition = p1.duplicate(true)
+		c1.unique_group = "elite_slot1_pivot"
+		if _append_unique_def(out, c1, used_ids, used_groups):
+			break
+	# Slot 1 回退：稀有/史诗未拥有武器 → 精英强化卡
+	if out.is_empty():
+		var wfb: Array[RewardDefinition] = _rng_shuffle(_elite_high_rarity_weapon_defs(), rng1)
+		for wf in wfb:
+			var wfd: RewardDefinition = wf.duplicate(true)
+			wfd.unique_group = "elite_slot1_pivot"
+			if _append_unique_def(out, wfd, used_ids, used_groups):
+				break
+	if out.is_empty():
+		for fb_id in _rng_shuffle(["elite_war_pack", "elite_sharpen"], rng1):
+			var fbd: RewardDefinition = _elite_boost_def(fb_id)
+			if _append_unique_def(out, fbd, used_ids, used_groups):
+				break
+
+	# Slot 2：规则引擎（优先未拥有回路 / 已装备 Lv1 升阶 → 未拥有操控 → 回退双倍灌注）
+	var rng2 := _elite_local_rng(3102)
+	var circ_pool: Array[RewardDefinition] = []
+	var ctrl_pool: Array[RewardDefinition] = []
+	for d in RewardRegistryScript.load_all():
+		if d == null or not d.enabled or not d.validate().is_empty():
+			continue
+		var eid := d.first_effect_id()
+		if eid == "circuit_acquire":
+			if _draft_resolver.preflight(d).get("ok", false):
+				var cdp: RewardDefinition = d.duplicate(true)
+				cdp.unique_group = "elite_slot2_engine"
+				circ_pool.append(cdp)
+		elif eid == "reel_control":
+			if _draft_resolver.preflight(d).get("ok", false):
+				var rdp: RewardDefinition = d.duplicate(true)
+				rdp.unique_group = "elite_slot2_engine"
+				ctrl_pool.append(rdp)
+	circ_pool.sort_custom(func(a: RewardDefinition, b: RewardDefinition) -> bool: return String(a.id) < String(b.id))
+	ctrl_pool.sort_custom(func(a: RewardDefinition, b: RewardDefinition) -> bool: return String(a.id) < String(b.id))
+	circ_pool = _rng_shuffle(circ_pool, rng2)
+	ctrl_pool = _rng_shuffle(ctrl_pool, rng2)
+	var before_s2: int = out.size()
+	for c2 in circ_pool:
+		if _append_unique_def(out, c2, used_ids, used_groups):
+			break
+	if out.size() == before_s2:
+		for r2 in ctrl_pool:
+			if _append_unique_def(out, r2, used_ids, used_groups):
+				break
+	if out.size() == before_s2:
+		for di in _rng_shuffle(_elite_double_infuse_defs(), rng2):
+			var did: RewardDefinition = di.duplicate(true)
+			if _append_unique_def(out, did, used_ids, used_groups):
+				break
+
+	# Slot 3：精英专属大强化三选一（锋铸 / 双倍灌注 / 战备包）
+	var rng3 := _elite_local_rng(3103)
+	var kinds: Array = _rng_shuffle(["elite_sharpen", "elite_double_infuse", "elite_war_pack"], rng3)
+	var before_s3: int = out.size()
+	for k in kinds:
+		if String(k) == "elite_double_infuse":
+			var dip: Array[RewardDefinition] = _rng_shuffle(_elite_double_infuse_defs(), rng3)
+			for di2 in dip:
+				if _append_unique_def(out, di2, used_ids, used_groups):
+					break
+		else:
+			_append_unique_def(out, _elite_boost_def(String(k)), used_ids, used_groups)
+		if out.size() > before_s3:
+			break
+	# 极端保底（理论不可达，确保绝不留空槽）
+	for k2 in ["elite_sharpen", "elite_war_pack", "elite_double_infuse"]:
+		if out.size() >= 3:
+			break
+		if String(k2) == "elite_double_infuse":
+			for di3 in _elite_double_infuse_defs():
+				if out.size() >= 3:
+					break
+				_append_unique_def(out, di3, used_ids, used_groups)
+		elif out.size() < 3:
+			_append_unique_def(out, _elite_boost_def(String(k2)), used_ids, used_groups)
+	return out
+
+
+func _make_slot_def(id: String, nm: String, desc: String, rar: String, ug: String,
+		eid: String, params: Dictionary, cat: String = "survival_resource") -> RewardDefinition:
+	var d := RewardDefinition.new()
+	d.id = id
+	d.name = nm
+	d.desc = desc
+	d.rarity = rar
+	d.base_weight = 1.0
+	d.base_value = 2.0
+	d.tags = ["elite", "sprint3a"]
+	d.effects = [{"effect_id": eid, "params": params}]
+	d.category = cat
+	d.effect_family = eid
+	d.unique_group = ug
+	d.purposes.assign(["build"])
+	return d
+
+
+func _elite_charm_pivot_defs() -> Array[RewardDefinition]:
+	var out: Array[RewardDefinition] = []
+	var files: Array = DirAccess.get_files_at("res://resources/charms")
+	files.sort()
+	for fn in files:
+		var fname := String(fn)
+		if not fname.ends_with(".tres") or fname.ends_with("_relic.tres"):
+			continue
+		var p := "res://resources/charms/" + fname
+		var d: RewardDefinition = _make_slot_def("elite_charm_" + fname.get_basename(), "",
+			"", "uncommon", "elite_slot1_pivot", "charm_grant", {"path": p})
+		var ci = ResourceLoader.load(p)
+		if ci == null:
+			continue
+		d.name = "护符拐点 · %s" % String(ci.get("item_name"))
+		d.desc = "获得机制护符「%s」并直接装入护符槽（稀有度 %s）" % [String(ci.get("item_name")), String(ci.get("rarity"))]
+		d.rarity = String(ci.get("rarity"))
+		if _draft_resolver.preflight(d).get("ok", false):
+			out.append(d)
+	return out
+
+
+func _boss_counter_elements() -> Array:
+	var info: Dictionary = _ctrl.act_boss_info(int(_ctrl.current_act)) if _ctrl.has_method("act_boss_info") else {}
+	var belem := String(info.get("boss_element", ""))
+	if belem != "" and belem != "none":
+		return ElementCounter.weakness(belem)
+	return ElementCounter.ELEMENTS.duplicate()
+
+
+func _weapon_matches_elements(wd, elems: Array) -> bool:
+	if wd == null:
+		return false
+	if elems.has(String(wd.get("element"))) or elems.has(String(wd.get("reel_element"))):
+		return true
+	var fams = wd.get("family_tags")
+	if fams is Array:
+		for e in elems:
+			if (fams as Array).has(String(e)):
+				return true
+	return false
+
+
+func _elite_boss_counter_weapon_defs() -> Array[RewardDefinition]:
+	var out: Array[RewardDefinition] = []
+	var elems: Array = _boss_counter_elements()
+	for p in _ctrl.WEAPON_POOL:
+		var path := String(p)
+		var wd = ResourceLoader.load(path)
+		if wd == null or bool(wd.get("archived")):
+			continue
+		if not ["rare", "epic"].has(String(wd.get("rarity"))):
+			continue
+		if not _weapon_matches_elements(wd, elems):
+			continue
+		if _ctrl.selected_loadout.has(path) or _ctrl.run_weapon_inventory.has(path):
+			continue
+		if _ctrl.get("_unlock_system") != null and not _ctrl._unlock_system.is_unlocked("weapon", path):
+			continue
+		var d: RewardDefinition = _make_slot_def("elite_boss_weapon_" + path.get_file().get_basename(),
+			"克制神兵 · %s" % _weapon_display_name(path),
+			"针对本幕 Boss 元素的 Rare/Epic 武器「%s」（获得并加入本局仓库）" % _weapon_display_name(path),
+			String(wd.get("rarity")), "weapon_acquire", "weapon_acquire", {"weapon_path": path}, "weapon")
+		d.tags.append("elite_boss_counter")
+		d.tags.append("elite_counter")
+		if _draft_resolver.preflight(d).get("ok", false):
+			out.append(d)
+	return out
+
+
+func _elite_high_rarity_weapon_defs() -> Array[RewardDefinition]:
+	var out: Array[RewardDefinition] = []
+	for p in _ctrl.WEAPON_POOL:
+		var path := String(p)
+		var wd = ResourceLoader.load(path)
+		if wd == null or bool(wd.get("archived")) or not ["rare", "epic"].has(String(wd.get("rarity"))):
+			continue
+		if _ctrl.selected_loadout.has(path) or _ctrl.run_weapon_inventory.has(path):
+			continue
+		if _ctrl.get("_unlock_system") != null and not _ctrl._unlock_system.is_unlocked("weapon", path):
+			continue
+		var d: RewardDefinition = _make_slot_def("elite_high_weapon_" + path.get_file().get_basename(),
+			"稀有神兵 · %s" % _weapon_display_name(path),
+			"Rare/Epic 武器「%s」加入本局仓库" % _weapon_display_name(path),
+			String(wd.get("rarity")), "weapon_acquire", "weapon_acquire", {"weapon_path": path}, "weapon")
+		if _draft_resolver.preflight(d).get("ok", false):
+			out.append(d)
+	return out
+
+
+func _elite_double_infuse_defs() -> Array[RewardDefinition]:
+	var paths: Array = []
+	var n: int = mini(2, _ctrl.selected_loadout.size())
+	for i in range(n):
+		var wd = ResourceLoader.load(String(_ctrl.selected_loadout[i]))
+		if wd == null:
+			continue
+		for sw in wd.get("symbols"):
+			if sw == null or sw.get("symbol") == null:
+				continue
+			var sym = sw.get("symbol")
+			if String(sym.kind) != "damage":
+				continue
+			var sp: String = sym.resource_path
+			if not paths.has(sp):
+				paths.append(sp)
+	paths.sort()
+	var out: Array[RewardDefinition] = []
+	for sp in paths:
+		var d: RewardDefinition = _make_slot_def("elite_double_infuse_" + String(sp).get_file().get_basename(),
+			"双倍灌注", "主/副手核心攻击符号权重 +2 且暴击率 +15%（立即重建转轮条带）",
+			"rare", "elite_double_infuse", "elite_double_infuse",
+			{"path": sp, "weight": 2, "crit_chance": 0.15})
+		if _draft_resolver.preflight(d).get("ok", false):
+			out.append(d)
+	return out
+
+
+func _elite_boost_def(kind: String) -> RewardDefinition:
+	if kind == "elite_sharpen":
+		var sh: int = [4, 6, 8][clampi(int(_ctrl.current_act), 1, 3) - 1]
+		return _make_slot_def("elite_sharpen", "精英锋铸",
+			"本局全武器基础攻击 +%d（立即生效，持续整局）" % sh,
+			"rare", "elite_sharpen", "elite_sharpen", {"act_amounts": [4, 6, 8]})
+	if kind == "elite_war_pack":
+		var hp_a: int = [12, 18, 25][clampi(int(_ctrl.current_act), 1, 3) - 1]
+		var g_a: int = [20, 30, 45][clampi(int(_ctrl.current_act), 1, 3) - 1]
+		return _make_slot_def("elite_war_pack", "精英战备包",
+			"生命上限 +%d 并立即回复等量生命，金币 +%d" % [hp_a, g_a],
+			"rare", "elite_war_pack", "elite_war_pack", {"act_amounts": [12, 18, 25], "gold_amounts": [20, 30, 45]})
+	return _make_slot_def("elite_double_infuse", "双倍灌注", "核心攻击符号权重 +2 且暴击率 +15%",
+		"rare", "elite_double_infuse", "elite_double_infuse", {"path": "", "weight": 2, "crit_chance": 0.15})
+
+
+func skip_gold_amount() -> int:
+	return [6, 10, 15][clampi(int(_ctrl.current_act), 1, 3) - 1]
 
 func _draft_extra() -> Array:
 	var extra: Array = []
@@ -415,8 +673,8 @@ func _draft_extra() -> Array:
 # 避免已选过的操控/技艺卡再次出现（此前只在结算时报 already_owned）。
 func _owned_reward_ids() -> Array:
 	var ids: Array = []
-	# 操控卡：control_trash_reroll / control_mercy / control_slow_ramp（B方案：wide→slow_ramp）
-	for cid in ["trash_reroll", "mercy", "slow_ramp"]:
+	# 操控卡：8 个合法 control_id（Sprint 3A 扩池后同步）
+	for cid in ["trash_reroll", "mercy", "slow_ramp", "first_slow", "pair_focus", "triple_tempo", "scrap_guard", "heavy_ward"]:
 		if _ctrl.reel_controls.has(cid):
 			ids.append("control_" + cid)
 	# 技艺动态卡：perk_<id>
@@ -427,6 +685,9 @@ func _owned_reward_ids() -> Array:
 	# S3-1b：生成侧过滤，与 Resolver preflight 的 already_owned 形成双保险。
 	if _ctrl.circuit_system != null:
 		for cid in _ctrl.circuit_system.inventory:
+			# Sprint 3A：已装备且 Lv1 的回路仍可作为「升阶 Lv1→Lv2」卡出现
+			if _ctrl.circuit_system.equipped.has(cid) and _ctrl.circuit_system.lv_of(cid) == 1:
+				continue
 			ids.append(String(cid))
 	# 符号权重/效果卡已满的符号（SYMBOL_WEIGHT_MAX）由 _make_*_defs 自身跳过，无需在此重复
 	return ids
@@ -1023,6 +1284,7 @@ func build_loot_offer(source: String, act: int, opts: Dictionary = {}, forced_qu
 		# 重抽费用走 composer 的付费递增档（5 + 5×次数）
 		_loot_view["reroll_cost"] = _draft_composer.paid_reroll_cost
 		_loot_view["reroll_paid"] = 0
+		_loot_view["skip_gold"] = skip_gold_amount()
 		_apply_reroll_state(_loot_view)
 		if _ctrl._telemetry != null:
 			var ids: Array = []
@@ -1166,7 +1428,7 @@ func loot_offer_option(index: int) -> Dictionary:
 
 func loot_offer_skip() -> Dictionary:
 	if _draft_active:
-		return {"kind": "skip", "gold": 0, "power": 0}
+		return {"kind": "skip", "gold": skip_gold_amount(), "power": 0}
 	if _loot_offer == null:
 		return {}
 	return _loot_offer.skip_result()
@@ -1254,12 +1516,17 @@ func settle_loot_skip() -> Dictionary:
 		if _draft_result != null and _draft_has_skill(_draft_result):
 			mark_skill_offer_satisfied()
 		_ctrl._post_battle.clear_pending_choices()
+		var g_skip: int = skip_gold_amount()
+		_ctrl.gold = int(_ctrl.gold) + g_skip
+		if _ctrl.hud != null:
+			_ctrl.hud._log("跳过战后三选一补偿：金币 +%d（当前 %d）" % [g_skip, int(_ctrl.gold)])
+		_ctrl.invalidate_state()
 		if _ctrl._telemetry != null and _draft_result != null:
 			var ids: Array = []
 			for d in _draft_result.rewards:
 				ids.append(d.id)
 			_ctrl._telemetry.on_reward_skipped(_draft_result.draft_id, ids)
-		return {"ok": true, "kind": "skip", "gold": 0, "power": 0}
+		return {"ok": true, "kind": "skip", "gold": g_skip, "power": 0}
 	if _loot_offer == null:
 		return {"ok": false, "reason": "no_offer"}
 	var skip: Dictionary = _loot_offer.skip_result()

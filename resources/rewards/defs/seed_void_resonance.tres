@@ -1,24 +1,24 @@
 [gd_resource type="Resource" script_class="RewardDefinition" format=3]
 
-[ext_resource type="Script" uid="uid://dtkfpq4onbs5t" path="res://scripts/reward/reward_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/reward/reward_definition.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = "seed_void_resonance"
-enabled = false
+enabled = true
 name = "虚空共鸣"
-desc = "本局虚空构筑 +1：让暗系装备/符号/牌谱更容易在后续三选一中出现"
+desc = "本局虚空共鸣：暗元素武器/符号伤害 +15%/层（最多 2 层 +30%），并轻度提升暗系构筑亲和"
 rarity = "rare"
 tags = Array[String](["build.dark", "element.dark", "discovery.seed"])
 base_weight = 1.0
-base_value = 2.0
-effects = [{"effect_id": "flame_affinity", "params": {"amount": 1, "element": "dark"}}]
+base_value = 1.0
+effects = [{"effect_id": "flame_affinity", "params": {"amount": 1, "element": "dark", "max_stack": 2, "dmg_pct": 0.15}}]
 category = "symbol_mod"
 effect_family = "flame_affinity"
 unique_group = "element_resonance"
 purposes = Array[String](["build"])
 stack_rule = 1
-max_stack = -1
+max_stack = 2
 eligibility_rule = ""
 context_rule = ""
-synergy_rule = ""
+synergy_rule = "dark"

@@ -75,6 +75,7 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 		"purposes": def.purpose_set(),
 		# I4（2026-11-30）：卡面结构化字段，直接读生成侧/当前真实状态，不做展示侧平行映射。
 		"category": def.effective_category(),
+		"unique_group": String(def.unique_group) if String(def.unique_group) != "" else (String(def.effect_family) if String(def.effect_family) != "" else String(def.id)),
 		"owned": bool(state["owned"]),
 		"equipped": bool(state["equipped"]),
 		"is_new": bool(state["is_new"]),
@@ -92,13 +93,23 @@ static func definition_to_option(def: RewardDefinition, ctrl = null) -> Dictiona
 			out["needs_replace"] = true
 			# I4：满槽时写出真实替换对象（当前已装备武器名，玩家在替换层选定）。
 			out["replace_target"] = weapon_replace_target(ctrl, String(out["path"]))
+	if effect_id == "charm_grant":
+		out["charm_path"] = String(params.get("path", ""))
 	# D2（2026-11-30）：回路 2 槽满时同样是替换候选——先选卸下哪一张，再结算。
 	# 未满槽保持既有语义（直接进仓库，之后在构筑界面装备），不带 needs_replace。
 	if effect_id == "circuit_acquire":
 		var cid := String(params.get("circuit_id", ""))
 		out["circuit_id"] = cid
 		var cs = ctrl.circuit_system if ctrl != null else null
-		if cs != null and (cs.equipped as Array).size() >= CircuitSystem.MAX_SLOTS:
+		if cs != null and (cs.equipped as Array).has(cid):
+			# Sprint 3A：已装备回路 Lv1→Lv2 原地升阶，不走替换弹窗
+			if cs.lv_of(cid) == 1:
+				var cdef: Dictionary = cs.definition(cid)
+				out["title"] = "升阶 Lv1 → Lv2 · %s" % String(cdef.get("name", def.name))
+				out["result"] = String(cdef.get("lv2_desc", def.desc))
+				out["condition"] = "已装备回路原地升阶（无需替换，Lv2 后不再出现）"
+				out["needs_replace"] = false
+		elif cs != null and (cs.equipped as Array).size() >= CircuitSystem.MAX_SLOTS:
 			var targets := circuit_replace_target(ctrl)
 			var names: Array = []
 			for t in targets:

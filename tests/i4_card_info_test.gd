@@ -239,8 +239,9 @@ func _test_c2_semantics() -> void:
 	_duel._reward_system.build_loot_offer("normal", 1, {"growth_only": true}, "common")
 	var gold1 := int(_duel.gold)
 	var sk: Dictionary = _duel._reward_system.settle_loot_skip()
-	_check(bool(sk.get("ok", false)) and int(sk.get("gold", -1)) == 0 and int(_duel.gold) == gold1,
-		"C2 跳过显示为零收益且不扣费")
+	_check(bool(sk.get("ok", false)) and int(sk.get("gold", -1)) == int(_duel._reward_system.skip_gold_amount())
+		and int(_duel.gold) == gold1 + int(_duel._reward_system.skip_gold_amount()),
+		"C2 跳过发放当前幕补偿金币且不扣费（Sprint 3A）")
 
 
 # C3：领取语义。
@@ -286,9 +287,9 @@ func _test_c3_settlement() -> void:
 	var m0: Dictionary = _duel.mastery.mastery.duplicate()
 	var sym0: Dictionary = rs.run_symbol_bonus.duplicate()
 	var sk: Dictionary = rs.settle_loot_skip()
-	_check(bool(sk.get("ok", false)) and int(_duel.gold) == gold0
+	_check(bool(sk.get("ok", false)) and int(_duel.gold) == gold0 + int(rs.skip_gold_amount())
 		and _duel.mastery.mastery == m0 and rs.run_symbol_bonus == sym0,
-		"C3 跳过零收益（金币/熟练/符号不变）")
+		"C3 跳过发补偿金币、熟练/符号不变（Sprint 3A）")
 	var again2: Dictionary = rs.settle_loot_skip()
 	_check(not bool(again2.get("ok", true)) and String(again2.get("reason", "")) == "already_settled",
 		"C3 跳过同样只结算一次")

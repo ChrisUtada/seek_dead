@@ -163,8 +163,9 @@ func _test_loot_screen_layout() -> void:
 	_check(r.title_label.text.find("普通战") >= 0, "标题写明来源（普通战）")
 	_check(r.sub_label.text.find("成长三选一") >= 0, "副标题写明成长三选一")
 	_check(r.reward_grid.get_child_count() == 3, "固定三张同层候选")
-	_check(r._skip_btn.text == "跳过 · 免费",
-		"跳过按钮免费且不发奖励（%s）" % r._skip_btn.text)
+	var skip_g_lbl: int = [6, 10, 15][clampi(int(_duel.current_act), 1, 3) - 1]
+	_check(r._skip_btn.text == "跳过（+%d 金币）" % skip_g_lbl,
+		"跳过按钮显示 Sprint 3A 补偿金币（%s）" % r._skip_btn.text)
 	_check(r._reroll_btn != null and r._reroll_btn.visible, "战利品阶段提供重抽")
 	_check(r._reroll_btn.text == "重抽 · 5金", "首次重抽显示5金币费用")
 	_check(r._reroll_btn.disabled == (_duel.gold < 5), "金币不足时重抽按钮禁用")
@@ -355,14 +356,15 @@ func _test_skip_settles_once() -> void:
 	await _frames(4)
 	# 2026-11-20 更新：跳过预览走 reward_system.loot_offer_skip()（新 API）
 	var skip_view: Dictionary = _duel._reward_system.loot_offer_skip()
+	var exp_skip_g: int = [6, 10, 15][clampi(int(_duel.current_act), 1, 3) - 1]
 	var power0 := int(_duel._reward_system.run_power_bonus)
 	var gold0 := int(_duel.gold)
 	_duel._on_loot_offer_skip()
 	_check(String(skip_view.get("kind", "")) == "skip"
-		and int(skip_view.get("gold", 0)) == 0 and int(skip_view.get("power", 0)) == 0
+		and int(skip_view.get("gold", 0)) == exp_skip_g and int(skip_view.get("power", 0)) == 0
 		and int(_duel._reward_system.run_power_bonus) == power0
-		and int(_duel.gold) == gold0,
-		"跳过本身免费且零收益；后续清房金币独立结算")
+		and int(_duel.gold) == gold0 + exp_skip_g,
+		"跳过发放 Sprint 3A 补偿金币（+%d）、零强化；后续清房金币独立结算" % exp_skip_g)
 	_check(_duel._reward_system._loot_settled, "跳过走同一套「已结算」标记")
 	_check(not _duel.room_flow.post_battle_active, "跳过后面板收尾")
 	var g1 := int(_duel.gold)

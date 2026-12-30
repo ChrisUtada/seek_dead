@@ -24,31 +24,85 @@ const DEFINITIONS: Dictionary = {
 		"name": "三连回响", "event": "triple", "target": "damage",
 		"payout": "bonus_damage", "limits": {"spin": 1, "turn": 2, "room": 8}, "chain": false,
 		"combo_class": "triple", "desc": "同族三连时追加一次固定伤害回响",
+		"lv1": {"bonus": 5.0}, "lv2": {"bonus": 8.0},
+		"lv2_desc": "同族三连时追加 8 点固定伤害回响（Lv1 为 5）",
 	},
 	"circuit_status_react": {
 		"name": "状态反应", "event": "status_applied", "target": "status",
 		"payout": "extra_stack", "limits": {"spin": 1, "turn": 3, "room": 10}, "chain": false,
 		"combo_class": "status", "desc": "施加状态时额外叠一层",
+		"lv1": {"stacks": 1.0}, "lv2": {"stacks": 2.0},
+		"lv2_desc": "施加状态时额外叠 2 层（Lv1 为 1 层）",
 	},
 	"circuit_armor_break": {
 		"name": "破甲余波", "event": "armor_break", "target": "damage",
 		"payout": "pierce_damage", "limits": {"spin": 1, "turn": 1, "room": 5}, "chain": false,
 		"combo_class": "break", "desc": "破甲时追加穿透伤害",
+		"lv1": {"pierce": 4.0}, "lv2": {"pierce": 6.0},
+		"lv2_desc": "破甲时追加 6 点穿透伤害（Lv1 为 4）",
 	},
 	"circuit_pair": {
 		"name": "对子赔付", "event": "pair", "target": "damage",
 		"payout": "pair_bonus", "limits": {"spin": 1, "turn": 2, "room": 8}, "chain": false,
 		"combo_class": "pattern", "desc": "恰好一对同族伤害时追加 35% 效能（不与三连同时触发）",
+		"lv1": {"ratio": 0.35}, "lv2": {"ratio": 0.50},
+		"lv2_desc": "恰好一对同族伤害时追加 50% 效能（Lv1 为 35%）",
 	},
 	"circuit_tri_color": {
 		"name": "异色协奏", "event": "tri_color", "target": "damage",
 		"payout": "tri_color_pierce", "limits": {"spin": 1, "turn": 2, "room": 6}, "chain": false,
 		"combo_class": "element", "desc": "三列三种不同有效元素时追加本次伤害 20% 穿透",
+		"lv1": {"ratio": 0.20}, "lv2": {"ratio": 0.30},
+		"lv2_desc": "三列三种不同有效元素时追加本次伤害 30% 穿透（Lv1 为 20%）",
 	},
 	"circuit_damage_shield": {
 		"name": "攻守转换", "event": "damage_and_shield", "target": "damage",
 		"payout": "damage_shield_pierce", "limits": {"spin": 1, "turn": 2, "room": 6}, "chain": false,
 		"combo_class": "resource", "desc": "同 SPIN 同时产生伤害与护盾时追加护盾 30% 穿透",
+		"lv1": {"ratio": 0.30}, "lv2": {"ratio": 0.45},
+		"lv2_desc": "同 SPIN 同时产生伤害与护盾时追加护盾 45% 穿透（Lv1 为 30%）",
+	},
+	"circuit_cross_elem": {
+		"name": "跨界回响", "event": "cross_elem", "target": "damage",
+		"payout": "cross_elem", "limits": {"spin": 1, "turn": 2, "room": 30}, "chain": false,
+		"combo_class": "element", "desc": "触发跨元素牌谱（W08/W10~W14）时追加 6 护盾并造成 8 点穿透追击",
+		"lv1": {"shield": 6.0, "pierce": 8.0}, "lv2": {"shield": 10.0, "pierce": 14.0},
+		"lv2_desc": "触发跨元素牌谱时追加 10 护盾并造成 14 点穿透追击（Lv1 为 6/8）",
+	},
+	"circuit_status_burst": {
+		"name": "异况迸发", "event": "status_burst", "target": "status",
+		"payout": "status_burst", "limits": {"spin": 1, "turn": 1, "room": 30}, "chain": false,
+		"combo_class": "status", "desc": "敌燃烧+中毒+霜冻总层数≥6 时，每次攻击结算额外造成 6 点穿透跳伤（不消层）",
+		"lv1": {"pierce": 6.0, "threshold": 6.0}, "lv2": {"pierce": 11.0, "threshold": 6.0},
+		"lv2_desc": "敌三种异常总层数≥6 时额外造成 11 点穿透跳伤（Lv1 为 6）",
+	},
+	"circuit_full_block_counter": {
+		"name": "铁壁反震", "event": "full_block", "target": "defense",
+		"payout": "full_block", "limits": {"turn": 4, "room": 30}, "chain": false,
+		"combo_class": "resource", "desc": "敌方直接攻击被护盾完全挡下（生命无损）时反弹 8 点穿透伤害",
+		"lv1": {"damage": 8.0}, "lv2": {"damage": 14.0},
+		"lv2_desc": "敌方直接攻击被完全挡下时反弹 14 点穿透伤害（Lv1 为 8）",
+	},
+	"circuit_low_hp_crit": {
+		"name": "背水锐击", "event": "low_hp_crit", "target": "damage",
+		"payout": "low_hp_crit", "limits": {}, "chain": false,
+		"combo_class": "pattern", "desc": "玩家生命≤50% 时，每次 SPIN 第 1 个有效伤害格必暴（倍率额外 +0）",
+		"lv1": {"crit_bonus": 0.0}, "lv2": {"crit_bonus": 0.25},
+		"lv2_desc": "生命≤50% 时每次 SPIN 第 1 个有效伤害格必暴且暴伤倍率额外 +0.25（Lv1 无额外加成）",
+	},
+	"circuit_ward_reflect": {
+		"name": "元素护幕反制", "event": "ward_reflect", "target": "status",
+		"payout": "ward_reflect", "limits": {"turn": 2, "room": 30}, "chain": false,
+		"combo_class": "element", "desc": "元素护幕减伤触发时反制：火/冰/毒附 1 层对应异常，光回 4 HP，暗造成 6 穿透",
+		"lv1": {"stacks": 1.0, "heal": 4.0, "pierce": 6.0}, "lv2": {"stacks": 2.0, "heal": 7.0, "pierce": 10.0},
+		"lv2_desc": "元素护幕减伤触发时：火/冰/毒附 2 层异常，光回 7 HP，暗造成 10 穿透（Lv1 为 1 层/4/6）",
+	},
+	"circuit_multi_weapon": {
+		"name": "双兵共鸣", "event": "multi_weapon", "target": "damage",
+		"payout": "multi_weapon", "limits": {}, "chain": false,
+		"combo_class": "weapon", "desc": "同 SPIN 同时落定主手与副手武器的有效符号时，本回合常规伤害 +15%",
+		"lv1": {"ratio": 0.15}, "lv2": {"ratio": 0.25},
+		"lv2_desc": "同 SPIN 同时落定主手与副手武器有效符号时常规伤害 +25%（Lv1 为 15%）",
 	},
 }
 
@@ -58,6 +112,7 @@ const SAVE_KEY_EQUIPPED := "circuit_equipped"      # lobby_data.json：当前装
 var _ctrl: DuelController
 var inventory: Array[String] = []        # 本局拥有的回路 id（仓库）
 var equipped: Array[String] = []         # 当前装备（最多 MAX_SLOTS）
+var levels: Dictionary = {}              # 回路 id → 本局等级（1 或 2；Sprint 3A）
 # 存档持久化开关：由 DuelController 读档后打开；打开后 acquire/equip/unequip 自动写回 lobby_data。
 # 关闭时（默认）只改运行态，供纯逻辑测试与候选表导出使用。
 var persist_enabled := false
@@ -183,6 +238,7 @@ func reset_room() -> void:
 func reset_run() -> void:
 	inventory.clear()
 	equipped.clear()
+	levels.clear()
 	log.clear()
 	reset_room()
 
@@ -290,6 +346,33 @@ func _sanitize_ids(raw, field: String, repairs: Array[String]) -> Array[String]:
 
 func definition(id: String) -> Dictionary:
 	return DEFINITIONS.get(id, {})
+
+
+func lv_of(id: String) -> int:
+	if not DEFINITIONS.has(id):
+		return 1
+	return clampi(int(levels.get(id, 1)), 1, 2)
+
+
+func upgrade(id: String) -> bool:
+	if not equipped.has(id) or lv_of(id) >= 2:
+		return false
+	levels[id] = 2
+	return true
+
+
+func value_of(id: String, key: String, default_val: float = 0.0) -> float:
+	var def: Dictionary = DEFINITIONS.get(id, {})
+	var bucket: String = "lv2" if lv_of(id) >= 2 else "lv1"
+	var tbl: Dictionary = def.get(bucket, {})
+	if tbl.has(key):
+		return float(tbl[key])
+	var alt: Dictionary = def.get("lv1", {})
+	return float(alt.get(key, default_val))
+
+
+func reset_lv_for_test() -> void:
+	levels.clear()
 
 
 # G4-4 可达性：该回路声明的事件在当前构筑下是否"可能产生"。
@@ -429,6 +512,19 @@ func _event_source_reason(event: String) -> String:
 					if kd == "shield" or kd == "heal":
 						has_def = true
 			return "" if has_dmg and has_def else "event_unreachable:no_damage_shield_source"
+		"cross_elem":
+			var elems2 := {}
+			for it in pool:
+				if not (it is Dictionary):
+					continue
+				for s in it.get("syms", []):
+					if s is Array and not s.is_empty() and s[0] != null and float(s[1]) > 0.0:
+						var e2: String = String(s[2])
+						if e2 != "none" and e2 != "":
+							elems2[e2] = true
+			return "" if elems2.size() >= 2 else "event_unreachable:no_cross_elem_source"
+		"status_burst", "full_block", "low_hp_crit", "ward_reflect", "multi_weapon":
+			return ""
 		_:
 			return "event_unreachable:unknown_event"
 	return ""

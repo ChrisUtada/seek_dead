@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RewardDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/reward/reward_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "circuit_full_block_counter"
+enabled = true
+name = "回路 · 铁壁反震"
+desc = "敌方直接攻击被护盾完全挡下（生命无损）时反弹 8 点伤害"
+rarity = "uncommon"
+tags = Array[String](["rule_mod", "circuit", "build"])
+base_weight = 1.0
+base_value = 1.0
+effects = [{"effect_id": "circuit_acquire", "params": {"circuit_id": "circuit_full_block_counter"}}]
+category = "rule_mod"
+effect_family = "circuit_acquire"
+unique_group = "circuit_acquire"
+purposes = Array[String](["build"])
+stack_rule = 0
+max_stack = -1
+eligibility_rule = ""
+context_rule = ""
+synergy_rule = ""
