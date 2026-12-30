@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "圣壳壁垒"
-hp = 150
+hp = 330
 atk = 8
 archetype = ExtResource("2")
 element = "light"

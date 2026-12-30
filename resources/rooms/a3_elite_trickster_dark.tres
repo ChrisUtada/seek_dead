@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "终末庄家"
-hp = 112
+hp = 168
 atk = 12
 archetype = ExtResource("2")
 element = "dark"

@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "迷魂灯笼"
-hp = 150
+hp = 400
 atk = 12
 element = "fire"
 kind = "normal"

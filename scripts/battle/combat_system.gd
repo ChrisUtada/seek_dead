@@ -1409,10 +1409,19 @@ func _phase_skill_levers(counts: Dictionary, acc: Dictionary) -> void:
 				if tn > 0:
 					var sh_add := int(lp.get("shield", 0)) * tn
 					var heal_add := int(lp.get("heal", 0)) * tn
-					_ctrl.player_shield = int(_ctrl.player_shield) + sh_add
+					var sh_gain := 0
+					if sh_add > 0 and not (_ctrl.charm_effects != null and _ctrl.charm_effects.blocks_passive_shield()):
+						_ctrl.player_shield = int(_ctrl.player_shield) + sh_add
+						sh_gain = sh_add
+					var hp_gain := 0
 					if heal_add > 0:
-						_ctrl.player_hp = mini(int(_ctrl.player_hp_max), int(_ctrl.player_hp) + heal_add)
-					acc["lines"].append("🛡 %s【废铁转化】：%d 废铁 → +%d 护盾、+%d 生命" % [sd.buff_name, tn, sh_add, heal_add])
+						var before_hp := int(_ctrl.player_hp)
+						_ctrl.player_hp = mini(int(_ctrl.player_hp_max), before_hp + heal_add)
+						hp_gain = int(_ctrl.player_hp) - before_hp
+						var overflow: int = maxi(0, before_hp + heal_add - int(_ctrl.player_hp_max))
+						if overflow > 0 and _ctrl.charm_effects != null:
+							_ctrl.charm_effects.on_heal_overflow(overflow)
+					acc["lines"].append("🛡 %s【废铁转化】：%d 废铁 → +%d 护盾、+%d 生命" % [sd.buff_name, tn, sh_gain, hp_gain])
 			"dot_detonate":
 				# 异常引爆：按当前可结算 DoT 一次比例穿透爆发，不消耗任何状态层数
 				var dot_base := _current_dot_tick_damage()

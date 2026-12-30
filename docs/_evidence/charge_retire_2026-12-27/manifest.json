@@ -118,10 +118,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "shell",
-      "hp_base": 141,
+      "hp_base": 215,
       "hp_eff_by_ria": {
-        "2": 164,
-        "3": 178
+        "2": 251,
+        "3": 271
       },
       "intent_cycle": [
         "attack",
@@ -160,9 +160,9 @@
     {
       "act": 1,
       "armor": 0,
-      "atk_base": 17,
+      "atk_base": 12,
       "atk_eff_by_ria": {
-        "4": 20
+        "4": 14
       },
       "attack_element": "none",
       "config_id": "a1_elite_brute_ice",
@@ -337,11 +337,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "ward_cycle",
-      "hp_base": 146,
+      "hp_base": 185,
       "hp_eff_by_ria": {
-        "2": 170,
-        "3": 184,
-        "4": 199
+        "2": 216,
+        "3": 233,
+        "4": 252
       },
       "intent_cycle": [
         "double",
@@ -403,10 +403,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "frost_open",
-      "hp_base": 85,
+      "hp_base": 145,
       "hp_eff_by_ria": {
-        "2": 99,
-        "3": 107
+        "2": 169,
+        "3": 183
       },
       "intent_cycle": [
         "attack",
@@ -529,10 +529,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "",
-      "hp_base": 161,
+      "hp_base": 360,
       "hp_eff_by_ria": {
-        "3": 355,
-        "4": 383
+        "3": 794,
+        "4": 857
       },
       "intent_cycle": [
         "attack",
@@ -588,10 +588,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "iron_stomach",
-      "hp_base": 161,
+      "hp_base": 360,
       "hp_eff_by_ria": {
-        "3": 355,
-        "4": 383
+        "3": 794,
+        "4": 857
       },
       "intent_cycle": [
         "attack",
@@ -648,11 +648,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "armor_regen",
-      "hp_base": 150,
+      "hp_base": 330,
       "hp_eff_by_ria": {
-        "3": 331,
-        "4": 357,
-        "5": 386
+        "3": 727,
+        "4": 786,
+        "5": 849
       },
       "intent_cycle": [
         "attack",
@@ -715,11 +715,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "break_heavy",
-      "hp_base": 130,
+      "hp_base": 250,
       "hp_eff_by_ria": {
-        "3": 287,
-        "4": 310,
-        "5": 334
+        "3": 551,
+        "4": 595,
+        "5": 643
       },
       "intent_cycle": [
         "attack",
@@ -782,11 +782,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "first_hit_poison",
-      "hp_base": 120,
+      "hp_base": 640,
       "hp_eff_by_ria": {
-        "3": 265,
-        "4": 286,
-        "5": 309
+        "3": 1411,
+        "4": 1524,
+        "5": 1646
       },
       "intent_cycle": [
         "scramble",
@@ -941,11 +941,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "blind_cycle",
-      "hp_base": 120,
+      "hp_base": 380,
       "hp_eff_by_ria": {
-        "3": 265,
-        "4": 286,
-        "5": 309
+        "3": 838,
+        "4": 905,
+        "5": 977
       },
       "intent_cycle": [
         "attack",
@@ -1007,10 +1007,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "",
-      "hp_base": 145,
+      "hp_base": 400,
       "hp_eff_by_ria": {
-        "3": 320,
-        "4": 345
+        "3": 882,
+        "4": 952
       },
       "intent_cycle": [
         "attack",
@@ -1067,11 +1067,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "mirror_cycle",
-      "hp_base": 119,
+      "hp_base": 280,
       "hp_eff_by_ria": {
-        "3": 262,
-        "4": 283,
-        "5": 306
+        "3": 617,
+        "4": 667,
+        "5": 720
       },
       "intent_cycle": [
         "attack",
@@ -1133,10 +1133,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "weak_self",
-      "hp_base": 161,
+      "hp_base": 350,
       "hp_eff_by_ria": {
-        "4": 671,
-        "5": 724
+        "4": 1458,
+        "5": 1575
       },
       "intent_cycle": [
         "attack",
@@ -1318,11 +1318,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "armor_periodic",
-      "hp_base": 170,
+      "hp_base": 255,
       "hp_eff_by_ria": {
-        "4": 708,
-        "5": 765,
-        "6": 826
+        "4": 1062,
+        "5": 1147,
+        "6": 1239
       },
       "intent_cycle": [
         "attack",
@@ -1450,9 +1450,9 @@
       "gimmick": "w9_elite_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
       "gimmick_trait": "zhuang_jia",
-      "hp_base": 112,
+      "hp_base": 168,
       "hp_eff_by_ria": {
-        "6": 544
+        "6": 816
       },
       "intent_cycle": [
         "jam",
@@ -1496,9 +1496,9 @@
       "gimmick": "w9_elite_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
       "gimmick_trait": "sheng_dun",
-      "hp_base": 105,
+      "hp_base": 168,
       "hp_eff_by_ria": {
-        "6": 510
+        "6": 816
       },
       "intent_cycle": [
         "lock",
@@ -1543,10 +1543,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "pierce_heavy",
-      "hp_base": 190,
+      "hp_base": 300,
       "hp_eff_by_ria": {
-        "4": 792,
-        "5": 855
+        "4": 1250,
+        "5": 1350
       },
       "intent_cycle": [
         "attack",
@@ -1670,11 +1670,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "",
-      "hp_base": 190,
+      "hp_base": 385,
       "hp_eff_by_ria": {
-        "4": 792,
-        "5": 855,
-        "6": 923
+        "4": 1604,
+        "5": 1732,
+        "6": 1871
       },
       "intent_cycle": [
         "scramble",
@@ -1828,10 +1828,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "big_heavy_self",
-      "hp_base": 190,
+      "hp_base": 265,
       "hp_eff_by_ria": {
-        "4": 792,
-        "5": 855
+        "4": 1104,
+        "5": 1192
       },
       "intent_cycle": [
         "attack",
@@ -1935,11 +1935,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "",
-      "hp_base": 150,
+      "hp_base": 400,
       "hp_eff_by_ria": {
-        "3": 331,
-        "4": 357,
-        "5": 386
+        "3": 882,
+        "4": 952,
+        "5": 1029
       },
       "intent_cycle": [
         "steal",
@@ -2049,11 +2049,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "vulnerable_phase",
-      "hp_base": 185,
+      "hp_base": 315,
       "hp_eff_by_ria": {
-        "4": 771,
-        "5": 832,
-        "6": 899
+        "4": 1312,
+        "5": 1417,
+        "6": 1531
       },
       "intent_cycle": [
         "attack",
@@ -2115,10 +2115,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "venom_cycle",
-      "hp_base": 136,
+      "hp_base": 210,
       "hp_eff_by_ria": {
-        "2": 159,
-        "3": 171
+        "2": 245,
+        "3": 265
       },
       "intent_cycle": [
         "attack",
@@ -2242,11 +2242,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "backlash_triple",
-      "hp_base": 155,
+      "hp_base": 520,
       "hp_eff_by_ria": {
-        "3": 342,
-        "4": 369,
-        "5": 399
+        "3": 1146,
+        "4": 1238,
+        "5": 1337
       },
       "intent_cycle": [
         "jam",
@@ -2374,9 +2374,9 @@
       "gimmick": "w9_elite_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/w9_elite_gimmick.gd",
       "gimmick_trait": "zhong_yan",
-      "hp_base": 210,
+      "hp_base": 268,
       "hp_eff_by_ria": {
-        "6": 1021
+        "6": 1302
       },
       "intent_cycle": [
         "attack",
@@ -2422,11 +2422,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "frost_hit",
-      "hp_base": 132,
+      "hp_base": 200,
       "hp_eff_by_ria": {
-        "2": 154,
-        "3": 166,
-        "4": 180
+        "2": 233,
+        "3": 252,
+        "4": 272
       },
       "intent_cycle": [
         "double",
@@ -2602,11 +2602,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "rust_jam",
-      "hp_base": 132,
+      "hp_base": 200,
       "hp_eff_by_ria": {
-        "2": 154,
-        "3": 166,
-        "4": 180
+        "2": 233,
+        "3": 252,
+        "4": 272
       },
       "intent_cycle": [
         "attack",
@@ -2669,10 +2669,10 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "sacrifice_heavy",
-      "hp_base": 145,
+      "hp_base": 290,
       "hp_eff_by_ria": {
-        "3": 320,
-        "4": 345
+        "3": 639,
+        "4": 690
       },
       "intent_cycle": [
         "attack",
@@ -2730,11 +2730,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "spore",
-      "hp_base": 134,
+      "hp_base": 205,
       "hp_eff_by_ria": {
-        "2": 156,
-        "3": 169,
-        "4": 182
+        "2": 239,
+        "3": 258,
+        "4": 279
       },
       "intent_cycle": [
         "attack",
@@ -2797,11 +2797,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "echo_full",
-      "hp_base": 160,
+      "hp_base": 270,
       "hp_eff_by_ria": {
-        "4": 667,
-        "5": 720,
-        "6": 778
+        "4": 1125,
+        "5": 1215,
+        "6": 1312
       },
       "intent_cycle": [
         "attack",
@@ -2865,11 +2865,11 @@
       "gimmick": "normal_trait_gimmick",
       "gimmick_path": "res://scripts/battle/gimmicks/normal_trait_gimmick.gd",
       "gimmick_trait": "echo_half",
-      "hp_base": 145,
+      "hp_base": 410,
       "hp_eff_by_ria": {
-        "3": 320,
-        "4": 345,
-        "5": 373
+        "3": 904,
+        "4": 976,
+        "5": 1054
       },
       "intent_cycle": [
         "attack",
@@ -3503,9 +3503,9 @@
     {
       "act": 2,
       "armor": 25,
-      "atk_base": 20,
+      "atk_base": 13,
       "atk_eff_by_ria": {
-        "6": 33
+        "6": 21
       },
       "attack_element": "none",
       "config_id": "whispering_cultist",

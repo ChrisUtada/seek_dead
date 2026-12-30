@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "腐化史莱姆"
-hp = 136
+hp = 210
 atk = 13
 element = "poison"
 kind = "normal"

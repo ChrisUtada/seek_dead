@@ -79,7 +79,8 @@ const LOCK := "res://resources/intents/lock.tres"
 # 2026-12-29 P1-1 怪物曲线校准：22 个房间 .tres 显式 hp/atk 调值（不含共享 archetype 改动、不含 intent_cycle 入哈希）
 # 实测快照哈希重钉：3aed85f754fc84361be69d470768a7e6af17131147d28903a225cd4b807620df → 下列新值
 # （rooms=61 | archetypes=21 | probes=75 | chars=28325；其余字段均未变化）。
-const EXPECTED_SNAPSHOT := "e303073ce536b0031e5ceef27a4897cf583b55b56f7f04d1328dcbe99269b2ac"
+# Stage 9C 收口重钉（两次全新独立 APPDATA 进程读数均为 697f1250…f4f，旧 9e1296cf…；rooms=61 archetypes=21 probes=75 chars=28328）。
+const EXPECTED_SNAPSHOT := "697f1250b87a9b2933e745ecc540b095ad8e1aed7c8a2e6fe9b437db6972ef4f"
 
 var _checks := 0
 var _fails := 0
