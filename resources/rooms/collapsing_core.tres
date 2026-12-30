@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "坍缩星核"
-hp = 185
+hp = 315
 atk = 7
 element = "light"
 attack_element_by_type = {"heavy": "light"}

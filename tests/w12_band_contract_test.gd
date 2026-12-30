@@ -545,7 +545,7 @@ func _check_locked_final_boss(rows: Array) -> void:
 		_ok(abs(float(gp.get("phase2_hp_ratio", 0.0)) - 0.66) <= 0.000001 and abs(float(gp.get("phase3_hp_ratio", 0.0)) - 0.2) <= 0.000001,
 			"锁定 最终 BOSS 阈值 66%/20%")
 		_ok(int(gp.get("projection_every", 0)) == 2, "锁定 最终 BOSS 投影节律 2")
-		_ok(abs(float(gp.get("mirror_base_per", 0.0)) - 0.008) <= 0.000001, "9B 最终 BOSS 镜像加成 0.8%（允许的怪物侧调值）")
+		_ok(abs(float(gp.get("mirror_base_per", 0.0)) - 0.005) <= 0.000001, "最终 BOSS 镜像加成参数钉值 0.005（Stage 9C 允许的怪物侧投影压迫调值）")
 		_ok(String(room.gimmick_script.resource_path).ends_with("shadow_projection_gimmick.gd"), "锁定 最终 BOSS gimmick 脚本")
 	# P3 放下武器 + 1 HP 血锁
 	var ctrl := LockCtrl.new()

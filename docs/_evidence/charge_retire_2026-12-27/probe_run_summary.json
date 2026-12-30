@@ -51,9 +51,9 @@
   },
   "segments_real": {
     "act1_normal": {
-      "clear": 868,
+      "clear": 880,
       "n": 880,
-      "rate": 98.64
+      "rate": 100.0
     },
     "act1_elite": {
       "clear": 80,
@@ -71,19 +71,19 @@
       "rate": 100.0
     },
     "act3_normal": {
-      "clear": 863,
+      "clear": 878,
       "n": 880,
-      "rate": 98.07
+      "rate": 99.77
     },
     "act3_elite": {
-      "clear": 68,
+      "clear": 66,
       "n": 80,
-      "rate": 85.0
+      "rate": 82.5
     },
     "act3_boss": {
-      "clear": 30,
+      "clear": 43,
       "n": 60,
-      "rate": 50.0
+      "rate": 71.67
     },
     "act1_boss": {
       "clear": 80,
@@ -91,14 +91,14 @@
       "rate": 100.0
     },
     "final_boss": {
-      "clear": 7,
+      "clear": 11,
       "n": 20,
-      "rate": 35.0
+      "rate": 55.0
     },
     "act2_boss": {
-      "clear": 50,
+      "clear": 100,
       "n": 100,
-      "rate": 50.0
+      "rate": 100.0
     }
   }
 }

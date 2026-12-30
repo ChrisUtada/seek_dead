@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 name = "终焉守望"
-hp = 210
+hp = 268
 atk = 9
 element = "light"
 attack_element_by_type = {"heavy": "light"}

@@ -8,7 +8,7 @@
 [resource]
 script = ExtResource("1")
 name = "冰锋群蝠"
-hp = 85
+hp = 145
 atk = 10
 archetype = ExtResource("2")
 element = "ice"

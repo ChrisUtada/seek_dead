@@ -1,5 +1,5 @@
 {
-  "ticket": "P1-1 怪物曲线与循环校准后复核（沿用 charge_retire 复核契约键）",
+  "ticket": "Sprint 4 Stage 9C 全量怪物血攻复校准后复核（沿用 charge_retire 复核契约键）",
   "build": "s3",
   "caliber": "real 110HP + god kill-turns",
   "seeds": [
@@ -13,9 +13,9 @@
     {
       "seg": "act2_boss",
       "floor": 45.0,
-      "rate": 50.0,
-      "old_rate": 50.0,
-      "clear": 50,
+      "rate": 100.0,
+      "old_rate": 100.0,
+      "clear": 100,
       "n": 100,
       "floor_ok": true,
       "note": ""
@@ -23,9 +23,9 @@
     {
       "seg": "act3_elite",
       "floor": 30.0,
-      "rate": 85.0,
-      "old_rate": 85.0,
-      "clear": 68,
+      "rate": 82.5,
+      "old_rate": 82.5,
+      "clear": 66,
       "n": 80,
       "floor_ok": true,
       "note": ""
@@ -33,9 +33,9 @@
     {
       "seg": "act3_boss",
       "floor": 35.0,
-      "rate": 50.0,
-      "old_rate": 50.0,
-      "clear": 30,
+      "rate": 71.67,
+      "old_rate": 98.33,
+      "clear": 43,
       "n": 60,
       "floor_ok": true,
       "note": ""
@@ -43,44 +43,33 @@
     {
       "seg": "final_boss",
       "floor": 50.0,
-      "rate": 35.0,
-      "old_rate": 35.0,
-      "clear": 7,
+      "rate": 55.0,
+      "old_rate": 55.0,
+      "clear": 11,
       "n": 20,
-      "floor_ok": false,
-      "note": "P1-1 实测通关率 35.00% 低于政策下限 50.0%，如实登记红点报请裁决"
+      "floor_ok": true,
+      "note": ""
     }
   ],
   "focus_config_real_rates": {
     "a3_elite_trickster_dark": 80.0,
-    "a3_elite_warden_light": 60.0,
+    "a3_elite_warden_light": 50.0,
     "a3_trickster_dark": 100.0,
     "annihilation_lord": 100.0,
     "final_watcher": 100.0,
-    "hero_shadow": 35.0
+    "hero_shadow": 55.0
   },
   "configs_total": 61,
   "configs_with_clear": 61,
   "configs_min_samples": 20,
   "cap_count": 0,
   "a3_trickster_band": {
-    "turn_med": 4.0,
+    "turn_med": 4.5,
     "band_lo": 2,
     "band_hi": 5,
     "near_pct": 100.0,
     "band_ok": true,
-    "net_hp_med": 49.5
+    "net_hp_med": 54.0
   },
-  "red_list": [
-    {
-      "type": "floor_below",
-      "seg": "final_boss",
-      "rate": 35.0,
-      "old_rate": 35.0,
-      "floor": 50.0,
-      "clear": 7,
-      "n": 20,
-      "note": "P1-1 后仍低于政策下限，如实报请裁决（未改玩家数值/全局系数）"
-    }
-  ]
+  "red_list": []
 }

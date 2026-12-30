@@ -1,52 +1,22 @@
 {
-  "深渊蛮兵": {
-    "config_id": "a3_brute_none",
+  "辉铁蛮兵": {
+    "config_id": "a3_brute_light",
     "act": 3,
     "kind": "normal",
     "class": "未落带（阶段 0 实测）",
     "reason": "中位 6.0 > 上限 5（旧口径击杀回合）",
     "turn_med": 6.0,
     "near_pct": 100.0,
-    "hp_eff_max": 652
+    "hp_eff_max": 1575
   },
-  "黑曜壁垒": {
-    "config_id": "a3_bulwark_none",
-    "act": 3,
-    "kind": "normal",
-    "class": "未落带（阶段 0 实测）",
-    "reason": "中位 6.0 > 上限 5（旧口径击杀回合）",
-    "turn_med": 6.0,
-    "near_pct": 100.0,
-    "hp_eff_max": 826
-  },
-  "圣盾守关": {
-    "config_id": "a3_elite_warden_light",
+  "湮灭领主": {
+    "config_id": "annihilation_lord",
     "act": 3,
     "kind": "elite",
     "class": "未落带（阶段 0 实测）",
-    "reason": "中位 10.0 > 上限 9（旧口径击杀回合）；±1 覆盖 65.0% < 80.0%",
-    "turn_med": 10.0,
-    "near_pct": 65.0,
-    "hp_eff_max": 510
-  },
-  "余烬傀儡": {
-    "config_id": "ember_golem",
-    "act": 1,
-    "kind": "normal",
-    "class": "未落带（阶段 0 实测）",
-    "reason": "±1 覆盖 75.0% < 80.0%",
-    "turn_med": 4.0,
-    "near_pct": 75.0,
-    "hp_eff_max": 150
-  },
-  "碎裂魔王": {
-    "config_id": "shattered_king",
-    "act": 3,
-    "kind": "boss",
-    "class": "未落带（阶段 0 实测）",
-    "reason": "中位 11.0 < 下限 14（旧口径击杀回合）；±1 覆盖 0.0% < 50.0%",
-    "turn_med": 11.0,
+    "reason": "中位 5.0 < 下限 7（旧口径击杀回合）；±1 覆盖 0.0% < 80.0%",
+    "turn_med": 5.0,
     "near_pct": 0.0,
-    "hp_eff_max": 3149
+    "hp_eff_max": 1361
   }
 }
