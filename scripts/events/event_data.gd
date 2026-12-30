@@ -19,13 +19,14 @@ extends Resource
 @export var summary: String = ""
 @export var options: Array[Dictionary] = []
 
-# 11 种事件的合法效果 ID（唯一常量；boss_wager 是 weapon_replace 的目标规则，
-# 不是第 12 个效果 ID）。
+# 16 种事件的合法效果 ID（原 11 种 + Sprint 5 新增 5 种；唯一常量）。
 const ALLOWED_EFFECTS: Array[String] = [
 	"run_power_bonus", "run_symbol_bonus", "run_shield_next",
 	"weapon_replace", "skill_replace", "charm_replace",
 	"consumable_grant", "trim_symbol", "calibrate_slot",
 	"circuit_draft", "circuit_replace",
+	"slot_imprint", "circuit_upgrade", "reel_control_grant",
+	"max_hp_bonus", "gold_grant",
 ]
 
 const EFFECT_TARGET_RULE := {
@@ -40,18 +41,26 @@ const EFFECT_TARGET_RULE := {
 	"calibrate_slot": "weapon_slot",
 	"circuit_draft": "circuit_draft",
 	"circuit_replace": "circuit",
+	"slot_imprint": "weapon_slot",
+	"circuit_upgrade": "circuit",
+	"reel_control_grant": "none",
+	"max_hp_bonus": "none",
+	"gold_grant": "none",
 }
 
-const EXPECTED_COUNT := 14
+const EXPECTED_COUNT := 24
 const EXPECTED_IDS: Array[String] = [
 	"power_wager", "symbol_infusion", "trim_trade", "shield_contract",
 	"weapon_barter", "skill_barter", "supply_barter", "precision_trade",
 	"control_barter", "charm_barter", "element_barter", "circuit_draft",
 	"circuit_exchange", "boss_wager",
+	"blood_mint", "vitality_spring", "anvil_forge", "wheelwright_craft",
+	"tactical_alchemist", "cataclysm_flasks", "cursed_peddler", "skill_shrine",
+	"circuit_overclock", "boss_sanctum",
 ]
 const CATEGORY_QUOTA := {
-	"basic": 2, "symbol": 4, "equipment": 3,
-	"consumable": 2, "circuit": 2, "boss": 1,
+	"basic": 4, "symbol": 6, "equipment": 5,
+	"consumable": 4, "circuit": 3, "boss": 2,
 }
 const ESSENCE_IDS: Array[String] = [
 	"fire_essence", "ice_essence", "poison_essence", "light_essence", "dark_essence",
@@ -256,8 +265,27 @@ static func _validate_params(effect: String, params: Dictionary, tag: String, er
 			var d := int(params.get("draft", -1))
 			if d != 0 and d != 1:
 				errors.append("bad_draft_index:" + tag)
-		"circuit_replace":
+		"circuit_replace", "circuit_upgrade", "reel_control_grant":
 			_reject_unknown(keys, [], tag, errors)
+		"slot_imprint":
+			_reject_unknown(keys, ["imprint_id", "power"], tag, errors)
+			var iid := String(params.get("imprint_id", ""))
+			if iid != "forge" and iid != "tyrant":
+				errors.append("bad_imprint_id:%s:%s" % [tag, iid])
+			if int(params.get("power", 0)) < 0:
+				errors.append("power_negative:" + tag)
+		"max_hp_bonus":
+			_reject_unknown(keys, ["amount", "heal"], tag, errors)
+			if int(params.get("amount", 0)) <= 0:
+				errors.append("amount_nonpositive:" + tag)
+			if int(params.get("heal", 0)) < 0:
+				errors.append("heal_negative:" + tag)
+		"gold_grant":
+			_reject_unknown(keys, ["amount", "shield"], tag, errors)
+			if int(params.get("amount", 0)) <= 0:
+				errors.append("amount_nonpositive:" + tag)
+			if int(params.get("shield", 0)) < 0:
+				errors.append("shield_negative:" + tag)
 
 
 static func _reject_unknown(keys: Array, allowed: Array, tag: String, errors: Array[String]) -> void:

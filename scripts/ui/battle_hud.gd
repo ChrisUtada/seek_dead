@@ -5053,6 +5053,8 @@ func _event_v2_target_text(effect: String, t) -> String:
 				txt += " · " + String(wp.weapon_name)
 		if effect == "calibrate_slot" and controller != null:
 			txt += "（校准 %d）" % int(controller.weapon_slots.count(slot, "calibrate"))
+		if effect == "slot_imprint" and controller != null:
+			txt += "（已精锻 %d/2）" % int(controller.weapon_slots.total(slot))
 		return txt
 	if t is Dictionary:
 		var d: Dictionary = t
@@ -5065,9 +5067,10 @@ func _event_v2_target_text(effect: String, t) -> String:
 			return "%s（%d → %d 格）" % [nm, int(d.get("before", 0)), int(d.get("after", 0))]
 		return nm
 	var sid := String(t)
-	if effect == "circuit_draft" or effect == "circuit_replace":
+	if effect == "circuit_draft" or effect == "circuit_replace" or effect == "circuit_upgrade":
 		var defs: Dictionary = CircuitSystem.DEFINITIONS
-		return "回路 · " + String((defs.get(sid, {}) as Dictionary).get("name", sid))
+		var cn := "回路 · " + String((defs.get(sid, {}) as Dictionary).get("name", sid))
+		return cn + "（Lv1 → Lv2）" if effect == "circuit_upgrade" else cn
 	if effect == "skill_replace":
 		var sd = load(sid)
 		return "技能 · " + (String(sd.buff_name) if sd != null else sid.get_file().get_basename())
@@ -5120,7 +5123,7 @@ func _event_v2_selected_payload() -> Dictionary:
 	if t is int:
 		return {"slot": int(t)}
 	if t is String:
-		if effect == "circuit_draft" or effect == "circuit_replace":
+		if effect == "circuit_draft" or effect == "circuit_replace" or effect == "circuit_upgrade":
 			return {"replace_id": String(t)}
 		return {"path": String(t)}
 	if t is Dictionary:

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "tactical_alchemist"
+name = "战术炼金师"
+category = "consumable"
+min_act = 1
+summary = "换取应急护盾药剂或重转与酸液组合。"
+options = Array[Dictionary]([
+{
+	"label": "支付14金币：获得应急护盾药剂",
+	"cost": {
+		"type": "gold",
+		"amount": 14
+	},
+	"effect_id": "consumable_grant",
+	"params": {"items": ["aegis_potion"]},
+	"target_rule": "none"
+},
+{
+	"label": "失去8HP：获得单列重转与酸蚀溶剂",
+	"cost": {
+		"type": "hp",
+		"amount": 8
+	},
+	"effect_id": "consumable_grant",
+	"params": {"items": ["recaster_storm", "acid_solvent"]},
+	"target_rule": "none"
+}
+])

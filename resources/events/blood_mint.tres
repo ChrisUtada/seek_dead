@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "blood_mint"
+name = "血铸币坊"
+category = "basic"
+min_act = 1
+summary = "以生命换取金币与下房护援。"
+options = Array[Dictionary]([
+{
+	"label": "失去10HP：获得25金币",
+	"cost": {
+		"type": "hp",
+		"amount": 10
+	},
+	"effect_id": "gold_grant",
+	"params": {"amount": 25},
+	"target_rule": "none"
+},
+{
+	"label": "失去18HP：获得40金币并下房获得10护盾",
+	"cost": {
+		"type": "hp",
+		"amount": 18
+	},
+	"effect_id": "gold_grant",
+	"params": {"amount": 40, "shield": 10},
+	"target_rule": "none"
+}
+])

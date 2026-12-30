@@ -297,7 +297,7 @@ const EXPECTED_CHECKS := 4277   # Sprint 4 Stage 9C 后重钉（两次独立 leg
 # 2026-12-23 阶段 9B B 目标平衡调值重定（node）：重定前先红，实测 checks=5927 /
 #   total_checks=5929 / fails=2（本条 stale 常量 + Run D 回合实测 280），Run D rooms=28；
 #   重钉为 checks=5927 / Run D 280 后两次独立进程读数一致且 fails=0（Run D rooms=28 / total_turns=280）。
-const EXPECTED_CHECKS_NODE := 5591   # Sprint 4 Stage 9C 后重钉（两次独立 node 串行进程均为 5591，skipped=13；旧 4968）
+const EXPECTED_CHECKS_NODE := 5633   # Sprint 5 事件池 14→24 后重钉（两次全新独立 node 进程均为 5633，skipped=13、回合 261 不变；旧 5591）
 
 var _fails := 0
 var _checks := 0

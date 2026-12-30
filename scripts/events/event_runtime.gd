@@ -14,6 +14,11 @@ extends RefCounted
 const EventDataScript = preload("res://scripts/events/event_data.gd")
 
 const SYMBOL_CAP := 6
+# 8 张合法转轮操控 cid（与 RewardSystem / reward_resolver 的 reel_control 真源一致）
+const CONTROL_IDS: Array[String] = [
+	"trash_reroll", "mercy", "slow_ramp", "first_slow",
+	"pair_focus", "triple_tempo", "scrap_guard", "heavy_ward",
+]
 
 var _ctrl
 
@@ -306,6 +311,28 @@ func _analyze_option(ev, opt: Dictionary, act: int, rng: RandomNumberGenerator, 
 			effect_ok = new_circuit != "" and not targets.is_empty()
 			if not effect_ok and pay_reason == "":
 				reason = "回路已拥有" if _circuit_pool(act).is_empty() else "没有合法目标"
+		"slot_imprint":
+			var imp_id := String(params.get("imprint_id", "forge"))
+			targets = _imprint_slots(imp_id)
+			frozen = {"imprint_id": imp_id}
+			effect_ok = not targets.is_empty()
+			if not effect_ok and pay_reason == "":
+				reason = "精锻已达上限"
+		"circuit_upgrade":
+			targets = _lv1_circuit_targets()
+			effect_ok = not targets.is_empty()
+			if not effect_ok and pay_reason == "":
+				reason = "没有可升阶回路"
+		"reel_control_grant":
+			var ccid := String(shared.get("control_cid", existing_frozen.get("cid", "")))
+			if ccid == "":
+				ccid = _pick(_unowned_controls(), rng)
+			frozen = {"cid": ccid}
+			effect_ok = ccid != "" and not _ctrl.reel_controls.has(ccid)
+			if not effect_ok and pay_reason == "":
+				reason = "已拥有全部操控" if _unowned_controls().is_empty() else "已拥有"
+		"max_hp_bonus", "gold_grant":
+			pass
 		_:
 			effect_ok = false
 			reason = "unknown_effect"
@@ -396,6 +423,49 @@ func _slot_crit(slot: int) -> float:
 		return 1.0
 	var wd = load(String(_ctrl.selected_loadout[slot]))
 	return (float(wd.crit_mult) if wd != null else 1.0) + float(_ctrl.weapon_slots.crit_bonus(slot))
+
+
+# 可选槽位精锻的槽位候选（复用 WeaponSlotGrowth.can_choose 与槽位预算，与营地/精锻同源）。
+func _imprint_slots(imp_id: String) -> Array:
+	var out: Array = []
+	if _ctrl == null or _ctrl.weapon_slots == null or (imp_id != "forge" and imp_id != "tyrant"):
+		return out
+	for slot in _ctrl.weapon_slots.SLOT_COUNT:
+		if slot >= _ctrl.selected_loadout.size():
+			continue
+		if _ctrl.weapon_slots.can_choose(slot, imp_id, _slot_hit(slot), _slot_crit(slot), 1.0, 0.95):
+			out.append(slot)
+	return out
+
+
+func _lv1_circuit_targets() -> Array:
+	var out: Array = []
+	if _ctrl == null or _ctrl.circuit_system == null:
+		return out
+	var cs = _ctrl.circuit_system
+	for cid in cs.equipped:
+		if cs.lv_of(String(cid)) == 1:
+			out.append(String(cid))
+	return out
+
+
+func _unowned_controls() -> Array[String]:
+	var out: Array[String] = []
+	if _ctrl == null:
+		return out
+	for cid in CONTROL_IDS:
+		if not _ctrl.reel_controls.has(String(cid)):
+			out.append(String(cid))
+	return out
+
+
+func _control_name(cid: String) -> String:
+	var p := "res://resources/rewards/defs/control_%s.tres" % cid
+	if ResourceLoader.exists(p):
+		var rd = load(p)
+		if rd != null and String(rd.get("name")) != "":
+			return String(rd.get("name"))
+	return cid
 
 
 # ---------------------------------------------------------------------------
@@ -494,10 +564,13 @@ func _shared_plan(ev, act: int, rng: RandomNumberGenerator) -> Dictionary:
 	var shared := {}
 	var needs_circuit := false
 	var needs_essence := false
+	var needs_control := false
 	for opt in ev.options:
 		var effect := String(opt.get("effect_id", ""))
 		if effect == "circuit_draft":
 			needs_circuit = true
+		elif effect == "reel_control_grant":
+			needs_control = true
 		var params: Dictionary = opt.get("params", {})
 		if effect == "consumable_grant" and bool(params.get("pick_essence", false)):
 			needs_essence = true
@@ -508,6 +581,8 @@ func _shared_plan(ev, act: int, rng: RandomNumberGenerator) -> Dictionary:
 		var essences: Array[String] = []
 		essences.assign(EventDataScript.ESSENCE_IDS)
 		shared["essence"] = _pick(essences, rng) if rng != null else String(essences[0])
+	if needs_control:
+		shared["control_cid"] = _pick(_unowned_controls(), rng)
 	return shared
 
 
@@ -699,6 +774,57 @@ func _execute(effect: String, params: Dictionary, instance: Dictionary, oi: int,
 			if not bool(eq_res2.get("ok", false)):
 				return eq_res2
 			return _ok("回路置换：%s" % _circuit_name(new_circuit))
+		"slot_imprint":
+			var slot_s := int(target.get("slot", -1))
+			var iid_s := String(params.get("imprint_id", "forge"))
+			if slot_s < 0 or slot_s >= _ctrl.selected_loadout.size() or _ctrl.weapon_slots == null:
+				return _fail("invalid_target")
+			if not _ctrl.weapon_slots.can_choose(slot_s, iid_s, _slot_hit(slot_s), _slot_crit(slot_s), 1.0, 0.95):
+				return _fail("精锻已达上限")
+			if not _ctrl.weapon_slots.choose(slot_s, iid_s):
+				return _fail("精锻已达上限")
+			_ctrl._build_pool(_ctrl.selected_loadout)
+			var pwr := int(params.get("power", 0))
+			if pwr > 0 and _ctrl._reward_system != null:
+				_ctrl._reward_system._apply_loot_option({"kind": "conversion", "power": pwr})
+			_ctrl.invalidate_state()
+			var iname := "锋铸" if iid_s == "forge" else "暴虐"
+			return _ok("槽%d %s 精锻 +1（槽位换装继承）" % [slot_s + 1, iname])
+		"circuit_upgrade":
+			var cs = _ctrl.circuit_system
+			var up_cid := String(target.get("replace_id", target.get("id", target.get("path", ""))))
+			if cs == null or up_cid == "" or not cs.upgrade(up_cid):
+				return _fail("没有可升阶回路")
+			_ctrl.invalidate_state()
+			return _ok("回路超频：「%s」Lv1 → Lv2" % _circuit_name(up_cid))
+		"reel_control_grant":
+			var f_row: Dictionary = (instance.get("frozen", []) as Array)[oi] if oi < (instance.get("frozen", []) as Array).size() else {}
+			var ccid_s := String(f_row.get("cid", (instance.get("shared", {}) as Dictionary).get("control_cid", "")))
+			if not CONTROL_IDS.has(ccid_s) or _ctrl.reel_controls.has(ccid_s):
+				return _fail("already_owned")
+			_ctrl.reel_controls[ccid_s] = true
+			_ctrl.invalidate_state()
+			return _ok("习得转轮操控：%s" % _control_name(ccid_s))
+		"max_hp_bonus":
+			var amt := int(params.get("amount", 0))
+			var heal_v := int(params.get("heal", amt))
+			_ctrl.player_hp_max = int(_ctrl.player_hp_max) + amt
+			var hp_before := int(_ctrl.player_hp)
+			if heal_v > 0:
+				_ctrl.player_hp = mini(int(_ctrl.player_hp_max), int(_ctrl.player_hp) + heal_v)
+			var real_heal := int(_ctrl.player_hp) - hp_before
+			if _ctrl._telemetry != null and real_heal > 0:
+				_ctrl._telemetry.on_heal(real_heal, 0, "event")
+			_ctrl.invalidate_state()
+			return _ok("最大生命 +%d（上限 %d），回复 %d HP" % [amt, int(_ctrl.player_hp_max), real_heal])
+		"gold_grant":
+			var g_amt := int(params.get("amount", 0))
+			var g_sh := int(params.get("shield", 0))
+			_ctrl.gold = int(_ctrl.gold) + g_amt
+			if g_sh > 0 and _ctrl._reward_system != null:
+				_ctrl._reward_system.run_shield_next = int(_ctrl._reward_system.run_shield_next) + g_sh
+			_ctrl.invalidate_state()
+			return _ok("获得金币 +%d" % g_amt + ("" if g_sh <= 0 else "；下一房开局护盾 +%d" % g_sh))
 	return _fail("unknown_effect")
 
 
@@ -741,7 +867,7 @@ func _validate_target(instance: Dictionary, oi: int, target: Dictionary) -> Stri
 	var opt: Dictionary = (instance.get("options", []) as Array)[oi]
 	var effect := String(opt.get("effect_id", ""))
 	match effect:
-		"run_power_bonus", "run_shield_next", "consumable_grant":
+		"run_power_bonus", "run_shield_next", "consumable_grant", "reel_control_grant", "max_hp_bonus", "gold_grant":
 			return ""
 		"run_symbol_bonus":
 			var p := String(target.get("path", ""))
@@ -752,9 +878,12 @@ func _validate_target(instance: Dictionary, oi: int, target: Dictionary) -> Stri
 		"trim_symbol":
 			# 只认实例冻结的 target_candidates；不得在 apply 时重算候选（否则确认后目标会漂移）。
 			return "" if not _match_trim(instance, oi, target).is_empty() else "invalid_target"
-		"weapon_replace", "calibrate_slot":
+		"weapon_replace", "calibrate_slot", "slot_imprint":
 			var slot := int(target.get("slot", -1))
 			return "" if targets.has(slot) else "invalid_target"
+		"circuit_upgrade":
+			var ucid := String(target.get("replace_id", target.get("id", target.get("path", ""))))
+			return "" if ucid != "" and targets.has(ucid) else "invalid_target"
 		"skill_replace", "charm_replace":
 			var path := String(target.get("path", ""))
 			return "" if targets.has(path) else "invalid_target"

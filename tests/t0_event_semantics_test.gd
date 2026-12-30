@@ -151,7 +151,7 @@ func _reset_v2() -> void:
 
 func _test_event_v2_catalog() -> void:
 	var cat := EventData.load_catalog()
-	_check(cat.size() == 14, "EventV2 数据 14 个事件（实测 %d）" % cat.size())
+	_check(cat.size() == 24, "EventV2 数据 24 个事件（Sprint 5 扩充后实测 %d）" % cat.size())
 	_check(EventData.catalog_errors().is_empty(), "EventV2 数据 校验无错（%s）" % str(EventData.catalog_errors()))
 	var ids := {}
 	var cats := {}
@@ -171,16 +171,16 @@ func _test_event_v2_catalog() -> void:
 				legacy = true
 			if String(opt.get("label", "")).contains("拒绝"):
 				legacy = true
-	_check(ids.size() == 14 and not ids.has("blood_pact"), "EventV2 数据 14 个唯一 id、旧 3 事件不在内")
+	_check(ids.size() == 24 and not ids.has("blood_pact"), "EventV2 数据 24 个唯一 id、旧 3 事件不在内")
 	_check(options_ok, "EventV2 数据 每个事件 exactly 2 个选项")
-	_check(effects.size() == 11, "EventV2 数据 恰好使用 11 种 effect_id（实测 %d）" % effects.size())
+	_check(effects.size() == 16, "EventV2 数据 恰好使用 16 种 effect_id（Sprint 5 新增 5 种，实测 %d）" % effects.size())
 	_check(not legacy, "EventV2 数据 无 give/get 残留、无「拒绝交易」选项")
-	_check(int(cats.get("basic", 0)) == 2 and int(cats.get("symbol", 0)) == 4
-		and int(cats.get("equipment", 0)) == 3 and int(cats.get("consumable", 0)) == 2
-		and int(cats.get("circuit", 0)) == 2 and int(cats.get("boss", 0)) == 1,
-		"EventV2 数据 类别配额 2/4/3/2/2/1")
-	_check(int(acts.get(1, 0)) == 9 and int(acts.get(2, 0)) == 4 and int(acts.get(3, 0)) == 1,
-		"EventV2 数据 幕次分布 9/4/1")
+	_check(int(cats.get("basic", 0)) == 4 and int(cats.get("symbol", 0)) == 6
+		and int(cats.get("equipment", 0)) == 5 and int(cats.get("consumable", 0)) == 4
+		and int(cats.get("circuit", 0)) == 3 and int(cats.get("boss", 0)) == 2,
+		"EventV2 数据 类别配额 4/6/5/4/3/2")
+	_check(int(acts.get(1, 0)) == 14 and int(acts.get(2, 0)) == 9 and int(acts.get(3, 0)) == 1,
+		"EventV2 数据 min_act 幕次分布 14/9/1")
 
 
 func _test_event_v2_eligibility() -> void:
@@ -553,11 +553,11 @@ func _test_event_v2_pool_isolation() -> void:
 	var ids: Array = []
 	for ev in pool:
 		ids.append(String(ev.get("id", "")))
-	_check(ids.size() == 9 and ids.has("power_wager") and ids.has("symbol_infusion")
+	_check(ids.size() == 14 and ids.has("power_wager") and ids.has("symbol_infusion")
 		and not ids.has("blood_pact") and not ids.has("coin_pact") and not ids.has("ember_pact"),
-		"EventV2 池 唯一池：act1 = 9 个 EventData、旧 3 事件不在池（实测 %s）" % str(ids))
+		"EventV2 池 唯一池：act1 = 14 个 min_act=1 的 EventData、旧 3 事件不在池（实测 %d 个）" % ids.size())
 	var all_pool: Array = _duel.run_setup._event_pool(3)
-	_check(all_pool.size() == 14, "EventV2 池 act3 覆盖全部 14 个 EventData（实测 %d）" % all_pool.size())
+	_check(all_pool.size() == 24, "EventV2 池 act3 覆盖全部 24 个 EventData（实测 %d）" % all_pool.size())
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 31
 	var frozen: Dictionary = _duel.run_setup._freeze_event(1, rng, [])

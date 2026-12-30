@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "skill_shrine"
+name = "技艺祭坛"
+category = "equipment"
+min_act = 2
+summary = "献祭旧技艺换取活跃新技艺或化为伤害。"
+options = Array[Dictionary]([
+{
+	"label": "失去8HP：将一个技能替换为已解锁活跃新技能",
+	"cost": {
+		"type": "hp",
+		"amount": 8
+	},
+	"effect_id": "skill_replace",
+	"params": {"mode": "replace"},
+	"target_rule": "skill"
+},
+{
+	"label": "无代价：移除一个技能，本局伤害+4",
+	"cost": {
+		"type": "none",
+		"amount": 0
+	},
+	"effect_id": "skill_replace",
+	"params": {"mode": "remove", "power": 4},
+	"target_rule": "skill"
+}
+])

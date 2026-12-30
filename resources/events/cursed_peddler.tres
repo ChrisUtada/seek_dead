@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cursed_peddler"
+name = "暗巷行商"
+category = "equipment"
+min_act = 2
+summary = "在暗影巷弄置换常规护符或武器（不碰信物）。"
+options = Array[Dictionary]([
+{
+	"label": "失去12HP：替换一个常规护符为新护符",
+	"cost": {
+		"type": "hp",
+		"amount": 12
+	},
+	"effect_id": "charm_replace",
+	"params": {"mode": "replace"},
+	"target_rule": "charm"
+},
+{
+	"label": "支付22金币：替换一把武器为新武器",
+	"cost": {
+		"type": "gold",
+		"amount": 22
+	},
+	"effect_id": "weapon_replace",
+	"params": {"boss_counter": false},
+	"target_rule": "weapon_slot"
+}
+])

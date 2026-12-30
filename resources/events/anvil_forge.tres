@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EventData" format=3]
+
+[ext_resource type="Script" path="res://scripts/events/event_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "anvil_forge"
+name = "流浪铁砧"
+category = "symbol"
+min_act = 1
+summary = "在营外铁砧上为武器槽做一次锋铸或暴虐。"
+options = Array[Dictionary]([
+{
+	"label": "支付20金币：为一个武器槽施加锋铸",
+	"cost": {
+		"type": "gold",
+		"amount": 20
+	},
+	"effect_id": "slot_imprint",
+	"params": {"imprint_id": "forge"},
+	"target_rule": "weapon_slot"
+},
+{
+	"label": "失去12HP：为一个武器槽施加暴虐",
+	"cost": {
+		"type": "hp",
+		"amount": 12
+	},
+	"effect_id": "slot_imprint",
+	"params": {"imprint_id": "tyrant"},
+	"target_rule": "weapon_slot"
+}
+])
