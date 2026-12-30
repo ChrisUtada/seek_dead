@@ -6,8 +6,8 @@
 script = ExtResource("1")
 id = "control_first_slow"
 enabled = true
-name = "操控 · 先手缓轮"
-desc = "第 1 列基础转速 -25%，更容易先手定格目标符号"
+name = "操控 · 从容起手"
+desc = "停下首列前转轮保持巡航不加速；停下首列后重置其余列加速节奏，更从容瞄准连线"
 rarity = "common"
 tags = Array[String](["control", "reel_control", "tactical"])
 base_weight = 1.0

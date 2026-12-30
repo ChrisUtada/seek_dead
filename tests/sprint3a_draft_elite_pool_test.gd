@@ -162,31 +162,147 @@ func test_reel_controls() -> void:
 	# 5 张新卡机制 A/B
 	var rsys = _d.reel_system
 	_d.reel_controls.clear()
-	var base0: float = rsys.reel_speed_multiplier(0)
-	_d.reel_controls["first_slow"] = true
-	var slow0: float = rsys.reel_speed_multiplier(0)
-	_check(is_equal_approx(base0, 1.0) and is_equal_approx(slow0, 0.75) and is_equal_approx(rsys.reel_speed_multiplier(1), 1.0),
-		"先手缓轮 first_slow：第 1 列速度 1.0→0.75，其余列不变")
-
+	rsys._timer.stop()
+	rsys._clear_startup_tween()
+	rsys._spinning = false
 	var sym_a: SymbolData = load("res://resources/symbols/arcane_bolt.tres")
 	var sym_b: SymbolData = load("res://resources/symbols/abyss_bite.tres")
-	var g0 = _d.grid[0][0]
-	var g1 = _d.grid[1][0]
+	while (_d.grid as Array).size() < 3:
+		_d.grid.append([])
+	while (_d.grid_elem as Array).size() < 3:
+		_d.grid_elem.append([])
+	while (_d.grid_src as Array).size() < 3:
+		_d.grid_src.append([])
+	for gc in range(3):
+		if (_d.grid[gc] as Array).is_empty():
+			_d.grid[gc] = [null]
+		if (_d.grid_elem[gc] as Array).is_empty():
+			_d.grid_elem[gc] = ['none']
+		if (_d.grid_src[gc] as Array).is_empty():
+			_d.grid_src[gc] = ['']
+	rsys.reel_cursor.clear()
+	for ci in range(3):
+		rsys.reel_cursor.append(0)
+	var old_strips = rsys.reel_strips.duplicate(true)
+	var old_reel_stopped: Array = rsys.reel_stopped.duplicate()
+	var old_c0 = _d.grid[0][0]
+	var old_c1 = _d.grid[1][0]
+	var strip_sa: Array = []
+	for k in range(8):
+		strip_sa.append([sym_a, String(sym_a.element), "test"])
+
+	# ① 零抽帧防退化：同时持有三张减速卡连续 12 拍，所有未停未吸附列每拍严格 +1 格（无跳格/原地卡拍）
+	_d.reel_controls["first_slow"] = true
+	_d.reel_controls["pair_focus"] = true
+	_d.reel_controls["triple_tempo"] = true
+	rsys._triple_tempo_active = true
+	rsys.reel_strips = [strip_sa.duplicate(true), strip_sa.duplicate(true), strip_sa.duplicate(true)]
 	_d.grid[0][0] = sym_a
 	_d.grid[1][0] = sym_a
-	rsys.reel_stopped.assign([true, true, false])
-	_d.reel_controls.clear()
-	var pf_none: float = rsys.reel_speed_multiplier(2)
-	_d.reel_controls["pair_focus"] = true
-	var pf_same: float = rsys.reel_speed_multiplier(2)
-	_d.grid[1][0] = sym_b
-	var pf_diff: float = rsys.reel_speed_multiplier(2)
-	_d.grid[0][0] = g0
-	_d.grid[1][0] = g1
-	rsys.reel_stopped.assign([false, false, false])
-	_check(is_equal_approx(pf_none, 1.0) and is_equal_approx(pf_same, 0.65) and is_equal_approx(pf_diff, 1.0),
-		"双同聚神 pair_focus：前两列同非废铁符号时第 3 列 1.0→0.65，异符不触发")
+	_d.pending_steal_reel = -1
+	_d.frozen_cols.clear()
+	_d.pending_lock_reel = -1
+	_d.pending_jam_reel = -1
+	rsys._pending_stops.clear()
+	rsys.begin_spin()
+	rsys._timer.stop()
+	rsys._clear_startup_tween()
+	rsys._spin_model_seconds = float(rsys.STARTUP_RAMP_SECONDS)
+	var step_ok: bool = not ("_reel_step_acc" in rsys)
+	for step_i in range(12):
+		var before_c: Array = rsys.reel_cursor.duplicate()
+		var active_b: Array = []
+		for rr in range(3):
+			active_b.append(not bool(rsys.reel_stopped[rr]) and not rsys.is_absorbing(rr))
+		rsys.on_spin_tick()
+		for rr2 in range(3):
+			if bool(active_b[rr2]):
+				var sl: int = int(rsys.reel_strips[rr2].size())
+				if int(rsys.reel_cursor[rr2]) != (int(before_c[rr2]) + 1) % sl:
+					step_ok = false
+	_check(step_ok, "平滑减速零抽帧：三减速卡同持连续 12 拍每拍活跃列严格 +1 格，_reel_step_acc 已移除")
 
+	# ② first_slow「从容起手」阶段 1：首列未停前超过启动段多拍 _timer.wait_time 稳在巡航基准速，对比无 FS 明显不加速
+	rsys._spinning = false
+	rsys._clear_startup_tween()
+	_d.reel_controls.clear()
+	rsys.reel_strips = [strip_sa.duplicate(true), strip_sa.duplicate(true), strip_sa.duplicate(true)]
+	rsys.reel_stopped.assign([false, false, false])
+	rsys._pending_stops.clear()
+	rsys.begin_spin()
+	rsys._timer.stop()
+	rsys._clear_startup_tween()
+	rsys._spin_model_seconds = float(rsys.STARTUP_RAMP_SECONDS)
+	for t0 in range(30):
+		rsys.on_spin_tick()
+	var no_fs_wait: float = float(rsys._timer.wait_time)
+	rsys._spinning = false
+	rsys._timer.stop()
+
+	_d.reel_controls["first_slow"] = true
+	rsys.begin_spin()
+	rsys._timer.stop()
+	rsys._clear_startup_tween()
+	rsys._spin_model_seconds = float(rsys.STARTUP_RAMP_SECONDS)
+	var base_w: float = rsys._base_wait()
+	var stage1_ok := true
+	for t1 in range(30):
+		rsys.on_spin_tick()
+		if absf(float(rsys._timer.wait_time) - base_w) > 0.0001:
+			stage1_ok = false
+	var fs_cruise_wait: float = float(rsys._timer.wait_time)
+	_check(stage1_ok and fs_cruise_wait > no_fs_wait + 0.001 and not bool(rsys._first_slow_consumed),
+		"从容起手阶段 1：首列未停前连续 30 拍稳定保持巡航基准速（%.4f vs 无 FS 加速至 %.4f，不跌向 min_wait）" % [fs_cruise_wait, no_fs_wait])
+
+	# ③ first_slow 阶段 2：首列落定后立即消费旗标、重置 _startup_ticks=_spin_ticks，剩余列从基准速平缓起步加速
+	rsys._lock_at(0, 0, "player")
+	var reset_ok: bool = bool(rsys._first_slow_consumed) and int(rsys._startup_ticks) == int(rsys._spin_ticks)
+	var after_lock_wait: float = float(rsys._timer.wait_time)
+	var reset_step_ok: bool = absf(after_lock_wait - base_w) <= 0.0001
+	for t2 in range(6):
+		rsys.on_spin_tick()
+	var accel_resume_wait: float = float(rsys._timer.wait_time)
+	_check(reset_ok and reset_step_ok and accel_resume_wait < base_w and accel_resume_wait > no_fs_wait,
+		"从容起手阶段 2：首列落定即消费并重置加速（%s/%s），余列从基准速重新平缓加速（重置时 %.4f，6 拍后 %.4f < 基准 %.4f 且仍慢于旧高速 %.4f）" % [
+			str(reset_ok), str(reset_step_ok), after_lock_wait, accel_resume_wait, base_w, no_fs_wait])
+	rsys._spinning = false
+	rsys._timer.stop()
+	rsys._clear_startup_tween()
+
+	# ④ pair_focus：前两列同非废铁符号且第 3 列未停时 wait_time 平滑拉长 1/0.65（≈1.54×），异符/废铁/第3列已停不触发
+	_d.reel_controls.clear()
+	_d.reel_controls["pair_focus"] = true
+	_d.grid[0][0] = sym_a
+	_d.grid[1][0] = sym_b
+	rsys.reel_stopped.assign([true, true, false])
+	# 走真实 _lock_at 落第 2 列（条带固定 sym_a）验证落定当帧立即刷新 _timer.wait_time
+	_d.grid[1][0] = sym_a
+	rsys.reel_stopped.assign([true, false, false])
+	rsys.reel_strips = [strip_sa, [[sym_a, String(sym_a.element), "test"]], strip_sa]
+	rsys._spinning = true
+	rsys._timer.stop()
+	rsys._clear_startup_tween()
+	rsys._spin_model_seconds = float(rsys.STARTUP_RAMP_SECONDS) + 1.0
+	rsys._spin_ticks = 10
+	rsys._startup_ticks = 5
+	rsys._lock_at(1, 0, "player")
+	var w_pair_on: float = float(rsys._timer.wait_time)
+	_d.grid[1][0] = sym_b
+	var w_diff: float = rsys._spin_wait_at(rsys._spin_model_seconds, rsys._spin_ticks, rsys._startup_ticks)
+	_d.grid[1][0] = sym_a
+	var pf_ratio: float = w_pair_on / maxf(0.0001, w_diff)
+	_d.grid[0][0] = DuelController.TRASH_SYMBOL
+	var pf_trash_mult: float = rsys.active_spin_speed_mult()
+	_d.grid[0][0] = sym_a
+	rsys.reel_stopped.assign([true, true, true])
+	var pf_stopped3_mult: float = rsys.active_spin_speed_mult()
+	_check(absf(pf_ratio - (1.0 / 0.65)) < 0.005 and is_equal_approx(pf_trash_mult, 1.0) and is_equal_approx(pf_stopped3_mult, 1.0)
+		and w_pair_on > w_diff,
+		"双同聚神 pair_focus：前两列同非废铁且第3列在转时 _timer.wait_time 当帧拉长至 1/0.65=%.3f 倍（异符 %.4f → 同符 %.4f），废铁/已停不触发" % [pf_ratio, w_diff, w_pair_on])
+	rsys._spinning = false
+	rsys._timer.stop()
+
+	# ⑤ triple_tempo：三连挂起→下次 SPIN 消费旗标，全列 wait_time 平滑拉长 1/0.80 = 1.25×
 	_d.reel_controls.clear()
 	_d.triple_tempo_pending = false
 	_set_grid_triple_flag()
@@ -197,16 +313,34 @@ func test_reel_controls() -> void:
 	_d.combat._apply_circuits(acc_t, {})
 	var flag_set: bool = bool(_d.triple_tempo_pending)
 	_d.triple_tempo_pending = true
+	rsys.reel_stopped.assign([false, false, false])
+	rsys.reel_strips = [strip_sa.duplicate(true), strip_sa.duplicate(true), strip_sa.duplicate(true)]
 	rsys.begin_spin()
+	rsys._timer.stop()
+	rsys._clear_startup_tween()
 	var latched: bool = bool(rsys._triple_tempo_active) and not bool(_d.triple_tempo_pending)
-	var mult_latched: float = rsys.reel_speed_multiplier(0) * rsys.reel_speed_multiplier(1) * rsys.reel_speed_multiplier(2)
-	_d.triple_tempo_pending = true
+	rsys._spin_model_seconds = float(rsys.STARTUP_RAMP_SECONDS) + 1.0
+	rsys._startup_ticks = int(rsys._spin_ticks)
+	rsys._timer.wait_time = rsys._spin_wait_at(rsys._spin_model_seconds, rsys._spin_ticks, rsys._startup_ticks)
+	var w_tt: float = float(rsys._timer.wait_time)
 	_d.reel_controls.clear()
-	rsys.begin_spin()
-	var mult_off: float = rsys.reel_speed_multiplier(0)
+	rsys._timer.wait_time = rsys._spin_wait_at(rsys._spin_model_seconds, rsys._spin_ticks, rsys._startup_ticks)
+	var w_tt_off: float = float(rsys._timer.wait_time)
+	_check(flag_set and latched and absf(w_tt / maxf(0.0001, w_tt_off) - 1.25) < 0.005,
+		"连捷节拍 triple_tempo：三连后挂起→下次 SPIN 消费旗标，全列平滑倍率 0.80（wait_time 倍率 %.3f = 1/0.80 = 1.25×）" % (w_tt / maxf(0.0001, w_tt_off)))
+
+	# 还原现场供后续 scrap_guard 等段使用
+	rsys.reel_strips = old_strips
+	rsys.reel_stopped.assign(old_reel_stopped)
+	_d.grid[0][0] = old_c0
+	_d.grid[1][0] = old_c1
+	_d.reel_controls.clear()
+	_d.triple_tempo_pending = false
+	rsys._triple_tempo_active = false
+	rsys._first_slow_consumed = false
 	rsys._spinning = false
-	_check(flag_set and latched and is_equal_approx(mult_latched, 0.512) and is_equal_approx(mult_off, 1.0),
-		"连捷节拍 triple_tempo：三连后挂起→下次 SPIN 三列速度 ×0.8（实测积 %.3f）并消费旗标" % mult_latched)
+	rsys._timer.stop()
+	rsys._clear_startup_tween()
 
 	# 废铁化盾：真实 _lock_at 落点 A/B
 	_d.grid.resize(3)
@@ -257,6 +391,7 @@ func test_reel_controls() -> void:
 	_check(hw_off == 0.0 and hw_heavy == 2.0 and hw_double == 2.0 and hw_norm == 0.0 and hw_dmg_sym == 0.0,
 		"危局护幕 heavy_ward：heavy/double 意图下护盾符号权重 +2，其余意图与非盾符号不变")
 
+	print("S3ADRAFT|CONTROLS|checks_total=%d fails=%d" % [_checks, _fails])
 
 func _set_grid_triple_flag() -> void:
 	_d.triple_tempo_pending = false

@@ -172,17 +172,24 @@ func _startup_wait(base: float, progress: float) -> float:
 
 func _spin_wait_at(elapsed: float, spin_ticks: int, startup_ticks: int) -> float:
 	var base: float = _base_wait()
+	var w := 0.0
 	if elapsed < STARTUP_RAMP_SECONDS:
-		return _startup_wait(base, elapsed / STARTUP_RAMP_SECONDS)
-	var accel_ticks: int = maxi(0, spin_ticks - startup_ticks)
-	return maxf(_min_wait(), base - accel_ticks * _accel())
+		w = _startup_wait(base, elapsed / STARTUP_RAMP_SECONDS)
+	else:
+		var accel_ticks: int = maxi(0, spin_ticks - startup_ticks)
+		# 从容起手 first_slow 阶段 1：首列（首个可转列）未停前冻结加速段累积，稳定保持巡航基准速 _base_wait()
+		if _ctrl != null and _ctrl.reel_controls.has("first_slow") and not _first_slow_consumed:
+			accel_ticks = 0
+		w = maxf(_min_wait(), base - accel_ticks * _accel())
+	# 平滑全局速度缩放（统一作用于节拍间隔，不抽帧跳格、不消耗 RNG）
+	return w / maxf(active_spin_speed_mult(), 0.25)
 
 
 func _set_startup_progress(progress: float) -> void:
 	if not _spinning or _timer == null:
 		return
 	var base: float = _base_wait()
-	_timer.wait_time = _startup_wait(base, progress)
+	_timer.wait_time = _startup_wait(base, progress) / maxf(active_spin_speed_mult(), 0.25)
 
 
 func _finish_startup() -> void:
@@ -390,7 +397,6 @@ func scramble_active() -> bool:
 # 冻结列已在回合一开始（_begin_player_turn）声明——此处仅让冻结列不转、其余正常转。
 func begin_spin() -> void:
 	_clear_absorbs()
-	_reel_step_acc = [0.0, 0.0, 0.0]
 	_triple_tempo_active = _ctrl.reel_controls.has("triple_tempo") and bool(_ctrl.get("triple_tempo_pending"))
 	if _ctrl.get("triple_tempo_pending") != null:
 		_ctrl.set("triple_tempo_pending", false)
@@ -447,6 +453,7 @@ func begin_spin() -> void:
 	_spinning = true
 	_spin_ticks = 0
 	_startup_ticks = 0
+	_first_slow_consumed = false
 	_reset_auto_stop()
 	_spin_model_seconds = 0.0
 	_spin_end_model = 0.0
@@ -468,19 +475,28 @@ func begin_spin() -> void:
 # 每条带子 entry = [SymbolData, 有效元素, 来源武器id]；同族可连线，每格按来源结算。
 # MISS 仍按各装备权重与命中率聚合，最小带长平铺不改变分源比例。
 
-var _reel_step_acc: Array = [0.0, 0.0, 0.0]
 var _triple_tempo_active: bool = false
+var _first_slow_consumed: bool = false
 
 
-func reel_speed_multiplier(r: int) -> float:
+# 平滑全局速度倍率（只读、零 RNG；作用于 _timer.wait_time 间隔，所有列每拍统一走 1 格）。
+func active_spin_speed_mult() -> float:
+	if _ctrl == null:
+		return 1.0
 	var mult := 1.0
-	if r == 0 and _ctrl.reel_controls.has("first_slow"):
-		mult *= 0.75
-	if r == 2 and _ctrl.reel_controls.has("pair_focus") and _first_two_same_symbol():
-		mult *= 0.65
+	# 连捷节拍：下一轮全列平滑放慢 20%（wait / 0.80 = 1.25×）
 	if _triple_tempo_active and _ctrl.reel_controls.has("triple_tempo"):
 		mult *= 0.80
+	# 双同聚神：前两列已停且同非废铁符号、第 3 列仍在转时平滑放慢 35%（wait / 0.65 ≈ 1.54×）
+	if _ctrl.reel_controls.has("pair_focus") and _first_two_same_symbol() \
+			and reel_stopped.size() >= 3 and not bool(reel_stopped[2]):
+		mult *= 0.65
 	return mult
+
+
+# 兼容只读查询：平滑速度语义下全列同速，返回当前全局平滑速度倍率（不再驱动单列抽帧）。
+func reel_speed_multiplier(_r: int) -> float:
+	return active_spin_speed_mult()
 
 
 func _first_two_same_symbol() -> bool:
@@ -663,12 +679,9 @@ func on_spin_tick() -> void:
 		if is_absorbing(r):
 			continue   # 停轮吸附中：结果已记录，不再推进/改写该列
 		var strip_len = reel_strips[r].size() if reel_strips.size() > r and not reel_strips[r].is_empty() else 1
-		_reel_step_acc[r] = float(_reel_step_acc[r]) + reel_speed_multiplier(r)
-		if float(_reel_step_acc[r]) >= 1.0:
-			var steps: int = int(floor(float(_reel_step_acc[r])))
-			_reel_step_acc[r] = float(_reel_step_acc[r]) - float(steps)
-			reel_cursor[r] = (reel_cursor[r] + steps) % strip_len
-			write_reel_cell(r)
+		# 平滑减速时代：每一拍所有活跃列严格统一前进 1 格，视觉跳格/滴答音/输入缓冲 100% 同步，零卡拍
+		reel_cursor[r] = (reel_cursor[r] + 1) % strip_len
+		write_reel_cell(r)
 	if not any_active:
 		finish_spin()
 		return
@@ -993,6 +1006,10 @@ func _lock_at(r: int, idx: int, reason: String) -> void:
 			_ctrl.grid_elem[r][0] = "none"
 			_set_grid_src(r, 0, "")
 	reel_stopped[r] = true
+	# 从容起手 first_slow 阶段 2：本轮首次停下可转列（非开局自动锁/冻列）→ 重置其余列加速起算点
+	if _ctrl.reel_controls.has("first_slow") and not _first_slow_consumed and reason != "lock":
+		_first_slow_consumed = true
+		_startup_ticks = _spin_ticks
 	if _ctrl.reel_controls.has("scrap_guard") and (sym == null or String(sym.kind) == "trash"):
 		_ctrl.player_shield = int(_ctrl.player_shield) + 3
 		if _ctrl.hud != null:
@@ -1021,6 +1038,9 @@ func _lock_at(r: int, idx: int, reason: String) -> void:
 			break
 	if all:
 		finish_spin()
+	elif _spinning and _timer != null:
+		# 仍有列在旋转：pair_focus / first_slow 的平滑减速当帧立即刷新节拍间隔
+		_timer.wait_time = _spin_wait_at(_spin_model_seconds, _spin_ticks, _startup_ticks)
 
 
 # Sprint 2C 口径 A：扫描 landed_events 真实落定顺序中全部 eligible==true 且 kind=="shield" 的符号，
