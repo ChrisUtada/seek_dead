@@ -21,9 +21,10 @@ const CONVERTED := [
 	{"id": "ignite", "sym": "res://resources/symbols/flame_mark.tres", "elem": "fire", "base": 12, "status": "burn"},
 	{"id": "shadow_curse", "sym": "res://resources/symbols/shadow_bolt.tres", "elem": "dark", "base": 18, "status": "shadow_blight"},
 ]
+# Sprint 3B：DAMAGE_SKILLS 仅取保留活跃技能（归档技能按 B1 裁决不再写入 _weapon_power_map）
 const DAMAGE_SKILLS := [
-	"venom_bolt", "radiant_lance", "frost_shard", "ember_spark", "flame_mark",
-	"meteor_judgment", "magic_bolt", "stone_shot", "abyssal_nova", "holy_verdict",
+	"flame_mark", "meteor_judgment", "magic_bolt",
+	"abyssal_nova", "glacier_spear", "plague_orb",
 ]
 
 var _checks := 0
@@ -89,12 +90,12 @@ func _run() -> void:
 	var a3a := _settle("res://resources/symbols/ember_spark.tres", "fire", "flame_staff", 1)
 	_check(int(a3a["damage"]) == 15,
 		"A3 flame_staff 的 ember_spark 取武器强度 15（实际 %d）" % int(a3a["damage"]))
-	var a3b := _settle("res://resources/symbols/venom_bolt.tres", "poison", "skill:venom_bolt", 1)
-	_check(int(a3b["damage"]) == 22,
-		"A3 venom_bolt 取自身 base_power 22（实际 %d）" % int(a3b["damage"]))
-	var a3c := _settle("res://resources/symbols/holy_verdict.tres", "light", "skill:holy_verdict", 1)
-	_check(int(a3c["damage"]) == 30,
-		"A3 holy_verdict 取自身 base_power 30（实际 %d）" % int(a3c["damage"]))
+	var a3b := _settle("res://resources/symbols/plague_orb.tres", "poison", "skill:plague_orb", 1)
+	_check(int(a3b["damage"]) == 30,
+		"A3 plague_orb 取自身 base_power 30（实际 %d）" % int(a3b["damage"]))
+	var a3c := _settle("res://resources/symbols/abyssal_nova.tres", "dark", "skill:abyssal_nova", 1)
+	_check(int(a3c["damage"]) == 46,
+		"A3 abyssal_nova 取自身 base_power 46（实际 %d）" % int(a3c["damage"]))
 
 	# C1：六个改造技能逐条。
 	for c in CONVERTED:

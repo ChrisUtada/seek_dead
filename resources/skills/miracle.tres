@@ -8,13 +8,16 @@
 script = ExtResource("1")
 buff_id = "miracle"
 category = "skill"
+archived = false
+lever_id = "trash_convert"
+lever_params = {"shield": 10, "heal": 0}
 rarity = "epic"
 base_power = 18.0
 hit_rate = 0.90
 buff_name = "奇迹"
 icon = ""
 icon_tex = ExtResource("ico")
-description = "奇迹落线：大量回复生命；三连治疗溢出转护盾。"
+description = "奇迹落线：大量回复生命、三连溢出转护盾；战术杠杆【废铁转化】——落线时本 SPIN 每个废铁/空转格转化为 10 点护盾。"
 symbol = ExtResource("2")
 weight = 1.0
 family_tags = Array[String](["light"])

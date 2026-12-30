@@ -9,6 +9,7 @@ script = ExtResource("1")
 icon_tex = ExtResource("2_icon")
 buff_id = "holy_verdict"
 category = "skill"
+archived = true
 rarity = "uncommon"
 base_power = 30.0
 hit_rate = 0.88

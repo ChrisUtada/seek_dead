@@ -8,6 +8,7 @@
 script = ExtResource("1")
 buff_id = "aegis"
 category = "skill"
+archived = true
 rarity = "uncommon"
 base_power = 10.0
 hit_rate = 0.90

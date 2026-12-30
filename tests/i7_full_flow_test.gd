@@ -327,7 +327,12 @@ func _test_c6_weapon_slot() -> void:
 func _test_c6_skill_slot() -> void:
 	if not await _prepare("normal"):
 		return
-	var skills := _first_scan("res://resources/skills", 5)
+	var skills: Array = []
+	for p0 in _first_scan("res://resources/skills", 50):
+		if not bool(load(String(p0)).get("archived")):
+			skills.append(p0)
+		if skills.size() >= 5:
+			break
 	_duel.skill_max = 3
 	_duel.selected_skills.assign(skills.slice(0, 3))
 	for p in _duel.selected_skills:

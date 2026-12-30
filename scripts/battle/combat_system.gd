@@ -474,6 +474,7 @@ func evaluate() -> void:
 		if _ctrl.get("_weapon_awakening") != null:
 			_ctrl._weapon_awakening.apply_turn(acc)
 		_apply_circuits(acc, counts)   # G4-3/G4-6：本局回路（牌谱后、攻击前，读本回合已收集事件）
+		_phase_skill_levers(counts, acc)   # Sprint 3B：落线技能的转轮战术杠杆（Rare/Epic 数据驱动）
 		_phase_attack(counts, acc)
 		_phase_migrated_status(acc)   # T3-1：已迁移武器在此（已造成伤害后）按概率挂状态；未迁移武器无操作
 		_phase_skill_status(acc)      # T3-H：技能命中赋状态，每技能每 SPIN 至多一次
@@ -1322,6 +1323,111 @@ func _phase_skill_status(acc: Dictionary) -> void:
 			_ctrl.hud._log("✨ %s命中：施加 %s" % [
 				String(sd.buff_name),
 				_ctrl.status_system.status_summary({String(sd.on_hit_status): stacks})])
+
+
+# —— Sprint 3B：技能战术杠杆（只认本 SPIN 落线的该技能来源，每技能每 SPIN 至多一次；零全局 RNG）——
+func _landed_skill_ids(counts: Dictionary) -> Dictionary:
+	var out := {}
+	for key in counts:
+		var d: Array = counts[key]
+		if String(d[0].kind) == "trash":
+			continue
+		for src_k in (d[3] as Dictionary).keys():
+			var sk := String(src_k)
+			if sk.begins_with("skill:"):
+				out[sk.substr(6)] = true
+	return out
+
+
+func _current_dot_tick_damage() -> float:
+	if _ctrl == null or _ctrl.status_system == null:
+		return 0.0
+	var sb := float(_ctrl.charm_status_boost) if int(_ctrl.deprived_level) < 1 else 1.0
+	var total := 0.0
+	for st in _ctrl.enemy_status.keys():
+		var key := String(st)
+		var stacks := maxi(0, int(_ctrl.enemy_status[key]))
+		var base := float(_ctrl.status_system.status_base(key))
+		if stacks > 0 and base > 0.0:
+			var em := ElementCounter.multiplier(_ctrl.status_system.status_element(key), String(_ctrl.enemy_element))
+			total += float(stacks) * base * em * sb
+	return total
+
+
+func _phase_skill_levers(counts: Dictionary, acc: Dictionary) -> void:
+	if _ctrl == null:
+		return
+	var landed := _landed_skill_ids(counts)
+	if landed.is_empty():
+		return
+	var done := {}
+	for p in _ctrl.selected_skills:
+		var path := String(p)
+		if path == "":
+			continue
+		var sid := path.get_file().get_basename()
+		if not landed.has(sid) or done.has(sid):
+			continue
+		var sd: SkillData = load(path)
+		if sd == null or String(sd.lever_id) == "" or bool(sd.archived):
+			continue
+		done[sid] = true
+		var lp: Dictionary = sd.lever_params
+		match String(sd.lever_id):
+			"weapon_amp":
+				# 邻列增幅：把同次 SPIN 非技能（武器/资源）来源伤害按 ratio 追加进本轮总伤，放大主武器而非稀释
+				var wdmg := 0.0
+				for k in acc.get("source_dmg", {}).keys():
+					if not String(k).begins_with("skill:"):
+						wdmg += float(acc["source_dmg"][k])
+				var bonus := int(round(wdmg * float(lp.get("ratio", 0.0))))
+				if bonus > 0:
+					acc["dmg"] = float(acc.get("dmg", 0.0)) + float(bonus)
+					acc["lines"].append("⚔ %s【邻列增幅】：武器伤害追加 +%d" % [sd.buff_name, bonus])
+			"adjacent_pierce":
+				# 邻列共鸣追击：按本 SPIN 落线的武器来源数追加穿透打击
+				var w_srcs := {}
+				for key2 in counts:
+					var d2: Array = counts[key2]
+					if String(d2[0].kind) == "trash":
+						continue
+					for sk2 in (d2[3] as Dictionary).keys():
+						var src_s := String(sk2)
+						if src_s != "" and not src_s.begins_with("skill:"):
+							w_srcs[src_s] = true
+				var pierce_dmg := float(int(lp.get("per_weapon_col", 0))) * float(w_srcs.size())
+				if pierce_dmg > 0.0:
+					apply_enemy_damage(pierce_dmg, true)
+					acc["lines"].append("⚔ %s【邻列共鸣】：%d 源穿透追击 %.0f" % [sd.buff_name, w_srcs.size(), pierce_dmg])
+			"trash_convert":
+				# 废铁转化：同次 SPIN 废铁/空转格转护盾（可附治疗），不碰全局 RNG
+				var tn := _charm_trash_count()
+				if tn <= 0:
+					for key3 in counts:
+						if String((counts[key3] as Array)[0].kind) == "trash":
+							tn += int((counts[key3] as Array)[2])
+				if tn > 0:
+					var sh_add := int(lp.get("shield", 0)) * tn
+					var heal_add := int(lp.get("heal", 0)) * tn
+					_ctrl.player_shield = int(_ctrl.player_shield) + sh_add
+					if heal_add > 0:
+						_ctrl.player_hp = mini(int(_ctrl.player_hp_max), int(_ctrl.player_hp) + heal_add)
+					acc["lines"].append("🛡 %s【废铁转化】：%d 废铁 → +%d 护盾、+%d 生命" % [sd.buff_name, tn, sh_add, heal_add])
+			"dot_detonate":
+				# 异常引爆：按当前可结算 DoT 一次比例穿透爆发，不消耗任何状态层数
+				var dot_base := _current_dot_tick_damage()
+				var burst := int(round(dot_base * float(lp.get("ratio", 0.0))))
+				if burst > 0:
+					apply_enemy_damage(float(burst), true)
+					acc["lines"].append("💥 %s【异常引爆】：DoT 额外爆发 %d（不消层）" % [sd.buff_name, burst])
+			"heavy_suppress":
+				# 重击压制：削减敌方本拍攻击（heavy 意图额外削减），直接作用于当前意图表
+				var ei: Dictionary = _ctrl.enemy_intent
+				var itype := String(ei.get("type", ""))
+				if ei.has("value") and itype in ["attack", "heavy", "double", "rule"]:
+					var cut := int(lp.get("cut", 0)) + (int(lp.get("heavy_cut", 0)) if itype == "heavy" else 0)
+					ei["value"] = maxi(0, int(ei["value"]) - cut)
+					acc["lines"].append("🛡 %s【重击压制】：敌方本拍攻击 -%d（剩余 %d）" % [sd.buff_name, cut, int(ei["value"])])
 
 
 # —— 阶段 4：攻击结算与回合收口 ——

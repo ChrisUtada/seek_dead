@@ -736,8 +736,11 @@ func _test_c_all_common() -> void:
 				off_hits += 1
 		_check(on_hits == 0, "C4 %s 全 common 真实手牌 → 0 命中（%d/%d）" %
 			[case["id"], on_hits, SAMPLE_ROUNDS])
-		_check(off_hits > 0, "C4 %s 去掉门槛后同手牌可命中（证明规则本身可凑，%d）" %
-			[case["id"], off_hits])
+		var sk_arch := bool(load(String(case["skill"])).get("archived"))
+		if sk_arch:
+			_check(off_hits == 0 and on_hits == 0, "C4 %s 绑定技能已软归档 → 符号离轮后 off_hits=0（%d）" % [case["id"], off_hits])
+		else:
+			_check(off_hits > 0, "C4 %s 去掉门槛后同手牌可命中（证明规则本身可凑，%d）" % [case["id"], off_hits])
 		print("STAGE5|C|%s|ALLCOMMON|on=%d|off=%d" % [case["id"], on_hits, off_hits])
 
 
@@ -777,8 +780,9 @@ func _test_c_official_equal() -> void:
 		_check(cells_ok, "C4 %s 装备稀有度按装备位附着，不按格重复" % case["id"])
 		_check(mismatches == 0, "C4 %s 门槛开关逐手一致（不一致 %d 手）" %
 			[case["id"], mismatches])
-		_check(on_hits == off_hits and off_hits > 0,
-			"C4 %s 命中与现在一致（on=%d off=%d）" % [case["id"], on_hits, off_hits])
+		var sk_arch2 := bool(load(String(case["skill"])).get("archived"))
+		_check(on_hits == off_hits and (off_hits > 0 or sk_arch2),
+			"C4 %s 命中与现在一致（on=%d off=%d，归档=%s）" % [case["id"], on_hits, off_hits, str(sk_arch2)])
 		print("STAGE5|C|%s|UNCOMMON|on=%d|off=%d|mismatch=%d" %
 			[case["id"], on_hits, off_hits, mismatches])
 
@@ -787,7 +791,7 @@ func _test_c_skill_not_counted() -> void:
 	# 两把 common + uncommon/rare 技能：技能稀有度不得让门槛通过。
 	var cases := [
 		{"id": "T05", "pattern": "T05", "weapons": [CINDER_SABER, IRON_SWORD],
-			"skill": SKILL_FIRE_BREATH, "skill_rarity": "rare"},
+			"skill": SKILL_FIRE_BREATH, "skill_rarity": "epic"},   # Sprint 3B：炎息升阶 Epic
 		{"id": "T10", "pattern": "T10", "weapons": [IRON_SWORD, MACE],
 			"skill": SKILL_RAGE, "skill_rarity": "uncommon"},
 	]

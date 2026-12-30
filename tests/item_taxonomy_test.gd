@@ -284,7 +284,7 @@ func _weapon_has_mechanic(w: WeaponData) -> bool:
 func _skill_has_mechanic(s: SkillData) -> bool:
 	if s == null or s.symbol == null:
 		return false
-	if s.triple_pierce:
+	if s.triple_pierce or String(s.lever_id) != "":
 		return true
 	return String(s.symbol.kind) in ["buff", "heal", "shield", "status"]
 

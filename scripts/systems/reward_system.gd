@@ -1848,6 +1848,9 @@ func _grant_loot_item(path: String, category: String, replace_id: String = "") -
 			_ctrl.hud._log("战利品：获得消耗品 %s（入腰带）" % item.item_name)
 			_ctrl.hud._popup("🎁 获得 %s" % item.item_name, Palette.POP_GOLD, _ctrl.hud._player_sprite_anchor())
 		"skill":
+			var sd_chk = load(path)
+			if sd_chk != null and bool(sd_chk.get("archived")):
+				return {"ok": false, "reason": "archived_skill"}
 			if _ctrl.selected_skills.has(path):
 				return {"ok": false, "reason": "duplicate_skill"}
 			var ls = _ctrl._loadout_system

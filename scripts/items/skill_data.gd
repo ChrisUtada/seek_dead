@@ -27,6 +27,9 @@ extends LoadoutItem
 # 只有该技能本 SPIN 实际造成攻击伤害后才施加；每技能每 SPIN 至多一次，不走概率判定。
 @export var on_hit_status: String = ""
 @export var on_hit_status_stacks: int = 1
+# Sprint 3B：转轮战术杠杆（仅 Rare/Epic 技能配置，由 combat_system._phase_skill_levers 消费；数据驱动、零全局 RNG）。
+@export var lever_id: String = ""
+@export var lever_params: Dictionary = {}
 
 const _ON_HIT_LABELS := {
 	"burn": "灼烧",

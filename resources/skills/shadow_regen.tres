@@ -8,13 +8,16 @@
 script = ExtResource("1")
 buff_id = "shadow_regen"
 category = "skill"
+archived = false
+lever_id = "trash_convert"
+lever_params = {"shield": 4, "heal": 4}
 rarity = "rare"
 base_power = 3.0
 hit_rate = 0.90
 buff_name = "再生术"
 icon = ""
 icon_tex = ExtResource("ico")
-description = "再生符入轮：每回合回复 6 HP 持续 2 回合（纯恢复，不参与元素克制）——深渊监视者 P3 高攻窗口持续恢复。"
+description = "再生符入轮：每回合回复 6 HP 持续 2 回合；战术杠杆【废铁转化】——落线时本 SPIN 每个废铁/空转格转化为 4 护盾与 4 生命回复。"
 symbol = ExtResource("2")
 weight = 1.0
 family_tags = Array[String](["light"])

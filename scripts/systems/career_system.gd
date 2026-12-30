@@ -252,6 +252,8 @@ func directed_candidates() -> Array:
 		out.append(_candidate_entry(String(p)))
 	for p in _ctrl.SKILL_POOL:
 		if owned_s.has(p): continue
+		var sd = load(String(p))
+		if sd != null and bool(sd.get("archived")): continue
 		out.append(_candidate_entry(String(p)))
 	return out
 

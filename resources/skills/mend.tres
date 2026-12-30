@@ -8,6 +8,7 @@
 script = ExtResource("1")
 buff_id = "mend"
 category = "skill"
+archived = true
 rarity = "common"
 base_power = 8.0
 hit_rate = 0.90

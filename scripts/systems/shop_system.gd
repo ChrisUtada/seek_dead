@@ -127,6 +127,9 @@ func decorate_offers() -> void:
 
 
 func _buy_skill_replace(offer: Dictionary, old_path: String, source: String) -> Dictionary:
+	var sd_rep = load(String(offer.get("path", "")))
+	if sd_rep != null and bool(sd_rep.get("archived")):
+		return {"ok": false, "reason": "archived_skill"}
 	if bool(offer.get("sold", false)):
 		return {"ok": false, "reason": "sold"}
 	var new_path := String(offer.get("path", ""))
@@ -341,6 +344,11 @@ func on_shop_buy_pressed(offer: Dictionary, source: String = "shop") -> void:
 	if offer["sold"]:
 		return
 	var kind = offer["kind"]
+	if kind == "skill":
+		var sd_guard = load(String(offer.get("path", "")))
+		if sd_guard != null and bool(sd_guard.get("archived")):
+			_ctrl.hud._log("归档技能已下架，不可新购：%s" % String(offer.get("name", "")))
+			return
 	var buy_price := 0
 	# 消耗品：腰带实例模型（每个格子独立，允许同类重复占格，上限 CONSUMABLE_CAP）
 	if kind == "active":

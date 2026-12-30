@@ -201,6 +201,9 @@ func _passive_count(duel: DuelController) -> int:
 
 func _first_unowned_skill(duel: DuelController) -> String:
 	for p in duel.SKILL_POOL:
+		var sd = load(String(p))
+		if sd != null and bool(sd.get("archived")):
+			continue
 		if not duel.meta["owned_skills"].has(p):
 			return String(p)
 	return ""
