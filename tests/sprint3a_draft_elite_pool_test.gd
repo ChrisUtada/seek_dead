@@ -9,6 +9,7 @@ const RewardRegistryScript = preload("res://scripts/reward/reward_registry.gd")
 const RewardPresentation = preload("res://scripts/ui/reward_presentation.gd")
 const RunStateAnalyzer = preload("res://scripts/reward/run_state_analyzer.gd")
 const RewardScreenScene := preload("res://scenes/ui/reward_screen.tscn")
+const RUN_SAVE = preload("res://scripts/systems/run_save.gd")
 
 const IRON := "res://resources/weapon_templates/iron_sword.tres"
 const SHORT := "res://resources/weapon_templates/short_sword.tres"
@@ -783,6 +784,52 @@ func test_skip_gold() -> void:
 	_rs().set("_loot_offer", null)
 	var r_non: Dictionary = _rs().settle_loot_skip()
 	_check(int(_d.gold) == 77 and not bool(r_non.get("ok", true)), "非 Draft 跳过未误发幕补偿金币（保持 77）")
+
+	# fix1 断言 1：普通 Draft 付费重抽后 view["skip_gold"] 与 HUD 跳过按钮文案保持一致
+	_d.current_act = 1
+	_d.gold = 200
+	_rs().build_loot_offer("battle", 1, {"growth_only": true})
+	var rr_res: Dictionary = _rs().reroll_loot_offer()
+	var v_rerolled: Dictionary = _rs().loot_offer_view()
+	var exp_sg: int = _rs().skip_gold_amount()
+	var rs_screen = RewardScreenScene.instantiate()
+	add_child(rs_screen)
+	await get_tree().process_frame
+	rs_screen.call("configure", _d, _d.hud)
+	rs_screen.call("_refresh_loot_actions", v_rerolled)
+	var rr_btn = rs_screen.get("_skip_btn")
+	var rr_btn_txt: String = String(rr_btn.text) if rr_btn != null else ""
+	rs_screen.queue_free()
+	_check(int(v_rerolled.get("skip_gold", -1)) == exp_sg and rr_btn_txt == "跳过（+%d 金币）" % exp_sg,
+		"付费重抽后 skip_gold 保持 %d 且跳过按钮为「%s」（重抽 ok=%s）" % [exp_sg, rr_btn_txt, str(rr_res.get("ok", false))])
+	_rs().set("_draft_active", false)
+	_rs().set("_loot_settled", true)
+
+	# fix1 断言 2：局内存档持久化 Lv2 回路与 edge_polish 层数（旧档缺省兼容由 run_save 默认值保证）
+	_cs().levels.clear()
+	_cs().acquire("circuit_pair")
+	_cs().equip("circuit_pair")
+	_cs().upgrade("circuit_pair")
+	_rs().edge_polish_stacks = 1
+	_d.triple_tempo_pending = true
+	var save_target: int = -1 if (_d.run_nodes != null and _d.ROOMS.is_empty()) else clampi(int(_d.room_index), 0, maxi(0, _d.ROOMS.size() - 1))
+	var saved_ok: bool = RUN_SAVE.save_run(_d, save_target)
+	_cs().levels.clear()
+	_rs().edge_polish_stacks = 0
+	_d.triple_tempo_pending = false
+	_d.enemy_intent = {}
+	var loaded_ok: bool = RUN_SAVE.load_run(_d) if saved_ok else false
+	await get_tree().process_frame
+	_check(saved_ok and loaded_ok and _cs().lv_of("circuit_pair") == 2
+		and int(_rs().edge_polish_stacks) == 1 and bool(_d.triple_tempo_pending),
+		"局内存档往返恢复 Lv2 回路（lv=%d）与磨刃层数（%d）" % [
+			_cs().lv_of("circuit_pair"), int(_rs().edge_polish_stacks)])
+	RUN_SAVE.clear_save()
+	_cs().levels.clear()
+	_d.triple_tempo_pending = false
+	_d.current_act = 1
+	_d.gold = 100
+	_reset_rewards_state()
 
 
 # ---------------------------------------------------------------------------

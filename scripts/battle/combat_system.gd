@@ -956,7 +956,7 @@ func _apply_circuits(acc: Dictionary, counts: Dictionary) -> void:
 	if float(acc.get("dmg", 0.0)) > 0.0 and float(acc.get("shield", 0.0)) > 0.0:
 		_apply_circuit_fired(c.try_trigger("damage_and_shield"), acc, "damage_and_shield")
 	# Sprint 3A：新 6 回路事件源 + 连捷节拍旗标
-	if acc.get("triple", false) and _ctrl.reel_controls.has("triple_tempo"):
+	if (acc.get("triple", false) or acc.get("counter_triple", false) or acc.get("heal_triple", false)) and _ctrl.reel_controls.has("triple_tempo"):
 		_ctrl.set("triple_tempo_pending", true)
 	if _is_cross_elem_pattern(acc):
 		_apply_circuit_fired(c.try_trigger("cross_elem"), acc, "cross_elem")
@@ -1992,14 +1992,16 @@ func enemy_deal_damage(raw: int, reason: String = "attack", src_tag: String = ""
 			adjusted, elem, ward, ward_mult, pierce_dmg)
 	if reason == "attack" and _ctrl.circuit_system != null:
 		var csb = _ctrl.circuit_system
-		if int(blocked) > 0 and int(dealt) == 0 and csb.equipped.has("circuit_full_block_counter"):
-			for fb_id in csb.try_trigger("full_block"):
-				var fb_val: float = csb.value_of(fb_id, "damage")
-				apply_enemy_damage(fb_val, true)
-				_ctrl.hud._log("🔁 铁壁反震：护盾完全挡下攻击，反弹 %d 点伤害" % int(fb_val))
-		if ward != "none" and is_equal_approx(ward_mult, ElementCounter.WARD_RESIST_MULT) and csb.equipped.has("circuit_ward_reflect"):
-			for wr_id in csb.try_trigger("ward_reflect"):
-				_apply_ward_reflect(ward, csb.value_of(wr_id, "stacks"), csb.value_of(wr_id, "heal"), csb.value_of(wr_id, "pierce"))
+		var fb_trigs: Array = csb.try_trigger("full_block") if (int(blocked) > 0 and int(dealt) == 0 and csb.equipped.has("circuit_full_block_counter")) else []
+		var wr_trigs: Array = csb.try_trigger("ward_reflect") if (ward != "none" and is_equal_approx(ward_mult, ElementCounter.WARD_RESIST_MULT) and csb.equipped.has("circuit_ward_reflect")) else []
+		csb.begin_resolve()
+		for fb_id in fb_trigs:
+			var fb_val: float = csb.value_of(fb_id, "damage")
+			apply_enemy_damage(fb_val, true)
+			_ctrl.hud._log("🔁 铁壁反震：护盾完全挡下攻击，反弹 %d 点伤害" % int(fb_val))
+		for wr_id in wr_trigs:
+			_apply_ward_reflect(ward, csb.value_of(wr_id, "stacks"), csb.value_of(wr_id, "heal"), csb.value_of(wr_id, "pierce"))
+		csb.end_resolve()
 	if _ctrl._telemetry != null:
 		_ctrl._telemetry.on_player_hit(adjusted, blocked, dealt)   # M1-06：意图出手/承伤/格挡
 		_ctrl._telemetry.on_player_damage(dealt)              # W5：按房承伤

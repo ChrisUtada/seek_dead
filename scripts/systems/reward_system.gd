@@ -1371,6 +1371,7 @@ func reroll_loot_offer() -> Dictionary:
 		_loot_view["reroll_cost"] = _draft_composer.paid_reroll_cost
 		_loot_view["reroll_paid"] = cost
 		_loot_view["reroll_same_group"] = same_group   # §6.5 相同组率遥测（展示侧亦可见）
+		_loot_view["skip_gold"] = skip_gold_amount()
 		_apply_reroll_state(_loot_view)
 		if _ctrl._telemetry != null:
 			_ctrl._telemetry.on_reward_rerolled(_draft_result.draft_id, false, cost, same_group)

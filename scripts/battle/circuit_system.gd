@@ -260,6 +260,7 @@ func to_save() -> Dictionary:
 # 新一局开始：清运行态（触发计数/日志），再从大厅存档恢复仓库与装备。
 # 与 reset_run 的区别：后者是纯清零（供测试/导出），本方法保留跨局持久化的回路。
 func restore_for_run() -> Dictionary:
+	levels.clear()
 	log.clear()
 	reset_room()
 	return load_from_lobby()

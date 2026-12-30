@@ -272,6 +272,12 @@ func _load_run(ctrl) -> bool:
 	if ctrl.circuit_system != null:
 		ctrl.circuit_system.inventory.assign(_str_array(circuit.get("inventory", [])))
 		ctrl.circuit_system.equipped.assign(_str_array(circuit.get("equipped", [])))
+		ctrl.circuit_system.levels.clear()
+		var c_lv: Dictionary = circuit.get("levels", {}) if circuit.get("levels", {}) is Dictionary else {}
+		for k in c_lv:
+			var cid := String(k)
+			if ctrl.circuit_system.DEFINITIONS.has(cid):
+				ctrl.circuit_system.levels[cid] = clampi(int(c_lv[k]), 1, 2)
 
 	# 8) 其余跨房状态（extras）。
 	var ex: Dictionary = d.get("extras", {}) if d.get("extras", {}) is Dictionary else {}
@@ -323,6 +329,7 @@ static func _build(ctrl, target: int) -> Dictionary:
 	var circuit := {
 		"inventory": _str_array(ctrl.circuit_system.inventory) if ctrl.circuit_system != null else [],
 		"equipped": _str_array(ctrl.circuit_system.equipped) if ctrl.circuit_system != null else [],
+		"levels": _int_dict(ctrl.circuit_system.levels) if ctrl.circuit_system != null else {},
 	}
 	var rs = ctrl._reward_system
 	var rng := {
@@ -450,6 +457,8 @@ static func _extras(ctrl) -> Dictionary:
 		"growth_perks": _str_array(ctrl.growth.perk_ids),
 		"weapon_slots": ctrl.weapon_slots.snapshot() if ctrl.weapon_slots != null else [],
 		"run_symbol_bonus": _int_dict(rs.run_symbol_bonus) if rs != null else {},
+		"edge_polish_stacks": int(rs.edge_polish_stacks) if rs != null else 0,
+		"triple_tempo_pending": bool(ctrl.triple_tempo_pending),
 		"run_relics": _str_array(ctrl.run_relics),
 		"pending_boss_relic": String(ctrl.pending_boss_relic),
 		"element_affinity": _int_dict(ctrl.element_affinity),
@@ -814,6 +823,8 @@ func _restore_extras(ctrl, ex: Dictionary) -> void:
 		rs.elite_counter_offered_acts.clear()
 		for a in ex.get("elite_counter_offered_acts", []):
 			rs.elite_counter_offered_acts.append(int(a))
+		rs.edge_polish_stacks = int(ex.get("edge_polish_stacks", 0))
+	ctrl.triple_tempo_pending = bool(ex.get("triple_tempo_pending", false))
 	ctrl.run_relics.assign(_str_array(ex.get("run_relics", [])))
 	ctrl.pending_boss_relic = String(ex.get("pending_boss_relic", ""))
 	ctrl.run_weapon_inventory.assign(_str_array(ex.get("run_weapon_inventory", [])))
