@@ -56,6 +56,13 @@ func _run() -> void:
 	_duel.demo_config.act_only = false
 	_duel.forced_run_seed = SEED
 	_duel.node_mode_override = true
+	# Sprint 6A 夹具：本契约覆盖三幕走完后进入真·最终 Boss，预置 12 常规首领击败记录（零 RNG、unbeaten 空不影响抽取）
+	var nb_paths: Array[String] = _duel.regular_boss_paths()
+	var nb_car: Dictionary = _duel.meta["career"] if _duel.meta.get("career", {}) is Dictionary else {}
+	nb_car["bosses"] = nb_paths.duplicate()
+	_duel.meta["career"] = nb_car
+	if _duel._career != null:
+		_duel._career._bosses.assign(nb_paths)
 	_duel._confirm_loadout()
 	await _frames(3)
 	_duel.reel_system._timer.stop()

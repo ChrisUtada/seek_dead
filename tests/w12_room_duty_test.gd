@@ -44,6 +44,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_duel.demo_config.enabled = false
+	# Sprint 6A 夹具：本契约守「常规房 + 真·最终」房序列与职责表，预置 12 常规首领击败记录（直写 meta 零 RNG）
+	var wd_paths: Array[String] = _duel.regular_boss_paths()
+	var wd_car: Dictionary = _duel.meta["career"] if _duel.meta.get("career", {}) is Dictionary else {}
+	wd_car["bosses"] = wd_paths.duplicate()
+	_duel.meta["career"] = wd_car
 
 	_test_same_seed_identical()
 	_test_duty_table()

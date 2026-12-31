@@ -369,7 +369,13 @@ func _run() -> void:
 
 	# ---- N7 线性口径不受影响（25 房快照零漂移）----
 	_duel.node_mode_override = false
+	# Sprint 6A 夹具：N7 守「已解锁整局 25 房快照」，仅本次建图临时预置 12 常规首领记录（同步前后还原 meta，不动 career 内存）
+	var saved_car7 = _duel.meta.get("career", {})
+	var inj_cd7: Dictionary = (saved_car7 as Dictionary).duplicate() if saved_car7 is Dictionary else {}
+	inj_cd7["bosses"] = _duel.regular_boss_paths()
+	_duel.meta["career"] = inj_cd7
 	var rooms: Array = _duel._build_run()
+	_duel.meta["career"] = saved_car7
 	var paths: Array = []
 	for r in rooms: paths.append(_room_key(r))
 	_check(paths == ROOM_SNAPSHOT, "N7 线性 25 房序列与快照一致（实为 %d 房）" % paths.size())

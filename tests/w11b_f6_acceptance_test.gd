@@ -403,6 +403,15 @@ func _spawn_build(build: Dictionary, seed_v: int) -> DuelController:
 
 
 func _apply_build(duel: DuelController, build: Dictionary) -> void:
+	# Sprint 6A 夹具：本测试驱动线性流程（in_interroom / _on_next_room_pressed），固定走线性模式；
+	# 并预置 12 常规首领击败记录（零 RNG、全池抽取不变）使整局可达真·最终首领。
+	duel.node_mode_override = false
+	var fb_paths: Array[String] = duel.regular_boss_paths()
+	var car: Dictionary = duel.meta["career"] if duel.meta.get("career", {}) is Dictionary else {}
+	car["bosses"] = fb_paths.duplicate()
+	duel.meta["career"] = car
+	if duel._career != null:
+		duel._career._bosses.assign(fb_paths)
 	var weapons: Array[String] = []
 	for w in build["weapons"]:
 		weapons.append(_find_path(duel.WEAPON_POOL, String(w)))

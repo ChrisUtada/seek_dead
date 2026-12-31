@@ -103,9 +103,8 @@ func build_run() -> Array[RoomData]:
 				continue
 			used.append(pick)
 			run.append(pick)
-	if _ctrl.BALANCE.run_include_final_boss and final_boss != null:
-		if not (_ctrl.demo_active() and _ctrl.demo_config.act_only):
-			run.append(final_boss)
+	if _ctrl.should_enter_final_boss() and final_boss != null:
+		run.append(final_boss)
 	return run
 
 
@@ -267,19 +266,29 @@ func _pick_first_unused(candidates: Array, used: Array) -> RoomData:
 # hidden 隐秘——「幕内全清后开启」在 BOSS 槽恒满足，故恒可入选。
 # W12：随机源改为调用方传入的本局专用流（不消费全局 RNG）；rng 为空时按 run seed 自建。
 func pick_boss(candidates: Array, rng: RandomNumberGenerator = null) -> RoomData:
+	if candidates.is_empty():
+		return null
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.seed = maxi(1, int(_ctrl.shop_run_seed) ^ DUTY_RNG_XOR)
+	# Sprint 6A 后台静默保底：优先抽本幕未击败的常规首领（不向 UI/日志输出任何提示）
+	var pool: Array = []
+	var defeated: Dictionary = _ctrl.defeated_regular_boss_set() if _ctrl.has_method("defeated_regular_boss_set") else {}
+	for c in candidates:
+		if not defeated.has(String(c.resource_path)):
+			pool.append(c)
+	if pool.is_empty():
+		pool = candidates
 	var weights: Dictionary = _ctrl.BALANCE.run_boss_weights
 	var total := 0
-	for c in candidates:
+	for c in pool:
 		total += int(weights.get(c.boss_role, 1))
 	var roll: int = rng.randi_range(0, maxi(1, total) - 1)
-	for c in candidates:
+	for c in pool:
 		roll -= int(weights.get(c.boss_role, 1))
 		if roll < 0:
 			return c
-	return candidates[0]
+	return pool[0]
 
 
 # 房间序列排序：normal/elite 在前、boss 殿后（同档按 resource_path 稳定排序）。

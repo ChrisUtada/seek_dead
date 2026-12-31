@@ -22,8 +22,8 @@ const LEGACY_NODE_TYPE_LABEL := {
 	"treasure": "宝箱", "shrine": "神龛", "armory": "武器藏库",
 }
 
-const KIND_LABEL := {"weapon": "武器", "passive": "护符", "active": "消耗品", "skill": "技能"}
-const KIND_ICON := {"weapon": "🗡", "passive": "📿", "active": "🧪", "skill": "✨"}
+const KIND_LABEL := {"weapon": "武器", "passive": "护符", "active": "消耗品", "skill": "技能", "boss": "首领"}
+const KIND_ICON := {"weapon": "🗡", "passive": "📿", "active": "🧪", "skill": "✨", "boss": "👑"}
 const SYMBOL_KIND_LABEL := {
 	"damage": "伤害", "shield": "护盾", "heal": "回复", "status": "状态",
 	"special": "特殊", "buff": "增益", "trash": "无效格",   # F-03：统称无效格（含未命中/废铁两来源）
@@ -186,6 +186,8 @@ func best_mastery_of(path: String) -> int:
 
 # 池内全部装备（含未拥有），按「已拥有优先、名称」排序；未拥有行只显示占位名。
 func list_entries(kind: String) -> Array:
+	if kind == "boss":
+		return _boss_entries()
 	var out: Array = []
 	var pool: Array = _ctrl.SKILL_POOL if kind == "skill" else (_ctrl.WEAPON_POOL if kind == "weapon" else _ctrl.ITEM_POOL)
 	for p in pool:
@@ -265,6 +267,12 @@ func _count_pool(kind: String) -> Dictionary:
 
 
 func owned_count(kind: String) -> int:
+	if kind == "boss":
+		var n_b := 0
+		for e in _boss_entries():
+			if bool(e.get("owned", false)):
+				n_b += 1
+		return n_b
 	var valid: Dictionary = _count_pool(kind)["set"]
 	var n := 0
 	for p in valid:
@@ -274,6 +282,8 @@ func owned_count(kind: String) -> int:
 
 
 func total_count(kind: String) -> int:
+	if kind == "boss":
+		return 13
 	return (_count_pool(kind)["paths"] as Array).size()
 
 
@@ -281,11 +291,14 @@ func total_count(kind: String) -> int:
 # 查询：详情行（UI 与测试共用）
 # ---------------------------------------------------------------------------
 
-func detail_lines(path: String) -> Array[String]:
+func detail_lines(a: String, b: String = "") -> Array[String]:
+	var path := b if b != "" else a
 	var res = load(path)
 	if res == null:
 		return []
 	var kind := _kind_of(res)
+	if kind == "boss":
+		return _boss_detail_lines(path, res)
 	var out: Array[String] = []
 	out.append("类别：%s · 稀有度 %s" % [
 		String(KIND_LABEL.get(kind, kind)), String(RARITY_LABEL.get(String(res.get("rarity")), String(res.get("rarity"))))])
@@ -313,6 +326,75 @@ func detail_lines(path: String) -> Array[String]:
 	return out
 
 
+# —— Sprint 6A：首领图鉴（固定 12 常规 + 第 13 席纯 ？？？ 占位；未击败零剧透）——
+func _final_boss_room_path() -> String:
+	for r in _ctrl.ALL_ROOMS:
+		if r != null and bool(r.final_boss):
+			return String(r.resource_path)
+	return "res://resources/rooms/hero_shadow.tres"
+
+
+func _boss_entries() -> Array:
+	var out: Array = []
+	var defeated: Dictionary = _ctrl.defeated_regular_boss_set()
+	for p in _ctrl.regular_boss_paths():
+		var path := String(p)
+		var r = load(path)
+		if r == null:
+			continue
+		var is_d := defeated.has(path)
+		out.append({
+			"path": path,
+			"kind": "boss",
+			"name": String(r.name) if is_d else "？？？",
+			"owned": is_d,
+			"uses": 0,
+			"rank": 0,
+			"is_final": false,
+			"act": int(r.act) if is_d else 0,
+			"element": String(r.element) if is_d else "",
+		})
+	var fb_path := _final_boss_room_path()
+	var fb = load(fb_path)
+	var f_def: bool = _ctrl.is_final_boss_defeated()
+	out.append({
+		"path": fb_path,
+		"kind": "boss",
+		"name": String(fb.name) if (f_def and fb != null) else "？？？",
+		"owned": f_def,
+		"uses": 0,
+		"rank": 0,
+		"is_final": true,
+		"act": int(fb.act) if (f_def and fb != null) else 0,
+		"element": String(fb.element) if (f_def and fb != null) else "",
+	})
+	return out
+
+
+func _boss_detail_lines(path: String, res) -> Array[String]:
+	var out: Array[String] = []
+	var is_d := false
+	if bool(res.final_boss):
+		is_d = _ctrl.is_final_boss_defeated()
+	else:
+		is_d = _ctrl.defeated_regular_boss_set().has(path)
+	if not is_d:
+		return ["？？？"]
+	out.append("名称：" + String(res.name))
+	if bool(res.final_boss):
+		out.append("幕次：终局")
+	else:
+		out.append("幕次：第 %d 幕" % int(res.act))
+	out.append("元素：" + ElementCounter.label(String(res.element)))
+	out.append("机制：" + String(res.mechanic_summary))
+	var rp := String(res.boss_relic_path)
+	if rp != "" and ResourceLoader.exists(rp):
+		var relic = load(rp)
+		if relic != null and String(relic.get("item_name")) != "":
+			out.append("信物：" + String(relic.get("item_name")))
+	return out
+
+
 # 真实来源：meta.item_sources 的最近 3 条不同来源。
 func source_lines(path: String) -> Array[String]:
 	var all: Dictionary = _ctrl.meta.get("item_sources", {})
@@ -336,6 +418,8 @@ func source_lines(path: String) -> Array[String]:
 # ---------------------------------------------------------------------------
 
 func _kind_of(res) -> String:
+	if res is RoomData:
+		return "boss"
 	if res is WeaponData:
 		return "weapon"
 	if res is SkillData:

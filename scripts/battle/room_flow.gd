@@ -249,6 +249,15 @@ func _finish_battle_summary(is_boss: bool) -> void:
 
 
 func _after_victory() -> void:
+	# Sprint 6A：线性模式开局未带终局首领但本局当场补齐第 12 位常规首领时，动态追加并进入终局
+	if _ctrl.run_nodes == null and _ctrl.room_index >= 0 and _ctrl.room_index < _ctrl.ROOMS.size() \
+			and _ctrl.room_index == _ctrl.ROOMS.size() - 1:
+		var last_r: RoomData = _ctrl.ROOMS[_ctrl.room_index]
+		if last_r != null and not bool(last_r.final_boss) and String(last_r.kind) == "boss" \
+				and _ctrl.should_enter_final_boss():
+			var fb: RoomData = _ctrl._find_final_boss()
+			if fb != null and not _ctrl.ROOMS.has(fb):
+				_ctrl.ROOMS.append(fb)
 	if _ctrl._is_run_final(_ctrl.room_index):
 		RUN_SAVE.clear_save()                         # 通关整局：不再保留可继续的局内存档
 		log_telemetry()                               # M1-06：整局结束打印遥测

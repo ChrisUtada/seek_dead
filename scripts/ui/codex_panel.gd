@@ -82,8 +82,8 @@ func _build(host: Node) -> void:
 
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 4)
-	var tab_labels := {"weapon": "武器", "skill": "技能", "passive": "护符", "active": "消耗品"}
-	for k in ["weapon", "skill", "passive", "active"]:
+	var tab_labels := {"weapon": "武器", "skill": "技能", "passive": "护符", "active": "消耗品", "boss": "首领"}
+	for k in ["weapon", "skill", "passive", "active", "boss"]:
 		var b := Button.new()
 		b.text = String(tab_labels[k])
 		b.add_theme_font_size_override("font_size", 9)
@@ -134,7 +134,7 @@ func _refresh() -> void:
 		if bool(e.get("owned", false)):
 			owned += 1
 	var head := Label.new()
-	head.text = "已拥有 %d / %d" % [owned, entries.size()]
+	head.text = ("已记录 %d / %d" if _kind == "boss" else "已拥有 %d / %d") % [owned, entries.size()]
 	head.add_theme_font_size_override("font_size", 9)
 	head.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
 	_list.add_child(head)
@@ -149,7 +149,7 @@ func _refresh() -> void:
 		row.add_theme_font_size_override("font_size", 9)
 		row.custom_minimum_size = Vector2(158, 0)
 		row.disabled = not bool(e.get("owned", false))
-		row.tooltip_text = "使用 %d 次" % int(e.get("uses", 0))
+		row.tooltip_text = "" if _kind == "boss" else ("使用 %d 次" % int(e.get("uses", 0)))
 		row.pressed.connect(_select.bind(String(e.get("path", ""))))
 		_list.add_child(row)
 	if _sel == "":
@@ -193,4 +193,5 @@ func _name_of(path: String) -> String:
 	var res = load(path)
 	if res is WeaponData: return String(res.weapon_name)
 	if res is ItemData: return String(res.item_name)
+	if res is RoomData: return String(res.name)
 	return path.get_file().get_basename()

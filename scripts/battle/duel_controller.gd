@@ -1698,7 +1698,13 @@ func _is_run_final(idx: int) -> bool:
 	if run_nodes != null:
 		if idx < 0 or idx >= ROOMS.size():
 			return false
-		return bool(ROOMS[idx].final_boss)
+		var r: RoomData = ROOMS[idx]
+		if r == null:
+			return false
+		if bool(r.final_boss):
+			return true
+		# 隐藏终局未解锁：ACT3 常规首领即为节点模式本局终点
+		return String(r.kind) == "boss" and int(r.act) >= int(BALANCE.run_acts) and not should_enter_final_boss()
 	return idx >= ROOMS.size() - 1
 
 
@@ -1706,6 +1712,10 @@ func _is_run_final(idx: int) -> bool:
 func has_next_battle() -> bool:
 	if run_nodes != null:
 		return not _is_run_final(room_index)
+	if room_index >= 0 and room_index < ROOMS.size() and not ROOMS[room_index].final_boss \
+			and String(ROOMS[room_index].kind) == "boss" and int(ROOMS[room_index].act) >= int(BALANCE.run_acts) \
+			and room_index + 1 >= ROOMS.size() and should_enter_final_boss():
+		return true   # 线性模式本局刚凑齐 12/12，结算时将动态追加终局首领
 	return room_index + 1 < ROOMS.size()
 
 
@@ -1756,6 +1766,87 @@ func _run_room_total() -> int:
 		return int(BALANCE.run_acts) * RUN_NODES.NODES_PER_ACT \
 			+ (1 if bool(BALANCE.run_include_final_boss) else 0)
 	return ROOMS.size()
+
+
+# —— Sprint 6A：12 常规首领真源与隐藏终局门控（只读 meta、零全局 RNG）——
+const FINAL_BOSS_PATH_FALLBACK := "res://resources/rooms/hero_shadow.tres"
+
+
+func regular_boss_paths() -> Array[String]:
+	var out: Array[String] = []
+	for r in ALL_ROOMS:
+		if r != null and String(r.kind) == "boss" and not bool(r.final_boss):
+			out.append(String(r.resource_path))
+	out.sort_custom(func(a: String, b: String) -> bool:
+		var ra := load(a) as RoomData
+		var rb := load(b) as RoomData
+		var aa := int(ra.act) if ra != null else 0
+		var bb := int(rb.act) if rb != null else 0
+		if aa != bb:
+			return aa < bb
+		return a < b)
+	return out
+
+
+func defeated_regular_boss_set() -> Dictionary:
+	var valid := {}
+	for p in regular_boss_paths():
+		valid[String(p)] = true
+	var out := {}
+	var career = meta.get("career", {}) if meta is Dictionary else {}
+	if career is Dictionary and (career as Dictionary).get("bosses", []) is Array:
+		for b in (career as Dictionary)["bosses"]:
+			var sb := String(b)
+			if valid.has(sb):
+				out[sb] = true
+	var unlocks = meta.get("unlocks", {}) if meta is Dictionary else {}
+	if unlocks is Dictionary and (unlocks as Dictionary).get("stats", {}) is Dictionary:
+		var st: Dictionary = (unlocks as Dictionary)["stats"]
+		if st.get("boss_ids", []) is Array:
+			for b2 in st["boss_ids"]:
+				var sb2 := String(b2)
+				if valid.has(sb2):
+					out[sb2] = true
+	return out
+
+
+func is_final_boss_unlocked() -> bool:
+	var paths := regular_boss_paths()
+	if paths.size() != 12:
+		return false
+	var def := defeated_regular_boss_set()
+	for p in paths:
+		if not def.has(p):
+			return false
+	return true
+
+
+func is_final_boss_defeated() -> bool:
+	var fb_path := FINAL_BOSS_PATH_FALLBACK
+	var fb := _find_final_boss()
+	if fb != null and String(fb.resource_path) != "":
+		fb_path = String(fb.resource_path)
+	var career = meta.get("career", {}) if meta is Dictionary else {}
+	if career is Dictionary and (career as Dictionary).get("bosses", []) is Array \
+			and (career as Dictionary)["bosses"].has(fb_path):
+		return true
+	var unlocks = meta.get("unlocks", {}) if meta is Dictionary else {}
+	if unlocks is Dictionary and (unlocks as Dictionary).get("stats", {}) is Dictionary:
+		var st: Dictionary = (unlocks as Dictionary)["stats"]
+		if st.get("boss_ids", []) is Array and (st["boss_ids"] as Array).has(fb_path):
+			return true
+		if int(st.get("final_peaceful", 0)) > 0 or int(st.get("final_kills", 0)) > 0 \
+				or int(st.get("final_clears", 0)) > 0:
+			return true
+	return false
+
+
+func should_enter_final_boss() -> bool:
+	if BALANCE == null or not bool(BALANCE.run_include_final_boss):
+		return false
+	if demo_active() and demo_config.act_only:
+		return false
+	return is_final_boss_unlocked()
 
 
 func _find_final_boss() -> RoomData:
@@ -1980,15 +2071,19 @@ func _node_begin_next_act() -> void:
 		if not _node_show_chapter(next_act):
 			_node_present_current()
 		return
-	if bool(BALANCE.run_include_final_boss):
+	if should_enter_final_boss():
 		var fb: RoomData = _find_final_boss()
 		if fb != null:
-			ROOMS.append(fb)
+			if not ROOMS.has(fb):
+				ROOMS.append(fb)
 			var idx: int = ROOMS.size() - 1
 			room_index = idx
 			in_interroom = false
 			start_room_data(fb, idx, -1, true)
 			return
+	# 未集齐 12 常规首领：静默走普通整局结局，不弹任何提示
+	RUN_SAVE.clear_save()
+	room_flow.log_telemetry()
 	_reward_system.show_meta_choice()
 
 

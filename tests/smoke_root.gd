@@ -481,6 +481,18 @@ func _god_hp(duel: DuelController) -> void:
 
 # ---------------------------------------------------------------- L2 驱动
 
+# Sprint 6A 夹具：Run B/C/D 需要直达真·最终首领，注入 12 常规首领已击败记录。
+# 只直写 meta 不触发生涯成就/解锁，不消耗 RNG；12 全在 defeated 集合使 unbeaten 为空，pick_boss 回到原全池权重口径（轨迹零漂移）。
+func _inject_final_boss_unlock_fixture(duel: DuelController) -> void:
+	var paths: Array[String] = duel.regular_boss_paths()
+	var car = duel.meta.get("career", {})
+	var cd: Dictionary = car if car is Dictionary else {}
+	cd["bosses"] = paths.duplicate()
+	duel.meta["career"] = cd
+	if duel._career != null:
+		duel._career._bosses.assign(paths)
+
+
 func _run_a_survival(duel: DuelController) -> void:
 	# W12/R7（2026-12-08）：朴素 bot 只保留「≥3 房」下限——它不负责覆盖长度，
 	# 覆盖由 Run D（会通关的 bot + 固定种子）钉死；此处避免把朴素策略的天花板当红门。
@@ -496,6 +508,7 @@ func _run_a_survival(duel: DuelController) -> void:
 
 
 func _run_b_completion(duel: DuelController) -> void:
+	_inject_final_boss_unlock_fixture(duel)
 	seed(202)
 	duel.forced_run_seed = 202
 	_setup_loadout(duel)
@@ -511,6 +524,7 @@ func _run_b_completion(duel: DuelController) -> void:
 
 
 func _run_c_fair_completion(duel: DuelController) -> void:
+	_inject_final_boss_unlock_fixture(duel)
 	seed(303)
 	duel.forced_run_seed = 303
 	_setup_loadout(duel)
@@ -524,6 +538,7 @@ func _run_c_fair_completion(duel: DuelController) -> void:
 # W12/R7：第二端到端驱动——会通关的 bot（god HP + 原生伤害 + 消耗品/技能）固定种子。
 # 覆盖钉死：房数 25、到达 ACT3 常规 BOSS（房 24）、总回合常量；任何漂移直接红。
 func _run_d_coverage(duel: DuelController) -> void:
+	_inject_final_boss_unlock_fixture(duel)
 	seed(RUN_D_SEED)
 	duel.forced_run_seed = RUN_D_SEED
 	_setup_loadout(duel)

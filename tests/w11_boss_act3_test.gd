@@ -383,8 +383,15 @@ func _group_h_r7_r8_r4() -> void:
 	# 回合/通关读数仍由 smoke_root 的 Run D 常量断言负责（本组只守覆盖结构）。
 	var saved_seed: int = int(_duel.shop_run_seed)
 	var saved_rooms: Array = _duel.ROOMS.duplicate()
+	var saved_car = _duel.meta.get("career", {})
+	# Sprint 6A 夹具：R7 守「已解锁整局 24+1 房」结构，仅在本次 _build_run 内临时注入 12 常规首领击败记录
+	var inj_paths: Array[String] = _duel.regular_boss_paths()
+	var inj_cd: Dictionary = (saved_car as Dictionary).duplicate() if saved_car is Dictionary else {}
+	inj_cd["bosses"] = inj_paths.duplicate()
+	_duel.meta["career"] = inj_cd
 	_duel.shop_run_seed = 404
 	var run: Array = _duel._build_run()
+	_duel.meta["career"] = saved_car
 	_duel.shop_run_seed = saved_seed
 	_duel.ROOMS = saved_rooms
 	_check(run.size() == 25, "H R7 Run D 种子 404 房序列 = 25（实测 %d）" % run.size())
