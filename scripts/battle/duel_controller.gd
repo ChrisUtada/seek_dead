@@ -595,6 +595,7 @@ func _ready() -> void:
 	hud.post_battle_growth_chosen.connect(_on_post_battle_growth_chosen)
 	hud.loot_offer_chosen.connect(_on_loot_offer_chosen)
 	hud.loot_offer_reroll_requested.connect(_on_loot_offer_reroll)
+	hud.loot_offer_lock_toggled.connect(_on_loot_offer_lock_toggled)
 	hud.loot_offer_skip_requested.connect(_on_loot_offer_skip)
 	hud.post_battle_defer_requested.connect(_on_post_battle_defer)
 	hud.boss_reward_chosen.connect(_on_boss_reward_chosen)
@@ -1261,6 +1262,10 @@ func _on_loot_circuit_replace_chosen(index: int, old_id: String) -> void:
 
 func _on_loot_offer_reroll() -> void:
 	room_flow.on_loot_reroll()
+
+
+func _on_loot_offer_lock_toggled(index: int) -> void:
+	room_flow.on_loot_lock_toggled(index)
 
 
 func _on_loot_offer_skip() -> void:

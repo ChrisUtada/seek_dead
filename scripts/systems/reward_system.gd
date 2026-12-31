@@ -33,6 +33,7 @@ var _loot: LootPool                     # Step 3：统一来源品质池（专�
 var _loot_offer: LootOffer              # Step 4：同层三选一（一次定层，重抽不重抽品质）
 var _loot_settled := false              # Step 6：本组三选一是否已结算（同一奖励只发一次）
 var _loot_view: Dictionary = {}         # Step 7：最近一次生成/重抽的展示快照（品质冻结）
+var _loot_locked_index: int = -1        # Sprint 6B：当前锁列下标（-1 未锁，仅普通可重抽 Draft）
 var _loot_rerolls := 0                  # 本组已付费重抽次数，费用 = 5 + 5 × 次数
 
 # P2 新路径：普通/精英战后成长三选一走 Draft 引擎；BOSS/探索仍走旧 _loot_offer。
@@ -71,6 +72,7 @@ func _init(ctrl: DuelController) -> void:
 # ---------------------------------------------------------------------------
 
 func reset_run() -> void:
+	_loot_locked_index = -1
 	run_symbol_bonus = {}
 	edge_polish_stacks = 0
 	run_power_bonus = 0
@@ -353,6 +355,7 @@ func _make_elite_counter_weapon_def() -> Array[RewardDefinition]:
 #  - 候选按 "<act>_<room>" 冻结：重进 / 关闭重开 / 再次调用 build 都返回同一组候选，
 #    不再抽克制池、不消耗 RNG（重抽本就被 reroll_loot_offer 拒绝）。
 func build_elite_draft_view() -> Dictionary:
+	_loot_locked_index = -1
 	_loot_settled = false
 	_loot_rerolls = 0
 	var act: int = int(_ctrl.current_act)
@@ -378,6 +381,7 @@ func build_elite_draft_view() -> Dictionary:
 	_loot_view["elite_counter_present"] = has_counter
 	_loot_view["elite_counter_act"] = act if has_counter else 0
 	_loot_view["skip_gold"] = skip_gold_amount()
+	_init_loot_lock_view_keys(_loot_view)
 	if _ctrl._telemetry != null:
 		var ids: Array = []
 		for d in defs:
@@ -1263,6 +1267,7 @@ func _archived_path(p: String) -> bool:
 
 # 重抽沿用同一品质层；每组首次 5 金，之后每次 +5 金。跳过免费且不发奖励。
 func build_loot_offer(source: String, act: int, opts: Dictionary = {}, forced_quality: String = "") -> Dictionary:
+	_loot_locked_index = -1
 	_loot_settled = false
 	_loot_rerolls = 0
 	if bool(opts.get("growth_only", false)):
@@ -1285,6 +1290,7 @@ func build_loot_offer(source: String, act: int, opts: Dictionary = {}, forced_qu
 		_loot_view["reroll_cost"] = _draft_composer.paid_reroll_cost
 		_loot_view["reroll_paid"] = 0
 		_loot_view["skip_gold"] = skip_gold_amount()
+		_init_loot_lock_view_keys(_loot_view)
 		_apply_reroll_state(_loot_view)
 		if _ctrl._telemetry != null:
 			var ids: Array = []
@@ -1309,7 +1315,16 @@ func build_loot_offer(source: String, act: int, opts: Dictionary = {}, forced_qu
 	_loot_view["growth_only"] = false
 	_loot_view["reroll_cost"] = loot_reroll_cost()
 	_loot_view["reroll_paid"] = 0
+	_init_loot_lock_view_keys(_loot_view)
 	return _loot_view
+
+
+func _init_loot_lock_view_keys(view: Dictionary) -> void:
+	view["locked_index"] = _loot_locked_index
+	var idxs: Array = []
+	for i in range((view.get("options", []) as Array).size()):
+		idxs.append(i)
+	view["rerolled_indices"] = idxs
 
 
 # B9：把本 Draft 的剩余重抽次数与禁用原因写进 view，UI 据此禁用并给出明确文案。
@@ -1323,7 +1338,7 @@ func loot_reroll_cost() -> int:
 	return int(BALANCE.loot_reroll_base_cost) + int(BALANCE.loot_reroll_cost_step) * _loot_rerolls
 
 
-func reroll_loot_offer() -> Dictionary:
+func reroll_loot_offer(locked_index: int = -1) -> Dictionary:
 	if _loot_settled:
 		return {"ok": false, "reason": "already_settled", "quality": "", "options": [], "skip": {}}
 
@@ -1356,8 +1371,18 @@ func reroll_loot_offer() -> Dictionary:
 		var snap = RunStateAnalyzer.capture(_ctrl)
 		var force_skill: bool = should_force_skill()
 		_draft_composer.set_owned_ids(_owned_reward_ids())
-		var next_draft = _draft_composer.compose_reroll(snap, prev_ids, 3, draft_debug, _draft_extra(), force_skill)
-		# B9 E2：只有成功生成新候选才计次/扣费；失败时保留原候选与原计数。
+		# Sprint 6B：有效锁列优先用显式参数，其次当前锁列状态；无锁路径原样走 compose_reroll 保证零漂移
+		var eff_lock: int = locked_index if locked_index >= 0 else _loot_locked_index
+		if _draft_result == null or eff_lock >= _draft_result.rewards.size():
+			eff_lock = -1
+		var next_draft = null
+		if eff_lock >= 0:
+			var locked_def = _draft_result.rewards[eff_lock]
+			next_draft = _draft_composer.compose_reroll_with_lock(
+				snap, prev_ids, eff_lock, locked_def, 3, draft_debug, _draft_extra(), force_skill)
+		else:
+			next_draft = _draft_composer.compose_reroll(snap, prev_ids, 3, draft_debug, _draft_extra(), force_skill)
+		# B9 E2：只有成功生成新候选才计次/扣费；失败时保留原候选、原计数与原锁定态。
 		if next_draft == null or next_draft.rewards.is_empty():
 			return {"ok": false, "reason": "reroll_failed", "rerolls_left": left,
 				"quality": "", "options": [], "skip": {}}
@@ -1373,6 +1398,16 @@ func reroll_loot_offer() -> Dictionary:
 		_loot_view["reroll_same_group"] = same_group   # §6.5 相同组率遥测（展示侧亦可见）
 		_loot_view["skip_gold"] = skip_gold_amount()
 		_apply_reroll_state(_loot_view)
+		var rerolled: Array = []
+		for ri in range(_draft_result.rewards.size()):
+			if eff_lock < 0 or ri != eff_lock:
+				rerolled.append(ri)
+		if eff_lock >= 0:
+			_loot_locked_index = eff_lock if _draft_composer.rerolls_left() > 0 else -1
+		else:
+			_loot_locked_index = -1
+		_loot_view["locked_index"] = _loot_locked_index
+		_loot_view["rerolled_indices"] = rerolled
 		if _ctrl._telemetry != null:
 			_ctrl._telemetry.on_reward_rerolled(_draft_result.draft_id, false, cost, same_group)
 			# S3-2a：重抽后的新组合也是一次展示，计入展示分母（跳过同样计展示不计选择）
@@ -1410,6 +1445,34 @@ func reroll_loot_offer() -> Dictionary:
 	return _loot_view
 
 
+# Sprint 6B：锁列只读与切换接口
+func loot_locked_index() -> int:
+	return _loot_locked_index
+
+
+func clear_loot_lock() -> void:
+	_loot_locked_index = -1
+	if not _loot_view.is_empty():
+		_loot_view["locked_index"] = -1
+
+
+func toggle_loot_lock(index: int) -> Dictionary:
+	if _loot_settled:
+		return {"ok": false, "locked_index": _loot_locked_index, "reason": "already_settled"}
+	if not _draft_active or _draft_result == null:
+		return {"ok": false, "locked_index": _loot_locked_index, "reason": "not_draft"}
+	if bool(_loot_view.get("elite_draft", false)):
+		return {"ok": false, "locked_index": _loot_locked_index, "reason": "elite_draft_no_lock"}
+	if index < 0 or index >= _draft_result.rewards.size():
+		return {"ok": false, "locked_index": _loot_locked_index, "reason": "invalid_index"}
+	if _draft_composer == null or _draft_composer.rerolls_left() <= 0:
+		return {"ok": false, "locked_index": _loot_locked_index, "reason": "reroll_limit"}
+	_loot_locked_index = -1 if _loot_locked_index == index else index
+	if not _loot_view.is_empty():
+		_loot_view["locked_index"] = _loot_locked_index
+	return {"ok": true, "locked_index": _loot_locked_index, "reason": ""}
+
+
 # Step 7：当前展示快照（UI 重抽后原地刷新；品质不变，显示下一次重抽费用）。
 func loot_offer_view() -> Dictionary:
 	return _loot_view.duplicate(true)
@@ -1444,6 +1507,9 @@ func _note_already_settled() -> void:
 
 # 返回 {ok, reason, kind, path?, gold?, power?, mastery?}
 func settle_loot_offer(index: int) -> Dictionary:
+	_loot_locked_index = -1
+	if not _loot_view.is_empty():
+		_loot_view["locked_index"] = -1
 	if _loot_settled:
 		_note_already_settled()
 		return {"ok": false, "reason": "already_settled"}
@@ -1495,6 +1561,9 @@ func settle_loot_offer(index: int) -> Dictionary:
 
 
 func settle_loot_queued_growth(cand: Dictionary) -> Dictionary:
+	_loot_locked_index = -1
+	if not _loot_view.is_empty():
+		_loot_view["locked_index"] = -1
 	if _loot_offer == null:
 		return {"ok": false, "reason": "no_offer"}
 	if _loot_settled:
@@ -1508,6 +1577,9 @@ func settle_loot_queued_growth(cand: Dictionary) -> Dictionary:
 
 # Step 6：免费跳过战利品——不发金币、强化或物品，同样只结算一次。
 func settle_loot_skip() -> Dictionary:
+	_loot_locked_index = -1
+	if not _loot_view.is_empty():
+		_loot_view["locked_index"] = -1
 	if _loot_settled:
 		_note_already_settled()
 		return {"ok": false, "reason": "already_settled"}
@@ -1622,6 +1694,9 @@ func settle_loot_replace(index: int, old_path: String) -> Dictionary:
 # 与 settle_loot_replace 同一「只结算一次」纪律：成功才置位；缺 replace_id / 非法目标 /
 # 取消都不消耗本次结算机会，仓库与装备保持不变。
 func settle_loot_circuit_replace(index: int, replace_id: String) -> Dictionary:
+	_loot_locked_index = -1
+	if not _loot_view.is_empty():
+		_loot_view["locked_index"] = -1
 	if _loot_settled:
 		_note_already_settled()
 		return {"ok": false, "reason": "already_settled"}

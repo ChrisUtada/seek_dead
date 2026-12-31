@@ -184,6 +184,144 @@ func compose_reroll(snap: RunSnapshot, previous_ids: Array, count: int = 3,
 	return result
 
 
+# Sprint 6B：锁 1 列付费重抽——锁卡原位精确保留，其余槽预排除锁卡 id 与非空 unique_group。
+# 全程仅用本 composer 的局部 _rng 与 _resolver，零全局 RNG；REROLL_AVOID_LIMIT 内去同组。
+func compose_reroll_with_lock(snap: RunSnapshot, previous_ids: Array, locked_index: int,
+		locked_def: RewardDefinition, count: int = 3, debug: bool = false,
+		extra_defs: Array = [], force_skill: bool = false) -> DraftResult:
+	if locked_index < 0 or locked_index >= count or locked_def == null or count <= 0:
+		return compose_reroll(snap, previous_ids, count, debug, extra_defs, force_skill)
+	last_reroll_same_group = false
+	var prev_set := {}
+	for pid in previous_ids:
+		prev_set[String(pid)] = true
+
+	var base_eligible: Array = []
+	for d0 in RewardRegistry.load_valid():
+		base_eligible.append(d0)
+	for ed in extra_defs:
+		if ed is RewardDefinition and ed.enabled and not base_eligible.has(ed):
+			base_eligible.append(ed)
+	_last_slot_trace = []
+
+	var l_ug := String(locked_def.unique_group)
+	var l_cat := String(locked_def.effective_category())
+	var avail: Array = []
+	for d in base_eligible:
+		if d == null or String(d.id) == String(locked_def.id):
+			continue
+		if l_ug != "" and String(d.unique_group) == l_ug:
+			continue
+		avail.append(d)
+
+	var unlocked_idxs: Array[int] = []
+	for i in range(count):
+		if i != locked_index:
+			unlocked_idxs.append(i)
+
+	var result_rewards: Array[RewardDefinition] = []
+	for attempt in range(REROLL_AVOID_LIMIT):
+		var groups := CategoryResolver.group_by_category(avail)
+		var weights := _resolver.normalized_weights(groups)
+		var used_ids := {String(locked_def.id): true}
+		var used_groups := {}
+		if l_ug != "":
+			used_groups[l_ug] = true
+		var cat_count := {}
+		if l_cat != "":
+			cat_count[l_cat] = 1
+		var slot_map := {locked_index: locked_def}
+		var skill_present: bool = (l_cat == "skill") or String(locked_def.category) == "skill"
+
+		for pos in range(unlocked_idxs.size()):
+			var out_i: int = unlocked_idxs[pos]
+			var clean_groups := _groups_without_used_groups(groups, used_groups)
+			var chosen: RewardDefinition = null
+			if force_skill and not skill_present:
+				chosen = _draw_skill(clean_groups, used_ids)
+			if chosen == null:
+				var pref: Array = SLOT_PREFERENCE[mini(pos, SLOT_PREFERENCE.size() - 1)]
+				chosen = _draw_weighted_with_diversity(pref, clean_groups, weights, used_ids, cat_count)
+			if chosen == null:
+				chosen = _draw_any(clean_groups, weights, used_ids, cat_count)
+			if chosen == null:
+				for cand in avail:
+					if not used_ids.has(String(cand.id)) \
+							and (String(cand.unique_group) == "" or not used_groups.has(String(cand.unique_group))):
+						chosen = cand
+						break
+			if chosen == null:
+				break
+			slot_map[out_i] = chosen
+			used_ids[String(chosen.id)] = true
+			if String(chosen.unique_group) != "":
+				used_groups[String(chosen.unique_group)] = true
+			var cc := String(chosen.effective_category())
+			cat_count[cc] = int(cat_count.get(cc, 0)) + 1
+			if cc == "skill" or String(chosen.category) == "skill":
+				skill_present = true
+
+		var full: Array[RewardDefinition] = []
+		var complete := true
+		for i2 in range(count):
+			if not slot_map.has(i2) or slot_map[i2] == null:
+				complete = false
+				break
+			full.append(slot_map[i2])
+		if not complete or full.size() != count:
+			continue
+		full[locked_index] = locked_def
+		result_rewards = full
+		if not _same_id_set(result_rewards, prev_set, count):
+			break
+
+	if result_rewards.size() != count:
+		result_rewards = _rebuild_lock_fallback(locked_def, locked_index, count, avail)
+
+	var draft := DraftResult.new(result_rewards, _make_draft_id())
+	if result_rewards.size() == count and _same_id_set(result_rewards, prev_set, count):
+		last_reroll_same_group = true
+	if debug and draft != null:
+		if draft.debug_metadata.is_empty():
+			draft.debug_metadata = {}
+		draft.debug_metadata["reroll_same_group"] = last_reroll_same_group
+		draft.debug_metadata["reroll_avoid_limit"] = REROLL_AVOID_LIMIT
+		draft.debug_metadata["locked_index"] = locked_index
+	return draft
+
+
+func _rebuild_lock_fallback(locked_def: RewardDefinition, locked_index: int, count: int, avail: Array) -> Array[RewardDefinition]:
+	var out: Array[RewardDefinition] = []
+	var used_ids := {String(locked_def.id): true}
+	for i in range(count):
+		out.append(locked_def if i == locked_index else null)
+	for i2 in range(count):
+		if i2 == locked_index:
+			continue
+		for d in avail:
+			if not used_ids.has(String(d.id)):
+				out[i2] = d
+				used_ids[String(d.id)] = true
+				break
+		if out[i2] == null:
+			out[i2] = avail[0] if not avail.is_empty() else locked_def
+	return out
+
+
+func _groups_without_used_groups(groups: Dictionary, used_groups: Dictionary) -> Dictionary:
+	if used_groups.is_empty():
+		return groups
+	var out := {}
+	for cat in groups:
+		var arr: Array = []
+		for d in groups[cat]:
+			if String(d.unique_group) == "" or not used_groups.has(String(d.unique_group)):
+				arr.append(d)
+		if not arr.is_empty():
+			out[cat] = arr
+	return out
+
+
 # 两 id 集合是否相同（顺序无关，且都为 count 张时才比较，避免缩卡误判为相同组）。
 func _same_id_set(rewards: Array, prev_set: Dictionary, count: int) -> bool:
 	if rewards.size() != count or prev_set.size() != count:

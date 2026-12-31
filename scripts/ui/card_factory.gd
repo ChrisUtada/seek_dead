@@ -281,7 +281,8 @@ func loot_offer_card(opt: Dictionary, index: int) -> Button:
 				art = res.get("icon_tex")
 	if art != null:
 		if elem != "":
-			card.set_art(art, Vector2(32, 32), WeaponIcons.color_for(elem))
+			# 摇奖三选一保持纯静态图标展示：不建 CPUParticles2D（其构造与预热会消耗全局随机流）
+			card.set_art(art, Vector2(32, 32))
 		else:
 			card.set_art(art, Vector2(24, 24))
 	card.fit_min_height(96.0)

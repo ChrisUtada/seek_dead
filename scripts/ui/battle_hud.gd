@@ -52,6 +52,7 @@ signal reward_chosen(id: String, index: int)  # 房奖励三选一（index 对�
 signal loot_offer_chosen(index: int)          # Step 7：同层三选一卡点击（冻结 payload 下标）
 @warning_ignore("unused_signal")
 signal loot_offer_reroll_requested            # Step 7：重抽（同层，不重抽品质）
+signal loot_offer_lock_toggled(index: int)       # Sprint 6B：锁列切换（列下标 0/1/2）
 @warning_ignore("unused_signal")
 signal loot_offer_skip_requested              # Step 7：免费跳过战利品（不发奖励）
 @warning_ignore("unused_signal")
@@ -1304,6 +1305,12 @@ func show_loot_offer(view: Dictionary) -> void:
 # Step 7：重抽后原地刷新（品质层不变）。
 func refresh_loot_offer(view: Dictionary) -> void:
 	reward_screen.refresh_loot_offer(view)
+
+
+# Sprint 6B：锁列切换只刷新锁态/高亮/底栏文案，不重播摇奖动画。
+func refresh_loot_lock_state(view: Dictionary) -> void:
+	if reward_screen != null and reward_screen.has_method("refresh_loot_lock_state"):
+		reward_screen.refresh_loot_lock_state(view)
 
 
 # Step 7：成长阶段（技艺 / 铭印；与战利品分开结算）。

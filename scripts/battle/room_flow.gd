@@ -80,10 +80,20 @@ func on_loot_reroll() -> void:
 	if not post_battle_active or _phase != "loot":
 		return
 	_ctrl._post_battle.reroll_choices()
-	var v: Dictionary = _ctrl._reward_system.reroll_loot_offer()
+	var v: Dictionary = _ctrl._reward_system.reroll_loot_offer(_ctrl._reward_system.loot_locked_index())
 	if bool(v.get("ok", false)):
 		_loot_view = v
 		_ctrl.hud.refresh_loot_offer(v)
+
+
+# Sprint 6B：锁列互斥切换（只刷新锁态，绝不重播滚动动画）
+func on_loot_lock_toggled(index: int) -> void:
+	if not post_battle_active or _phase != "loot":
+		return
+	var res: Dictionary = _ctrl._reward_system.toggle_loot_lock(index)
+	if bool(res.get("ok", false)):
+		_loot_view["locked_index"] = int(res["locked_index"])
+		_ctrl.hud.refresh_loot_lock_state(_loot_view)
 
 
 # 免费跳过：不发放本次战利品，未选成长同时放弃。
