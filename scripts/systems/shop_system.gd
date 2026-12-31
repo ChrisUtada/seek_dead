@@ -61,6 +61,8 @@ func on_shop_buy_replace_pressed(offer: Dictionary, old_path: String, source: St
 		return _buy_skill_replace(offer, old_path, source)
 	if String(offer.get("kind", "")) == "passive":
 		return _buy_charm_replace(offer, old_path, source)
+	if String(offer.get("kind", "")) == "active":
+		return _buy_consumable_replace(offer, old_path, source)
 	if offer["sold"]:
 		return {"ok": false, "reason": "sold"}
 	var arr = _ctrl._loadout_system.sel_arr("weapon")
@@ -136,6 +138,51 @@ func _buy_charm_replace(offer: Dictionary, old_path: String, source: String = "s
 	if _ctrl.hud != null and _ctrl.hud.has_method("_refresh_shop"):
 		_ctrl.hud._refresh_shop()
 	return {"ok": true, "kind": "charm_replace", "path": new_path, "old_path": old_path}
+
+
+# 消耗品腰带是否已满 4 格。
+func consumable_slots_full() -> bool:
+	return _ctrl.consumable_slots.size() >= int(_ctrl.CONSUMABLE_CAP)
+
+
+# 满腰带替换购买：old_uid 为被替换消耗品实例的 uid；原位替换格子，扣金并标 sold。
+func _buy_consumable_replace(offer: Dictionary, old_uid: String, source: String = "shop") -> Dictionary:
+	if bool(offer.get("sold", false)):
+		return {"ok": false, "reason": "sold"}
+	var new_path := String(offer.get("path", ""))
+	var cd: ItemData = load(new_path) if new_path != "" else null
+	if cd == null:
+		return {"ok": false, "reason": "missing_resource"}
+	var idx := -1
+	for i in range(_ctrl.consumable_slots.size()):
+		if String(_ctrl.consumable_slots[i].get("uid", "")) == old_uid:
+			idx = i
+			break
+	if idx < 0:
+		return {"ok": false, "reason": "invalid_replace_target"}
+	var buy_price: int = int(offer.get("price", shop_price("active", -1, new_path)))
+	if _ctrl.gold < buy_price:
+		_ctrl.hud._log("金币不足（需 %d）" % buy_price)
+		return {"ok": false, "reason": "insufficient_gold"}
+	var old_name := shop_name(String(_ctrl.consumable_slots[idx].get("path", "")), "active")
+	_ctrl._consumable_uid += 1
+	var new_uid := "c%d" % _ctrl._consumable_uid
+	_ctrl.consumable_slots[idx] = {
+		"path": new_path, "item_id": cd.item_id, "charges": cd.charges, "uid": new_uid}
+	_ctrl.gold -= buy_price
+	offer["sold"] = true
+	paid_price.erase(old_uid)
+	paid_price[new_uid] = buy_price
+	if not _ctrl.meta["owned_consumables"].has(new_path):
+		_ctrl.meta["owned_consumables"].append(new_path)
+	_ctrl._refresh_consumable_panel()
+	if _ctrl._journal != null:
+		_journal_shop_note(offer, buy_price, source)
+	_ctrl.hud._log("替换消耗品：%s → %s（-%d 金，余 %d）" % [old_name, String(cd.item_name), buy_price, _ctrl.gold])
+	_ctrl.invalidate_state()
+	if _ctrl.hud != null and _ctrl.hud.has_method("_refresh_shop"):
+		_ctrl.hud._refresh_shop()
+	return {"ok": true, "kind": "consumable_replace", "path": new_path, "old_uid": old_uid, "uid": new_uid}
 
 
 # 技能槽是否“满且无法再开槽”（与商店购买、卡面同一判据）。
@@ -352,8 +399,14 @@ func _shop_kind(path: String) -> String:
 # 货架刷新（2026-08-09）：Balatro 式递增价 + 每房间歇期限次（双闸门防金币无限转化）。
 # 迷宫回声（信物 2026-08-14）：每房间歇期前 N 次免费（价格 0，不占付费次数；之后照常计费递增）。
 # 下一房预告（规划中）与刷新互为闭环：预告给目标、刷新给执行手段。
+func free_rerolls_per_room() -> int:
+	var charm_free: int = _ctrl.charm_free_reroll if _ctrl.deprived_level < 1 else 0   # 信物「迷宫回声」（受 Boss 剥夺护符影响）
+	var boon_free: int = int(_ctrl.growth.boon_shop_free_rerolls()) if _ctrl.growth != null else 0   # 锻魂「调律」常驻祝福（不受剥夺影响）
+	return charm_free + boon_free
+
+
 func free_reroll_count() -> int:
-	return _ctrl.charm_free_reroll if _ctrl.deprived_level < 1 else 0   # 免费刷新来自信物「迷宫回声」；技艺「精打细算」已移除
+	return free_rerolls_per_room()
 
 
 func reroll_price() -> int:
@@ -379,6 +432,43 @@ func on_shop_reroll_pressed() -> void:
 	reroll_used += 1
 	roll_shop(true)   # T1.5：reroll 只重抽非武器格，武器对象与价格冻结
 	_ctrl.hud._log("🔄 刷新货架（-%d 金，余 %d；武器格已冻结）" % [price, _ctrl.gold])
+	_ctrl.invalidate_state()
+
+
+# Sprint 7A：幕间行商货架——派生自 shop_run_seed ^ (next_act * 0x51F) 的独立局部 RNG，
+# 经 LootPool.roll_ladder 的显式 opts["rng"] 抽取（不碰 _loot._rng、不碰全局 randi），进入圣所时冻结一次。
+func roll_sanctuary_shop(next_act: int) -> void:
+	var act: int = clampi(int(next_act), 1, 3)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(_ctrl.shop_run_seed) ^ (act * 0x51F)
+	var tiers: Array = LootSourceTable.shop_tiers(act)
+	if tiers.is_empty():
+		tiers = ["common", "uncommon", "rare", "uncommon"]
+	while tiers.size() < 5:
+		tiers.append(String(tiers[tiers.size() % tiers.size()]))
+	var cats: Array = ["weapon", "passive", "skill", "active", "active"]
+	var exclude: Array = []
+	exclude.append_array(_ctrl.selected_charms)
+	exclude.append_array(_ctrl.selected_skills)
+	var opts := {"categories": cats, "exclude": exclude, "no_weapon_fallback": false, "rng": rng}
+	var ladder: Array = _ctrl._reward_system._loot.roll_ladder(act, tiers, opts)
+	shop_offers = []
+	for slot in ladder:
+		if not (slot is Dictionary) or not bool(slot.get("ok", false)):
+			continue
+		var p := String(slot.get("path", ""))
+		var kind := _shop_kind(p)
+		if kind == "":
+			continue
+		shop_offers.append({
+			"path": p, "kind": kind, "name": shop_name(p, kind),
+			"price": shop_price(kind, -1, p), "sold": false,
+			"tier": String(slot.get("quality", "")),
+		})
+	reroll_used = 0
+	quota_act = act
+	quota_room = int(_ctrl.room_index)
+	decorate_offers()
 	_ctrl.invalidate_state()
 
 

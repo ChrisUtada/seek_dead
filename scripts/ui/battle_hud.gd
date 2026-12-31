@@ -4537,6 +4537,61 @@ func request_charm_replace(title: String, new_charm_info: String, candidates: Ar
 	_fit_replace_dialog()
 
 
+# Sprint 7A：通用消耗品替换弹层（candidates 每项 {uid, name, charges, desc}，回传被替换 uid）。
+func request_consumable_replace(title: String, new_item_info: String, candidates: Array,
+		on_chosen: Callable, on_cancel: Callable = Callable()) -> void:
+	_replace_cb = on_chosen
+	_replace_cancel_cb = on_cancel
+	_ensure_replace_dialog()
+	for c in _replace_vbox.get_children():
+		_replace_vbox.remove_child(c)
+		c.queue_free()
+	var title_lbl = _label("", TypeScale.OVERLAY)
+	title_lbl.text = title
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_replace_vbox.add_child(title_lbl)
+	var new_lbl = _label("", TypeScale.MEDIUM)
+	new_lbl.text = new_item_info
+	new_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	new_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	new_lbl.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
+	_replace_vbox.add_child(new_lbl)
+	var hint = _label("", TypeScale.TINY)
+	hint.text = "点击要替换（卸下）的腰带道具："
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_replace_vbox.add_child(hint)
+	for cand in candidates:
+		var cd: Dictionary = cand as Dictionary
+		var uid := String(cd.get("uid", ""))
+		if uid.is_empty():
+			continue
+		var nm := String(cd.get("name", "消耗品"))
+		var ch := int(cd.get("charges", 0))
+		var btn = UI_BUTTON.instantiate()
+		btn.text = "替换「%s」(剩%d次)" % [nm, ch]
+		btn.custom_minimum_size = Vector2(220, 32)
+		btn.pressed.connect(_on_replace_chosen.bind(uid))
+		_replace_vbox.add_child(btn)
+		var dtxt := String(cd.get("desc", ""))
+		if dtxt != "":
+			var dl = _label("", TypeScale.TINY)
+			dl.text = dtxt
+			dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			dl.custom_minimum_size = Vector2(300, 0)
+			dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			dl.add_theme_color_override("font_color", Palette.MUTED)
+			_replace_vbox.add_child(dl)
+	var cancel = UI_BUTTON.instantiate()
+	cancel.text = "取消"
+	cancel.custom_minimum_size = Vector2(120, 30)
+	cancel.pressed.connect(_on_replace_cancelled)
+	_replace_vbox.add_child(cancel)
+	_replace_dialog.visible = true
+	_replace_dialog.modulate.a = 0.0
+	_fit_replace_dialog()
+
+
 # 2026-11-08：替换弹层限高——内容超过 HUD 高度时压缩到可滚动高度，保证按钮不会被裁掉。
 # 不超屏时保持「按内容大小居中」的旧外观；每次打开都回到顶部。
 func _fit_replace_dialog() -> void:

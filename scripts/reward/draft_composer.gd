@@ -42,6 +42,7 @@ var _resolver: CategoryResolver
 const MAX_PAID_REROLLS := 3
 var paid_rerolls_used: int = 0
 var paid_reroll_cost: int = BASE_PAID_REROLL_COST
+var paid_reroll_base_discount: int = 0   # Sprint 7A：锻魂「调律」带来的基础重抽减免（持久状态，reset_reroll_state 不清）
 
 # G1-D：最近一次重抽是否与上一组完全相同（权威 §6.5「重抽后相同组率」遥测）。
 var last_reroll_same_group: bool = false
@@ -339,9 +340,13 @@ func pick_index(size: int) -> int:
 
 
 # 进入新奖励界面：重置付费重抽递增（价格回到 5）
+func base_paid_reroll_cost() -> int:
+	return maxi(3, BASE_PAID_REROLL_COST - paid_reroll_base_discount)
+
+
 func reset_reroll_state() -> void:
 	paid_rerolls_used = 0
-	paid_reroll_cost = BASE_PAID_REROLL_COST
+	paid_reroll_cost = base_paid_reroll_cost()
 
 
 # B9：本 Draft 剩余付费重抽次数（0 表示按钮应禁用）。
@@ -352,7 +357,7 @@ func rerolls_left() -> int:
 # 记一次付费重抽：递增下次价格（实际扣费由 reward_system 负责）
 func note_paid_reroll() -> void:
 	paid_rerolls_used += 1
-	paid_reroll_cost = BASE_PAID_REROLL_COST + 5 * paid_rerolls_used
+	paid_reroll_cost = base_paid_reroll_cost() + 5 * paid_rerolls_used
 
 
 # ---------------------------------------------------------------------------

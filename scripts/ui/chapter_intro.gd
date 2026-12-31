@@ -1,22 +1,24 @@
 extends Control
 class_name ChapterIntro
 
-# M-02b 第2步：章节头 + Boss 信息公开覆盖屏（2026-11-23）。
-# 一屏展示两层信息：章节层（幕名/氛围）与 Boss 层（名称/立绘/元素/弱点/抗性/核心机制）。
-# 数据只来自 ChapterInfo.for_run() 返回的字典；mechanic_summary 为唯一机制文案源。
-# 体验单（2026-12-10）：ACT2/ACT3 章节头内嵌「幕间锻魂」独立块（淬锋 / 磐岩 二选一）。
-#   未选择前不可关闭、不可进房；选择同一次调用内完成发放（发放在 DuelController）。
-#   关闭键收窄为 Esc / 回车 / 点击「继续」；空格与任意键不再关闭。
-# 不发奖之外的构筑改动、不消耗 RNG；每幕只显示一次（屏内 show_for_run 幂等守卫）。
+# Sprint 7A：ACT2 / ACT3 跨幕「幕间圣所」独立全屏场景（Boss 情报 + 锻魂三选一 + 幕间行商入口）。
+# 保留对外兼容接口：visible、boon_chosen、continue_requested、show_for_run(data)、
+# auto_continue(kind)、continue_btn、boss_info、boon_block 及原有节点引用。
+# ACT1 不再由正式流程弹出（chapter_intro_data(1) 数据真源仍完整保留）。
+# 数据只来自 chapter_intro_data / ChapterInfo.for_run；不消耗全局 RNG。
 
 signal continue_requested(act: int)
 signal boon_chosen(act: int, kind: String)
 
 const Palette = preload("res://scripts/ui/palette.gd")
-const BOON_KINDS := ["power", "hp"]
+const BOON_KINDS := ["power", "hp", "tuning"]
+
+var controller = null   # 由 DuelController 注入（独立实例化测试时可为 null）
 
 @onready var dimmer: ColorRect = $Dimmer
 @onready var chapter_label: Label = $Center/Dialog/Margin/Content/ChapterLabel
+@onready var sanctuary_title: Label = $Center/Dialog/Margin/Content/SanctuaryBar/SanctuaryTitle
+@onready var status_label: Label = $Center/Dialog/Margin/Content/SanctuaryBar/StatusLabel
 @onready var ambience_label: Label = $Center/Dialog/Margin/Content/AmbienceLabel
 @onready var flow_label: Label = $Center/Dialog/Margin/Content/FlowLabel
 @onready var boss_art: TextureRect = $Center/Dialog/Margin/Content/BossRow/BossArt
@@ -27,38 +29,43 @@ const BOON_KINDS := ["power", "hp"]
 @onready var boon_options: HBoxContainer = $Center/Dialog/Margin/Content/BoonBlock/BoonOptions
 @onready var power_btn: Button = $Center/Dialog/Margin/Content/BoonBlock/BoonOptions/PowerBtn
 @onready var hp_btn: Button = $Center/Dialog/Margin/Content/BoonBlock/BoonOptions/HpBtn
+@onready var tuning_btn: Button = $Center/Dialog/Margin/Content/BoonBlock/BoonOptions/TuningBtn
 @onready var power_value: Label = $Center/Dialog/Margin/Content/BoonBlock/BoonOptions/PowerBtn/PowerVBox/PowerValue
 @onready var hp_value: Label = $Center/Dialog/Margin/Content/BoonBlock/BoonOptions/HpBtn/HpVBox/HpValue
 @onready var hp_desc: Label = $Center/Dialog/Margin/Content/BoonBlock/BoonOptions/HpBtn/HpVBox/HpDesc
+@onready var tuning_value: Label = $Center/Dialog/Margin/Content/BoonBlock/BoonOptions/TuningBtn/TuningVBox/TuningValue
+@onready var tuning_desc: Label = $Center/Dialog/Margin/Content/BoonBlock/BoonOptions/TuningBtn/TuningVBox/TuningDesc
 @onready var boon_hint: Label = $Center/Dialog/Margin/Content/BoonBlock/BoonHint
 @onready var boon_granted: Label = $Center/Dialog/Margin/Content/BoonBlock/BoonGranted
+@onready var shop_btn: Button = $Center/Dialog/Margin/Content/ShopRow/ShopBtn
+@onready var shop_info_label: Label = $Center/Dialog/Margin/Content/ShopRow/ShopInfoLabel
 
 var _data: Dictionary = {}
-var _shown_acts: Dictionary = {}   # act -> true，每幕只显示一次
+var _shown_acts: Dictionary = {}
 var _current_act: int = 0
 
-# 本屏的锻魂状态：required = 本幕未发放且必须选；satisfied = 已选（含重入「已获得」）。
 var _boon_required: bool = false
 var _boon_satisfied: bool = true
 var _boon_choice: String = ""
 
 
 func _ready() -> void:
-	hide()   # 默认隐藏，由 show_for_run 显式展示
-	dimmer.color = Palette.BG_OVERLAY
+	hide()
+	dimmer.color = Color(0.04, 0.045, 0.065, 1.0)
 	if continue_btn != null:
-		# C2：继续按钮不接收键盘焦点，避免空格/回车经 GUI 焦点触发它而绕过「空格不关闭」。
-		# 鼠标点击照常；Esc / 回车由 _unhandled_input 统一处理。
 		continue_btn.focus_mode = Control.FOCUS_NONE
 		continue_btn.pressed.connect(_on_continue)
 	if power_btn != null:
 		power_btn.pressed.connect(_on_power_pressed)
 	if hp_btn != null:
 		hp_btn.pressed.connect(_on_hp_pressed)
+	if tuning_btn != null:
+		tuning_btn.pressed.connect(_on_tuning_pressed)
+	if shop_btn != null:
+		shop_btn.focus_mode = Control.FOCUS_NONE
+		shop_btn.pressed.connect(open_sanctuary_shop)
 
 
-# 用 ChapterInfo.for_run() 的数据配置并显示。已显示过的幕不会重复展示。
-# 返回 true 表示本次真正显示，false 表示被幂等守卫视掉。
 func show_for_run(data: Dictionary) -> bool:
 	if data.is_empty():
 		return false
@@ -66,24 +73,50 @@ func show_for_run(data: Dictionary) -> bool:
 	if _shown_acts.has(act):
 		return false
 	_shown_acts[act] = true
-	_current_act = act
+	_apply_view(data)
+	return true
+
+
+# 读档恢复圣所现场专用：绕过 _shown_acts 重复显示守卫，直接按存档锻魂账本渲染。
+func restore_sanctuary_view(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	_shown_acts[int(data.get("act", 0))] = true
+	_apply_view(data)
+
+
+func _apply_view(data: Dictionary) -> void:
+	_current_act = int(data.get("act", 0))
 	_data = data
 	_fill(data)
+	refresh_sanctuary_status()
 	show()
-	return true
+
+
+func sanctuary_act() -> int:
+	return _current_act
+
+
+func is_boon_satisfied() -> bool:
+	return not _boon_required or _boon_satisfied
 
 
 func _fill(data: Dictionary) -> void:
 	if chapter_label != null:
 		chapter_label.text = "— %s · 章节 —" % String(data.get("chapter_name", ""))
+	if sanctuary_title != null:
+		sanctuary_title.text = "%s · 幕间圣所" % String(data.get("chapter_name", ""))
 	if ambience_label != null:
 		ambience_label.text = String(data.get("ambience", ""))
 	if flow_label != null:
 		var flow: Array = data.get("flow", [])
-		flow_label.text = "本幕流程：" + " → ".join(PackedStringArray(flow)) if flow.size() > 0 else ""
+		if flow.size() > 0:
+			flow_label.text = "本幕流程：" + " → ".join(PackedStringArray(flow))
+		else:
+			flow_label.text = "圣所流程：Boss 预告 → 选锻魂 → 行商补给 → 下一幕"
 	if boss_art != null:
 		var tex = data.get("boss_art")
-		boss_art.texture = tex if tex is Texture2D else null   # expand/stretch 由 .tscn 固定
+		boss_art.texture = tex if tex is Texture2D else null
 	_fill_boon(data)
 	_boss_info_box(data)
 
@@ -92,33 +125,28 @@ func _boss_info_box(data: Dictionary) -> void:
 	if boss_info == null:
 		return
 	for c in boss_info.get_children():
-		boss_info.remove_child(c)   # 立即移除，避免同帧内旧标签仍在（空机制防回归断言）
+		boss_info.remove_child(c)
 		c.queue_free()
 	var boss_name := String(data.get("boss_name", ""))
 	var elem_label := String(data.get("boss_element_label", "none"))
 	var weak: Array = data.get("weakness", [])
 	var resist: Array = data.get("resistance", [])
-
-	_add_line("BOSS  %s" % boss_name, 11, Palette.ACCENT_GOLD)
-	_add_line("元素：%s   弱点：%s   抗性：%s" % [
+	_add_line("BOSS  %s" % boss_name, 9, Palette.ACCENT_GOLD)
+	_add_line("元素：%s  弱点：%s  抗性：%s" % [
 		elem_label,
 		", ".join(PackedStringArray(weak)) if weak.size() > 0 else "无",
 		", ".join(PackedStringArray(resist)) if resist.size() > 0 else "无",
-	], 9, Color(0.9, 0.85, 0.75))
-	# 2026-12-01：删除「核心机制」整段文案——首领机制由战斗呈现，不在幕前用文字讲解。
+	], 8, Color(0.9, 0.85, 0.75))
 
 
 func _add_line(text: String, size: int, color: Color) -> void:
 	var l := Label.new()
 	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	boss_info.add_child(l)
 
 
-# 体验单（2026-12-10）：锻魂独立块。ACT1 无 boon → 整块隐藏；
-# 未发放 → 两个选项 + 必选提示；已发放 → 只读「已获得」。
 func _fill_boon(data: Dictionary) -> void:
 	if boon_block == null:
 		return
@@ -132,14 +160,16 @@ func _fill_boon(data: Dictionary) -> void:
 		return
 
 	boon_block.visible = true
-	var power := int(boon.get("power", 0))
-	var hp := int(boon.get("hp", 0))
 	if power_value != null:
-		power_value.text = "全符号伤害 +%d" % power
+		power_value.text = "全符号伤害 +%d" % int(boon.get("power", 8))
 	if hp_value != null:
-		hp_value.text = "最大生命 +%d" % hp
+		hp_value.text = "最大生命 +%d" % int(boon.get("hp", 15))
 	if hp_desc != null:
-		hp_desc.text = "并回复 %d" % hp
+		hp_desc.text = "并回复 %d" % int(boon.get("heal", 25))
+	if tuning_value != null:
+		tuning_value.text = "重抽 -%d 金" % int(boon.get("tuning_discount", 2))
+	if tuning_desc != null:
+		tuning_desc.text = "免费刷新 +1 次"
 
 	var granted := bool(boon.get("granted", false))
 	var choice := String(boon.get("choice", ""))
@@ -151,22 +181,31 @@ func _fill_boon(data: Dictionary) -> void:
 		boon_options.visible = false
 		boon_granted.visible = true
 		boon_granted.text = _granted_text(choice, boon)
-		boon_hint.text = "本幕锻魂已发放，继续即可。"
+		boon_hint.text = "可继续逛幕间行商，准备好后踏入下一幕"
+		_reset_boon_btn_states()
+		power_btn.disabled = true
+		hp_btn.disabled = true
+		tuning_btn.disabled = true
 		_set_continue_locked(false)
 		return
 
 	_boon_required = true
 	_boon_satisfied = false
-	boon_title.text = "幕间锻魂 · 必选其一"
+	_boon_choice = ""
+	boon_title.text = "幕间锻魂 · 三选一（必选其一）"
 	boon_options.visible = true
 	boon_granted.visible = false
-	boon_hint.text = "请选择一项后继续"
+	boon_hint.text = "请先选择一项幕间锻魂（可先点下方行商逛店）"
 	boon_hint.add_theme_color_override("font_color", Color(0.66, 0.61, 0.54))
-	power_btn.disabled = false
-	hp_btn.disabled = false
-	power_btn.modulate = Color.WHITE
-	hp_btn.modulate = Color.WHITE
+	_reset_boon_btn_states()
 	_set_continue_locked(true)
+
+
+func _reset_boon_btn_states() -> void:
+	for b in [power_btn, hp_btn, tuning_btn]:
+		if b != null:
+			b.disabled = false
+			b.modulate = Color.WHITE
 
 
 func _granted_text(choice: String, boon: Dictionary) -> String:
@@ -175,20 +214,51 @@ func _granted_text(choice: String, boon: Dictionary) -> String:
 			return "已获得：淬锋（本局符号伤害 +%d，累计 +%d）" % [
 				int(boon.get("power", 0)), int(boon.get("total", 0))]
 		"hp":
-			return "已获得：磐岩（最大生命 +%d，累计 +%d）" % [
-				int(boon.get("hp", 0)), int(boon.get("hp_total", 0))]
+			return "已获得：磐岩（最大生命 +%d，回复 +%d）" % [
+				int(boon.get("hp", 15)), int(boon.get("heal", 25))]
+		"tuning":
+			return "已获得：调律（战后重抽基础费减免、商店免费刷新 +%d 次）" % 1
 	return "已获得：本幕锻魂已发放"
 
 
 func _boon_name(kind: String) -> String:
-	return "淬锋" if kind == "power" else "磐岩"
+	match kind:
+		"power": return "淬锋"
+		"hp": return "磐岩"
+		"tuning": return "调律"
+	return kind
 
 
 func _set_continue_locked(locked: bool) -> void:
 	if continue_btn == null:
 		return
 	continue_btn.disabled = locked
-	continue_btn.text = "请先选择锻魂" if locked else "继续 ▶"
+	if locked:
+		continue_btn.text = "请先选择锻魂"
+	else:
+		continue_btn.text = ("踏入第 %d 幕 ▶" % _current_act) if _current_act >= 2 else "继续 ▶"
+
+
+func refresh_sanctuary_status() -> void:
+	if controller != null:
+		if status_label != null:
+			status_label.text = "HP %d/%d · 金币 %d" % [
+				int(controller.player_hp), int(controller.player_hp_max), int(controller.gold)]
+		if shop_info_label != null:
+			var free_n: int = 0
+			var price_now: int = 0
+			if controller._shop_system != null:
+				free_n = int(controller._shop_system.free_rerolls_per_room())
+				price_now = int(controller._shop_system.reroll_price())
+			var free_txt := ("当前刷新免费" if price_now == 0 else "当前刷新 %d 金" % price_now)
+			shop_info_label.text = "选锻魂前后均可自由逛店 · 免费刷 %d 次 · %s" % [free_n, free_txt]
+
+
+func open_sanctuary_shop() -> void:
+	if controller == null or controller.hud == null:
+		return
+	controller.hud._show_shop_screen()
+	refresh_sanctuary_status()
 
 
 func _on_power_pressed() -> void:
@@ -199,9 +269,10 @@ func _on_hp_pressed() -> void:
 	choose_boon("hp")
 
 
-# 选择一个锻魂（public：键盘/测试/自动流程共用）。
-# 选择与发放同一次调用内完成：先发信号让 controller 调 growth.grant_act_boon()，
-# 再把本屏切到「已选择」只读态。选择本身不关闭章节头。
+func _on_tuning_pressed() -> void:
+	choose_boon("tuning")
+
+
 func choose_boon(kind: String) -> void:
 	if not visible or not _boon_required or _boon_satisfied:
 		return
@@ -211,39 +282,58 @@ func choose_boon(kind: String) -> void:
 	_boon_choice = kind
 	boon_chosen.emit(_current_act, kind)
 	boon_title.text = "幕间锻魂 · 已选择"
-	power_btn.disabled = true
-	hp_btn.disabled = true
-	power_btn.modulate = Color.WHITE if kind == "power" else Color(0.55, 0.55, 0.55)
-	hp_btn.modulate = Color.WHITE if kind == "hp" else Color(0.55, 0.55, 0.55)
-	boon_hint.text = "已选择：%s · 按 Esc / 回车或点击「继续」关闭" % _boon_name(kind)
+	for b in [power_btn, hp_btn, tuning_btn]:
+		b.disabled = true
+		b.modulate = Color(0.62, 0.62, 0.62)
+	if kind == "hp":
+		hp_btn.modulate = Color(1.0, 0.92, 0.55)
+	elif kind == "tuning":
+		tuning_btn.modulate = Color(1.0, 0.92, 0.55)
+	else:
+		power_btn.modulate = Color(1.0, 0.92, 0.55)
+	boon_hint.text = "已选择：%s · 可继续逛行商；按回车或点「踏入下一幕」出发" % _boon_name(kind)
 	boon_hint.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
 	_set_continue_locked(false)
+	refresh_sanctuary_status()
 
 
 func _on_continue() -> void:
 	_close()
 
 
-# 未选择时只提示、不关闭；Esc 同样走这里（B2）。
 func _flash_boon_hint() -> void:
 	if boon_hint == null:
 		return
-	boon_hint.text = "请先选择一项"
+	boon_hint.text = "请先选择一项幕间锻魂"
 	boon_hint.add_theme_color_override("font_color", Palette.ENEMY)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	# C2（2026-12-10）：关闭键只认 Esc / 回车；空格与任意键不再关闭。
-	# 未选择时 Esc/回车也只提示「请先选择」；仍吞掉输入，避免隔着章节头开 ESC 菜单。
 	if event is InputEventKey and event.pressed and not event.is_echo():
 		var key: int = event.keycode
-		if key == KEY_ESCAPE or key == KEY_ENTER or key == KEY_KP_ENTER:
+		if key == KEY_SPACE:
+			# F7 保持：空格绝不关闭圣所，也绝不漏给背后转轮
 			get_viewport().set_input_as_handled()
+			return
+		if key == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			if controller != null and controller.hud != null:
+				# 行商货架位于圣所上层：即使未选锻魂，ESC 也优先关店回圣所
+				if controller.hud.shop_screen_is_open():
+					controller.hud.hide_shop_screen()
+					refresh_sanctuary_status()
+					return
 			if _boon_required and not _boon_satisfied:
 				_flash_boon_hint()
 				return
+			if controller != null and controller.hud != null:
+				if not controller.hud.esc_menu.visible:
+					controller.hud.open_esc_menu()
+			return
+		if key == KEY_ENTER or key == KEY_KP_ENTER:
+			get_viewport().set_input_as_handled()
 			_close()
 
 
@@ -253,23 +343,22 @@ func _close() -> void:
 	if _boon_required and not _boon_satisfied:
 		_flash_boon_hint()
 		return
+	if controller != null and controller.hud != null and controller.hud.shop_screen_is_open():
+		controller.hud.hide_shop_screen()
 	hide()
 	continue_requested.emit(_current_act)
 
 
-# 自动流程（bot / smoke / 旧测试）：未选择则按 kind 选择，然后关闭。
-# 不改变手动路径的「未选择不可关闭」；仅供不驱动鼠标键盘的自动化使用。
 func auto_continue(kind: String = "power") -> void:
 	if not visible:
 		return
 	if _boon_required and not _boon_satisfied:
 		choose_boon(kind)
 	if _boon_required and not _boon_satisfied:
-		return   # kind 非法时保持打开（与手动路径一致）
+		return
 	_close()
 
 
-# 重置用：清空每幕显示记录与残留文本（跨局重置 / 测试）。
 func reset_shown() -> void:
 	_shown_acts.clear()
 	_current_act = 0
@@ -279,6 +368,10 @@ func reset_shown() -> void:
 	_boon_choice = ""
 	if chapter_label != null:
 		chapter_label.text = ""
+	if sanctuary_title != null:
+		sanctuary_title.text = ""
+	if status_label != null:
+		status_label.text = ""
 	if ambience_label != null:
 		ambience_label.text = ""
 	if flow_label != null:
@@ -291,12 +384,7 @@ func reset_shown() -> void:
 		boon_granted.visible = false
 	if boon_hint != null:
 		boon_hint.text = ""
-	if power_btn != null:
-		power_btn.disabled = false
-		power_btn.modulate = Color.WHITE
-	if hp_btn != null:
-		hp_btn.disabled = false
-		hp_btn.modulate = Color.WHITE
+	_reset_boon_btn_states()
 	_set_continue_locked(false)
 	if boss_info != null:
 		for c in boss_info.get_children():

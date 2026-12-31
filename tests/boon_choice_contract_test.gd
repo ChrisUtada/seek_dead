@@ -118,16 +118,15 @@ func _run() -> void:
 	await get_tree().process_frame
 
 
-# F6 + F7 + C2：ACT1 无块、无横幅；空格不关闭，回车关闭，不发放。
+# Sprint 7A 新规格：ACT1 开局零阻塞直进战斗、不弹圣所/锻魂、无横幅；数据真源保留。
 func _test_act1_no_block() -> void:
-	_check(_duel._chapter_intro.visible, "F6 ACT1 章节头显示")
-	_check(not _duel._chapter_intro.boon_block.visible, "F6 ACT1 无锻魂块")
+	_check(not _duel._chapter_intro.visible, "F6/S7 ACT1 开局不弹章节头/圣所")
+	var d1: Dictionary = _duel.chapter_intro_data(1)
+	_check(String(d1.get("boss_name", "")) != "" and d1.has("weakness"),
+		"S7 chapter_intro_data(1) 完整保留 ACT1 Boss 名称与弱点")
+	_check(int(_duel.room_index) == 0, "S7 ACT1 直进第 1 房")
 	var b0 := _bonus()
 	var hp0 := int(_duel.player_hp_max)
-	_duel._chapter_intro._unhandled_input(_key(KEY_SPACE))
-	_check(_duel._chapter_intro.visible, "F7 ACT1 空格不关闭章节头")
-	_duel._chapter_intro._unhandled_input(_key(KEY_ENTER))
-	_check(not _duel._chapter_intro.visible, "C2 ACT1 回车关闭章节头")
 	_check(_bonus() == b0 and int(_duel.player_hp_max) == hp0, "F6 ACT1 无锻魂数值变化")
 	_check(not _duel.growth.granted_acts.has(1), "F6 ACT1 不记发放")
 	_check(int(_duel.hud.act_boon_banner_count) == 0, "F6 ACT1 无关屏横幅")
@@ -141,7 +140,7 @@ func _test_act2_hp_route() -> void:
 	var ci = _duel._chapter_intro
 	_check(ci.visible, "F1 ACT2 章节头显示")
 	_check(ci.boon_block.visible, "F1 ACT2 锻魂块显示")
-	_check(ci.power_btn.visible and ci.hp_btn.visible, "F1 ACT2 出现两个选项")
+	_check(ci.power_btn.visible and ci.hp_btn.visible and ci.tuning_btn.visible, "F1 ACT2 出现三个锻魂选项（含调律）")
 	_check(ci.continue_btn.disabled, "F1 未选择时「继续」禁用")
 
 	var room0 := int(_duel.room_index)
@@ -162,8 +161,8 @@ func _test_act2_hp_route() -> void:
 	_check(int(_duel.hud.popup_on_hp_count) == hp_pop0, "B6 ACT2 锻魂发放不弹血条飘字")
 	_check(int(_duel.player_hp_max) == max0 + int(_duel.growth.ACT_BOON_HP),
 		"F2 磐岩最大生命 +%d（实测 %d）" % [_duel.growth.ACT_BOON_HP, int(_duel.player_hp_max) - max0])
-	_check(int(_duel.player_hp) == mini(int(_duel.player_hp_max), hp0 + int(_duel.growth.ACT_BOON_HP)),
-		"F2 磐岩当前 HP +%d（不超上限）" % int(_duel.growth.ACT_BOON_HP))
+	_check(int(_duel.player_hp) == mini(int(_duel.player_hp_max), hp0 + int(_duel.growth.ACT_BOON_HP_HEAL)),
+		"F2 磐岩回复 +%d（钳位不超上限）" % int(_duel.growth.ACT_BOON_HP_HEAL))
 	_check(_bonus() == power0, "F2 磐岩不加符号伤害")
 	_check(String(_duel.growth.boon_choices.get(2, "")) == "hp", "B3 记录 boon_choices[2]=hp")
 	_check(_duel.growth.granted_acts.has(2), "F2 ACT2 记入 granted_acts")
@@ -172,12 +171,16 @@ func _test_act2_hp_route() -> void:
 		"B3 Journal 记 kind=hp / amount=%d" % int(_duel.growth.ACT_BOON_HP))
 	_check(not ci.continue_btn.disabled, "选择后「继续」解锁")
 
-	# F7：已选择后空格仍不关闭；Esc 才关闭（C2）。
+	# S7：已选择后空格仍不关闭圣所；ESC 打开上方 EscMenu（不推进），点继续才踏入下一幕。
 	var banners0 := int(_duel.hud.act_boon_banner_count)
 	ci._unhandled_input(_key(KEY_SPACE))
 	_check(ci.visible, "F7 已选择后空格不关闭")
 	ci._unhandled_input(_key(KEY_ESCAPE))
-	_check(not ci.visible, "C2 已选择后 Esc 关闭")
+	_check(ci.visible and _duel.hud.esc_menu.visible and get_tree().paused,
+		"S7 已选锻魂后 ESC 打开 EscMenu 而不关闭圣所")
+	_duel.hud.esc_menu.close()
+	_check(not _duel.hud.esc_menu.visible and ci.visible and not get_tree().paused, "S7 关闭 EscMenu 后回到圣所")
+	ci.continue_btn.pressed.emit()
 	_check(int(_duel.room_index) == _first_idx_of_act(2), "F1 选择后关闭进入 ACT2 首房")
 	_check(int(_duel.current_act) == 2, "F1 选择后 current_act=2")
 	_check(int(_duel.hud.act_boon_banner_count) == banners0 + 1, "F4 关屏横幅出现一次")

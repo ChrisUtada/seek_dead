@@ -67,6 +67,7 @@ func _run() -> void:
 	await _frames(3)
 	_duel.reel_system._timer.stop()
 	_check(_duel.run_nodes != null, "B0 节点模式 run_nodes 已建立")
+	_check(not _duel._chapter_intro.visible, "B3/S7 ACT1 开局零弹窗直进节点 1（不显示章节头）")
 
 	var tbl: Dictionary = _duel.NODE_RIA_TABLE
 	var expect_tbl := {
@@ -225,7 +226,7 @@ func _run() -> void:
 		_check(idxs == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 			"B1 ACT%d 精确依次生成节点 1..10 各一次（实 %s）" % [a, str(idxs)])
 	_check(final_boss_seen, "B3 三幕 10 节点走完后进入最终 Boss")
-	_check(chapters_seen == [1, 2, 3], "B3 三幕章节头均展示并确认（%s）" % str(chapters_seen))
+	_check(chapters_seen == [2, 3], "B3/S7 ACT2/3 幕间圣所均展示并确认，ACT1 不弹（%s）" % str(chapters_seen))
 
 	# 0 类合法特殊房自动跳过到下一节点，不补发、不生成房
 	var rn_zero = RUN_NODES.new(_duel)

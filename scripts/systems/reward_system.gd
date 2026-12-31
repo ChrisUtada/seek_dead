@@ -83,6 +83,8 @@ func reset_run() -> void:
 	_loot_view = {}
 	_draft_active = false
 	_draft_result = null
+	if _draft_composer != null:
+		_draft_composer.paid_reroll_base_discount = 0
 	# T3-L L4：克制候选每幕一次的状态与冻结缓存随新局清零（跨幕不继承、跨局不残留）
 	elite_counter_offered_acts.clear()
 	_elite_draft_cache.clear()
@@ -1273,6 +1275,7 @@ func build_loot_offer(source: String, act: int, opts: Dictionary = {}, forced_qu
 	if bool(opts.get("growth_only", false)):
 		# P2 新路径：普通/精英战后成长走 Draft 引擎
 		var snap = RunStateAnalyzer.capture(_ctrl)
+		_draft_composer.paid_reroll_base_discount = int(_ctrl.growth.boon_reroll_discount()) if _ctrl.growth != null else 0
 		_draft_composer.reset_reroll_state()
 		# P0.3：技艺卡始终作为 skill 类别候选进入池（参与一级类别 8% 权重，V1.1 §21）。
 		# 保底（前3房）由 force_skill 绕过权重强制注入；取消旧 15% 独立随机注入。
@@ -1558,6 +1561,43 @@ func settle_loot_offer(index: int) -> Dictionary:
 	_loot_settled = true
 	_ctrl._post_battle.clear_pending_choices()
 	return res
+
+
+# Sprint 7A：战利品消耗品满腰带原位替换——UI 弹层选定旧腰带 uid 后调用；
+# 与 settle_loot_offer 无参/直调路径互不干扰（直调仍按原满腰带折现兜底）。
+func settle_loot_consumable_replace(index: int, old_uid: String) -> Dictionary:
+	_loot_locked_index = -1
+	if _loot_view != null:
+		_loot_view["locked_index"] = -1
+	if _loot_settled:
+		_note_already_settled()
+		return {"ok": false, "reason": "already_settled"}
+	var opt: Dictionary = loot_offer_option(index)
+	var p := String(opt.get("path", ""))
+	var cd: ItemData = load(p) if p != "" else null
+	if cd == null:
+		return {"ok": false, "reason": "invalid_option"}
+	var slot_idx := -1
+	for i in range(_ctrl.consumable_slots.size()):
+		if String(_ctrl.consumable_slots[i].get("uid", "")) == old_uid:
+			slot_idx = i
+			break
+	if slot_idx < 0:
+		return {"ok": false, "reason": "invalid_replace_target"}
+	var old_name := _ctrl._shop_name(String(_ctrl.consumable_slots[slot_idx].get("path", "")), "active")
+	_ctrl._consumable_uid += 1
+	_ctrl.consumable_slots[slot_idx] = {
+		"path": p, "item_id": cd.item_id, "charges": cd.charges, "uid": "c%d" % _ctrl._consumable_uid}
+	if not _ctrl.meta["owned_consumables"].has(p):
+		_ctrl.meta["owned_consumables"].append(p)
+	_ctrl._refresh_consumable_panel()
+	_loot_settled = true
+	if _ctrl._post_battle != null:
+		_ctrl._post_battle.clear_pending_choices()
+	_ctrl.hud._log("战利品替换消耗品：%s → %s（腰带原位替换）" % [old_name, cd.item_name])
+	_ctrl.invalidate_state()
+	_ctrl.hud._refresh_meta()
+	return {"ok": true, "kind": "consumable_replace", "path": p, "old_uid": old_uid}
 
 
 func settle_loot_queued_growth(cand: Dictionary) -> Dictionary:

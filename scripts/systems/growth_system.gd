@@ -46,7 +46,9 @@ const GUARD_SHIELD := 8
 # 只改本局运行时状态，不改敌人 / ante / 存档；ACT I 不发也不显示。
 const ACT_BOON_POWER := 8
 const ACT_BOON_HP := 15
-const BOON_KINDS := ["power", "hp"]   # "power"=淬锋 / "hp"=磐岩
+const ACT_BOON_HP_HEAL := 25          # Sprint 7A：磐岩回复量 15 → 25（最大生命仍 +15）
+const ACT_BOON_TUNING_DISCOUNT := 2  # Sprint 7A：调律每次使战后重抽基础费 -2（下限 3）
+const BOON_KINDS := ["power", "hp", "tuning"]   # 淬锋 / 磐岩 / 调律
 
 var enabled: bool = true         # 探针开关（M2-04 对照组）：false 时房间胜利不发历练
 var perk_ids: Array[String] = []
@@ -164,11 +166,48 @@ func act_boon_preview(act: int) -> Dictionary:
 	return {
 		"power": ACT_BOON_POWER,
 		"hp": ACT_BOON_HP,
+		"heal": ACT_BOON_HP_HEAL,
+		"tuning_discount": ACT_BOON_TUNING_DISCOUNT,
 		"total": ACT_BOON_POWER * (_choice_count("power") + (0 if granted_acts.has(act) else 1)),
 		"hp_total": ACT_BOON_HP * (_choice_count("hp") + (0 if granted_acts.has(act) else 1)),
 		"granted": granted_acts.has(act),
 		"choice": String(boon_choices.get(act, "")),
 	}
+
+
+# Sprint 7A：调律常驻祝福——战后付费重抽基础费减免（保底 3 金由 base_paid_reroll_cost 钳制）
+# 与每房/幕间商店免费刷新次数。两者均由 boon_choices 中的 tuning 次数唯一派生，
+# reset_run 清空 choices 即归零，读档经 boon_choices 还原自动精确恢复（老档无 tuning 恒为 0）。
+func boon_reroll_discount() -> int:
+	return ACT_BOON_TUNING_DISCOUNT * _choice_count("tuning")
+
+
+func boon_shop_free_rerolls() -> int:
+	return _choice_count("tuning")
+
+
+func serialize() -> Dictionary:
+	var granted: Array = []
+	for a in granted_acts:
+		granted.append(int(a))
+	granted.sort()
+	var choices := {}
+	for a in boon_choices:
+		choices[str(int(a))] = String(boon_choices[a])
+	return {"choices": choices, "granted": granted, "tuning": boon_shop_free_rerolls()}
+
+
+func deserialize(d: Dictionary) -> void:
+	granted_acts.clear()
+	boon_choices.clear()
+	var granted = d.get("granted", [])
+	if granted is Array:
+		for a in granted:
+			granted_acts[int(a)] = true
+	var choices = d.get("choices", {})
+	if choices is Dictionary:
+		for k in choices:
+			boon_choices[int(k)] = String(choices[k])
 
 
 # 体验单（2026-12-10）：本局已选择某一路线的幕数。
@@ -198,6 +237,8 @@ func act_boon_banner_text(act: int) -> String:
 			return "⚔ 淬锋：本局符号伤害 +%d（累计 +%d）" % [ACT_BOON_POWER, boon_total()]
 		"hp":
 			return "🛡 磐岩：最大生命 +%d（累计 +%d）" % [ACT_BOON_HP, boon_hp_total()]
+		"tuning":
+			return "⚙ 调律：战后重抽 -%d 金 / 商店免费刷 +%d" % [boon_reroll_discount(), boon_shop_free_rerolls()]
 	return ""
 
 
@@ -223,16 +264,31 @@ func grant_act_boon(act: int, kind: String = "power") -> bool:
 			# 换幕提示由章节头承担（ChapterIntro），这里只留战斗内日志一行。
 			_ctrl.hud._log("◆ 幕间锻魂·淬锋：本局所有符号伤害 +%d（累计 +%d）" % [
 				ACT_BOON_POWER, _ctrl._reward_system.run_power_bonus])
-	else:
+	elif kind == "hp":
 		amount = ACT_BOON_HP
 		var hp_before: int = int(_ctrl.player_hp)
 		_ctrl.player_hp_max += ACT_BOON_HP
-		_ctrl.player_hp = mini(_ctrl.player_hp_max, _ctrl.player_hp + ACT_BOON_HP)
+		_ctrl.player_hp = mini(_ctrl.player_hp_max, _ctrl.player_hp + ACT_BOON_HP_HEAL)
+		var healed_now: int = int(_ctrl.player_hp) - hp_before
 		if _ctrl.hud != null:
-			_ctrl.hud._log("◆ 幕间锻魂·磐岩：最大生命 +%d（现 %d/%d）" % [
-				ACT_BOON_HP, _ctrl.player_hp, _ctrl.player_hp_max])
+			_ctrl.hud._log("◆ 幕间锻魂·磐岩：最大生命 +%d，回复 +%d（现 %d/%d）" % [
+				ACT_BOON_HP, healed_now, _ctrl.player_hp, _ctrl.player_hp_max])
 		if _ctrl._telemetry != null:
-			_ctrl._telemetry.on_heal(int(_ctrl.player_hp) - hp_before, 0, "regen")   # T1.8 观测
+			_ctrl._telemetry.on_heal(healed_now, 0, "regen")   # T1.8 观测：如实记真实回复量
+	else:
+		# tuning（调律）：重抽基础费 -2、免费刷新 +1（计数由 boon_choices 派生，此处仅日志与刷新）
+		amount = 1
+		if _ctrl._reward_system != null and _ctrl._reward_system._draft_composer != null:
+			_ctrl._reward_system._draft_composer.paid_reroll_base_discount = boon_reroll_discount()
+			_ctrl._reward_system._draft_composer.paid_reroll_cost = (
+				_ctrl._reward_system._draft_composer.base_paid_reroll_cost()
+				+ 5 * _ctrl._reward_system._draft_composer.paid_rerolls_used)
+		if _ctrl.hud != null:
+			_ctrl.hud._log("◆ 幕间锻魂·调律：战后付费重抽基础费 -%d（当前 -%d），商店免费刷新 +1" % [
+				ACT_BOON_TUNING_DISCOUNT, boon_reroll_discount()])
+		# 幕间圣所旁边的商店若开着，立即刷新按钮显示 0 金免费刷新
+		if _ctrl.hud != null and _ctrl.hud.has_method("shop_screen_is_open") and _ctrl.hud.shop_screen_is_open():
+			_ctrl.hud._refresh_shop()
 	if _ctrl._journal != null:
 		_ctrl._journal.note_act_boon(act, kind, amount)
 	_ctrl.invalidate_state()

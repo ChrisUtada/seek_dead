@@ -94,6 +94,17 @@ func _on_shop_card_pressed(offer: Dictionary) -> void:
 		hud.request_charm_replace("替换护符", info, cands,
 			func(old_path: String): hud.buy_replace_requested.emit(_pending_offer, old_path))
 		return
+	if kind == "active" and controller._shop_system.consumable_slots_full():
+		var price: int = int(offer.get("price", 0))
+		if controller.gold < price:
+			hud._log("金币不足（需 %d）" % price)
+			return
+		_pending_offer = offer
+		var np_a := String(offer.get("path", ""))
+		hud.request_consumable_replace("替换腰带道具", controller._consumable_item_info(np_a),
+			controller._consumable_replace_cands(),
+			func(old_uid: String): hud.buy_replace_requested.emit(_pending_offer, old_uid))
+		return
 	hud.buy_requested.emit(offer)
 
 func show_screen() -> void:

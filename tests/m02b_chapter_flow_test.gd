@@ -65,22 +65,14 @@ func _run() -> void:
 	var rooms = _duel.ROOMS
 	print("M02BFLOW|INFO rooms=%d acts=%s" % [rooms.size(), str(_act_seq())])
 
-	# --- R2：ACT1 开局路径（_confirm_loadout 后已显示并记录，不阻塞进房） ---
-	_check(_duel._chapter_intro.visible, "ACT1 开局显示章节头")
-	_check(_duel._chapter_shown_acts.has(1), "ACT1 记为已显示")
+	# --- R2（Sprint 7A 新规格）：ACT1 开局零阻塞直进首房，不弹章节头/圣所，但数据真源完整 ---
+	_check(not _duel._chapter_intro.visible, "ACT1 开局不弹阻塞章节头（直进战斗）")
+	_check(_duel._chapter_shown_acts.has(1), "ACT1 记为已处理（不重复弹）")
 	_check(_duel._chapter_pending_next_idx == -1, "ACT1 不设 pending（不阻塞进房）")
-
-	# --- R1：章节头可见时全局空格必须被吞掉，不得隔着屏开转 ---
-	var ev_space := InputEventKey.new()
-	ev_space.pressed = true
-	ev_space.keycode = KEY_SPACE
-	_duel._input(ev_space)
-	_check(not _duel.reel_system.spinning, "章节头可见时空格不开转")
-
-	# 确认后关闭且不重置当前房（ACT1 开局路径，不是跨幕路径）
-	_duel._chapter_intro.continue_btn.pressed.emit()
-	_check(not _duel._chapter_intro.visible, "ACT1 开局确认后关闭")
-	_check(_duel.room_index == 0, "ACT1 开局确认不重置当前房")
+	_check(_duel.room_index == 0 and not _duel.in_interroom, "ACT1 直进第 1 房而非卡在弹窗前")
+	var a1d: Dictionary = _duel.chapter_intro_data(1)
+	_check(String(a1d.get("boss_name", "")) != "" and a1d.has("weakness"),
+		"chapter_intro_data(1) 仍完整返回 ACT1 Boss 情报（%s）" % String(a1d.get("boss_name", "")))
 
 	# --- ① ACT1 -> ACT2：章节头在跨幕首房前显示，确认后锻魂+进对房 ---
 	_reset_chapter()
@@ -94,7 +86,13 @@ func _run() -> void:
 		var rng0 := int(_duel._reward_system._loot.seed_value())
 		# 触发下一房
 		_duel._on_next_room_pressed()
-		_check(_duel._chapter_intro.visible, "跨幕：章节头显示")
+		_check(_duel._chapter_intro.visible, "跨幕：幕间圣所显示")
+		# R1：圣所可见时全局空格仍被吞掉，不得隔着屏开转
+		var ev_space := InputEventKey.new()
+		ev_space.pressed = true
+		ev_space.keycode = KEY_SPACE
+		_duel._input(ev_space)
+		_check(not _duel.reel_system.spinning, "幕间圣所可见时空格不开转")
 		_check(_duel._chapter_pending_next_idx == a2first, "待进房下标暂存正确")
 		_check(_duel.room_index == a2first - 1, "显示期间未提前进房")
 		_check(int(_duel._reward_system._loot.seed_value()) == rng0, "显示章节头不耗 RNG")

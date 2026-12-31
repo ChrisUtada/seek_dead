@@ -243,6 +243,9 @@ func _render_overview() -> void:
 	_add_label("进度：ACT %d · 房间 %d/%d%s" % [
 		int(d.get("act", 1)), int(d.get("room_no", 1)), int(d.get("room_total", 0)),
 		(" · " + room_name) if room_name != "" else ""], 9, Palette.TITLE)
+	_add_label("本幕首领：%s（%s · 弱 %s）" % [
+		String(d.get("act_boss_name", "")), String(d.get("act_boss_elem", "")),
+		String(d.get("act_boss_weak", "无"))], 8, Palette.TITLE)
 	_add_label("金币：%d" % int(d.get("gold", 0)), 9, Palette.TITLE)
 	_add_label("武器：%s" % _join_names(d.get("weapons", [])), 8, Palette.PLAYER)
 	_add_label("技能：%s" % _join_names(d.get("skills", [])), 8, Palette.PLAYER)
@@ -348,17 +351,24 @@ func _boon_choice_line(d: Dictionary) -> String:
 	var choices = d.get("boon_choices", {})
 	var power_n := 0
 	var hp_n := 0
+	var tun_n := 0
 	if choices is Dictionary:
 		for a in choices:
 			if String(choices[a]) == "power":
 				power_n += 1
 			elif String(choices[a]) == "hp":
 				hp_n += 1
+			elif String(choices[a]) == "tuning":
+				tun_n += 1
 	var parts: Array[String] = []
 	if power_n > 0:
 		parts.append("淬锋 ×%d（伤害 +%d）" % [power_n, int(d.get("boon_total", 0))])
 	if hp_n > 0:
 		parts.append("磐岩 ×%d（生命 +%d）" % [hp_n, int(d.get("boon_hp_total", 0))])
+	if tun_n > 0:
+		parts.append("调律 ×%d（重抽 -%d金 / 免费刷 +%d）" % [
+			tun_n, int(d.get("boon_reroll_discount", tun_n * 2)),
+			int(d.get("boon_shop_free_rerolls", tun_n))])
 	if parts.is_empty():
 		return "幕间锻魂：未选择"
 	return "幕间锻魂：" + " · ".join(parts)

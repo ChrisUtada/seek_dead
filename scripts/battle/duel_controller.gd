@@ -525,6 +525,7 @@ func _ready() -> void:
 	hud.controller = self
 	# M-02b：章节头覆盖屏（挂 hud，默认隐藏；确认回调推进跨幕流程）
 	_chapter_intro = CHAPTER_INTRO_SCENE.instantiate()
+	_chapter_intro.controller = self
 	hud.add_child(_chapter_intro)
 	_chapter_intro.continue_requested.connect(_on_chapter_intro_continued)
 	_chapter_intro.boon_chosen.connect(_on_chapter_intro_boon_chosen)
@@ -1219,6 +1220,14 @@ func _on_loot_offer_chosen(index: int) -> void:
 			return
 		room_flow.after_loot_settled()
 		return
+	var o_kind := String(opt.get("kind", ""))
+	var o_path := String(opt.get("path", ""))
+	if (o_kind == "consumable" or (o_kind == "item" and String(opt.get("category", "")) == "active")) \
+			and o_path != "" and consumable_slots.size() >= CONSUMABLE_CAP:
+		hud.request_consumable_replace("战利品：替换消耗品", _consumable_item_info(o_path),
+			_consumable_replace_cands(),
+			func(old_uid: String) -> void: _on_loot_consumable_replace_chosen(index, old_uid))
+		return
 	if bool(opt.get("needs_replace", false)):
 		# D2：回路满 2 槽先选卸下哪一张，再走回路替换结算；取消不做任何改动。
 		if String(opt.get("replace_kind", "")) == "circuit":
@@ -1241,6 +1250,14 @@ func _on_loot_offer_chosen(index: int) -> void:
 	var res: Dictionary = _reward_system.settle_loot_offer(index)
 	if not bool(res.get("ok", false)):
 		hud._log("战利品结算失败：%s" % String(res.get("reason", "")))
+		return
+	room_flow.after_loot_settled()
+
+
+func _on_loot_consumable_replace_chosen(index: int, old_uid: String) -> void:
+	var res: Dictionary = _reward_system.settle_loot_consumable_replace(index, old_uid)
+	if not bool(res.get("ok", false)):
+		hud._log("战利品消耗品替换失败：%s" % String(res.get("reason", "")))
 		return
 	room_flow.after_loot_settled()
 
@@ -1392,6 +1409,8 @@ func _roll_shop() -> void:
 func _after_shop_change() -> void:
 	hud._refresh_shop()
 	hud._refresh_meta()
+	if _chapter_intro != null and _chapter_intro.visible:
+		_chapter_intro.refresh_sanctuary_status()
 
 
 func _on_shop_buy_replace_pressed(offer: Dictionary, old_path: String) -> void:
@@ -1465,7 +1484,25 @@ func run_overview() -> Dictionary:
 	for slot in consumable_slots:
 		consumables.append("%s×%d" % [
 			_display_name(String(slot.get("path", ""))), int(slot.get("charges", 0))])
+	var act_boss_name := ""
+	var act_boss_elem := ""
+	var act_boss_weak := "无"
+	if current_room != null and bool(current_room.final_boss):
+		act_boss_name = "终局"
+		act_boss_elem = "终局"
+	else:
+		var binfo: Dictionary = chapter_intro_data(maxi(1, int(current_act)))
+		act_boss_name = String(binfo.get("boss_name", ""))
+		act_boss_elem = String(binfo.get("boss_element_label", ""))
+		var wk: Array = binfo.get("weakness", [])
+		if wk.size() > 0:
+			act_boss_weak = ", ".join(PackedStringArray(wk))
 	return {
+		"act_boss_name": act_boss_name,
+		"act_boss_elem": act_boss_elem,
+		"act_boss_weak": act_boss_weak,
+		"boon_reroll_discount": int(growth.boon_reroll_discount()) if growth != null else 0,
+		"boon_shop_free_rerolls": int(growth.boon_shop_free_rerolls()) if growth != null else 0,
 		"act": int(current_act),
 		"room_no": int(room_index) + 1,
 		"room_total": _run_room_total(),
@@ -1525,17 +1562,32 @@ func chapter_intro_data(act: int) -> Dictionary:
 
 # M-02b：ACT1 开幕信息公开。房间已经开起来（_start_room(0) 不自动 spin），
 # 因此这里不设 pending、不阻断流程；确认只关屏。
+# Sprint 7A：ACT1 开局零阻塞——不再弹出全屏 ChapterIntro，只记录已展示与非阻塞日志，
+# chapter_intro_data(1) 数据真源保留，Boss 情报由 ESC 本局概览常驻可查。
 func show_chapter_intro_at_run_start() -> bool:
-	if _chapter_intro == null or _chapter_shown_acts.has(1):
-		return false
-	var data: Dictionary = chapter_intro_data(1)
-	if data.is_empty():
-		return false
-	if not _chapter_intro.show_for_run(data):
+	if _chapter_shown_acts.has(1):
 		return false
 	_chapter_shown_acts[1] = true
+	var data: Dictionary = chapter_intro_data(1)
+	if hud != null and not data.is_empty():
+		var wk: Array = data.get("weakness", [])
+		var wk_txt: String = ", ".join(PackedStringArray(wk)) if wk.size() > 0 else "无"
+		hud._log("◆ %s · 幕名开启，本幕首领：%s（%s · 弱 %s）" % [
+			String(data.get("chapter_name", "ACT I")), String(data.get("boss_name", "")),
+			String(data.get("boss_element_label", "")), wk_txt])
 	invalidate_state()
-	return true
+	return false
+
+
+# Sprint 7A：进入幕间圣所时冻结生成下一幕行商货架（独立局部 RNG，读档不在这里重掷）。
+func _prepare_sanctuary(act: int) -> void:
+	if _shop_system == null:
+		return
+	if _chapter_intro != null:
+		_chapter_intro.controller = self
+	_shop_system.roll_sanctuary_shop(act)
+	_shop_system.reroll_used = 0
+	invalidate_state()
 
 
 # M-02b：线性模式跨幕时，在首个战斗房前显示章节头。
@@ -1564,6 +1616,9 @@ func maybe_show_chapter_intro(next_idx: int) -> bool:
 		_chapter_pending_next_idx = -1
 		return false
 	_chapter_shown_acts[next_act] = true
+	in_interroom = true   # 跨幕圣所属幕间间歇枢纽（也是选完锻魂后可安全存档的前提）
+	_prepare_sanctuary(next_act)
+	_refresh_interroom_entry()
 	invalidate_state()
 	return true
 
@@ -1583,11 +1638,14 @@ func _on_chapter_intro_continued(act: int) -> void:
 	# growth.enabled=false 的探针/对照组不跑锻魂，也不允许因此卡住换幕。
 	if next_act >= 2 and growth != null and growth.enabled and not growth.granted_acts.has(next_act):
 		return   # B2：未选择不可进房
+	if hud != null:
+		hud.hide_shop_screen()
 	_chapter_pending_next_idx = -1
 	_maybe_show_act_boon_banner(act)   # 关屏横幅：同幕只一次，非模态
 	if run_nodes != null:
 		_node_present_current()   # B3：章节头确认后才显示本幕第一个岔路
 	else:
+		in_interroom = false             # 圣所关闭进入战斗房（与 on_next_room_pressed 同口径）
 		_start_room(idx)                   # 再进入本幕第一房
 
 
@@ -1597,6 +1655,10 @@ func _on_chapter_intro_boon_chosen(act: int, kind: String) -> void:
 	if growth == null:
 		return
 	growth.grant_act_boon(act, kind)
+	if _reward_system != null and _reward_system._draft_composer != null:
+		_reward_system._draft_composer.paid_reroll_base_discount = int(growth.boon_reroll_discount())
+	if _chapter_intro != null:
+		_chapter_intro.refresh_sanctuary_status()
 
 
 # 体验单（2026-12-10）：关闭章节头后的非模态横幅（HUD 顶部滑入、2 秒淡出）。
@@ -1887,14 +1949,15 @@ func _node_start_run() -> void:
 	room_index = -1
 	current_room = null
 	current_act = int(run_nodes.act)
-	if not _node_show_chapter(1):
-		_node_present_current()
-	else:
-		_refresh_interroom_entry()
+	# Sprint 7A：节点模式 ACT1 同样不弹章节头，直接展示节点 1 岔路/转轮待机
+	show_chapter_intro_at_run_start()
+	in_interroom = true
+	_node_present_current()
+	_refresh_interroom_entry()
 
 
 func _node_show_chapter(act: int) -> bool:
-	if _chapter_intro == null or _chapter_shown_acts.has(act):
+	if act < 2 or _chapter_intro == null or _chapter_shown_acts.has(act):
 		return false
 	var data: Dictionary = chapter_intro_data(act)
 	if data.is_empty():
@@ -1902,6 +1965,7 @@ func _node_show_chapter(act: int) -> bool:
 	if not _chapter_intro.show_for_run(data):
 		return false
 	_chapter_shown_acts[act] = true
+	_prepare_sanctuary(act)
 	_chapter_pending_next_idx = maxi(0, int(room_index) + 1)   # 仅作“等确认”哨兵
 	in_interroom = true
 	_refresh_interroom_entry()
@@ -2560,6 +2624,11 @@ func _linear_chest_reveal(_ignored = null) -> void:
 			primary_cb = _linear_chest_choose_charm_replace
 			sec_label = "折算金币 (+%d金)" % _sell_price("passive", p)
 			sec_cb = _linear_chest_open
+	elif cat == "active" and p != "" and consumable_slots.size() >= CONSUMABLE_CAP:
+		primary_label = "替换腰带道具"
+		primary_cb = _linear_chest_choose_consumable_replace
+		sec_label = "折算金币 (+%d金)" % _sell_price("active", p)
+		sec_cb = _linear_chest_open
 	# 主按钮走 primary_cb，开启前原始入口/无参 _linear_chest_open 语义保持不变
 	hud.request_special_room("chest", desc, [], primary_cb, Callable(), primary_label, Callable(), sec_label, sec_cb)
 	hud._chest_reveal_active = false
@@ -2646,6 +2715,61 @@ func _linear_chest_choose_charm_replace(_ignored = null) -> void:
 		_special_advance(), func() -> void:
 			# 取消只回揭晓层：不吞宝箱、不推进、不重抽
 			_linear_chest_reveal())
+
+func _consumable_item_info(path: String) -> String:
+	var cd = load(path) if path != "" else null
+	if cd == null:
+		return _shop_name(path, "active")
+	return "%s：%s（%d 次）" % [String(cd.item_name), String(cd.description), int(cd.charges)]
+
+
+func _consumable_replace_cands() -> Array:
+	var out: Array = []
+	for slot in consumable_slots:
+		var sp := String(slot.get("path", ""))
+		var cd = load(sp) if sp != "" else null
+		out.append({
+			"uid": String(slot.get("uid", "")),
+			"name": String(cd.item_name) if cd != null else _shop_name(sp, "active"),
+			"charges": int(slot.get("charges", 0)),
+			"desc": String(cd.description) if cd != null else "",
+		})
+	return out
+
+
+func _linear_chest_choose_consumable_replace(_ignored = null) -> void:
+	if _linear_special_done or _linear_special_idx < 0 or _linear_special_idx >= ROOMS.size():
+		return
+	var params: Dictionary = ROOMS[_linear_special_idx].gimmick_params
+	var p := String(params.get("item_path", ""))
+	var cd: ItemData = load(p) if p != "" else null
+	if cd == null:
+		return
+	hud.request_consumable_replace("宝箱：替换腰带道具", _consumable_item_info(p), _consumable_replace_cands(),
+		func(old_uid: String) -> void:
+			if _linear_special_done:
+				return
+			var idx := -1
+			for i in range(consumable_slots.size()):
+				if String(consumable_slots[i].get("uid", "")) == old_uid:
+					idx = i
+					break
+			if idx < 0:
+				return
+			_linear_special_done = true
+			_consumable_uid += 1
+			consumable_slots[idx] = {
+				"path": p, "item_id": cd.item_id, "charges": cd.charges, "uid": "c%d" % _consumable_uid}
+			if not meta["owned_consumables"].has(p):
+				meta["owned_consumables"].append(p)
+			_refresh_consumable_panel()
+			hud._log("宝箱：原位替换腰带道具 → %s" % String(cd.item_name))
+			invalidate_state()
+			hud._refresh_meta()
+			_special_advance(), func() -> void:
+				if not _linear_special_done:
+					_linear_chest_reveal())
+
 
 # 宝箱确认：只结算一次，授予冻结物品，随后直接进下一房。武器进仓库不强制换装。
 # 直接调用（既有测试/工具路径）也只结算一次。

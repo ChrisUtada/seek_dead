@@ -59,7 +59,7 @@ static func save_block_reason(ctrl) -> String:
 			var rr = ctrl.run_nodes.route_reel
 			if rr != null and String(rr.state) in ["spinning", "absorbing"]:
 				return "转轮旋转中无法保存"
-			if ctrl._chapter_pending_next_idx >= 0:
+			if ctrl._chapter_pending_next_idx >= 0 and not _sanctuary_boon_satisfied(ctrl):
 				return "进入新一幕前请先确认章节头（幕间锻魂），暂时无法保存"
 			if ctrl.room_flow != null and ctrl.room_flow.post_battle_active:
 				return "结算中无法保存"
@@ -72,7 +72,7 @@ static func save_block_reason(ctrl) -> String:
 			return "战斗中无法保存"
 		if ctrl.room_flow != null and ctrl.room_flow.post_battle_active:
 			return "结算中无法保存"
-		if ctrl._chapter_pending_next_idx >= 0:
+		if ctrl._chapter_pending_next_idx >= 0 and not _sanctuary_boon_satisfied(ctrl):
 			return "进入新一幕前请先确认章节头（幕间锻魂），暂时无法保存"
 		return ""
 	if ctrl.ROOMS.is_empty() or ctrl.current_room == null:
@@ -86,6 +86,9 @@ static func save_block_reason(ctrl) -> String:
 		return "房间内无法保存"
 	if ctrl.room_flow != null and ctrl.room_flow.post_battle_active:
 		return "结算中无法保存"
+	# Sprint 7A：圣所打开但未选锻魂时仍禁存；选完后可安全保存
+	if ctrl._chapter_intro != null and ctrl._chapter_intro.visible and not ctrl._chapter_intro.is_boon_satisfied():
+		return "请先选择本幕幕间锻魂后再保存"
 	# 跨幕首房前：章节头（幕间锻魂）尚未出现时不允许手动存档。
 	# 档案只记「目标房之前」，不含章节头的待办；此时若把目标写成新一幕首房，
 	# 读档会直接从 _start_room 进房，绕过「未选锻魂不可进房」。
@@ -97,6 +100,11 @@ static func save_block_reason(ctrl) -> String:
 				and not ctrl._chapter_shown_acts.has(nact):
 			return "进入新一幕前请先确认章节头（幕间锻魂），暂时无法保存"
 	return ""
+
+
+static func _sanctuary_boon_satisfied(ctrl) -> bool:
+	return ctrl != null and ctrl._chapter_intro != null and bool(ctrl._chapter_intro.visible) \
+		and bool(ctrl._chapter_intro.is_boon_satisfied())
 
 
 # 判定统一走 save_block_reason：空串 = 可以保存，否则是给玩家看的原因。
@@ -252,6 +260,7 @@ func _load_run(ctrl) -> bool:
 		rs.run_shield_next = int(d.get("run_shield_next", 0))
 		if rs._draft_composer != null:
 			rs._draft_composer.paid_rerolls_used = 0
+			rs._draft_composer.paid_reroll_base_discount = 0
 			rs._draft_composer.reset_reroll_state()
 
 	# 6) 熟练 / 铭印 / 锻魂账本。
@@ -289,11 +298,17 @@ func _load_run(ctrl) -> bool:
 	ctrl.hud._hide_loadout_screen()
 	ctrl.game_state = DuelController.FlowState.PLAYING
 	ctrl._run_save_loading = true
+	var san_d: Dictionary = d.get("sanctuary", {}) if d.get("sanctuary", {}) is Dictionary else {}
 	if ctrl.run_nodes != null:
 		ctrl._node_resume_after_load()   # B 组：岔路未选回歇期三选一；否则重进目标房
 	else:
-		ctrl._start_room(target)
+		var boot_idx: int = target
+		if bool(san_d.get("active", false)):
+			boot_idx = clampi(int(san_d.get("room_before", target)), 0, ctrl.ROOMS.size() - 1)
+		ctrl._start_room(boot_idx)
 	ctrl._run_save_loading = false
+	if bool(san_d.get("active", false)) and ctrl._chapter_intro != null:
+		_restore_sanctuary_scene(ctrl, san_d)
 	# 2026-12-13 单槽：旧档多余遗物只保留第一件；pending 二选一恢复（不自动替换）。
 	if ctrl._reward_system != null:
 		ctrl._reward_system.restore_pending_boss_relic_choice()
@@ -309,6 +324,24 @@ func _load_run(ctrl) -> bool:
 # ---------------------------------------------------------------------------
 # 序列化
 # ---------------------------------------------------------------------------
+
+static func _sanctuary_state(ctrl) -> Dictionary:
+	var ci = ctrl._chapter_intro
+	if ci == null or not bool(ci.visible) or not ci.has_method("sanctuary_act"):
+		return {"active": false}
+	var offers: Array = []
+	if ctrl._shop_system != null:
+		for o in ctrl._shop_system.shop_offers:
+			offers.append((o as Dictionary).duplicate(true))
+	return {
+		"active": true,
+		"act": int(ci.sanctuary_act()),
+		"room_before": int(ctrl.room_index),
+		"pending_next_idx": int(ctrl._chapter_pending_next_idx),
+		"shop_offers": offers,
+		"reroll_used": int(ctrl._shop_system.reroll_used) if ctrl._shop_system != null else 0,
+	}
+
 
 static func _build(ctrl, target: int) -> Dictionary:
 	var loadout := {
@@ -396,6 +429,7 @@ static func _build(ctrl, target: int) -> Dictionary:
 		"mastery": _int_dict(mastery),
 		"imprints": imprints,
 		"boons": {"choices": choices, "granted": granted},
+		"sanctuary": _sanctuary_state(ctrl),
 		"battles_fought": int(ctrl.battles_fought),
 
 		# 本单占位：局内 Journal 是诊断产物（导出包才落盘），不参与读档；奖励队列本单不跨房保存。
@@ -781,17 +815,34 @@ func _restore_mastery(ctrl, d: Dictionary) -> void:
 func _restore_boons(ctrl, d: Dictionary) -> void:
 	if ctrl.growth == null:
 		return
-	ctrl.growth.granted_acts.clear()
-	ctrl.growth.boon_choices.clear()
 	var b: Dictionary = d.get("boons", {}) if d.get("boons", {}) is Dictionary else {}
-	var granted = b.get("granted", [])
-	if granted is Array:
-		for a in granted:
-			ctrl.growth.granted_acts[int(a)] = true
-	var choices = b.get("choices", {})
-	if choices is Dictionary:
-		for k in choices:
-			ctrl.growth.boon_choices[int(k)] = String(choices[k])
+	ctrl.growth.deserialize(b)
+	if ctrl._reward_system != null and ctrl._reward_system._draft_composer != null:
+		var dc = ctrl._reward_system._draft_composer
+		dc.paid_reroll_base_discount = ctrl.growth.boon_reroll_discount()
+		dc.paid_reroll_cost = dc.base_paid_reroll_cost() + 5 * dc.paid_rerolls_used
+
+
+static func _restore_sanctuary_scene(ctrl, san_d: Dictionary) -> void:
+	var san_act: int = int(san_d.get("act", 2))
+	if ctrl._shop_system != null:
+		var restored_offers: Array[Dictionary] = []
+		var raw_offers = san_d.get("shop_offers", [])
+		if raw_offers is Array:
+			for o in raw_offers:
+				if o is Dictionary and String((o as Dictionary).get("path", "")) != "":
+					restored_offers.append((o as Dictionary).duplicate(true))
+		ctrl._shop_system.shop_offers = restored_offers
+		ctrl._shop_system.reroll_used = int(san_d.get("reroll_used", 0))
+	ctrl.in_interroom = true
+	if ctrl.run_nodes != null:
+		ctrl._chapter_pending_next_idx = maxi(0, int(ctrl.room_index) + 1)
+	else:
+		ctrl._chapter_pending_next_idx = clampi(int(san_d.get("pending_next_idx", int(ctrl.room_index) + 1)), 0, maxi(0, ctrl.ROOMS.size() - 1))
+	ctrl._chapter_shown_acts[san_act] = true
+	ctrl.hud.hide_shop_screen()
+	ctrl._chapter_intro.controller = ctrl
+	ctrl._chapter_intro.restore_sanctuary_view(ctrl.chapter_intro_data(san_act))
 
 
 func _restore_extras(ctrl, ex: Dictionary) -> void:

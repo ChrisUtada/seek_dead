@@ -492,6 +492,12 @@ func on_next_room_pressed() -> void:
 
 
 func on_shop_leave_pressed() -> void:
+	# Sprint 7A：幕间圣所内打开的行商只是覆盖层，关店返回圣所，绝不推进节点或房间
+	if _ctrl._chapter_intro != null and _ctrl._chapter_intro.visible:
+		_ctrl.hud.hide_shop_screen()
+		if _ctrl._chapter_intro.has_method("refresh_sanctuary_status"):
+			_ctrl._chapter_intro.refresh_sanctuary_status()
+		return
 	# 体验单（2026-12-11）D 组：商店房离开 = 结算本节点并推进（不进战斗）。
 	if _ctrl.run_nodes != null and _ctrl.current_room != null \
 			and String(_ctrl.current_room.kind) == "shop":
@@ -524,6 +530,10 @@ func return_to_loadout() -> void:
 	# Sprint 6D：先取消旧战斗协程/旋转，防止放弃后旧协程在整备页继续醒来
 	if _ctrl.turn_flow != null:
 		_ctrl.turn_flow.cancel_active_turn()
+	if _ctrl._chapter_intro != null:
+		_ctrl._chapter_intro.hide()
+	_ctrl._chapter_pending_next_idx = -1
+	_ctrl.hud.hide_shop_screen()
 	RUN_SAVE.clear_save()   # 战败 / 放弃 / 通关结算回整备：本局存档立即失效
 	_ctrl._meta_store.save_meta()
 	# S4-2：仅清整备页可见的本局残留，不调用完整 reset_run_state（避免快照双调漏算新收藏）

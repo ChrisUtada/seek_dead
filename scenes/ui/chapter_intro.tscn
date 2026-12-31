@@ -4,7 +4,7 @@
 [ext_resource type="FontFile" path="res://assets/fonts/VonwaonBitmap-12px.tres" id="2_font"]
 
 [sub_resource type="StyleBoxFlat" id="sb_dlg"]
-bg_color = Color(0.06, 0.05, 0.08, 1)
+bg_color = Color(0.065, 0.06, 0.09, 1)
 border_color = Color(0.85, 0.72, 0.32, 1)
 border_width_left = 2
 border_width_top = 2
@@ -21,7 +21,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-z_index = 90
+z_index = 88
 script = ExtResource("1_script")
 
 [node name="Dimmer" type="ColorRect" parent="."]
@@ -30,7 +30,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 0
-color = Color(0, 0, 0, 0.72)
+color = Color(0.04, 0.045, 0.065, 1)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 3
@@ -41,19 +41,19 @@ mouse_filter = 2
 
 [node name="Dialog" type="PanelContainer" parent="Center"]
 layout_mode = 2
-custom_minimum_size = Vector2(320, 210)
+custom_minimum_size = Vector2(466, 260)
 theme_override_styles/panel = SubResource("sb_dlg")
 
 [node name="Margin" type="MarginContainer" parent="Center/Dialog"]
 layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 5
 
 [node name="Content" type="VBoxContainer" parent="Center/Dialog/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 3
 
 [node name="ChapterLabel" type="Label" parent="Center/Dialog/Margin/Content"]
 layout_mode = 2
@@ -62,13 +62,45 @@ theme_override_font_sizes/font_size = 10
 theme_override_colors/font_color = Color(0.886275, 0.843137, 0.741176, 1)
 horizontal_alignment = 1
 
+[node name="SanctuaryBar" type="HBoxContainer" parent="Center/Dialog/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SanctuaryTitle" type="Label" parent="Center/Dialog/Margin/Content/SanctuaryBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.85, 0.72, 0.32, 1)
+
+[node name="StatusLabel" type="Label" parent="Center/Dialog/Margin/Content/SanctuaryBar"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.95, 0.91, 0.82, 1)
+
+[node name="BossRow" type="HBoxContainer" parent="Center/Dialog/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BossArt" type="TextureRect" parent="Center/Dialog/Margin/Content/BossRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(24, 24)
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BossInfo" type="VBoxContainer" parent="Center/Dialog/Margin/Content/BossRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
 [node name="AmbienceLabel" type="Label" parent="Center/Dialog/Margin/Content"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.66, 0.61, 0.54, 1)
 horizontal_alignment = 1
-autowrap_mode = 3
 
 [node name="FlowLabel" type="Label" parent="Center/Dialog/Margin/Content"]
 layout_mode = 2
@@ -76,12 +108,11 @@ theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.55, 0.52, 0.48, 1)
 horizontal_alignment = 1
-autowrap_mode = 3
 
 [node name="BoonBlock" type="VBoxContainer" parent="Center/Dialog/Margin/Content"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="BoonTitle" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock"]
 layout_mode = 2
@@ -92,10 +123,10 @@ horizontal_alignment = 1
 
 [node name="BoonOptions" type="HBoxContainer" parent="Center/Dialog/Margin/Content/BoonBlock"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="PowerBtn" type="Button" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions"]
-custom_minimum_size = Vector2(140, 64)
+custom_minimum_size = Vector2(142, 52)
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -104,10 +135,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = -4.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
 mouse_filter = 2
 theme_override_constants/separation = 1
 alignment = 1
@@ -123,7 +154,7 @@ horizontal_alignment = 1
 [node name="PowerValue" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/PowerBtn/PowerVBox"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 9
 theme_override_colors/font_color = Color(0.95, 0.91, 0.82, 1)
 text = "全符号伤害 +8"
 horizontal_alignment = 1
@@ -137,7 +168,7 @@ text = "本局有效"
 horizontal_alignment = 1
 
 [node name="HpBtn" type="Button" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions"]
-custom_minimum_size = Vector2(140, 64)
+custom_minimum_size = Vector2(142, 52)
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -146,10 +177,10 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = -4.0
-offset_bottom = -4.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
 mouse_filter = 2
 theme_override_constants/separation = 1
 alignment = 1
@@ -165,7 +196,7 @@ horizontal_alignment = 1
 [node name="HpValue" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/HpBtn/HpVBox"]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_font")
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 9
 theme_override_colors/font_color = Color(0.95, 0.91, 0.82, 1)
 text = "最大生命 +15"
 horizontal_alignment = 1
@@ -175,7 +206,49 @@ layout_mode = 2
 theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 7
 theme_override_colors/font_color = Color(0.55, 0.52, 0.48, 1)
-text = "并回复 15"
+text = "并回复 25"
+horizontal_alignment = 1
+
+[node name="TuningBtn" type="Button" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions"]
+custom_minimum_size = Vector2(142, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TuningVBox" type="VBoxContainer" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/TuningBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
+mouse_filter = 2
+theme_override_constants/separation = 1
+alignment = 1
+
+[node name="TuningHead" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/TuningBtn/TuningVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.85, 0.72, 0.32, 1)
+text = "⚙ 调律"
+horizontal_alignment = 1
+
+[node name="TuningValue" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/TuningBtn/TuningVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 9
+theme_override_colors/font_color = Color(0.95, 0.91, 0.82, 1)
+text = "重抽 -2 金"
+horizontal_alignment = 1
+
+[node name="TuningDesc" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock/BoonOptions/TuningBtn/TuningVBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 7
+theme_override_colors/font_color = Color(0.55, 0.52, 0.48, 1)
+text = "免费刷新 +1 次"
 horizontal_alignment = 1
 
 [node name="BoonHint" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock"]
@@ -184,7 +257,6 @@ theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 7
 theme_override_colors/font_color = Color(0.66, 0.61, 0.54, 1)
 horizontal_alignment = 1
-autowrap_mode = 3
 
 [node name="BoonGranted" type="Label" parent="Center/Dialog/Margin/Content/BoonBlock"]
 visible = false
@@ -193,28 +265,29 @@ theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 8
 theme_override_colors/font_color = Color(0.85, 0.72, 0.32, 1)
 horizontal_alignment = 1
-autowrap_mode = 3
 
-[node name="BossRow" type="HBoxContainer" parent="Center/Dialog/Margin/Content"]
+[node name="ShopRow" type="HBoxContainer" parent="Center/Dialog/Margin/Content"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
-[node name="BossArt" type="TextureRect" parent="Center/Dialog/Margin/Content/BossRow"]
+[node name="ShopBtn" type="Button" parent="Center/Dialog/Margin/Content/ShopRow"]
+custom_minimum_size = Vector2(130, 24)
 layout_mode = 2
-custom_minimum_size = Vector2(64, 64)
-expand_mode = 1
-stretch_mode = 5
+text = "🛒 幕间行商"
+focus_mode = 0
 
-[node name="BossInfo" type="VBoxContainer" parent="Center/Dialog/Margin/Content/BossRow"]
+[node name="ShopInfoLabel" type="Label" parent="Center/Dialog/Margin/Content/ShopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_constants/separation = 3
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 8
+theme_override_colors/font_color = Color(0.66, 0.61, 0.54, 1)
 
 [node name="ContinueRow" type="HBoxContainer" parent="Center/Dialog/Margin/Content"]
 layout_mode = 2
+alignment = 1
 
 [node name="ContinueBtn" type="Button" parent="Center/Dialog/Margin/Content/ContinueRow"]
 layout_mode = 2
+custom_minimum_size = Vector2(240, 25)
 text = "继续 ▶"
-custom_minimum_size = Vector2(320, 28)
