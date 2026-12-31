@@ -40,11 +40,23 @@ var rendered_texts: Array[String] = []
 var open_count := 0
 
 var _prev_paused := false
+var spin_curtain_active: bool = false
+var _spin_curtain: ColorRect = null
 
 
 func _ready() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+	# Sprint 6D：转轮旋转中防目押全屏不透明遮挡层（在 Dimmer 之上、菜单 Margin 之下）
+	_spin_curtain = ColorRect.new()
+	_spin_curtain.name = "SpinPauseCurtain"
+	_spin_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_spin_curtain.color = Color(0.05, 0.05, 0.08, 1.0)
+	_spin_curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	_spin_curtain.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+	_spin_curtain.visible = false
+	add_child(_spin_curtain)
+	move_child(_spin_curtain, 1)
 	nav_continue.pressed.connect(_on_continue_pressed)
 	nav_combo.pressed.connect(show_page.bind("combo"))
 	nav_overview.pressed.connect(show_page.bind("overview"))
@@ -72,6 +84,8 @@ func open() -> bool:
 	combo_rows.clear()
 	combo_page = "W"
 	visible = true
+	var is_spin: bool = controller != null and controller.reel_system != null and bool(controller.reel_system.spinning)
+	_set_spin_curtain(is_spin)
 	_show_page("resume")
 	nav_continue.grab_focus()
 	return true
@@ -80,7 +94,9 @@ func open() -> bool:
 # 关闭：恢复打开前的 paused 状态（不无条件设 false）。
 func close() -> void:
 	if not visible:
+		_set_spin_curtain(false)
 		return
+	_set_spin_curtain(false)
 	visible = false
 	get_tree().paused = _prev_paused
 	current_page = "resume"
@@ -88,6 +104,12 @@ func close() -> void:
 	_clear_body()
 	get_viewport().gui_release_focus()
 	closed.emit()
+
+
+func _set_spin_curtain(on: bool) -> void:
+	spin_curtain_active = on
+	if _spin_curtain != null:
+		_spin_curtain.visible = on
 
 
 func is_open() -> bool:

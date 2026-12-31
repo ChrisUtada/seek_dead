@@ -6,16 +6,48 @@
 # 状态归属不变：_busy / game_state / pending_* 等仍由 controller 持有。
 
 var _ctrl  # DuelController
+var _turn_gen: int = 0
 
 
 func _init(ctrl) -> void:
 	_ctrl = ctrl
 
 
+# Sprint 6D：回合代号与协程取消——放弃本局/重置时作废旧战斗协程并立即停转复位。
+func current_turn_gen() -> int:
+	return _turn_gen
+
+
+func cancel_active_turn() -> void:
+	_turn_gen += 1
+	if _ctrl == null:
+		return
+	var rs = _ctrl.reel_system
+	if rs != null:
+		if rs.get("_timer") != null:
+			rs._timer.stop()
+		if rs.get("_spinning") != null or "_spinning" in rs:
+			rs.set("_spinning", false)
+		if rs.has_method("_clear_startup_tween"):
+			rs.call("_clear_startup_tween")
+		if rs.has_method("_clear_absorbs"):
+			rs.call("_clear_absorbs")
+		if rs.get("_pending_stops") is Dictionary:
+			(rs.get("_pending_stops") as Dictionary).clear()
+	_ctrl._busy = false
+	if _ctrl.hud != null:
+		var anim = _ctrl.hud.get("animator")
+		if anim != null and anim.has_method("cancel_active_animations"):
+			anim.call("cancel_active_animations")
+		if _ctrl.hud.get("reward_screen") != null:
+			_ctrl.hud.reward_screen.hide_screen()
+
+
 # T0-4A：统一异步死亡收口。普通攻击 / DoT / 免费重转 / 回合开始尸体收口 / Boss 击杀
 # 全部走这里：先明确归零并记 WON，播放敌人死亡溶解并等待真实 tween 完成，最后只开一次奖励。
 # 不改伤害、胜负判定、奖励内容、RNG 或战后结算次数；快速跳过只压缩溶解时长到终态。
 func _settle_kill_async(log_msg: String) -> void:
+	var gen: int = _turn_gen
 	# 幂等：已被判胜（例如 DoT 与 evaluate 同回合双触发）不再重复收口。
 	if _ctrl.game_state == _ctrl.FlowState.WON:
 		return
@@ -36,6 +68,8 @@ func _settle_kill_async(log_msg: String) -> void:
 		var tw = animator.play_kill(_ctrl.presentation_skip)
 		if tw != null:
 			await tw.finished
+	if _turn_gen != gen or _ctrl.in_loadout:
+		return
 	_ctrl.hud._show_reward_screen(_ctrl._is_boss_room(_ctrl.room_index))
 	_ctrl.hud._refresh_meta()
 	_ctrl._busy = false
@@ -137,6 +171,7 @@ func begin_player_turn() -> void:
 func on_spin_pressed() -> void:
 	if _ctrl.in_loadout or _ctrl.in_interroom or _ctrl.game_state != _ctrl.FlowState.PLAYING or _ctrl._busy:
 		return
+	var gen: int = _turn_gen
 	_ctrl._busy = true
 	# W5/R5：SPIN 前强制刷新同调横幅——不依赖上一拍是否恰好动了格子/血量。
 	if _ctrl.hud != null:
@@ -147,15 +182,20 @@ func on_spin_pressed() -> void:
 		_ctrl.reel_system.apply_scramble()
 	_ctrl.reel_system.begin_spin()
 	await _ctrl.reel_system.spin_finished
-	await _ctrl.get_tree().create_timer(0.15).timeout
+	if _turn_gen != gen or _ctrl.in_loadout: return
+	await _ctrl.get_tree().create_timer(0.15, false).timeout
+	if _turn_gen != gen or _ctrl.in_loadout: return
 	# 深渊监视者 P2 闪回暴走：停轮后有概率强制重转（第一次停轮作废，玩家二次按停；结算只跑一次）
 	if _ctrl.current_gimmick != null and _ctrl.current_gimmick.consume_flashback():
 		_ctrl.hud._log("🕳 闪回暴走：噩梦闪回——停轮作废，强制重转！")
 		_ctrl.reel_system.begin_spin()
 		await _ctrl.reel_system.spin_finished
-		await _ctrl.get_tree().create_timer(0.15).timeout
+		if _turn_gen != gen or _ctrl.in_loadout: return
+		await _ctrl.get_tree().create_timer(0.15, false).timeout
+		if _turn_gen != gen or _ctrl.in_loadout: return
 	# 阶段 1+2：结算（先防御/增益/状态，后攻击；含飘字）
 	await _ctrl.combat.evaluate()
+	if _turn_gen != gen or _ctrl.in_loadout: return
 	if _ctrl.peaceful_win:
 		_ctrl._busy = false
 		return
@@ -164,19 +204,23 @@ func on_spin_pressed() -> void:
 		# 此处才允许进死亡演出；禁止把死亡判定移到回放之前。
 		# T0-4A：统一死亡收口——播放死亡溶解、等演出完成再开奖励。
 		await _settle_kill_async("★ 击败 %s！" % _ctrl.enemy_name)
+		if _turn_gen != gen or _ctrl.in_loadout: return
 		return
 
 	# 阶段 3：敌人行动（先让玩家看清敌人刚掉的血）
-	await _ctrl.get_tree().create_timer(0.20).timeout
+	await _ctrl.get_tree().create_timer(0.20, false).timeout
+	if _turn_gen != gen or _ctrl.in_loadout: return
 	# P2：DoT 先在敌人回合开始独立结算并弹字，留短窗口让玩家看清状态伤害，
 	# 再让敌人执行意图——否则 DoT 飘字与敌人攻击前摇同帧冒出，会被误读成攻击伤害。
 	const DOT_LEAD := 0.16
 	var dot_dmg: int = _ctrl.combat.tick_status()
 	# T4：DoT 段在真实扣血后、死亡判定前按账本顺序逐段回放（bar 走到 0 后才允许进死亡演出）。
 	await _ctrl.hud.play_damage_events(_ctrl.damage_ledger.drain(), _ctrl.enemy_hp_max, _ctrl.presentation_skip)
+	if _turn_gen != gen or _ctrl.in_loadout: return
 	_ctrl.invalidate_state()
 	if dot_dmg > 0 and _ctrl.enemy_hp > 0:
-		await _ctrl.get_tree().create_timer(DOT_LEAD).timeout
+		await _ctrl.get_tree().create_timer(DOT_LEAD, false).timeout
+		if _turn_gen != gen or _ctrl.in_loadout: return
 	var intent_type := String(_ctrl.enemy_intent.get("type", ""))
 	# W2：只有敌人真正出手才记入连续非攻击历史——停手/眩晕（玩家破甲打断）/被击杀跳过都不记。
 	var enemy_acted: bool = int(_ctrl.enemy_stunned) <= 0 and _ctrl.enemy_hp > 0 \
@@ -203,6 +247,7 @@ func on_spin_pressed() -> void:
 		# T4/C2 顺序锁：上方已 await DoT 回放（含致死段 bar 走到 0），此处才进死亡演出。
 		# T0-4A：DoT 击杀同样走统一死亡收口。
 		await _settle_kill_async("★ 击败 %s！（状态结算）" % _ctrl.enemy_name)
+		if _turn_gen != gen or _ctrl.in_loadout: return
 		return
 	# 属性攻击演出：喷出 → 命中爆发 → 地面冰锥。不播完就推进回合会「一秒糊过去」，
 	# 所以在这里等足时长（0 = 该元素暂无素材，直接过）。
@@ -211,7 +256,8 @@ func on_spin_pressed() -> void:
 	if intent_type == "attack" or intent_type == "heavy":
 		var fx_time: float = _ctrl.hud.play_enemy_attack_fx(_ctrl.enemy_element)
 		if fx_time > 0.0:
-			await _ctrl.get_tree().create_timer(fx_time).timeout
+			await _ctrl.get_tree().create_timer(fx_time, false).timeout
+			if _turn_gen != gen or _ctrl.in_loadout: return
 	if _ctrl.charm_effects != null and _ctrl.player_hp <= 0:
 		_ctrl.charm_effects.check_emergency_lockblood()   # Sprint 1A：致命伤兜底锁血（主闸口之外的旁路保护）
 	if _ctrl.player_hp <= 0:
@@ -229,7 +275,8 @@ func on_spin_pressed() -> void:
 		_ctrl._busy = false
 		return
 
-	await _ctrl.get_tree().create_timer(0.20).timeout
+	await _ctrl.get_tree().create_timer(0.20, false).timeout
+	if _turn_gen != gen or _ctrl.in_loadout: return
 	# 阶段 4：预告下一回合意图
 	begin_player_turn()
 	_ctrl.hud._refresh_meta()
@@ -240,17 +287,22 @@ func on_spin_pressed() -> void:
 func free_spin() -> void:
 	if _ctrl._busy:
 		return
+	var gen: int = _turn_gen
 	_ctrl._busy = true
 	# W5/R5：免费重转同样在 SPIN 前刷新横幅（同调/混乱在重转中仍生效）。
 	if _ctrl.hud != null:
 		_ctrl.hud._refresh_attune_banner()
 	_ctrl.reel_system.begin_spin()
 	await _ctrl.reel_system.spin_finished
-	await _ctrl.get_tree().create_timer(0.15).timeout
+	if _turn_gen != gen or _ctrl.in_loadout: return
+	await _ctrl.get_tree().create_timer(0.15, false).timeout
+	if _turn_gen != gen or _ctrl.in_loadout: return
 	await _ctrl.combat.evaluate()
+	if _turn_gen != gen or _ctrl.in_loadout: return
 	if _ctrl.enemy_hp <= 0:
 		# T0-4A：免费重转击杀同样走统一死亡收口（Boss 战利品也经此）。
 		await _settle_kill_async("★ 重转触发击败 %s！" % _ctrl.enemy_name)
+		if _turn_gen != gen or _ctrl.in_loadout: return
 		return
 	_ctrl.hud._refresh_meta()
 	_ctrl._busy = false

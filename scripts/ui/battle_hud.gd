@@ -367,6 +367,10 @@ func open_esc_menu() -> bool:
 	_pending_esc_open = false
 	return esc_menu.open()
 
+func is_spin_pause_curtain_active() -> bool:
+	return esc_menu != null and bool(esc_menu.get("spin_curtain_active"))
+
+
 func request_esc_menu() -> void:
 	if route_reel_spinning():
 		_log("转轮旋转中无法保存")
@@ -375,14 +379,16 @@ func request_esc_menu() -> void:
 		return
 	if controller == null or controller.in_loadout or _esc_blocked():
 		return
-	if controller.reel_system.spinning or controller._busy:
-		_pending_esc_open = true
-		return
+	# Sprint 6D：战斗转轮旋转中或结算 _busy 中均当帧立即打开暂停菜单（不再记 pending 延迟）
+	_pending_esc_open = false
 	open_esc_menu()
 
 func _esc_blocked() -> bool:
 	if reward_screen != null and reward_screen.visible:
-		return true
+		# 战后三选一落定后允许按 ESC 打开菜单查图鉴/概览；滚动中或成长/其它模式仍拦截
+		var loot_static: bool = String(reward_screen.get("_mode")) == "loot" and not bool(reward_screen.get("_reel_rolling"))
+		if not loot_static:
+			return true
 	if meta_screen != null and meta_screen.visible:
 		return true
 	if overlay != null and overlay.visible:
@@ -396,14 +402,8 @@ func _esc_blocked() -> bool:
 	return false
 
 func _poll_pending_esc() -> void:
-	if not _pending_esc_open:
-		return
-	if controller == null or controller.in_loadout or _esc_blocked() \
-			or controller.game_state != controller.FlowState.PLAYING:
-		_pending_esc_open = false
-		return
-	if not controller.reel_system.spinning and not controller._busy:
-		open_esc_menu()
+	# Sprint 6D：已取消延迟打开机制，不再有任何待开轮询（仅保留只读字段兼容引用）
+	_pending_esc_open = false
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -443,6 +443,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_esc_menu_closed() -> void:
 	_pending_esc_open = false
+	if esc_menu != null and esc_menu.has_method("_set_spin_curtain"):
+		esc_menu.call("_set_spin_curtain", false)
 	# 2026-12-13：关闭 ESC 菜单不替玩家选卡——不把焦点还给第一张，保持无焦点。
 
 func _on_esc_abandon_confirmed() -> void:
@@ -1635,7 +1637,7 @@ func play_cell_sweep() -> void:
 		return
 	for reel in cell_sweep_flashes.size():
 		_light_sweep_cell(reel, CELL_SWEEP_DECAY)
-		await get_tree().create_timer(CELL_SWEEP_STEP).timeout
+		await get_tree().create_timer(CELL_SWEEP_STEP, false).timeout
 
 
 # 单格亮起：边框瞬间不透明 + 弹缩一下，然后按 decay 淡出。
@@ -2893,7 +2895,7 @@ func play_damage_events(events: Array, hp_max: int, skip: bool) -> void:
 				if String(st["suffix"]) != "" and not text.ends_with("！"):
 					text += String(st["suffix"])
 			_popup(text, color, _enemy_sprite_anchor(), kind == "dot" or kind == "dot_burst", font_size)
-			await get_tree().create_timer(0.12).timeout
+			await get_tree().create_timer(0.12, false).timeout
 		prev_ratio = ratio
 		last_ratio = ratio
 	# A4：非 skip 路径循环里已画完最后一段，再刷一次会二次触发 ghost / 抖动；
@@ -3374,7 +3376,7 @@ func hold_enemy_hit(dealt: int, elem: String, hp_before: int) -> void:
 	var token := _hit_release_token
 	# 命中帧：冰系对齐喷气命中 T_HIT(0.95s)，其余对齐前摇末 ACT_WINDUP(0.231s)。
 	var delay: float = BattleFx.T_HIT if elem == "ice" else BattleAnimator.ACT_WINDUP
-	get_tree().create_timer(delay).timeout.connect(func() -> void:
+	get_tree().create_timer(delay, false).timeout.connect(func() -> void:
 		if token != _hit_release_token:
 			return   # 被后续段覆盖，由最后一次统一释放
 		_release_enemy_hit(), CONNECT_ONE_SHOT)
@@ -6001,7 +6003,6 @@ func _layout_slot_rows() -> void:
 
 
 func _process(_delta: float) -> void:
-	_poll_pending_esc()
 	if not cells.is_empty():
 		_sync_cell_occlusion()
 	_layout_slot_rows()

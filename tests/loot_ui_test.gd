@@ -385,6 +385,10 @@ func _test_esc_no_settle() -> void:
 	_check(_snapshot() == before, "ESC 不结算、不发奖")
 	_check(_duel.room_flow.post_battle_phase() == "loot", "ESC 后仍在战利品阶段")
 	_check(r.visible, "ESC 不关闭战利品屏")
+	_check(_duel.hud.esc_menu != null and bool(_duel.hud.esc_menu.visible), "战后落定态 ESC 同时打开上方 ESC 菜单供查图鉴/概览")
+	if _duel.hud.esc_menu != null and bool(_duel.hud.esc_menu.visible):
+		_duel.hud.esc_menu.close()
+	_check(not _duel.get_tree().paused, "ESC 菜单关闭后恢复非暂停状态")
 	_duel.room_flow.skip_post_battle()
 
 

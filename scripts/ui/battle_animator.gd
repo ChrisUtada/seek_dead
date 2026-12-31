@@ -247,6 +247,20 @@ func play_counter(kind: String) -> void:
 		_shake(7.0)
 
 
+# Sprint 6D：中途放弃时安全终止动作类 Tween（不终止 _settle_kill_async 正在 await 的溶解 Tween，
+# 该协程在溶解自然结束后由 _turn_gen 代号守卫自动早退，避免 kill 后不发出 finished 导致永久悬挂）。
+func cancel_active_animations() -> void:
+	for d in [_scale_tw, _offset_tw, _flash_tw]:
+		for k in (d as Dictionary).keys():
+			var tw = (d as Dictionary)[k]
+			if tw != null and is_instance_valid(tw) and (tw as Tween).is_valid():
+				(tw as Tween).kill()
+			(d as Dictionary)[k] = null
+	if _rot_tw != null and is_instance_valid(_rot_tw) and _rot_tw.is_valid():
+		_rot_tw.kill()
+	_rot_tw = null
+
+
 # T0-4A：击杀溶解。返回 Tween 供统一死亡收口 await 真实完成（不再"备好未接入"）。
 # skip=true（演出快速跳过）时压到近零时长，但仍把 alpha/scale 收到终值，不残留半透明尸体。
 func play_kill(skip: bool = false) -> Tween:

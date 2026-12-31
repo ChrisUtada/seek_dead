@@ -521,6 +521,9 @@ func on_overlay_button_pressed() -> void:
 
 # 战败回整备：落盘保进度 → 清上局勾选/腰带/成长 → 解除终态 → 重开整备页。
 func return_to_loadout() -> void:
+	# Sprint 6D：先取消旧战斗协程/旋转，防止放弃后旧协程在整备页继续醒来
+	if _ctrl.turn_flow != null:
+		_ctrl.turn_flow.cancel_active_turn()
 	RUN_SAVE.clear_save()   # 战败 / 放弃 / 通关结算回整备：本局存档立即失效
 	_ctrl._meta_store.save_meta()
 	# S4-2：仅清整备页可见的本局残留，不调用完整 reset_run_state（避免快照双调漏算新收藏）
@@ -533,6 +536,7 @@ func return_to_loadout() -> void:
 	_ctrl.consumable_slots.clear()
 	_ctrl.game_state = _ctrl.FlowState.PLAYING   # 解除 lost 终态，避免整备/铁砧界面误读终局
 	_ctrl.hud._show_loadout_screen()
+	_ctrl.in_loadout = true
 	_ctrl.invalidate_state()
 
 

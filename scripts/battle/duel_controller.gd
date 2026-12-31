@@ -1640,6 +1640,8 @@ func _full_reset() -> void:
 
 # 新一局公共状态重置（不含开战）：已迁至 LoadoutSystem.reset_run_state（P2 架构还债，2026-08-24）——单行转发。
 func _reset_run_state() -> void:
+	if turn_flow != null:
+		turn_flow.cancel_active_turn()
 	_loadout_system.reset_run_state()
 	if combat != null:
 		combat.presentation_begin_run()   # T3-M0：新局清零只读表现计时（不改行为）

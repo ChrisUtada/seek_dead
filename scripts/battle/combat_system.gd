@@ -149,7 +149,9 @@ func presentation_snapshot() -> Dictionary:
 # 收益类飘字：本回合第一条立刻弹，之后每条前插一个短间隔。
 func _popup_gain(text: String, color: Color, anchor: Control) -> void:
 	if _popup_fired_this_turn:
-		await _ctrl.get_tree().create_timer(POPUP_BEAT).timeout
+		await _ctrl.get_tree().create_timer(POPUP_BEAT, false).timeout
+	if _ctrl.in_loadout:
+		return
 	_popup_fired_this_turn = true
 	_ctrl.hud._popup(text, color, anchor)
 
@@ -414,7 +416,14 @@ func _should_show_total_popup(event_count: int) -> bool:
 # 结算：分四阶段（符号计数 → 防御/增益/状态 → 反制 → 攻击），接单向属性克制与强袭药剂。
 # 2026-08-07：重转机制移除，单次结算（chain_mult 参数退役）
 # 2026-11-08（G8）：原单函数按阶段拆分；执行顺序、RNG 调用与 await 时序与拆分前逐行一致。
+func _turn_gen_now() -> int:
+	if _ctrl != null and _ctrl.turn_flow != null and _ctrl.turn_flow.has_method("current_turn_gen"):
+		return int(_ctrl.turn_flow.current_turn_gen())
+	return 0
+
+
 func evaluate() -> void:
+	var tgen: int = _turn_gen_now()
 	_ctrl.turn_resolved = true   # 2026-11-12 Step 3：转轮已结束，此后施加的 debuff 从下一回合起计时
 	# L3 §6.1：敌人蓄力重击时，本回合防御/治疗符号收益提升（看意图改按停目标）。
 	_intent_defense_mult = HEAVY_INTENT_DEFENSE_MULT if String(_ctrl.enemy_intent.get("type", "")) == "heavy" else 1.0
@@ -508,6 +517,8 @@ func evaluate() -> void:
 	if _ctrl.get("_unlock_system") != null:
 		_ctrl._unlock_system.on_turn_settled(acc)
 	await _present_turn(acc, counts)
+	if _ctrl.in_loadout or _turn_gen_now() != tgen:
+		return
 
 
 # G7-D Step 5：shield_gain / heal_gain / heal_overflow_shield 只供底部反馈报「真实落地」数值，
@@ -1669,7 +1680,7 @@ func _present_wait(tree: SceneTree, seconds: float, is_shield: bool = false) -> 
 		return
 	if presentation_timing_enabled:
 		presentation_actual_waited += seconds
-	await tree.create_timer(seconds).timeout
+	await tree.create_timer(seconds, false).timeout
 
 # N-04：牌谱追加贡献的只读展示文案。数据来自结算时 pattern_effects 写入 acc["lines"] 的行，
 # 这里只是筛选/拼接，不重算数值、不改 acc。无牌谱贡献行时返回空串（该步跳过、零额外等待）。
@@ -1695,6 +1706,7 @@ func _present_banners(tree: SceneTree, banners: Array) -> void:
 		_ctrl.hud.show_pattern_banner_seq(String(b.get("text", "")), b.get("color", Palette.POP_DAMAGE), i)
 		if i < banners.size() - 1:
 			await _present_wait(tree, PATTERN_BANNER_HOLD)
+		if _ctrl.in_loadout: return
 
 
 # T3-M1：本回合全部护盾格（左 → 右顺序）。
@@ -1744,9 +1756,11 @@ func _present_shield_group(tree: SceneTree, reels: Array, acc: Dictionary) -> vo
 		_ctrl.hud._popup(shield_present_last_text, Palette.POP_SHIELD, _ctrl.hud._player_sprite_anchor())
 		_ctrl.hud._refresh_meta()
 	await _present_wait(tree, SHIELD_MERGE_HOLD, true)
+	if _ctrl.in_loadout: return
 
 
 func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
+	var tgen: int = _turn_gen_now()
 	var tree: SceneTree = _ctrl.get_tree()
 	presentation_begin_turn()
 
@@ -1766,6 +1780,7 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 	if not _pending_defense_charms.is_empty():
 		_ctrl.hud.pulse_charm_card(_pending_defense_charms)
 		await _present_wait(tree, CHARM_FLASH_HOLD)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 		var cs: int = int(acc.get("charm_shield", 0))
 		var ch: int = int(acc.get("charm_heal", 0))
 		if cs > 0:
@@ -1775,6 +1790,7 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 		if cs > 0 or ch > 0:
 			_ctrl.hud._refresh_meta()
 			await _present_wait(tree, POPUP_BEAT)
+			if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 
 	# ② 读格：左 → 右，逐个亮起并出数；攻击格跳过（留给 ④）
 	var attack_reels: Array = []
@@ -1794,6 +1810,7 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 				continue
 			shield_group_done = true
 			await _present_shield_group(tree, shield_reels, acc)
+			if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 			continue
 		_ctrl.hud.sweep_light_cell(reel)
 		if _cell_is_gold(reel):
@@ -1815,6 +1832,7 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 		# 治愈音实测 1.50s（可听内容约至 1.45s），比逐格间隔长，播完再进下一格，避免与上一段治愈音重叠。
 		var step: float = maxf(PRESENT_STEP, HEAL_SFX_HOLD) if is_heal else PRESENT_STEP
 		await _present_wait(tree, step, is_shield)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 
 	# ②b 无格子归属的玩家侧飘字（增益授予）——放在读格之后，避免抢在转轮前面
 	for pp in acc["pending_player_pops"]:
@@ -1822,11 +1840,13 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 	if not (acc["pending_player_pops"] as Array).is_empty():
 		_ctrl.hud._refresh_meta()
 		await _present_wait(tree, POPUP_BEAT)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 
 	# ③ 护符（伤害侧）
 	if not _pending_damage_charms.is_empty():
 		_ctrl.hud.pulse_charm_card(_pending_damage_charms)
 		await _present_wait(tree, CHARM_FLASH_HOLD)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 
 	# ④ N-04 牌谱提示时序（只在牌谱实际触发时增加短停顿，普通 SPIN 零额外等待）：
 	#    最后一列停稳（turn_flow 已 await spin_finished）
@@ -1848,22 +1868,27 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 		if has_real_attack:
 			_ctrl.reel_system.play_symbol_sfx("damage")
 		await _present_wait(tree, ATTACK_FLASH_HOLD)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 	# ④a MISS/废铁(trash)错时单独闪：等收益格逐格闪完、攻击格齐亮淡出后才闪，
 	# 时间上与其它格子完全分离，避免看起来"跟攻击/增益一起亮"。无音效。
 	if not trash_reels.is_empty():
 		await _present_wait(tree, POPUP_BEAT)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 		for rr in trash_reels:
 			_ctrl.hud.sweep_light_cell(int(rr))
 	# —— 牌谱名称短提示（先看清牌型）——
 	if has_banners:
 		await _present_banners(tree, banners)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 		await _present_wait(tree, PATTERN_BANNER_HOLD)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 	# —— 符号与牌谱追加贡献（把「大数字从哪来」先讲清楚）——
 	if has_banners:
 		var contrib: String = _pattern_contrib_text(acc)
 		if contrib != "":
 			_ctrl.hud._popup(contrib, Palette.POP_BUFF, _ctrl.hud._enemy_sprite_anchor())
 			await _present_wait(tree, PATTERN_CONTRIB_HOLD)
+			if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 	# —— 总伤害（最后才看到大数字）——
 	if total > 0:
 		if _ctrl.hud.animator != null:
@@ -1875,18 +1900,22 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 		# 事件数 0 段（纯破甲/空转）补总伤害大数字；>=2 段已有逐段飘字；恰好 1 段回放已弹过，不叠第二条。
 		var dmg_events: Array = _ctrl.damage_ledger.drain()
 		await _ctrl.hud.play_damage_events(dmg_events, _ctrl.enemy_hp_max, _ctrl.presentation_skip)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 		if _should_show_total_popup(dmg_events.size()):
 			_ctrl.hud._popup("-%d%s" % [total, String(acc.get("elem_tag", ""))], Palette.POP_DAMAGE, _ctrl.hud._enemy_sprite_anchor())
 		_ctrl.hud._refresh_meta()
 		await _present_wait(tree, PRESENT_STEP)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 	elif has_banners:
 		# 纯增益/防御牌谱（本回合无攻击伤害）：横幅 + 贡献已播，留一个短收尾
 		await _present_wait(tree, POPUP_BEAT)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 	# ④b 敌人侧后续飘字（元素爆发 / 克制核爆）——跟在总伤害之后
 	for ep in acc["pending_enemy_pops"]:
 		_ctrl.hud._popup(String(ep["text"]), ep["color"], _ctrl.hud._enemy_sprite_anchor())
 	if not (acc["pending_enemy_pops"] as Array).is_empty():
 		await _present_wait(tree, POPUP_BEAT)
+		if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 	if not (acc["status_stacks"] as Dictionary).is_empty():
 		_ctrl.hud._popup(_ctrl.status_system.status_summary(acc["status_stacks"]), Palette.POP_STATUS, _ctrl.hud._enemy_sprite_anchor())
 
@@ -1895,6 +1924,7 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 	_ctrl.hud.release_enemy_preview()
 	# T4 兜底：破甲无伤害 / 空转路径也要把账本取空，避免残留到下个表现阶段。
 	await _ctrl.hud.play_damage_events(_ctrl.damage_ledger.drain(), _ctrl.enemy_hp_max, _ctrl.presentation_skip)
+	if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 	# 治疗锁兜底：本回合治疗若全来自 regen/护符（无 heal 符号格），锁不会在逐格演出中释放，
 	# 在此统一释放，保证血条不跨回合残留旧值。
 	_ctrl.hud.release_heal_display()
@@ -1903,6 +1933,7 @@ func _present_turn(acc: Dictionary, counts: Dictionary) -> void:
 		int(acc.get("shield_gain", 0)), int(acc.get("heal_gain", 0)), int(acc.get("heal_overflow_shield", 0)),
 		_turn_armor_cleared, _turn_counter_burst)
 	await _present_wait(tree, TURN_TAIL_HOLD)
+	if _ctrl.in_loadout or _turn_gen_now() != tgen: return
 
 
 

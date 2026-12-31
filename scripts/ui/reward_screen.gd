@@ -161,12 +161,15 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if _reel_rolling:
-		return
 	if not event.is_action_pressed("ui_cancel"):
 		return
-	# 战利品阶段：ESC 只吞掉输入，不结算、不关闭（必须明确选择或跳过）。
-	# 成长阶段：等价于「保留到下次战斗」——不发放任何东西，安全。
+	# Sprint 6D：摇奖滚动中 ESC 只吞掉事件；落定后的 loot 三选一打开上方 ESC 菜单；
+	# 成长阶段维持原「保留到下次战斗」行为。
+	if _mode == "loot":
+		if not _reel_rolling and hud != null:
+			hud.open_esc_menu()
+		get_viewport().set_input_as_handled()
+		return
 	if _mode == "growth":
 		hud.post_battle_defer_requested.emit()
 	get_viewport().set_input_as_handled()
