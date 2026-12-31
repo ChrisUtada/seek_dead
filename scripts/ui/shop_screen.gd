@@ -74,6 +74,26 @@ func _on_shop_card_pressed(offer: Dictionary) -> void:
 		hud.request_skill_replace("替换技能", info, offer.get("replace_target", []),
 			func(old_path: String): hud.buy_replace_requested.emit(_pending_offer, old_path))
 		return
+	if kind == "passive" and controller._shop_system.charm_slots_full():
+		var price: int = int(offer.get("price", 0))
+		if controller.gold < price:
+			hud._log("金币不足（需 %d）" % price)
+			return
+		_pending_offer = offer
+		var np := String(offer.get("path", ""))
+		var info: String = controller._charm_info(np)
+		var cands: Array = []
+		for cp in controller.selected_charms:
+			var sp := String(cp)
+			var cd = load(sp)
+			cands.append({
+				"path": sp,
+				"name": String(cd.item_name) if cd != null else sp.get_file().get_basename(),
+				"desc": String(cd.description) if cd != null else "",
+			})
+		hud.request_charm_replace("替换护符", info, cands,
+			func(old_path: String): hud.buy_replace_requested.emit(_pending_offer, old_path))
+		return
 	hud.buy_requested.emit(offer)
 
 func show_screen() -> void:

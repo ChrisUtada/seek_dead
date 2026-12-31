@@ -19,8 +19,7 @@ var hud: BattleHud
 const UI_BUTTON = preload("res://scenes/ui/ui_button.tscn")
 const SFX_TICK = preload("res://assets/audio/reel/tick_metal.ogg")
 const SFX_LAND = preload("res://assets/audio/reel/reel_land.ogg")
-const ROLL_GLYPHS := ["◆", "★", "◇", "◈", "▪"]
-const ROLL_TINTS := ["#3b2f45", "#2d3b4e", "#3f3540", "#323d36", "#46343b"]
+const STRIP_FALLBACK_ICON = preload("res://assets/icons/items/icon_recovery.png")
 
 @onready var dimmer = $Dimmer
 @onready var title_label = $Center/Dialog/Margin/Content/TitleLabel
@@ -50,6 +49,7 @@ var _roll_col_done: Dictionary = {}
 var _roll_col_step: Dictionary = {}
 var _roll_total_dur: float = 0.42
 var _roll_locked_flash: int = -1
+var _roll_cell_h: Dictionary = {}
 
 func configure(ctrl, h: BattleHud) -> void:
 	controller = ctrl
@@ -70,7 +70,7 @@ func configure(ctrl, h: BattleHud) -> void:
 	content.add_theme_constant_override("separation", 5)
 	_sfx_tick = AudioStreamPlayer.new()
 	_sfx_tick.stream = SFX_TICK
-	_sfx_tick.volume_db = -16.0
+	_sfx_tick.volume_db = -14.0
 	add_child(_sfx_tick)
 	_sfx_land = AudioStreamPlayer.new()
 	_sfx_land.stream = SFX_LAND
@@ -461,64 +461,219 @@ func _start_reel_roll(indices: Array, locked_flash: int = -1) -> void:
 		var ci := int(v)
 		if ci >= 0 and ci < reward_grid.get_child_count() and reward_grid.get_child(ci) is Button and not cols.has(ci):
 			cols.append(ci)
-	if cols.is_empty() and locked_flash < 0:
-		return
 	_roll_locked_flash = locked_flash if (locked_flash >= 0 and locked_flash < reward_grid.get_child_count()) else -1
 	if cols.is_empty():
-		# 仅锁列闪一下（无未锁列需摇）——极短直接完成即可
+		_roll_locked_flash = -1
 		return
 	_reel_rolling = true
 	_roll_cols = cols
 	_roll_col_durs.clear()
 	_roll_col_done.clear()
 	_roll_col_step.clear()
-	var schedule: Array = [0.22, 0.32, 0.42]
-	if cols.size() == 1:
-		schedule = [0.22]
-	elif cols.size() == 2:
-		schedule = [0.22, 0.32]
+	_roll_cell_h.clear()
+	_strip_samples_cache.clear()
+	# 目标落定时间轴：全摇 0.70 / 1.05 / 1.40；锁 1 摇 2 未锁两列 0.70 / 1.05
+	var schedule: Array = [0.70, 1.05, 1.40]
+	if cols.size() == 2:
+		schedule = [0.70, 1.05]
+	elif cols.size() == 1:
+		schedule = [0.70]
 	var total := 0.0
 	for i in range(cols.size()):
+		var col_i: int = int(cols[i])
 		var d: float = float(schedule[mini(i, schedule.size() - 1)])
-		_roll_col_durs[cols[i]] = d
+		# 末列若为 rare/epic/rule_mod/精英槽，减速悬念 +0.10s
+		if i == cols.size() - 1 and cols.size() >= 3 and _is_high_value_col(col_i):
+			d += 0.10
+		_roll_col_durs[col_i] = d
 		total = maxf(total, d)
-	_roll_total_dur = maxf(total, 0.22)
-	_roll_col_step_init(cols)
+	_roll_total_dur = maxf(total, 0.70)
+	_build_roll_overlays(cols)
 	_roll_tween = create_tween()
 	_roll_tween.tween_method(Callable(self, "_on_roll_progress"), 0.0, _roll_total_dur, _roll_total_dur)
 	_roll_tween.tween_callback(Callable(self, "_on_roll_tween_finished"))
 
 
-func _roll_col_step_init(cols: Array) -> void:
-	for col in cols:
-		var card := reward_grid.get_child(int(col)) as Button
+var _strip_samples_cache: Array = []
+
+
+func _is_high_value_col(col: int) -> bool:
+	if bool(_last_loot_view.get("elite_draft", false)):
+		return true
+	var opts: Array = _last_loot_view.get("options", []) as Array
+	if col >= 0 and col < opts.size() and opts[col] is Dictionary:
+		var od: Dictionary = opts[col]
+		var q := String(od.get("quality", ""))
+		var cat := String(od.get("category", ""))
+		return q in ["rare", "epic"] or cat == "rule_mod"
+	return false
+
+
+# 真实结果列的图标 / 品质色 / 短标题（末格落线格与真实卡片一致，停轮切回零跳变）。
+func _result_info_for_col(col: int) -> Dictionary:
+	var info := {"tex": STRIP_FALLBACK_ICON, "col": Color(0.6, 0.62, 0.7), "title": "奖励"}
+	var opt: Dictionary = {}
+	var opts: Array = _last_loot_view.get("options", []) as Array
+	if col >= 0 and col < opts.size() and opts[col] is Dictionary:
+		opt = opts[col]
+	elif controller != null and controller.state != null:
+		var ch: Array = controller.state.reward_choices if "reward_choices" in controller.state else []
+		if col >= 0 and col < ch.size():
+			var rw: RewardData = ch[col]
+			if rw != null:
+				info["col"] = Palette.quality_color(String(rw.rarity))
+				info["title"] = String(rw.label) if String(rw.label) != "" else String(rw.desc).substr(0, 6)
+				if rw.art != null:
+					info["tex"] = rw.art
+			return info
+	if not opt.is_empty():
+		info["title"] = String(opt.get("title", opt.get("name", "奖励")))
+		info["col"] = Palette.quality_color(String(opt.get("quality", "")))
+		var path: String = String(opt.get("path", ""))
+		var tex: Texture2D = null
+		if path.begins_with("res://"):
+			tex = WeaponIcons.icon_for_path(path)
+			if tex == null:
+				var res = load(path)
+				if res != null:
+					if res.get("icon_tex") != null:
+						tex = res.get("icon_tex")
+					elif res.get("art") != null:
+						tex = res.get("art")
+		if tex != null:
+			info["tex"] = tex
+	return info
+
+
+# 确定性视觉样本表：真实武器图标 + 稀有度色边框（按资源文件名排序静态构建，绝不调全局 RNG、不建粒子）。
+func _strip_samples() -> Array:
+	if not _strip_samples_cache.is_empty():
+		return _strip_samples_cache
+	var files: Array[String] = []
+	for fn in DirAccess.get_files_at("res://resources/weapon_templates"):
+		var f := String(fn)
+		if f.ends_with(".tres"):
+			files.append(f)
+	files.sort()
+	for f in files.slice(0, 24):
+		var path: String = "res://resources/weapon_templates/" + f
+		var wd = load(path)
+		if wd == null or bool(wd.get("archived")):
+			continue
+		_strip_samples_cache.append({
+			"tex": WeaponIcons.icon_for_path(path) if WeaponIcons.icon_for_path(path) != null else STRIP_FALLBACK_ICON,
+			"col": Palette.quality_color(String(wd.get("rarity"))),
+			"title": String(wd.get("weapon_name")),
+		})
+	return _strip_samples_cache
+
+
+func _build_roll_overlays(cols: Array) -> void:
+	for col_v in cols:
+		var col := int(col_v)
+		var card := reward_grid.get_child(col) as Button
 		if card == null:
 			continue
+		var cell_h: float = maxf(96.0, card.size.y)
+		var win_w: float = maxf(84.0, card.size.x)
+		_roll_cell_h[col] = cell_h
+		var n_cells := 10 + col * 3   # 列 0 → 10 格、列 1 → 13 格、列 2 → 16 格（均 ≥ 8）
+
 		var ov := Control.new()
 		ov.name = "ReelRollOverlay"
 		ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		ov.clip_contents = true
 		ov.mouse_filter = Control.MOUSE_FILTER_STOP
+
 		var bg := ColorRect.new()
-		bg.name = "StripBg"
+		bg.name = "SlotBg"
 		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		bg.color = Color(String(ROLL_TINTS[int(col) % ROLL_TINTS.size()]))
+		bg.color = Color(0.05, 0.06, 0.10, 1.0)
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ov.add_child(bg)
-		var lbl := Label.new()
-		lbl.name = "StripLabel"
-		lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.text = String(ROLL_GLYPHS[int(col) % ROLL_GLYPHS.size()])
-		lbl.add_theme_font_size_override("font_size", 28)
-		lbl.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ov.add_child(lbl)
-		ov.set_meta("step", 0)
+
+		var strip := Control.new()
+		strip.name = "ReelStrip"
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.size = Vector2(win_w, n_cells * cell_h)
+		ov.add_child(strip)
+
+		var samples := _strip_samples()
+		var real_info := _result_info_for_col(col)
+		for j in range(n_cells):
+			var info: Dictionary = real_info
+			if j < n_cells - 1 and not samples.is_empty():
+				info = samples[(j * 7 + col * 3) % samples.size()]
+			var cell := _make_strip_cell(info, cell_h, win_w)
+			strip.add_child(cell)
+			cell.position = Vector2(0, j * cell_h)
+			cell.size = Vector2(win_w, cell_h)
+
+		# 上下暗色槽框边条，增强“转轮窗口”裁切质感（纯静态色条，零粒子零 RNG）
+		for bar_info in [[0.0, "TopFrame"], [cell_h - 4.0, "BottomFrame"]]:
+			var bar := ColorRect.new()
+			bar.name = String(bar_info[1])
+			bar.position = Vector2(0, float(bar_info[0]))
+			bar.size = Vector2(win_w, 4)
+			bar.color = Color(0.75, 0.62, 0.28, 0.85)
+			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ov.add_child(bar)
+
 		card.add_child(ov)
-		_roll_overlays[int(col)] = ov
-		_roll_col_step[int(col)] = -1
+		_roll_overlays[col] = ov
+		strip.position = Vector2(0, 0)
+		_roll_col_step[col] = 0
+
+
+func _make_strip_cell(info: Dictionary, cell_h: float, cell_w: float) -> PanelContainer:
+	var cell := PanelContainer.new()
+	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cell.custom_minimum_size = Vector2(cell_w, cell_h)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.12, 0.13, 0.20, 1)
+	sb.border_color = info.get("col", Color(0.6, 0.6, 0.7))
+	sb.set_border_width_all(2)
+	cell.add_theme_stylebox_override("panel", sb)
+	var hb := HBoxContainer.new()
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_theme_constant_override("separation", 4)
+	var tr := TextureRect.new()
+	tr.texture = info.get("tex", STRIP_FALLBACK_ICON)
+	tr.custom_minimum_size = Vector2(26, 26)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(tr)
+	var lbl := Label.new()
+	var t := String(info.get("title", "奖励"))
+	lbl.text = t.substr(0, mini(t.length(), 7))
+	lbl.clip_text = true
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.add_theme_font_size_override("font_size", 9)
+	lbl.add_theme_color_override("font_color", Color(0.9, 0.9, 0.9))
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(lbl)
+	cell.add_child(hb)
+	return cell
+
+
+# 分段物理感曲线：12% 起步加速 → 45% 高速等速滚过 → 33% 减速逼近并过冲 5px → 10% 回弹停稳（u=1 精确到 1.0）。
+func _strip_progress_fraction(u: float, travel: float) -> float:
+	u = clampf(u, 0.0, 1.0)
+	var extra: float = 5.0 / maxf(travel, 1.0)   # 过冲约 5px
+	if u < 0.12:
+		var t1 := u / 0.12
+		return 0.12 * t1 * t1
+	if u < 0.57:
+		var t2 := (u - 0.12) / 0.45
+		return 0.12 + 0.70 * t2
+	if u < 0.86:
+		var t3 := (u - 0.57) / 0.29
+		return (1.0 + extra) - ((1.0 + extra) - 0.82) * pow(1.0 - t3, 2.0)
+	var t4 := (u - 0.86) / 0.14
+	return 1.0 + extra * (1.0 - t4) * (1.0 - t4)
 
 
 func _on_roll_progress(elapsed: float) -> void:
@@ -528,26 +683,30 @@ func _on_roll_progress(elapsed: float) -> void:
 		var col := int(col_v)
 		if _roll_col_done.has(col):
 			continue
-		if elapsed >= float(_roll_col_durs.get(col, 0.22)):
+		var dur := float(_roll_col_durs.get(col, 0.70))
+		var ov = _roll_overlays.get(col, null)
+		var strip: Control = null
+		if ov != null and is_instance_valid(ov):
+			strip = ov.get_node_or_null("ReelStrip") as Control
+		if strip != null:
+			var cell_h := float(_roll_cell_h.get(col, 96.0))
+			var travel: float = maxf(0.0, float(maxi(0, strip.get_child_count() - 1)) * cell_h)
+			var p := 1.0 if elapsed >= dur else _strip_progress_fraction(elapsed / dur, travel)
+			strip.position.y = -travel * p
+			# 逐格跨线齿音：跟踪实际跨过的格号，每跨 1 格播一次 tick
+			var cur_cell := int(floor(abs(strip.position.y) / maxf(1.0, cell_h)))
+			if cur_cell != int(_roll_col_step.get(col, 0)):
+				_roll_col_step[col] = cur_cell
+				if _sfx_tick != null and DisplayServer.get_name() != "headless":
+					_sfx_tick.play()
+		if elapsed >= dur:
 			_land_roll_col(col)
-			continue
-		var step := int(elapsed / 0.05)
-		if int(_roll_col_step.get(col, -1)) != step and _roll_overlays.has(col) and is_instance_valid(_roll_overlays[col]):
-			_roll_col_step[col] = step
-			var ov: Control = _roll_overlays[col]
-			var bg := ov.get_node_or_null("StripBg") as ColorRect
-			var lbl := ov.get_node_or_null("StripLabel") as Label
-			if bg != null:
-				bg.color = Color(String(ROLL_TINTS[(step + col) % ROLL_TINTS.size()]))
-			if lbl != null:
-				lbl.text = String(ROLL_GLYPHS[(step * 2 + col) % ROLL_GLYPHS.size()])
-			if _sfx_tick != null and DisplayServer.get_name() != "headless":
-				_sfx_tick.play()
 	if _roll_locked_flash >= 0 and _roll_locked_flash < reward_grid.get_child_count():
 		var lc := reward_grid.get_child(_roll_locked_flash) as Control
 		if lc != null:
-			var k: float = clampf(elapsed / 0.12, 0.0, 1.0)
-			lc.modulate = Color(1.0, 1.0, 1.0).lerp(Color(1.35, 1.18, 0.6), 1.0 - k)
+			# 已锁列 0.22s 金框微闪确认，随后归白
+			var k: float = clampf(elapsed / 0.22, 0.0, 1.0)
+			lc.modulate = Color(1.0, 1.0, 1.0).lerp(Color(1.32, 1.16, 0.62), 1.0 - k)
 
 
 func _land_roll_col(col: int) -> void:
@@ -558,18 +717,11 @@ func _land_roll_col(col: int) -> void:
 	if col >= 0 and col < reward_grid.get_child_count():
 		var card := reward_grid.get_child(col) as Control
 		if card != null:
-			# 轻回弹与高价值卡金/紫微光脉冲（不破坏锁卡金框 stylebox，落定后 modulate 归白）
-			var is_high := false
-			var opts: Array = _last_loot_view.get("options", []) as Array
-			if col < opts.size() and opts[col] is Dictionary:
-				var od: Dictionary = opts[col]
-				var q := String(od.get("quality", ""))
-				var cat := String(od.get("category", ""))
-				is_high = q in ["rare", "epic"] or cat == "rule_mod" or bool(od.get("elite_slot", false)) or bool(_last_loot_view.get("elite_draft", false))
-			var target_col := Color(1.22, 1.16, 0.9) if is_high else Color(1.1, 1.06, 0.95)
+			var high := _is_high_value_col(col)
+			var target_col := Color(1.24, 1.16, 0.88) if high else Color(1.1, 1.06, 0.95)
 			card.modulate = target_col
 			var tw := card.create_tween()
-			tw.tween_property(card, "modulate", Color.WHITE, 0.28)
+			tw.tween_property(card, "modulate", Color.WHITE, 0.30 if high else 0.18)
 
 
 func _remove_one_overlay(col: int) -> void:

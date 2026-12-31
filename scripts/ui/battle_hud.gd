@@ -4481,6 +4481,60 @@ func request_skill_replace(title: String, new_skill_info: String, candidates: Ar
 	_fit_replace_dialog()
 
 
+# Sprint 6C：通用护符替换弹层（复用 _replace_dialog / _replace_vbox 与自动限高滚动）。
+func request_charm_replace(title: String, new_charm_info: String, candidates: Array,
+		on_chosen: Callable, on_cancel: Callable = Callable()) -> void:
+	_replace_cb = on_chosen
+	_replace_cancel_cb = on_cancel
+	_ensure_replace_dialog()
+	for c in _replace_vbox.get_children():
+		_replace_vbox.remove_child(c)
+		c.queue_free()
+	var title_lbl = _label("", TypeScale.OVERLAY)
+	title_lbl.text = title
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_replace_vbox.add_child(title_lbl)
+	var new_lbl = _label("", TypeScale.MEDIUM)
+	new_lbl.text = new_charm_info
+	new_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	new_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	new_lbl.add_theme_color_override("font_color", Palette.ACCENT_GOLD)
+	_replace_vbox.add_child(new_lbl)
+	var hint = _label("", TypeScale.TINY)
+	hint.text = "点击要替换（卸下）的护符："
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_replace_vbox.add_child(hint)
+	for cand in candidates:
+		var cd: Dictionary = cand as Dictionary
+		var p := String(cd.get("path", ""))
+		if p.is_empty():
+			continue
+		var nm := String(cd.get("name", p.get_file().get_basename()))
+		var btn = UI_BUTTON.instantiate()
+		btn.text = "替换「%s」" % nm
+		btn.custom_minimum_size = Vector2(220, 32)
+		btn.pressed.connect(_on_replace_chosen.bind(p))
+		_replace_vbox.add_child(btn)
+		var dtxt := String(cd.get("desc", ""))
+		if dtxt != "":
+			var dl = _label("", TypeScale.TINY)
+			dl.text = dtxt
+			dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			dl.custom_minimum_size = Vector2(300, 0)
+			dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			dl.add_theme_color_override("font_color", Palette.MUTED)
+			_replace_vbox.add_child(dl)
+	var cancel = UI_BUTTON.instantiate()
+	cancel.text = "取消"
+	cancel.custom_minimum_size = Vector2(120, 30)
+	cancel.pressed.connect(_on_replace_cancelled)
+	_replace_vbox.add_child(cancel)
+	_replace_dialog.visible = true
+	_replace_dialog.modulate.a = 0.0
+	_fit_replace_dialog()
+
+
 # 2026-11-08：替换弹层限高——内容超过 HUD 高度时压缩到可滚动高度，保证按钮不会被裁掉。
 # 不超屏时保持「按内容大小居中」的旧外观；每次打开都回到顶部。
 func _fit_replace_dialog() -> void:
@@ -4806,9 +4860,10 @@ func _ensure_special_dialog() -> void:
 	get_parent().add_child(_special_dialog)
 
 
-func request_special_room(kind: String, desc: String, options: Array, action_cb: Callable, cancel_cb: Callable, action_label: String = "", abandon_cb: Callable = Callable()) -> void:
+func request_special_room(kind: String, desc: String, options: Array, action_cb: Callable, cancel_cb: Callable, action_label: String = "", abandon_cb: Callable = Callable(), chest_secondary_label: String = "", chest_secondary_cb: Callable = Callable()) -> void:
 	_special_action_cb = action_cb
 	_special_cancel_cb = cancel_cb
+	_special_cancel_cb2_store = chest_secondary_cb if (chest_secondary_label != "" and chest_secondary_cb.is_valid()) else Callable()
 	_special_abandon_cb = abandon_cb
 	_special_kind = kind
 	_event_v2_active = false
@@ -4853,7 +4908,29 @@ func request_special_room(kind: String, desc: String, options: Array, action_cb:
 		open_btn.text = action_label if action_label != "" else "开启宝箱"
 		open_btn.custom_minimum_size = Vector2(280, 32)
 		open_btn.pressed.connect(_on_special_action.bind(0))
-		_special_vbox.add_child(open_btn)
+		if chest_secondary_label != "" and chest_secondary_cb.is_valid():
+			# Sprint 6C：宝箱主/次双操作水平并排，保持紧凑不超 480×270
+			_special_cancel_cb2_store = chest_secondary_cb
+			var row := HBoxContainer.new()
+			row.name = "ChestActionRow"
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_theme_constant_override("separation", 6)
+			open_btn.custom_minimum_size = Vector2(150, 30)
+			open_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			open_btn.add_theme_font_size_override("font_size", TypeScale.TINY)
+			row.add_child(open_btn)
+			var sec_btn = UI_BUTTON.instantiate()
+			sec_btn.name = "ChestSecondaryBtn"
+			sec_btn.text = chest_secondary_label
+			sec_btn.custom_minimum_size = Vector2(150, 30)
+			sec_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sec_btn.add_theme_font_size_override("font_size", TypeScale.TINY)
+			sec_btn.pressed.connect(_on_chest_secondary_pressed)
+			row.add_child(sec_btn)
+			_special_vbox.add_child(row)
+		else:
+			_special_cancel_cb2_store = Callable()
+			_special_vbox.add_child(open_btn)
 	# 段 3：事件选项一律走 show_event_v2；这里只剩已结算/无合法选项的空状态，
 	# 不再渲染旧 give/get 选项。
 	if cancel_cb.is_valid():
@@ -4876,6 +4953,23 @@ func request_special_room(kind: String, desc: String, options: Array, action_cb:
 			abandon_btn.pressed.connect(_on_special_abandon)
 			_special_vbox.add_child(abandon_btn)
 	_special_dialog.visible = true
+
+var _special_cancel_cb2_store: Callable = Callable()
+
+
+func _on_chest_secondary_pressed() -> void:
+	if _linear_special_done_guard():
+		return
+	var cb := _special_cancel_cb2_store
+	if cb.is_valid():
+		cb.call()
+
+
+func _linear_special_done_guard() -> bool:
+	if controller == null or not ("_linear_special_done" in controller):
+		return false
+	return bool(controller.get("_linear_special_done"))
+
 
 # ---------------------------------------------------------------------------
 # 段 3：事件 v2 面板（唯一事件 UI）。目标候选只读冻结实例；不消耗 RNG。

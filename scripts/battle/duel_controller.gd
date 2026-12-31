@@ -2496,7 +2496,28 @@ func _linear_chest_desc(params: Dictionary) -> String:
 	if cat == "gold":
 		return "宝箱：获得金币 +%d（无可领取物品时的兜底）" % int(params.get("fallback_gold", 0))
 	var p: String = String(params.get("item_path", ""))
-	return "宝箱：获得 %s" % _shop_name(p, cat)
+	var base := "宝箱：获得 %s" % _shop_name(p, cat)
+	if p == "":
+		return base
+	if cat == "weapon":
+		return base + "\n" + _weapon_info(p)
+	elif cat == "passive":
+		return base + "\n" + _charm_info(p)
+	elif cat == "active":
+		var cd = load(p)
+		if cd != null:
+			return base + "\n" + String(cd.description)
+	return base
+
+
+# 护符摘要（名称 + 品阶 + 效果描述），宝箱与商店替换弹层共用。
+func _charm_info(p: String) -> String:
+	var cd = load(p)
+	if cd == null:
+		return _shop_name(p, "passive")
+	var rar := LootSourceTable.quality_label(String(cd.rarity))
+	return "%s · %s：%s" % [String(cd.item_name), rar, String(cd.description)]
+
 
 # T0-2 揭示阶段：玩家主动开启后，展示冻结的实际物品，等待确认。
 # 不结算、不推进、不重复生成；同一冻结对象贯穿揭示/日志/入仓/入槽。
@@ -2505,13 +2526,124 @@ func _linear_chest_reveal(_ignored = null) -> void:
 		return
 	var params: Dictionary = ROOMS[_linear_special_idx].gimmick_params
 	var desc: String = _linear_chest_desc(params)
-	# T4.1（2026-12-02）：揭示阶段先给三格「转轮停下」的表现——三格都渲染同一个
-	# 已冻结物品（gimmick_params.item_path）。纯表现：不重抽、不重新生成、不耗 RNG。
+	var cat := String(params.get("category", ""))
+	var p := String(params.get("item_path", ""))
+	# T4.1（2026-12-02）：揭示阶段先给三格「转轮停下」的表现——三格都渲染同一个已冻结物品。
+	# 纯表现：不重抽、不重新生成、不耗 RNG。
 	hud._chest_reveal_active = true
-	hud._chest_reveal_path = String(params.get("item_path", ""))
-	# 揭示弹层的「确认继续」按钮回调指向真正的结算（只一次）。
-	hud.request_special_room("chest", desc, [], _linear_chest_open, Callable(), "确认继续")
+	hud._chest_reveal_path = p
+	var primary_cb: Callable = _linear_chest_open
+	var primary_label := "确认继续"
+	var sec_label := ""
+	var sec_cb := Callable()
+	if cat == "weapon" and p != "" and not selected_loadout.has(p) and not run_weapon_inventory.has(p):
+		if selected_loadout.size() < _loadout_system.cat_cap("weapon"):
+			primary_label = "立即装备"
+			primary_cb = _linear_chest_equip_weapon
+			sec_label = "收入仓库"
+			sec_cb = _linear_chest_open
+		else:
+			primary_label = "替换当前武器"
+			primary_cb = _linear_chest_choose_weapon_replace
+			sec_label = "收入仓库"
+			sec_cb = _linear_chest_open
+	elif cat == "passive" and p != "" and not selected_charms.has(p):
+		var under_max: bool = selected_charms.size() < _loadout_system.cat_max("passive")
+		var can_grow: bool = selected_charms.size() < _loadout_system.cat_cap("passive") and _loadout_system.can_grow_slot("passive")
+		if under_max or can_grow:
+			primary_label = "佩戴护符"
+			primary_cb = _linear_chest_open
+		else:
+			primary_label = "替换已有护符"
+			primary_cb = _linear_chest_choose_charm_replace
+			sec_label = "折算金币 (+%d金)" % _sell_price("passive", p)
+			sec_cb = _linear_chest_open
+	# 主按钮走 primary_cb，开启前原始入口/无参 _linear_chest_open 语义保持不变
+	hud.request_special_room("chest", desc, [], primary_cb, Callable(), primary_label, Callable(), sec_label, sec_cb)
 	hud._chest_reveal_active = false
+
+
+func _linear_chest_equip_weapon(_ignored = null) -> void:
+	if _linear_special_done:
+		return
+	if _linear_special_idx < 0 or _linear_special_idx >= ROOMS.size():
+		return
+	var params: Dictionary = ROOMS[_linear_special_idx].gimmick_params
+	var p := String(params.get("item_path", ""))
+	if String(params.get("category", "")) != "weapon" or p == "":
+		return
+	if selected_loadout.has(p) or selected_loadout.size() >= _loadout_system.cat_cap("weapon"):
+		_linear_chest_open()
+		return
+	_linear_special_done = true
+	selected_loadout.append(p)
+	_reward_system.remember_weapon(p)
+	_build_pool(selected_loadout)
+	hud._log("宝箱：立即装备武器 %s" % _shop_name(p, "weapon"))
+	invalidate_state()
+	hud._refresh_meta()
+	_special_advance()
+
+
+func _linear_chest_choose_weapon_replace(_ignored = null) -> void:
+	if _linear_special_done or _linear_special_idx < 0 or _linear_special_idx >= ROOMS.size():
+		return
+	var params: Dictionary = ROOMS[_linear_special_idx].gimmick_params
+	var p := String(params.get("item_path", ""))
+	if p == "":
+		return
+	hud.request_weapon_replace("宝箱：替换武器", _weapon_info(p), func(old_path: String) -> void:
+		if _linear_special_done:
+			return
+		var slot := slot_of(old_path)
+		if slot < 0 or not selected_loadout.has(old_path):
+			return
+		_linear_special_done = true
+		var old_name := _shop_name(old_path, "weapon")
+		var ok := replace_weapon_at_slot(slot, p)
+		if not ok:
+			_linear_special_done = false
+			_linear_chest_reveal()
+			return
+		_reward_system.remember_weapon(p)
+		hud._log("宝箱：替换武器 %s → %s（旧武器保留在本局仓库）" % [old_name, _shop_name(p, "weapon")])
+		invalidate_state()
+		hud._refresh_meta()
+		_special_advance(), p, func() -> void:
+			# 取消只回揭晓层：不置 _linear_special_done、不重抽、不推进
+			_linear_chest_reveal())
+
+
+func _linear_chest_choose_charm_replace(_ignored = null) -> void:
+	if _linear_special_done or _linear_special_idx < 0 or _linear_special_idx >= ROOMS.size():
+		return
+	var params: Dictionary = ROOMS[_linear_special_idx].gimmick_params
+	var p := String(params.get("item_path", ""))
+	if p == "":
+		return
+	var cands: Array = []
+	for cp in selected_charms:
+		var sp := String(cp)
+		var cd = load(sp)
+		cands.append({
+			"path": sp,
+			"name": String(cd.item_name) if cd != null else sp.get_file().get_basename(),
+			"desc": String(cd.description) if cd != null else "",
+		})
+	hud.request_charm_replace("宝箱：替换护符", _charm_info(p), cands, func(old_path: String) -> void:
+		if _linear_special_done or not selected_charms.has(old_path):
+			return
+		_linear_special_done = true
+		var idx := selected_charms.find(old_path)
+		selected_charms[idx] = p
+		_reward_system.remember_charm(p)
+		_apply_charms()
+		hud._log("宝箱：替换护符 %s → %s" % [_shop_name(old_path, "passive"), _shop_name(p, "passive")])
+		invalidate_state()
+		hud._refresh_meta()
+		_special_advance(), func() -> void:
+			# 取消只回揭晓层：不吞宝箱、不推进、不重抽
+			_linear_chest_reveal())
 
 # 宝箱确认：只结算一次，授予冻结物品，随后直接进下一房。武器进仓库不强制换装。
 # 直接调用（既有测试/工具路径）也只结算一次。

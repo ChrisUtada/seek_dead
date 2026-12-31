@@ -78,10 +78,14 @@ func _press_special_button(keyword: String) -> bool:
 	var hud = _duel.hud
 	if hud._special_dialog == null or hud._special_vbox == null:
 		return false
-	for c in hud._special_vbox.get_children():
-		if c is Button and String((c as Button).text).contains(keyword):
-			(c as Button).pressed.emit()
+	var stack: Array = hud._special_vbox.get_children().duplicate()
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is Button and String((node as Button).text).contains(keyword):
+			(node as Button).pressed.emit()
 			return true
+		for ch in node.get_children():
+			stack.append(ch)
 	return false
 
 
@@ -156,7 +160,7 @@ func _test_reveal_matches_grant() -> void:
 	_check(reveal_txt.contains("铁") or reveal_txt.contains("剑") or reveal_txt.contains("sword"),
 		"B 开启后揭示展示实际物品（实测文本：%s）" % reveal_txt.replace("\n", " | "))
 	var inv_before: int = _duel.run_weapon_inventory.size()
-	_check(_press_special_button("确认"), "B 找到确认继续按钮")
+	_check(_press_special_button("收入仓库") or _press_special_button("确认"), "B 找到收入仓库/确认继续按钮")
 	_check(_duel.run_weapon_inventory.size() == inv_before + 1, "B 确认后实际获得该物品入仓")
 	_check(_duel.run_weapon_inventory.has(WEAPON_PATH), "B 入仓物品与揭示物品同源（含 %s）" % WEAPON_PATH)
 	_check(_duel._linear_special_done, "B 确认后结算完成")
@@ -193,7 +197,7 @@ func _test_all_category_settlement() -> void:
 	_duel._apply_charms()
 	_enter_chest("passive", CHARM_PATH)
 	_press_special_button("开启")
-	_press_special_button("确认")
+	_check(_press_special_button("佩戴") or _press_special_button("确认"), "E 找到佩戴护符按钮")
 	_check(_duel.selected_charms.has(CHARM_PATH), "E 护符宝箱真实入槽")
 
 	# 金币兜底：只发一次（走 HUD 链）
@@ -212,7 +216,7 @@ func _test_all_category_settlement() -> void:
 		var inv0: int = _duel.run_weapon_inventory.size()
 		var equip0: int = _duel.selected_loadout.size()
 		_press_special_button("开启")
-		_press_special_button("确认")
+		_check(_press_special_button("收入仓库") or _press_special_button("确认"), "E 找到收入仓库按钮")
 		_check(_duel.run_weapon_inventory.size() == inv0 + 1, "E 武器真实入仓")
 		_check(_duel.selected_loadout.size() == equip0, "E 武器不强制换装")
 

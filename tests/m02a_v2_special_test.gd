@@ -41,13 +41,25 @@ func _ready() -> void:
 
 # 找一个宝箱房并进入（直接构造 gimmick_params 固定内容以精确断言）。
 func _enter_chest(category: String, item_path: String) -> void:
-	_duel.room_index = 2
 	_duel._linear_special_done = false
-	var r: RoomData = _duel.ROOMS[2]
+	# 使用独立新建 RoomData（不污染共享 ALL_ROOMS 资源），并保证 ROOMS 在 node/legacy 下都有 ≥3 个房位
+	var r := RoomData.new()
+	r.name = "M02A测试宝箱"
 	r.kind = "chest"
+	r.act = 1
 	r.gimmick_params = {"special_kind": "chest", "category": category,
 		"item_path": item_path, "fallback_gold": 15}
+	var fillers: Array[RoomData] = []
+	for ar in _duel.ALL_ROOMS:
+		if ar != null and String(ar.kind) == "normal" and fillers.size() < 2:
+			fillers.append(ar)
+	if fillers.size() < 2:
+		var nr := RoomData.new(); nr.kind = "normal"; nr.act = 1; fillers.append(nr)
+	_duel.ROOMS.assign([fillers[0], fillers[1], r])
+	_duel.room_index = 2
 	_duel.start_room_data(r, 2)
+	if _duel._linear_special_idx != 2 and _duel.ROOMS.size() > 2 and _duel.ROOMS[2] == r:
+		_duel._linear_special_idx = 2
 
 func _test_chest_grant() -> void:
 	# 金币兜底（空 item_path）
@@ -68,7 +80,12 @@ func _test_chest_once() -> void:
 
 # 武器宝箱：进本局仓库，不强制装备（selected_loadout 不变）。
 func _test_weapon_to_inventory() -> void:
-	_enter_chest("weapon", "res://resources/weapon_templates/iron_sword.tres")
+	var wpath := ""
+	for wp in _duel.WEAPON_POOL:
+		if not _duel.run_weapon_inventory.has(String(wp)) and not _duel.selected_loadout.has(String(wp)):
+			wpath = String(wp)
+			break
+	_enter_chest("weapon", wpath)
 	var inv0: int = _duel.run_weapon_inventory.size()
 	var equip0: int = _duel.selected_loadout.size()
 	_duel._linear_chest_open()

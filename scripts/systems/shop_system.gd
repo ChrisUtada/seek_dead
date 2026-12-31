@@ -59,6 +59,8 @@ func reset_run() -> void:
 func on_shop_buy_replace_pressed(offer: Dictionary, old_path: String, source: String = "shop") -> Dictionary:
 	if String(offer.get("kind", "")) == "skill":
 		return _buy_skill_replace(offer, old_path, source)
+	if String(offer.get("kind", "")) == "passive":
+		return _buy_charm_replace(offer, old_path, source)
 	if offer["sold"]:
 		return {"ok": false, "reason": "sold"}
 	var arr = _ctrl._loadout_system.sel_arr("weapon")
@@ -94,6 +96,46 @@ func on_shop_buy_replace_pressed(offer: Dictionary, old_path: String, source: St
 	# 2026-11-24 M-05：移除换装后强制补货，精简剪改由自然货架与营地整理提供；此处不再覆盖货架。
 	_ctrl.invalidate_state()
 	return {"ok": true, "kind": "weapon_replace", "path": String(offer["path"]), "old_path": old_path}
+
+
+# 护符槽是否“满且无法再扩槽”（与护符卡面/宝箱口径一致）。
+func charm_slots_full() -> bool:
+	var ls = _ctrl._loadout_system
+	return _ctrl.selected_charms.size() >= ls.cat_max("passive") and not ls.can_grow_slot("passive")
+
+
+func _buy_charm_replace(offer: Dictionary, old_path: String, source: String = "shop") -> Dictionary:
+	if bool(offer.get("sold", false)):
+		return {"ok": false, "reason": "sold"}
+	var new_path := String(offer.get("path", ""))
+	var arr: Array = _ctrl.selected_charms
+	if old_path.is_empty() or not arr.has(old_path):
+		return {"ok": false, "reason": "invalid_replace_target"}
+	if new_path == "" or arr.has(new_path):
+		return {"ok": false, "reason": "duplicate_charm"}
+	var buy_price: int = int(offer.get("price", shop_price("passive", -1, new_path)))
+	if _ctrl.gold < buy_price:
+		_ctrl.hud._log("金币不足（需 %d）" % buy_price)
+		return {"ok": false, "reason": "insufficient_gold"}
+	var idx: int = arr.find(old_path)
+	if idx < 0:
+		return {"ok": false, "reason": "invalid_replace_target"}
+	arr[idx] = new_path
+	_ctrl.gold -= buy_price
+	offer["sold"] = true
+	_ctrl._reward_system.remember_charm(new_path)
+	if not _ctrl.meta["owned_charms"].has(new_path):
+		_ctrl.meta["owned_charms"].append(new_path)
+	paid_price[new_path] = buy_price
+	_ctrl._apply_charms()
+	if _ctrl._journal != null:
+		_journal_shop_note(offer, buy_price, source)
+	_ctrl.hud._log("替换护符：%s → %s（-%d 金，余 %d）" % [
+		_ctrl._shop_name(old_path, "passive"), String(offer.get("name", _ctrl._shop_name(new_path, "passive"))), buy_price, _ctrl.gold])
+	_ctrl.invalidate_state()
+	if _ctrl.hud != null and _ctrl.hud.has_method("_refresh_shop"):
+		_ctrl.hud._refresh_shop()
+	return {"ok": true, "kind": "charm_replace", "path": new_path, "old_path": old_path}
 
 
 # 技能槽是否“满且无法再开槽”（与商店购买、卡面同一判据）。

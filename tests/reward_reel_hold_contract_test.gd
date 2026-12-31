@@ -37,6 +37,7 @@ func _ready() -> void:
 	await test_skill_pity_with_lock()
 	await test_boundary_guards()
 	await test_animation_intercept_and_layout()
+	await test_vertical_strip_motion()
 	test_zero_global_rng()
 
 	SaveSystem.reset_lobby_data()
@@ -391,6 +392,87 @@ func test_animation_intercept_and_layout() -> void:
 	await get_tree().process_frame
 	_d.presentation_skip = true
 
+
+
+# ---------------- 5B. Sprint 6C 真转轮纵向 ReelStrip 滚带 ----------------
+
+func test_vertical_strip_motion() -> void:
+	var host := Control.new()
+	host.size = Vector2(480, 270)
+	add_child(host)
+	var screen = RewardScreenScene.instantiate()
+	host.add_child(screen)
+	screen.size = Vector2(480, 270)
+	screen.configure(_d, _d.hud)
+	await get_tree().process_frame
+
+	_fresh_loot_view()
+	_d.presentation_skip = false
+	screen.force_reel_anim_in_headless = true
+	# 先测构建滚带本身的全局 RNG 零消耗
+	seed(555777)
+	var exp_rng: Array = [randi(), randi(), randi()]
+	seed(555777)
+	screen.show_loot_offer(_rs()._loot_view)
+	var got_rng: Array = [randi(), randi(), randi()]
+	_check(got_rng == exp_rng, "真转轮 ReelStrip 展示构建全程零全局 randi() 消耗")
+
+	var strips_ok := true
+	for i in range(3):
+		var st = screen.reward_grid.get_child(i).get_node_or_null("ReelRollOverlay/ReelStrip")
+		if st == null or st.get_child_count() < 8:
+			strips_ok = false
+	_check(strips_ok, "启动摇奖后 3 列均存在 ReelRollOverlay/ReelStrip 且每列含 ≥8 个纵向卡格（10/13/16）")
+	var no_particles: bool = screen.find_children("*", "CPUParticles2D", true, false).is_empty()
+	_check(no_particles, "真转轮滚带与卡片内零 CPUParticles2D 节点")
+
+	var strip0: Control = screen.reward_grid.get_child(0).get_node("ReelRollOverlay/ReelStrip")
+	var y0: float = strip0.position.y
+	# 同步手动推进进度（中途不 await 帧，避免实时 Tween 干扰时点断言）
+	screen._on_roll_progress(0.20)
+	var y1: float = strip0.position.y
+	var crossed_cells: int = int(screen.get("_roll_col_step").get(0, 0))
+	_check(y1 != y0 and y1 < y0 and crossed_cells >= 1,
+		"_on_roll_progress(0.20) 后 strip.position.y 真实纵向位移（%.1f → %.1f，已跨 %d 格）" % [y0, y1, crossed_cells])
+	screen._on_roll_progress(0.80)
+	var col0_done: bool = bool(screen.get("_roll_col_done").has(0))
+	var col2_still: bool = not bool(screen.get("_roll_col_done").has(2))
+	var col0_ov_gone: bool = screen.reward_grid.get_child(0).get_node_or_null("ReelRollOverlay") == null
+	var col2_ov_alive: bool = screen.reward_grid.get_child(2).get_node_or_null("ReelRollOverlay/ReelStrip") != null
+	_check(col0_done and col2_still and col0_ov_gone and col2_ov_alive,
+		"t=0.80s 真实错峰：列 0（0.70s）已落定且遮罩移除，列 2（1.40s+）仍在滚动（0 仍 true=%s / 2 仍滚=%s）" % [str(col0_done), str(col2_still)])
+
+	# 锁 1 摇 2：仅未锁 2 列建 ReelStrip，已锁列无遮罩，时间轴 0.70 / 1.05
+	_rs().toggle_loot_lock(1)
+	var rv: Dictionary = _rs().reroll_loot_offer(1)
+	_d.presentation_skip = false
+	screen.force_reel_anim_in_headless = true
+	screen.refresh_loot_offer(rv)
+	var c0_has: bool = screen.reward_grid.get_child(0).get_node_or_null("ReelRollOverlay/ReelStrip") != null
+	var c1_none: bool = screen.reward_grid.get_child(1).get_node_or_null("ReelRollOverlay") == null
+	var c2_has: bool = screen.reward_grid.get_child(2).get_node_or_null("ReelRollOverlay/ReelStrip") != null
+	_check(c0_has and c1_none and c2_has and float(screen.get("_roll_col_durs").get(0, 0.0)) == 0.70
+		and float(screen.get("_roll_col_durs").get(2, 0.0)) == 1.05,
+		"锁 1 摇 2：仅未锁列 0/2 建 ReelStrip、已锁列 1 无遮罩且时长 0.70/1.05（含已锁列 0.22s 微闪）")
+
+	# 瞬落清理后所有 ReelStrip 完整销毁、全局 RNG 仍零消耗
+	seed(778899)
+	var e_rng2: Array = [randi(), randi(), randi()]
+	seed(778899)
+	screen._finish_reel_roll_immediately()
+	screen.show_loot_offer(_rs()._loot_view)
+	screen._finish_reel_roll_immediately()
+	var g_rng2: Array = [randi(), randi(), randi()]
+	var left_strips: int = screen.find_children("ReelStrip", "Control", true, false).size()
+	_check(left_strips == 0 and not bool(screen.get("_reel_rolling")) and e_rng2 == g_rng2,
+		"瞬落/清理后所有 ReelStrip 完整销毁（剩余 %d）、_reel_rolling=false 且全局 randi 零消耗" % left_strips)
+
+	screen.hide_screen()
+	host.remove_child(screen)
+	screen.queue_free()
+	host.queue_free()
+	_d.presentation_skip = true
+	await get_tree().process_frame
 
 # ---------------- 6. 全局 RNG 零消耗 ----------------
 

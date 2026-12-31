@@ -268,12 +268,12 @@ func _test_g2g4_build_diff(duel: DuelController) -> void:
 	var fire := "res://resources/weapon_templates/fire_sword.tres"
 	var dagger := "res://resources/weapon_templates/dagger.tres"
 	var ice := "res://resources/weapon_templates/ice_staff.tres"
-	# fire_sword 带签名 SIG_FIRE_SWORD；换成 dagger 应失去该签名
+	# 现行牌谱文案：Sprint 2A 合一后 build_swap_build_diff 输出「获得/失去牌谱」
 	duel.selected_loadout.assign([fire, dagger])
 	var loadout_before: Array = duel.selected_loadout.duplicate()
 	var diff_lose: String = duel.build_swap_build_diff(fire, ice)
 	_ok(diff_lose != "", "G2-4 build diff not empty when changing signature weapon")
-	_ok(diff_lose.find("失去签名") >= 0, "G2-4 build diff reports lost signature (got: %s)" % diff_lose)
+	_ok(diff_lose.find("失去牌谱") >= 0, "G2-4 build diff reports lost signature (got: %s)" % diff_lose)
 	# 只读：调用不修改配装
 	_ok(duel.selected_loadout == loadout_before, "G2-4 build diff is read-only (loadout unchanged)")
 	# 元素覆盖：fire 元素换成 ice → 失去火/获得冰
@@ -281,7 +281,7 @@ func _test_g2g4_build_diff(duel: DuelController) -> void:
 	# 换入 fire_sword：当前配装设为 [dagger, ice]（都不带 fire 签名），换入 fire 应获得签名
 	duel.selected_loadout.assign([dagger, ice])
 	var diff_gain: String = duel.build_swap_build_diff(dagger, fire)
-	_ok(diff_gain.find("获得签名") >= 0, "G2-4 build diff reports gained signature (got: %s)" % diff_gain)
+	_ok(diff_gain.find("获得牌谱") >= 0, "G2-4 build diff reports gained signature (got: %s)" % diff_gain)
 
 
 # G2-5：settle_loot_replace 只结算一次 + 换下武器保留在本局仓库。
