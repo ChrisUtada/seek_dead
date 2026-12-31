@@ -2186,6 +2186,7 @@ func _node_resume_after_load() -> void:
 			if not _node_entered(n):
 				_node_enter_current()
 			elif int(room_index) >= 0 and int(room_index) < ROOMS.size():
+				in_interroom = false
 				_start_room(int(room_index))
 			else:
 				_node_present_current()
@@ -2278,6 +2279,9 @@ func start_room_data(r: RoomData, idx: int, ria_override: int = -1, is_final: bo
 	# M-02a：进入非营地房时，清掉可能残留的营地二选一弹层（bot/快速推进未点选时防遮挡）。
 	if hud != null:
 		hud.hide_linear_camp()
+	# 进入战斗房统一退出歇期并收起歇期/路线转轮入口，杜绝节点模式战斗中强退读档后 in_interroom 残留卡死按钮。
+	in_interroom = false
+	_refresh_interroom_entry()
 	# G7-1：每局第一房记录武器出场，供铸式行为条件解锁（跨局累计，老存档不回锁）。
 	if idx == 0 and _codex != null:
 		for wp in selected_loadout:

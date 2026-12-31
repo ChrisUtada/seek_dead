@@ -445,6 +445,47 @@ func _run() -> void:
 		_duel.current_act = 2   # 已在第二幕内：不再拦截
 		_check(RUN_SAVE.save_block_reason(_duel) == "", "C1d 同幕歇期仍可手动保存")
 
+	# ---- C7 节点模式战斗中强退后从整备页「继续本局」不得残留 in_interroom 卡死按钮 ----
+	await _run_midbattle_node_resume_operable()
+
+
+func _run_midbattle_node_resume_operable() -> void:
+	RUN_SAVE.clear_save()
+	_duel.node_mode_override = true
+	_duel._reset_run_state()
+	_duel.shop_run_seed = SEED + 77
+	var rn = RUN_NODES.new(_duel)
+	rn.begin_act(1)
+	rn.prepare_current()
+	_duel.run_nodes = rn
+	var rr = rn.route_reel
+	if rr != null and rn.reel_requires_spin():
+		rr.spin()
+		rr.advance(0.45)
+		rr.stop()
+		rr.advance(0.20)
+		rn.commit_reel_result()
+	_duel._node_enter_current()
+	await _frames(2)
+	_check(not _duel.in_interroom and RUN_SAVE.has_save(), "C7 前置：节点战斗房进入后已自动落盘且不在歇期")
+	_duel.hud._show_loadout_screen()
+	var ls = _duel.hud.loadout_screen
+	ls._reload_save_cache()
+	ls._refresh_save_entry()
+	ls._on_confirm_pressed()
+	await _frames(2)
+	_check(not _duel.in_loadout, "C7 读档后已离开整备页")
+	_check(not _duel.in_interroom, "C7 节点战斗房强退读档后 in_interroom=false（按钮不失灵）")
+	_check(_duel.game_state == DuelController.FlowState.PLAYING, "C7 读档后处于 PLAYING 战斗态")
+	_check(not _duel.hud.route_reel_visible(), "C7 读档进战斗后路线转轮已收起")
+	_duel._on_spin_pressed()
+	await _frames(1)
+	_check(bool(_duel.reel_system.spinning) or bool(_duel._busy), "C7 读档后点击 SPIN 可正常起转")
+	if _duel.turn_flow != null:
+		_duel.turn_flow.cancel_active_turn()
+	_duel.node_mode_override = false
+	_duel.run_nodes = null
+
 
 func _run_nodes_rng_acceptance() -> void:
 	var proj := ProjectSettings.globalize_path("res://")
