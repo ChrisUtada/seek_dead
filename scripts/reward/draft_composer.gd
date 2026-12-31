@@ -196,9 +196,8 @@ func compose_reroll_with_lock(snap: RunSnapshot, previous_ids: Array, locked_ind
 	for pid in previous_ids:
 		prev_set[String(pid)] = true
 
-	var base_eligible: Array = []
-	for d0 in RewardRegistry.load_valid():
-		base_eligible.append(d0)
+	var pool := RewardRegistry.load_valid()
+	var base_eligible: Array = _eligible(pool, snap)
 	for ed in extra_defs:
 		if ed is RewardDefinition and ed.enabled and not base_eligible.has(ed):
 			base_eligible.append(ed)

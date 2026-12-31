@@ -1206,6 +1206,9 @@ func _on_reward_skip_pressed() -> void:
 
 # 点击战利品卡：正常授予 / 重复转化直接结算；武器槽满先走替换弹层（取消则留在本屏）。
 func _on_loot_offer_chosen(index: int) -> void:
+	if hud != null and hud.reward_screen != null and bool(hud.reward_screen.get("_reel_rolling")):
+		hud.reward_screen._finish_reel_roll_immediately()
+		return
 	var opt: Dictionary = _reward_system.loot_offer_option(index)
 	if opt.is_empty():
 		return
@@ -1292,6 +1295,9 @@ func _on_post_battle_growth_chosen(cand: Dictionary) -> void:
 
 
 func _on_boss_reward_chosen(cand: Dictionary) -> void:
+	if hud != null and hud.reward_screen != null and bool(hud.reward_screen.get("_reel_rolling")):
+		hud.reward_screen._finish_reel_roll_immediately()
+		return
 	if _telemetry != null:
 		_telemetry.on_reward_pick("boss_" + String(cand.get("kind", "")))
 	# 武器槽上限 2：BOSS 武器战利品满 2 时 → 替换弹层（旧武器回 owned 图鉴）

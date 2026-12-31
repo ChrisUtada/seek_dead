@@ -118,10 +118,11 @@ func test_locked_reroll_core() -> void:
 	var locked_id := String(_rs()._draft_result.rewards[li].id)
 	var locked_ug := String(_rs()._draft_result.rewards[li].unique_group)
 	var gold0: int = int(_d.gold)
+	var old_locked_def = _rs()._draft_result.rewards[li]
 	_rs().toggle_loot_lock(li)
 	var rr: Dictionary = _rs().reroll_loot_offer(li)
 	var rs: Array = _rs()._draft_result.rewards
-	var same_obj: bool = rs.size() == 3 and rs[li] == _rs()._draft_result.rewards[li]
+	var same_obj: bool = rs.size() == 3 and rs[li] == old_locked_def
 	var no_id_dup := true
 	var no_ug_dup := true
 	var ids_seen := {locked_id: true}
@@ -165,6 +166,29 @@ func test_locked_reroll_core() -> void:
 	_check(_rs()._draft_composer.rerolls_left() == 0 and _rs().loot_locked_index() == -1,
 		"重抽次数归 0 后自动清 _loot_locked_index 为 -1")
 	_d.room_flow.post_battle_active = false
+
+	# 硬过滤回归：满血且已拥有部分回路/操控时，锁列重抽绝不绕过 _eligible（不出满血 heal 与已拥有 id）
+	_d.player_hp = _d.player_hp_max
+	_fresh_loot_view()
+	var comp = _rs()._draft_composer
+	var snap_full = RunStateAnalyzer.capture(_d)
+	var lock0: RewardDefinition = _rs()._draft_result.rewards[0]
+	var forbid_owned := ""
+	for d_cand in RewardRegistry.load_valid():
+		if d_cand is RewardDefinition and String(d_cand.id) != String(lock0.id) and d_cand.enabled:
+			forbid_owned = String(d_cand.id)
+			break
+	comp.set_owned_ids([forbid_owned] if forbid_owned != "" else [])
+	var elig_ok := true
+	for _t in range(12):
+		var dr = comp.compose_reroll_with_lock(snap_full, [String(lock0.id)], 0, lock0, 3, false, [], false)
+		for idx_e in range(1, dr.rewards.size()):
+			var rd_e: RewardDefinition = dr.rewards[idx_e]
+			if rd_e.first_effect_id() == "heal" or (forbid_owned != "" and String(rd_e.id) == forbid_owned):
+				elig_ok = false
+				break
+	comp.set_owned_ids([])
+	_check(elig_ok, "compose_reroll_with_lock 严守 _eligible 硬过滤（满血不出 heal、不重抽已拥有 id）")
 
 
 # ---------------- 3. 技艺保底叠加锁列 ----------------
